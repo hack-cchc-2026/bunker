@@ -1,8 +1,9 @@
-"""Las 20 preguntas de docs/preguntas-gerente.md, a Alba y con todos los servicios de verdad. Las cifras esperadas salen de cuenta_aparte.py."""
+"""Las 21 preguntas de docs/preguntas-gerente.md, a Alba y con todos los servicios de verdad. Las cifras esperadas salen de cuenta_aparte.py."""
 import re
 import sys
 import unittest
 from datetime import date, datetime, timedelta, timezone
+from math import ceil
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -22,7 +23,8 @@ def plata(x):
 
 
 def en_la_tabla(tarjeta):
-    """Los montos que la pantalla dibuja en la tabla de financiamiento, escritos como en la conversación."""
+    """Los días de la barra y los montos de la tabla de financiamiento, escritos como en la conversación."""
+    yield from (f"{tarjeta['datos']['equilibrio_dias']} días", str(tarjeta["datos"]["dias_avisados"]))
     for o in tarjeta["datos"]["opciones"]:
         yield from (plata(o["costo_clp"] / 1e6), plata(-o["caja_minima_clp"] / 1e6))
         yield from (plata(int(x.replace(".", "")) / 1e6) for x in re.findall(r"\$([\d.]*\d)", o.get("por_que_no") or ""))
@@ -41,6 +43,8 @@ def esperadas():
     """{pregunta: (frases de Alba, lo que no debe decir, montos de la tabla, frases del documento)}. Todo número sale de cuenta_aparte o de los datos de ejemplo."""
     hoy, banco2, a60, norte = cuenta.Caja("edificio"), cuenta.Caja("edificio", tasa_linea=2), cuenta.Caja("edificio", dias=60), cuenta.Caja("edificio-norte")
     s, s2, s60, f = hoy.salidas(), banco2.salidas(), a60.salidas(), hoy.f
+    entero = cuenta.Caja("edificio", dias=hoy.pactados + 30 * ceil((hoy.dias - hoy.pactados) / 30))  # el mismo atraso, corrido hasta el fin del segundo mes
+    sm = entero.salidas()
     falta, mixta, mixta2, linea60 = plata(hoy.falta()), plata(s["mixta"]), plata(s2["mixta"]), plata(s60["linea"])
     retenido, (m2, perdido), alcanza = plata(cuenta.retenido_de_mas()), cuenta.material_sin_explicar("porcelanato"), cuenta.alcanza_hasta("silicona").strftime("%d-%m-%Y")
     (g1, g2), (e1, e2) = cuenta.atraso("obra_gruesa"), cuenta.atraso("instalacion_electrica")
@@ -57,7 +61,7 @@ def esperadas():
     # Lo que el documento concluye, comprobado con la cuenta
     assert min(("factoring", "mixta"), key=s.get) == min(("factoring", "mixta"), key=s2.get) == "mixta" and "linea" not in s and "linea" not in s2
     assert s["debe_al_final"] == s60["debe_al_final"] == 0 and s60["linea"] < s60["factoring"] and norte.salidas() == {"caja_propia": 0}
-    assert s["pide_al_banco"] > hoy.cupo
+    assert s["pide_al_banco"] > hoy.cupo and entero.dias > hoy.dias and "linea" not in sm and sm["mixta"] < sm["factoring"]
     aguanta = f"u caja aguanta que te paguen hasta a {hoy.aguanta()} días, y el pago viene a "
     peor, decisiones = f"En el peor mes faltarían {falta}", "Te tocan 4 decisiones: 3 críticas y 1 más"
     calendario = ["se paguen a 45 días", f"Si un pago llega entero en el segundo mes, podrían faltar {plata(a60.falta())}"]  # 15 días de atraso, si llegan juntos, son el mes completo
@@ -82,18 +86,22 @@ def esperadas():
         "¿Cuánta plata me va a faltar?": (caja, ["cupo"], [], [f"{falta} en el peor mes de T3", f"con los cobros a {hoy.dias} días"]),
         "¿Cuántos días aguanta mi caja si no me pagan?": (caja, ["cupo"], [], [f"Aguanta que paguen hasta a {hoy.aguanta()} días, y avisaron {hoy.dias}"]),
         "No me pagan: ¿hago factoring o pongo caja propia?": (
-            [f"En Edificio T3, t{aguanta}{hoy.dias}", "Primero pide un calendario de pago", f"{combinar}{mixta}{meses}", "tasas supuestas", "si el cliente no paga, hay que devolver el adelanto"], ["cupo", "todavía le deberías"],
-            [falta, plata(s["factoring"]), plata(s["pide_al_banco"]), plata(hoy.cupo)],
-            [f"La caja aguanta que paguen hasta a {hoy.aguanta()} días y avisaron {hoy.dias}", "Primero, pedir un calendario de pago", f"lo más barato de lo que comparé es combinar banco y factoring, cediendo {s['facturas']} estados de pago: cuesta {mixta} y en {f['horizonte_meses']} meses queda pagado",
+            ["En Edificio T3, ni caja propia ni solo factoring: combina la línea del banco y factoring, cediendo " + f"{s['facturas']} estados de pago", f"De lo que comparé, es lo que menos cuesta: {mixta}{meses}", "Antes pide un calendario de pago", "tasas supuestas", "si el cliente no paga, hay que devolver el adelanto"], ["cupo", "todavía le deberías"],
+            [f"{hoy.aguanta()} días", str(hoy.dias), falta, plata(s["factoring"]), plata(s["pide_al_banco"]), plata(hoy.cupo)],
+            ["Ni caja propia ni solo factoring", f"la caja aguanta que paguen hasta a {hoy.aguanta()} días y avisaron {hoy.dias}", "Antes, pedir un calendario de pago", f"lo más barato de lo que comparé es combinar banco y factoring, cediendo {s['facturas']} estados de pago. Cuesta {mixta} y en {f['horizonte_meses']} meses queda pagado",
              "si el cliente no paga, hay que devolver el adelanto", f"sin hacer nada faltan {falta}", f"solo factoring cuesta {plata(s['factoring'])}", f"solo banco no alcanza, porque se necesitan {plata(s['pide_al_banco'])} y el cupo es de {plata(hoy.cupo)}",
              f"factoring {num(fac['descuento_mensual_pct'])} % mensual más {num(fac['comision_pct'])} % de comisión y banco {num(banco['tasa_mensual_pct'])} % mensual", f"un adelanto menor al {fac['anticipo_pct']} %"]),
         "¿Y si el banco me cobra 2 %?": (
             ["Con el banco al 2 % mensual", "en Edificio T3", combinar.replace(str(s["facturas"]), str(s2["facturas"])) + mixta2 + meses, f"Antes costaba {mixta}", "tasas supuestas", "hay que devolver el adelanto"], ["Cambia la recomendación"], [],
             [f"Sube a {mixta2}, desde {mixta}", "La recomendación no cambia", "combinar sigue costando menos que solo factoring", "con el banco al 2 % mensual"]),
         "¿Qué pasa si me pagan a 60 días?": (
-            ["Con el pago a 60 días", "en Edificio T3", f"lo más barato que alcanza es usar la línea del banco: cuesta {linea60}{meses}", f"Cambia la recomendación: antes era combinar la línea del banco y factoring, por {mixta}", f"T{aguanta}60", "tasas supuestas"],
-            ["todavía le deberías", "devolver el adelanto"], [plata(a60.falta())],
-            [f"es usar la línea del banco: cuesta {linea60} y en {f['horizonte_meses']} meses queda pagada", f"sin usarla faltan {plata(a60.falta())}", "con los cobros a 60 días"]),
+            ["Con el pago a 60 días", f"en Edificio T3, en el peor mes faltarían {plata(a60.falta())}", f"lo más barato que alcanza es usar la línea del banco: cuesta {linea60}{meses}", f"Cambia la recomendación: antes era combinar la línea del banco y factoring, por {mixta}", "tasas supuestas"],
+            ["todavía le deberías", "devolver el adelanto"], [],
+            [f"es usar la línea del banco: cuesta {linea60} y en {f['horizonte_meses']} meses queda pagada", f"Sin usarla, en el peor mes faltarían {plata(a60.falta())}", "con los cobros a 60 días"]),
+        f"¿Y si me pagan a {entero.dias} días?": (
+            [f"Con el pago a {entero.dias} días", f"en Edificio T3, en el peor mes faltarían {plata(entero.falta())}", combinar.replace(str(s["facturas"]), str(sm["facturas"])) + plata(sm["mixta"]) + meses, f"Antes costaba {mixta}", "tasas supuestas", "hay que devolver el adelanto"], ["Cambia la recomendación"], [],
+            [f"En el peor mes faltarían {plata(entero.falta())}", f"sigue siendo combinar banco y factoring, pero cediendo {sm['facturas']} estados de pago: cuesta {plata(sm['mixta'])}", f"con los cobros a {entero.dias} días",
+             f"reparte los {hoy.dias - hoy.pactados} días de atraso entre dos meses", f"son {entero.dias - hoy.pactados} días de atraso, o sea, pago a {entero.dias}"]),
         "¿Me conviene hacer factoring en el Edificio Norte?": (["En Edificio Norte, no conviene", f"Si te pagan a {norte.dias} días, tu caja aguanta"], ["T3"], [], ["No", f"Le pagan a {norte.dias} días y la caja aguanta"]),
         "¿Qué dice la Cámara del alza de los materiales?": ([f"Alza anual de los materiales de construcción: {porcentaje('materiales_vs_uf')}", "promedio julio-agosto 2026", "Nuestra lectura: la UF subió 4 %", "deja sin cubrir cerca de 1 punto", "no cambia sola la caja"], [], [],
                                                          [f"Subieron {porcentaje('materiales_vs_uf')} y la UF, 4 %", "deja sin cubrir cerca de 1 punto", f"MACh 70, {pagina['materiales_vs_uf']}"]),
@@ -135,8 +143,8 @@ class Preguntas(unittest.TestCase):
         if tabla:
             self.assertLessEqual(set(tabla), set(en_la_tabla(m["tarjeta"])), pregunta)
 
-    def test_las_15_con_respuesta(self):
-        self.assertEqual(len(self.esperadas), 15)
+    def test_las_16_con_respuesta(self):
+        self.assertEqual(len(self.esperadas), 16)
         for pregunta, (frases, no_dice, tabla, _) in self.esperadas.items():
             with self.subTest(pregunta):
                 self.comprobar(pregunta, frases, no_dice, tabla)
@@ -167,12 +175,19 @@ class Preguntas(unittest.TestCase):
         self.assertGreater(s["debe_al_final"], 0)
         self.comprobar("¿Qué pasa si me pagan a 105 días?", [
             "Con el pago a 105 días", f"cediendo {s['facturas']} estados de pago: cuesta {plata(s['mixta'])} en 10 meses", f"Antes costaba {plata(hoy.salidas()['mixta'])}",
-            f"hasta a {c.aguanta()} días, y el pago viene a 105", f"al cerrar esos 10 meses todavía le deberías {plata(s['debe_al_final'])} al banco"])
+            f"en el peor mes faltarían {plata(c.falta())}", f"al cerrar esos 10 meses todavía le deberías {plata(s['debe_al_final'])} al banco"])
+
+    def test_el_pago_entero_el_segundo_mes_lleva_a_la_pregunta_de_90_dias(self):
+        pregunta = next(f for f in self.esperadas if f.startswith("¿Y si me pagan a"))
+        dias = re.search(r"\d+ días", pregunta)[0]
+        sin_numeros_de_mas(self, self.b.decir("¿Y si el pago del Edificio T3 llega entero el segundo mes?")["texto"],
+                           [f"los pagos a {cuenta.Caja('edificio').dias} días de Edificio T3", f"es como si te pagaran a {dias}", f"¿Lo probamos con {dias}?"], "pago entero")
+        sin_numeros_de_mas(self, self.b.decir("sí")["texto"], self.esperadas[pregunta][0], "pago entero, sí")
 
     def test_el_documento_dice_lo_mismo(self):
         filas = [linea.strip("|").split("|") for linea in DOC.splitlines() if re.match(r"\| \d+ \|", linea)]
         tabla = {c[1].strip(): c[2] + "|" + c[3] for c in filas}
-        self.assertEqual([int(c[0]) for c in filas], list(range(1, 21)))
+        self.assertEqual([int(c[0]) for c in filas], list(range(1, 22)))
         self.assertEqual(list(tabla), [*self.esperadas, *(p for p, _ in SIN_DATO)])
         for pregunta, (*_, frases) in self.esperadas.items():
             with self.subTest(pregunta):
@@ -198,7 +213,12 @@ class Aprobar(unittest.TestCase):
             b.revisar()
             b.decir("No me pagan: ¿hago factoring o pongo caja propia?")
             b.decir("¿Y si me pagan a 60 días?")
-            self.assertIn("calendario de pago", b.decir("apruébalo")["texto"])
+            # Todo lo que se aprueba, con sus cifras, en cuatro frases. «No he visto el contrato» sale de los supuestos del cálculo
+            c = b.decir("apruébalo")["texto"]
+            fecha = cuenta.leer("edificio", "financiamiento")["pago"]["fecha_aviso"]
+            sin_numeros_de_mas(self, c, [f"Combinar la línea del banco y factoring en Edificio T3: {plata(hoy.salidas()['mixta'])}, solo si no aceptan un calendario de pago", "lo que probamos con el pago a 60 días no cambia el aviso",
+                                         "No he visto el contrato de la línea: confirma con el banco que ceder facturas no la suspende", f"el correo del {date.fromisoformat(fecha):%d-%m-%Y}, que nadie ha confirmado", "sin enviar ni pagar nada: ¿confirmas"], "confirmación")
+            self.assertEqual(len(re.findall(r"[.?](?= |$)", c)), 4, c)
             m = b.decir("sí")
             self.assertEqual((m["tarjeta"] or {}).get("tipo"), "borradores", m["texto"])
             self.assertEqual([x["para"] for x in m["tarjeta"]["datos"]], ["Inmobiliaria", "Empresa de factoring", "Banco"])
@@ -207,6 +227,10 @@ class Aprobar(unittest.TestCase):
             self.assertEqual(factoring.count("se presentará en"), hoy.salidas()["facturas"])
             self.assertEqual([a["clave"] for a in b.avisos() if a["estado"] == "aprobado"], ["financiamiento/pago/salida"])
             self.assertEqual(b.decir("muéstrame los borradores")["tarjeta"], m["tarjeta"])
+            b.revisar()  # la revisión del día siguiente no borra la decisión
+            t3 = next(o for o in b.semaforo() if o["obra_id"] == "edificio")
+            self.assertEqual(t3["color"], "rojo")
+            self.assertIn("Ya decidiste. Falta la respuesta de la inmobiliaria", t3["razon"])
 
 
 if __name__ == "__main__":

@@ -173,10 +173,13 @@ def _tasa_que_empata(tarde, opciones, roja, horizonte):
 def _supuestos(datos):
     """Las condiciones usadas, en frases: sin ellas a la vista nadie puede revisar el costo."""
     f, l, pct = datos["factoring"], datos["linea"], lambda x: f"{x:g} %".replace(".", ",")
+    reparte = max(0, datos["pago"]["dias_avisados"] - datos["pago"]["dias_pactados"]) % 30  # con meses justos no hay nada que repartir
     return [f"Factoring: adelanta {pct(f['anticipo_pct'])} de cada factura, cobra {pct(f['descuento_mensual_pct'])} mensual y {pct(f['comision_pct'])} de comisión",
             "Factoring con responsabilidad: si el cliente no paga, hay que devolver el adelanto" if f["con_responsabilidad"] else "Factoring sin responsabilidad",
             f"Línea del banco: {pct(l['tasa_mensual_pct'])} mensual, con cupo de {pesos(l['cupo_clp'])}",
             f"Todos los estados de pago llegan a {datos['pago']['dias_avisados']} días. Se comparan {datos['horizonte_meses']} meses",
+            *(["La cuenta es por mes y reparte cada pago entre dos meses. Si llega entero en el segundo, falta más plata y hay que recalcular"] if reparte else []),
+            "Falta leer el contrato de la línea: podría limitar la cesión de facturas",
             "Poner caja propia no incluye lo que esa plata rendiría en otra parte"]
 
 

@@ -90,29 +90,44 @@ def aguanta(f):
 
 
 def financiamiento(f, cambios=None, base=None, obra=None):
-    """Caja propia, línea o factoring, en pocas frases: hasta cuándo aguanta, qué conviene y qué riesgo tiene. El resto está en la tarjeta.
+    """Caja propia, línea o factoring, en pocas frases: parte por la respuesta y sigue con el costo y el riesgo. El resto está en la tarjeta.
 
     Con un supuesto del gerente (`cambios`) dice solo qué cambia frente a `base`."""
     tarjeta = {"tipo": "financiamiento", "datos": f}
     mejor = next((o for o in f["opciones"] if o["id"] == f["recomendada"]), None)
-    caja = aguanta(f) if cambios or not obra else f"En {obra}, {_minuscula(aguanta(f))}"
     supuesto = _supuesto(cambios) + (f", en {obra}, " if obra else ", ") if cambios else ""
     if len(f["opciones"]) == 1:
         donde = supuesto or (f"En {obra}, " if obra else "")
         return f"{_mayuscula(f'{donde}no conviene pagar por adelantar la plata.')} {aguanta(f)}", tarjeta
     if mejor is None:
-        return f"{caja} {_mayuscula(f'{supuesto}ninguna de estas salidas alcanza por sí sola: hay que negociar el pago o bajar gastos.')}", tarjeta
+        donde = supuesto or (f"En {obra}, " if obra else "")
+        return _mayuscula(f"{donde}no alcanza ninguna de las salidas que comparé: ni caja propia, ni banco, ni factoring. Hay que negociar el pago o bajar gastos."), tarjeta
     n, meses = mejor.get("facturas"), f["horizonte_meses"]
     ceder = f", cediendo {'un estado de pago' if n == 1 else f'{n} estados de pago'}" if n else ""
     conviene = f"de lo que comparé lo más barato que alcanza es {_minuscula(mejor['nombre'])}{ceder}: cuesta {en_palabras(mejor['costo_clp'])} en {meses} meses, con tasas supuestas"
     if cambios:
+        falta = -f["opciones"][0]["caja_minima_clp"]
+        if f["dias_avisados"] != base["dias_avisados"]:  # cambió el plazo: cambia también cuánto falta
+            supuesto = f"{supuesto}{f'en el peor mes faltarían {en_palabras(falta)}' if falta > 0 else 'quedarías bajo tu mínimo de caja'}; "
         frases, antes = [f"{supuesto}{conviene}."], next((o for o in base["opciones"] if o["id"] == base["recomendada"]), None)
         if antes and antes["id"] == mejor["id"]:
             frases.append("Cuesta lo mismo que antes." if antes["costo_clp"] == mejor["costo_clp"] else f"Antes costaba {en_palabras(antes['costo_clp'])}.")
         elif antes and antes["id"] != "caja_propia":
             frases.append(f"Cambia la recomendación: antes era {_minuscula(antes['nombre'])}, por {en_palabras(antes['costo_clp'])}.")
-        return " ".join(frases + ([caja] if f["dias_avisados"] != base["dias_avisados"] else []) + _riesgo(mejor, f)), tarjeta
-    return " ".join([caja, f"Primero pide un calendario de pago, que no cuesta; si no lo aceptan, {conviene}.", *_riesgo(mejor, f)]), tarjeta
+        return " ".join(frases + _riesgo(mejor, f)), tarjeta
+    respuesta = {"mixta": "ni caja propia ni solo factoring: combina la línea del banco y factoring", "linea": "ni caja propia ni factoring: usa la línea del banco",
+                 "factoring": "la caja propia no alcanza: haz factoring"}[mejor["id"]] + ceder
+    return " ".join([_mayuscula(f"{f'En {obra}, ' if obra else ''}{respuesta}."), f"De lo que comparé, es lo que menos cuesta: {en_palabras(mejor['costo_clp'])} en {meses} meses, con tasas supuestas.",
+                     "Antes pide un calendario de pago, que no cuesta.", *_riesgo(mejor, f)]), tarjeta
+
+
+def pago_entero(f, obra):
+    """(respuesta, días con que se puede probar, o None). La cuenta reparte un pago que cae entre dos meses; entero en el segundo equivale a un atraso de meses completos."""
+    atraso = max(0, f["dias_avisados"] - f["dias_pactados"])
+    dias = f["dias_pactados"] + 30 * -(-atraso // 30)
+    if dias == f["dias_avisados"]:
+        return f"En {obra} los pagos a {dias} días caen en un solo mes, así que la cuenta ya los toma enteros.", None
+    return f"La cuenta es por mes y reparte entre dos meses los pagos a {f['dias_avisados']} días de {obra}; si llegan enteros en el segundo, es como si te pagaran a {dias} días. ¿Lo probamos con {dias} días?", dias
 
 
 def _riesgo(o, f):

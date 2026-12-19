@@ -11,6 +11,7 @@ from datetime import datetime, timedelta, timezone
 
 CAMPOS = ("severidad", "para", "titulo", "texto", "motivo", "respaldo", "requiere_decision")
 GERENTE = "Gerente general"
+CAJA, SALIDA = "caja/falta", "financiamiento/pago/salida"  # la falta de plata y cómo cubrirla
 VIGENTE = timedelta(hours=26)  # un día y un margen: la revisión es diaria
 DATOS_VIGENTES = timedelta(days=float(os.environ.get("BUNKER_DATOS_VIGENTES_DIAS", 7)))
 ORDEN = ("rojo", "amarillo", "sin_revisar", "verde")
@@ -54,6 +55,19 @@ def cuantos(n, uno, varios):
     return f"{n} {uno if n == 1 else varios}"
 
 
+def como_se_cubre(abiertos):
+    """Qué se espera si el gerente ya aprobó cómo cubrir la falta de caja, o None. Aprobar no trae la plata: el color no cambia.
+
+    Si cambia el aviso aprobado, vuelve a quedar por decidir. Si después de decidir cambió la falta de caja, esa decisión ya no la cubre."""
+    caja = next((a for a in abiertos if a["clave"] == CAJA), None)
+    salida = next((a for a in abiertos if a["clave"] == SALIDA and a["estado"] == "aprobado"), None)
+    if not caja or not salida or datetime.fromisoformat(caja["actualizado"]) > datetime.fromisoformat(salida["decision"]["cuando"]):
+        return None
+    if "ninguna salida alcanza" in salida["texto"].lower():  # se aprobó revisar el caso, no una forma de cubrirlo
+        return None
+    return "Ya decidiste. Falta la respuesta de la inmobiliaria"
+
+
 def color(obra, abiertos, ahora):
     """(color, razón). Verde exige una revisión completa y reciente y nada abierto: ante la duda, no es verde."""
     por_decidir = [a for a in abiertos if a["estado"] == "por_decidir"]
@@ -61,7 +75,10 @@ def color(obra, abiertos, ahora):
     nunca = obra["revisada_al"] is None
     vieja = nunca or ahora - datetime.fromisoformat(obra["revisada_al"]) >= VIGENTE
     if criticos:  # lo grave que ya se sabe no se tapa porque falte revisar
-        return "rojo", f"{cuantos(len(criticos), 'aviso crítico', 'avisos críticos')} por decidir. Primero: {criticos[0]['titulo']}" + (". Además, falta la revisión de hoy" if vieja else "")
+        cubierto = como_se_cubre(abiertos) if any(a["clave"] == CAJA for a in criticos) else None
+        otros = [a for a in criticos if a["clave"] != CAJA] if cubierto else criticos
+        partes = ([cubierto] if cubierto else []) + ([f"{cuantos(len(otros), 'aviso crítico', 'avisos críticos')} por decidir. Primero: {otros[0]['titulo']}"] if otros else [])
+        return "rojo", ". Además, ".join(partes + (["falta la revisión de hoy"] if vieja else []))
     if nunca:
         return "sin_revisar", "Nunca se ha revisado"
     if vieja:

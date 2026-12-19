@@ -45,6 +45,7 @@ DETALLE = (
     ("pérdidas de material", r"(?!.*\b(camara|cchc|precio|sub)).*(\b(perd|rob)\w*.*\bmaterial|\bmaterial\w*.*\b(perd|rob))", r"materiales/.*/sobreconsumo$"),
     ("materiales", r"(?!.*\b(camara|cchc|precio|sub)).*(\b(falt|alcanz)\w*.*\bmaterial|\bmaterial\w*.*\b(falt|alcanz))", r"materiales/"))
 FALTA_PLATA = r"\b(falt|alcanz)\w*.*\b(plata|caja)\b|\b(plata|caja)\b.*\b(falt|alcanz)|\bcuando (me|nos) (van? a )?pag|\bcuanto (me |nos )?(va a )?falta(ria|r)?$|\b(voy|vamos) a quebr"
+PAGO_ENTERO = r"\b(pag|cobr)\w*\b.*\bsegundo mes\b|\bsegundo mes\b.*\b(pag|cobr)"
 # En orden: gana la primera que calza.
 REGLAS = (
     ("esperar", r"\bno\b.*\b(apr[ou]e?b|rechaz)\w*.*\b(todavia|aun|por ahora)\b|\b(todavia|aun) no\b.*\b(apr[ou]e?b|rechaz)|\bno (lo |la )?((voy a|quiero|pienso) (aprob|rechaz)|rechac|rechaz)"),
@@ -54,7 +55,7 @@ REGLAS = (
     ("borradores", r"\bborrador(es)?\b"),
     ("sin_dato", "|".join(f"^(?:{p})" for p, _ in SIN_DATO)),
     ("detalle", "|".join(f"^(?:{p})" for _, p, _ in DETALLE)),
-    ("financiamiento", FALTA_PLATA + r"|factoring|caja propia|\blinea\b|\bcredito\b|\bbanco\b|financi|no (me|nos) (han )?pag|(me|nos) pag(an|aran|uen|aran)|aguant|\bprestamo\b|^(?=.*\b(pag|cobr)).*\bque (hago|me conviene|conviene)"),
+    ("financiamiento", FALTA_PLATA + "|" + PAGO_ENTERO + r"|factoring|caja propia|\blinea\b|\bcredito\b|\bbanco\b|financi|no (me|nos) (han )?pag|(me|nos) pag(an|aran|uen|aran)|aguant|\bprestamo\b|^(?=.*\b(pag|cobr)).*\bque (hago|me conviene|conviene)"),
     ("macro", r"\bcamara\b|\bcchc\b|econom|\bmacro\w*|\bmercado\b|\binforme\b|precio\w* de|\bsueldos?\b|\bventas?\b|\binversion\b|\bviviendas?\b|\b(sub|alza)\w*.*\bmaterial|\bmaterial\w*.*\b(sub|alza)"),
     ("explicar", r"por que|explica\w*|de donde sale|no entiendo|como (es|lo) (eso|calcul\w+|sabes)"),
     ("obra", r"\bobras?\b|como va|como vamos|como (esta|anda)n? .*\b(edificio|mall)\b|pendiente|resumen|que (hay|paso|tengo)|novedad|problema|riesgo|\baviso|\burgente\b|^que hago( primero)?$"),
@@ -187,6 +188,11 @@ def supuestos(t):
     if not duda and not otra and _sin_aplicar(t):
         otra = NO_APLICO
     return ({}, duda or otra) if duda or otra else ({**plazo, **tasas}, None)
+
+
+def pago_entero(t):
+    """«¿Y si el pago llega entero el segundo mes?», sin decir a cuántos días."""
+    return re.search(PAGO_ENTERO, t) is not None and not re.search(r"\b\d", t)
 
 
 def _con_modelo(texto):
