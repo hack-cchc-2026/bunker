@@ -10,6 +10,11 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 VERSION = "1.0"
 Agente = Annotated[str, Field(pattern=r"^[a-z][a-z_]{0,39}$")]  # la lista vive en orquestador/agentes.json: sumar uno no cambia el contrato
 Severidad = Literal["critica", "media", "baja"]
+# Cargos que pueden recibir un aviso. Lista cerrada: un agente no puede dirigirlo a otra parte. Después la fija cada empresa.
+Cargo = Literal["Gerente de finanzas", "Jefe de finanzas", "Administrador de obra", "Administrador de contrato", "Jefe de obra", "Jefe de bodega",
+                "Encargado de compras", "Encargado de cobranza", "Encargado de pagos", "Jefe de oficina técnica", "Prevencionista"]
+# Lo que siempre decide una persona, aunque parezca menor
+Deriva = Literal["pago", "contrato", "contratista", "trabajador", "seguridad", "externo"]
 
 
 class Base(BaseModel):
@@ -30,23 +35,29 @@ class Evidencia(Base):
     tipo: Literal["documento", "fila"]
     ref: str = Field(min_length=1, max_length=200)
     valor: float | str
+    fecha: date  # la del dato, no la de la revisión
 
 
 class EfectoCaja(Base):
-    """Lo que el orquestador suma al motor. No repite lo que la proyección ya trae. El efecto en la caja lo calcula el motor."""
-    costo_clp: int = Field(default=0, ge=0)
-    dias_atraso_min: int = Field(default=0, ge=0, le=730)
-    dias_atraso_max: int = Field(default=0, ge=0, le=730)
+    """Lo que el orquestador suma al motor. No repite lo que la proyección ya trae. El efecto en la caja lo calcula el motor.
+
+    Vacío es «no se sabe»; cero es «no hay». Los días van como rango, con los dos extremos o ninguno.
+    """
+    costo_clp: int | None = Field(default=None, ge=0)
+    dias_atraso_min: int | None = Field(default=None, ge=0, le=730)
+    dias_atraso_max: int | None = Field(default=None, ge=0, le=730)
 
     @model_validator(mode="after")
     def _rango(self):
-        if self.dias_atraso_min > self.dias_atraso_max:
+        if (self.dias_atraso_min is None) != (self.dias_atraso_max is None):
+            raise ValueError("El rango de días lleva los dos extremos o ninguno")
+        if self.dias_atraso_max is not None and self.dias_atraso_min > self.dias_atraso_max:
             raise ValueError("El mínimo de días no puede pasar al máximo")
         return self
 
 
 class Hallazgo(Base):
-    id: str = Field(min_length=1, max_length=120)  # el mismo problema repite id: se actualiza, no se duplica
+    id: str = Field(min_length=1, max_length=120)  # parte con el agente, «caja/falta»; el mismo problema repite id: se actualiza, no se duplica
     causa: Agente
     partida: str = Field(min_length=1, max_length=80)  # con partida y fecha se ve que dos avisos son el mismo atraso
     fecha: date  # cuándo se vio
@@ -56,7 +67,8 @@ class Hallazgo(Base):
     severidad: Severidad
     evidencia: list[Evidencia] = Field(min_length=1)  # sin evidencia no hay aviso
     accion_recomendada: str = Field(min_length=1, max_length=400)
-    decide: str = Field(min_length=1, max_length=80)  # cargo que decide
+    decide: Cargo
+    deriva_por: list[Deriva] = Field(default_factory=list)
     confianza: float = Field(ge=0, le=1)
     efecto_caja: EfectoCaja = Field(default_factory=EfectoCaja)
 
@@ -82,6 +94,8 @@ class Salida(Base):
             raise ValueError("Hay que explicar qué pasó")
         if any(h.causa != self.agente for h in self.hallazgos):
             raise ValueError("Cada agente opina solo de su tema")
+        if not all(h.id.startswith(f"{self.agente}/") for h in self.hallazgos):
+            raise ValueError("El id parte con el nombre del agente")
         ids = [h.id for h in self.hallazgos]
         if len(set(ids)) != len(ids):
             raise ValueError("Hay dos hallazgos con el mismo id")
@@ -107,7 +121,7 @@ class Aviso(Base):
     tenant_id: str
     obra_id: str
     severidad: Severidad
-    para: str  # cargo, no el nombre de una persona
+    para: Cargo
     titulo: str = Field(max_length=200)
     texto: str = Field(max_length=2000)
     requiere_decision: bool

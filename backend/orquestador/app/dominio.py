@@ -5,10 +5,10 @@ Las reglas están en código, sin IA: un agente puede pedir más atención, nunc
 from concurrent.futures import ThreadPoolExecutor
 
 from bunker_shared.cliente import FallaVecino
-from bunker_shared.contratos import Aviso, EfectoCaja, Veredicto, pesos
+from bunker_shared.contratos import Aviso, Veredicto, pesos
 
 
-def decidir(h, veredicto):
+def decidir(h, veredicto, deriva_siempre=frozenset()):
     """(decisión, por qué). Lo que mueve plata, es grave o no calza va siempre a una persona."""
     if veredicto is None:
         return "escalar", "El supervisor no pudo revisarlo"
@@ -16,18 +16,32 @@ def decidir(h, veredicto):
         return "escalar", "Dos fuentes dicen cosas distintas"
     if h.severidad == "critica":
         return "escalar", "Es crítico"
-    if h.impacto_clp:
-        return "escalar", "Hay plata en juego"
+    if h.causa in deriva_siempre or h.deriva_por:
+        return "escalar", "Es un tema que siempre decide una persona"
+    if h.impacto_clp or h.efecto_caja.costo_clp or h.efecto_caja.dias_atraso_max:
+        return "escalar", "Cuesta plata o atrasa la obra"
     if h.severidad == "media":
         return "notificar", "Alguien debe saberlo y no hay nada que aprobar"
     return "vigilar", "Sin urgencia ni plata: va en el resumen semanal"
 
 
 def juntar(confirmados):
-    """Un solo efecto en la caja. Los costos se suman; los atrasos corren a la vez, así que vale el mayor."""
-    return EfectoCaja(costo_clp=sum(h.efecto_caja.costo_clp for h in confirmados),
-                      dias_atraso_min=max((h.efecto_caja.dias_atraso_min for h in confirmados), default=0),
-                      dias_atraso_max=max((h.efecto_caja.dias_atraso_max for h in confirmados), default=0))
+    """Efecto conjunto, del mejor al peor caso. No elige en silencio cuando no se sabe si dos avisos son el mismo problema.
+
+    Costos: dos en la misma partida pueden ser el mismo (vale el mayor) o dos (se suman). En partidas distintas se suman.
+    Días: pueden correr a la vez (vale el mayor) o uno tras otro (se suman). En la misma partida vale el mayor.
+    """
+    costos, dias_min, dias_max, sin_cuantificar = {}, {}, {}, []
+    for h in confirmados:
+        e = h.efecto_caja
+        if e.costo_clp is None or e.dias_atraso_max is None:
+            sin_cuantificar.append(h.id)
+        costos.setdefault(h.partida, []).append(e.costo_clp or 0)
+        dias_min[h.partida] = max(dias_min.get(h.partida, 0), e.dias_atraso_min or 0)
+        dias_max[h.partida] = max(dias_max.get(h.partida, 0), e.dias_atraso_max or 0)
+    return {"mejor": {"costo_clp": sum(max(c) for c in costos.values()), "dias_atraso": max(dias_min.values(), default=0)},
+            "peor": {"costo_clp": sum(sum(c) for c in costos.values()), "dias_atraso": sum(dias_max.values())},
+            "sin_cuantificar": sin_cuantificar}
 
 
 def _a_la_vez(funcion, cosas):
@@ -56,16 +70,18 @@ def revisar_obra(vecinos, desde=None, disparador="diario"):
     filas, confirmados = [], []
     for h, v in _a_la_vez(vecinos.contrastar, hallazgos):
         v = v if isinstance(v, Veredicto) else None
-        decision, motivo = decidir(h, v)
+        decision, motivo = decidir(h, v, vecinos.deriva_siempre())
         if v and v.resultado == "confirmada":
             confirmados.append(h)
         filas.append({"hallazgo": h, "veredicto": v, "decision": decision, "motivo": motivo})
 
     efecto, meta = juntar(confirmados), None
     try:
-        sola, meta = vecinos.proyectar({}), vecinos.proyectar(efecto.model_dump())
+        sola, mejor, meta = vecinos.proyectar(), vecinos.proyectar(**efecto["mejor"]), vecinos.proyectar(**efecto["peor"])
         meta["empeora_clp"] = sola["peor_saldo_clp"] - meta["peor_saldo_clp"]
-    except (FallaVecino, StopIteration, KeyError):
+        meta["mejor_caso_clp"] = mejor["peor_saldo_clp"]
+    except (FallaVecino, KeyError):
+        meta = None
         sin_revisar.setdefault("caja", "No se pudo proyectar la caja")
 
     avisos = armar_avisos(vecinos.tenant, vecinos.obra, filas, meta, sin_revisar)
@@ -86,8 +102,9 @@ def armar_avisos(tenant, obra, filas, meta, sin_revisar):
     if meta and not meta["cumple"] and meta["empeora_clp"] > 0:
         avisos.append(nuevo("meta/caja", severidad="critica", para="Gerente de finanzas", requiere_decision=True,
                             titulo="Los problemas de la obra empeoran la falta de caja",
-                            texto=f"Con todo lo confirmado, la caja cruza la línea roja en {meta['cruza_en'][:7]}. "
-                                  f"El peor mes queda en {pesos(meta['peor_saldo_clp'])}, {pesos(meta['empeora_clp'])} menos que sin estos problemas."))
+                            texto=f"Si todo lo confirmado se suma, la caja cruza la línea roja en {meta['cruza_en'][:7]} y el peor mes queda en "
+                                  f"{pesos(meta['peor_saldo_clp'])}, {pesos(meta['empeora_clp'])} menos que sin estos problemas. "
+                                  f"Si algunos son el mismo problema o corren a la vez, quedaría en {pesos(meta['mejor_caso_clp'])}."))
     if sin_revisar:
         avisos.append(nuevo("meta/sin_revisar", severidad="critica" if "caja" in sin_revisar else "media", para="Administrador de obra",
                             requiere_decision=False, titulo="Quedó una parte sin revisar: " + ", ".join(sorted(sin_revisar)),

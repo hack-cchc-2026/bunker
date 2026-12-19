@@ -5,10 +5,10 @@ from bunker_shared.cliente import FallaVecino
 from bunker_shared.contratos import EfectoCaja, Evidencia, Hallazgo, Salida, Veredicto
 
 
-def hallazgo(agente, id="1", severidad="baja", impacto=None, costo=0, dias=0):
-    return Hallazgo(id=f"{agente}/{id}", causa=agente, partida="p", fecha="2026-12-19", titulo="t", severidad=severidad, impacto_clp=impacto,
-                    evidencia=[Evidencia(tipo="fila", ref="r", valor=1)], accion_recomendada="a", decide="Jefe de obra", confianza=1,
-                    efecto_caja=EfectoCaja(costo_clp=costo, dias_atraso_min=0, dias_atraso_max=dias))
+def hallazgo(agente, id="1", severidad="baja", impacto=None, costo=0, dias=0, partida="p", deriva=()):
+    return Hallazgo(id=f"{agente}/{id}", causa=agente, partida=partida, deriva_por=list(deriva), fecha="2026-12-19", titulo="t", severidad=severidad, impacto_clp=impacto,
+                    evidencia=[Evidencia(tipo="fila", ref="r", valor=1, fecha="2026-12-18")], accion_recomendada="a", decide="Jefe de obra", confianza=1,
+                    efecto_caja=EfectoCaja(costo_clp=costo, dias_atraso_min=dias, dias_atraso_max=dias))
 
 
 class Falsos:
@@ -17,6 +17,9 @@ class Falsos:
 
     def __init__(self, salidas, veredictos=None, caja=True):
         self.salidas, self.veredictos, self.caja, self.avisos, self.desde = salidas, veredictos or {}, caja, {}, {}
+
+    def deriva_siempre(self):
+        return {"contratos"}
 
     def conectados(self):
         return list(self.salidas)
@@ -39,10 +42,10 @@ class Falsos:
             raise v
         return Veredicto(hallazgo_id=h.id, resultado=v, detalle="d")
 
-    def proyectar(self, efecto):
+    def proyectar(self, costo_clp=0, dias_atraso=0):
         if not self.caja:
             raise FallaVecino("agente caja", "no respondió a tiempo")
-        saldo = 50 - efecto.get("costo_clp", 0)
+        saldo = 50 - costo_clp
         return {"cumple": saldo >= 0, "peor_saldo_clp": saldo, "cruza_en": None if saldo >= 0 else "2027-01-01"}
 
     def avisar(self, a):
@@ -64,9 +67,23 @@ class Orquestador(unittest.TestCase):
         self.assertEqual(self.decision(hallazgo("a"), "contradicha"), "escalar")
         self.assertEqual(self.decision(hallazgo("a"), FallaVecino("supervisor", "cayó")), "escalar")
 
-    def test_costos_se_suman_y_atrasos_no(self):
-        e = juntar([hallazgo("a", costo=10, dias=5), hallazgo("b", costo=20, dias=12)])
-        self.assertEqual((e.costo_clp, e.dias_atraso_max), (30, 12))
+    def test_tambien_si_lo_grave_viene_solo_en_el_efecto_o_en_el_tema(self):
+        for h in (hallazgo("a", costo=50_000_000), hallazgo("a", dias=60), hallazgo("a", deriva=["seguridad"]), hallazgo("contratos", severidad="media")):
+            self.assertEqual(self.decision(h), "escalar")
+
+    def test_partidas_distintas(self):
+        e = juntar([hallazgo("a", costo=10, dias=10, partida="x"), hallazgo("b", costo=20, dias=10, partida="y")])
+        self.assertEqual(e["mejor"], {"costo_clp": 30, "dias_atraso": 10})
+        self.assertEqual(e["peor"], {"costo_clp": 30, "dias_atraso": 20})
+
+    def test_misma_partida_puede_ser_el_mismo_problema(self):
+        e = juntar([hallazgo("a", costo=10, dias=10), hallazgo("b", costo=10, dias=10)])
+        self.assertEqual((e["mejor"]["costo_clp"], e["peor"]["costo_clp"], e["peor"]["dias_atraso"]), (10, 20, 10))
+
+    def test_lo_que_no_se_sabe_se_dice(self):
+        h = hallazgo("a")
+        h.efecto_caja = EfectoCaja()
+        self.assertEqual(juntar([h])["sin_cuantificar"], ["a/1"])
 
     def test_avisa_cuando_lo_confirmado_rompe_la_meta(self):
         v = Falsos({"a": [hallazgo("a", impacto=40, costo=40)], "b": [hallazgo("b", impacto=20, costo=20)]})

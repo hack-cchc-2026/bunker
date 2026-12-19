@@ -4,8 +4,8 @@ Cuida una meta: que la caja proyectada no cruce la línea roja dentro del horizo
 
 1. Corre a la vez a los agentes de `agentes.json`, cada uno con su permiso.
 2. Le pide al supervisor que contraste cada evidencia.
-3. Junta lo confirmado: los costos se suman; de los atrasos vale el mayor, porque corren a la vez.
-4. Pide a `agente-caja` la caja con ese efecto.
+3. Junta lo confirmado como rango. Si no se sabe si dos avisos son el mismo problema, muestra el mejor y el peor caso; no elige en silencio.
+4. Pide a `agente-caja` la caja en ambos casos. La meta se mide con el peor.
 5. Por cada hallazgo decide: **vigilar**, **notificar** o **escalar** a una persona.
 6. Deja los borradores en `notificaciones`.
 

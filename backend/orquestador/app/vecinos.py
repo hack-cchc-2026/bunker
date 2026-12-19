@@ -20,6 +20,11 @@ class Vecinos:
         return [a["nombre"] for a in CATALOGO if os.environ.get(a["url"])]
 
     @staticmethod
+    def deriva_siempre():
+        """Temas que siempre decide una persona. Está aquí para no depender de que el agente lo declare."""
+        return {a["nombre"] for a in CATALOGO if a["deriva_siempre"]}
+
+    @staticmethod
     def sin_conectar():
         return [a["nombre"] for a in CATALOGO if not os.environ.get(a["url"])]
 
@@ -46,6 +51,8 @@ class Vecinos:
 
     def _agente(self, nombre, ruta, **mas):
         a = next(x for x in CATALOGO if x["nombre"] == nombre)
+        if a["url"] not in os.environ:
+            raise FallaVecino(f"agente {nombre}", "no está conectado")
         with self._permiso(nombre) as (run_id, permiso):
             return run_id, llamar("POST", os.environ[a["url"]] + ruta, f"agente {nombre}", cuerpo=self._cuerpo(run_id, **mas),
                                   llave=os.environ[a["llave"]], permiso=permiso)
@@ -61,14 +68,14 @@ class Vecinos:
             raise FallaVecino(f"agente {nombre}", "respondió por otra corrida")
         return s
 
-    def proyectar(self, efecto):
-        return self._agente("caja", "/v1/proyectar", efecto=efecto)[1]
+    def proyectar(self, costo_clp=0, dias_atraso=0):
+        return self._agente("caja", "/v1/proyectar", costo_clp=costo_clp, dias_atraso=dias_atraso)[1]
 
     def contrastar(self, hallazgo):
         with self._permiso("supervisor") as (run_id, permiso):
             r = llamar("POST", os.environ["BUNKER_SUPERVISOR_URL"] + "/v1/contrastar", "supervisor", permiso=permiso,
                        llave=os.environ["BUNKER_SUPERVISOR_LLAVE"],
-                       cuerpo={"run_id": run_id, "hallazgo_id": hallazgo.id, "evidencia": [e.model_dump() for e in hallazgo.evidencia]})
+                       cuerpo={"run_id": run_id, "hallazgo_id": hallazgo.id, "evidencia": [e.model_dump(mode="json") for e in hallazgo.evidencia]})
         try:
             v = Veredicto.model_validate(r)
         except ValidationError:

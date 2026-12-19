@@ -11,7 +11,7 @@ OBRAS = {o["rol"]: o for o in json.loads((RAIZ / "datos" / "edificio-api.json").
 
 def datos(avisados=75, **mas):
     return {"fecha": "2026-12-19", "proyecto": OBRAS["constructora"], "contratista": OBRAS["contratista"],
-            "pago": {"dias_pactados": 30, "dias_avisados": avisados}, "linea_roja_clp": 0, "horizonte_meses": 6, **mas}
+            "pago": {"fecha_aviso": "2026-12-18", "dias_pactados": 30, "dias_avisados": avisados}, "linea_roja_clp": 0, "horizonte_meses": 6, **mas}
 
 
 class Caja(unittest.TestCase):
