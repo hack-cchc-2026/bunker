@@ -12,16 +12,16 @@ CARGO = "Administrador de contrato"
 def ep(**mas):
     """Avance de $100 millones: retención pactada de $5 millones y $114 millones por cobrar."""
     return {"id": "ep-1", "nombre": "Estado de pago 1", "presentado": "2026-11-01", "base_retencion_clp": 100_000_000,
-            "total_clp": 119_000_000, "retenido_clp": 5_000_000, "pagado_clp": 0, **mas}
+            "total_clp": 119_000_000, "retenido_clp": 5_000_000, "retenido_al": "2026-11-10", "pagado_clp": 0, "pagado_al": "2026-12-18", **mas}
 
 
 def datos(*pagos, fecha="2026-12-19", **condiciones):
-    firme = lambda v: {"valor": v, "pagina": 2, "frase": "x", "confirmada_por": CARGO}
+    firme = lambda v: {"valor": v, "pagina": 2, "frase": "x", "fecha": "2026-03-02", "confirmada_por": CARGO}
     return {"fecha": fecha, "condiciones": {"dias_pago": firme(30), "retencion": firme(5), **condiciones}, "estados_de_pago": list(pagos)}
 
 
 def sin_firma(valor, **mas):
-    return {"valor": valor, "pagina": 2, "frase": "x", "confirmada_por": None, **mas}
+    return {"valor": valor, "pagina": 2, "frase": "x", "fecha": "2026-03-02", "confirmada_por": None, **mas}
 
 
 class Contratos(unittest.TestCase):
@@ -29,7 +29,9 @@ class Contratos(unittest.TestCase):
         h, = dominio.revisar(datos(ep()))
         self.assertEqual((h.id, h.impacto_clp, h.severidad, h.fecha_impacto.isoformat()), ("contratos/ep-1/vencido", 114_000_000, "critica", "2026-12-01"))
         self.assertIn("hace 18 días", h.titulo)
-        self.assertEqual((h.efecto_caja.costo_clp, h.efecto_caja.dias_atraso_max), (0, 0))  # la proyección ya lo trae
+        self.assertEqual(set(h.efecto_caja.model_dump().values()), {0})  # la proyección ya lo trae
+        self.assertEqual(h.deriva_por, ["pago", "contrato"])
+        self.assertEqual({e.ref: e.fecha.isoformat() for e in h.evidencia}["contratos/ep-1/pagado_clp"], "2026-12-18")
 
     def test_el_dia_que_vence_todavia_esta_a_tiempo(self):
         self.assertEqual(dominio.revisar(datos(ep(), fecha="2026-12-01")), [])
@@ -46,7 +48,7 @@ class Contratos(unittest.TestCase):
 
     def test_retencion_de_mas(self):
         h, = dominio.revisar(datos(ep(retenido_clp=10_000_000), fecha="2026-11-20"))
-        self.assertEqual((h.id, h.impacto_clp, h.efecto_caja.costo_clp), ("contratos/ep-1/retencion", 5_000_000, 5_000_000))
+        self.assertEqual((h.id, h.impacto_clp, h.efecto_caja.costo_clp), ("contratos/ep-1/retencion", 5_000_000, None))  # baja la caja el día del cobro, no hoy
 
     def test_si_ya_pagaron_la_caja_real_ya_trae_la_retencion(self):
         h, = dominio.revisar(datos(ep(retenido_clp=10_000_000, pagado_clp=109_000_000)))
@@ -62,13 +64,15 @@ class Contratos(unittest.TestCase):
     def test_lo_que_nadie_confirmo_no_se_usa(self):
         h, = dominio.revisar(datos(ep(), dias_pago=sin_firma(30)))
         self.assertEqual((h.id, h.severidad, h.impacto_clp), ("contratos/dias_pago/sin_confirmar", "media", None))
+        self.assertIsNone(h.efecto_caja.costo_clp)  # no se sabe
         h, = dominio.revisar(datos(multa=sin_firma(0.05)))
         self.assertEqual((h.id, h.severidad), ("contratos/multa/sin_confirmar", "baja"))
+        self.assertIn("0,05", h.titulo)
 
     def test_sin_saber_la_retencion_no_inventa_el_monto(self):
-        _, h = dominio.revisar(datos(ep(retenido_clp=None), retencion=sin_firma(None)))
+        _, h = dominio.revisar(datos(ep(retenido_clp=None, retenido_al=None), retencion=sin_firma(None)))
         self.assertEqual((h.id, h.impacto_clp, h.severidad), ("contratos/ep-1/vencido", None, "media"))
-        h, = dominio.revisar(datos(ep(retenido_clp=None)))  # con la retención confirmada sí se sabe
+        h, = dominio.revisar(datos(ep(retenido_clp=None, retenido_al=None)))  # con la retención confirmada sí se sabe
         self.assertEqual(h.impacto_clp, 114_000_000)
 
     def test_una_orden_escrita_en_el_contrato_no_llega_al_aviso(self):
@@ -85,7 +89,7 @@ class Contratos(unittest.TestCase):
         fuera["condiciones"]["dias_pago"]["valor"] = 3000
         sin_cifra = datos(ep())
         sin_cifra["condiciones"]["retencion"]["valor"] = None
-        for malo in ({}, sin_plazo, sin_pagado, fuera, sin_cifra, datos(ep(), ep()), datos(ep(pagado_clp=-1)), datos(ep(total_clp="114"))):
+        for malo in ({}, sin_plazo, sin_pagado, fuera, sin_cifra, datos(ep(), ep()), datos(ep(pagado_clp=-1)), datos(ep(total_clp="114")), datos(ep(retenido_al=None))):
             with self.subTest(malo=malo), self.assertRaises(ValueError):
                 dominio.revisar(malo)
 
@@ -124,21 +128,21 @@ class Lectura(unittest.TestCase):
         self.assertEqual(dominio.CONDICIONES, {k: v[:3] for k, v in lectura.contrato.CAMPOS.items()})
 
     def test_lo_leido_queda_sin_confirmar(self):
-        c = lectura.condiciones(self.FILAS)
+        c = lectura.condiciones(self.FILAS, "2026-03-02")
         self.assertTrue(all(x["confirmada_por"] is None for x in c.values()))
         self.assertIsNone(c["dias_pago"]["valor"])  # el contrato dice dos cosas: no elige
         d = {"fecha": "2026-12-19", "condiciones": c, "estados_de_pago": [ep(retenido_clp=10_000_000)]}
         self.assertTrue(all(h.id.endswith("sin_confirmar") for h in dominio.revisar(d)))
 
     def test_la_persona_decide_y_se_cita_la_pagina_que_dice_eso(self):
-        c = lectura.condiciones(self.FILAS, {"dias_pago": 60, "retencion": True}, CARGO)
+        c = lectura.condiciones(self.FILAS, "2026-03-02", {"dias_pago": 60, "retencion": True}, CARGO)
         self.assertEqual((c["dias_pago"]["valor"], c["dias_pago"]["pagina"], c["dias_pago"]["confirmada_por"]), (60, 3, CARGO))
         self.assertEqual(c["retencion"]["valor"], 5)
-        c = lectura.condiciones(self.FILAS, {"dias_pago": 50, "retencion": None}, CARGO)
+        c = lectura.condiciones(self.FILAS, "2026-03-02", {"dias_pago": 50, "retencion": None}, CARGO)
         self.assertIsNone(c["dias_pago"]["pagina"])  # ninguna frase dice 50
         self.assertEqual((c["retencion"]["valor"], c["retencion"]["confirmada_por"]), (None, None))
 
     def test_no_se_confirma_a_medias_ni_sin_responsable(self):
         for decisiones, cargo in (({"dias_pago": 60}, CARGO), ({"dias_pago": 60, "retencion": True}, " ")):
             with self.assertRaises(ValueError):
-                lectura.condiciones(self.FILAS, decisiones, cargo)
+                lectura.condiciones(self.FILAS, "2026-03-02", decisiones, cargo)

@@ -15,6 +15,7 @@ CONDICIONES = {
 }
 NECESARIAS = ("dias_pago", "retencion")  # sin estas no se puede comparar
 REDONDEO = 1_000  # pesos: una diferencia menor es redondeo, no un problema
+SIN_EFECTO = EfectoCaja(costo_clp=0, dias_atraso_min=0, dias_atraso_max=0)
 DECIDE = "Administrador de contrato"
 Pesos = Annotated[int, Field(ge=0, strict=True)]
 
@@ -23,6 +24,7 @@ class Condicion(Base):
     valor: float | None  # vacío: no está en el contrato o no se pudo leer una cifra única
     pagina: int | None = Field(default=None, ge=1)
     frase: str | None = None
+    fecha: date  # del contrato o del anexo que la fija
     confirmada_por: str | None = Field(default=None, min_length=1, max_length=80)  # cargo, no el nombre
 
     @model_validator(mode="after")
@@ -39,7 +41,15 @@ class EstadoDePago(Base):
     base_retencion_clp: Pesos  # el avance del mes, sin IVA
     total_clp: Pesos  # con IVA y con el anticipo ya descontado, antes de retener
     retenido_clp: Pesos | None  # vacío: el mandante aún no dice cuánto retiene
+    retenido_al: date | None = None  # fecha de la liquidación del mandante
     pagado_clp: Pesos
+    pagado_al: date  # hasta qué día se miró lo pagado
+
+    @model_validator(mode="after")
+    def _con_fecha(self):
+        if (self.retenido_clp is None) != (self.retenido_al is None):
+            raise ValueError("La retención lleva monto y fecha, o ninguno")
+        return self
 
 
 class Datos(Base):
@@ -74,16 +84,21 @@ def revisar(datos):
     return hallazgos
 
 
+def _num(x):
+    return f"{x:g}".replace(".", ",")
+
+
 def _cita(c):
     return f" (página {c.pagina} del contrato)" if c.pagina else ""
 
 
 def _leido(campo, c):
-    return Evidencia(tipo="documento", ref=f"contratos/condiciones/{campo}", valor=c.valor)
+    return Evidencia(tipo="documento", ref=f"contratos/condiciones/{campo}", valor="sin cifra" if c.valor is None else c.valor, fecha=c.fecha)
 
 
-def _fila(e, dato, valor):
-    return Evidencia(tipo="fila", ref=f"contratos/{e.id}/{dato}", valor=valor)
+def _fila(e, dato, fecha):
+    valor = getattr(e, dato)
+    return Evidencia(tipo="fila", ref=f"contratos/{e.id}/{dato}", valor=valor.isoformat() if isinstance(valor, date) else valor, fecha=fecha)
 
 
 def _vencido(e, plazo, pactado, hoy):
@@ -93,42 +108,44 @@ def _vencido(e, plazo, pactado, hoy):
     if hoy <= vence or debe <= REDONDEO:
         return None
     monto = None if retenido is None else debe  # sin saber la retención no se sabe cuánto falta
-    evidencia = [_fila(e, "pagado_clp", e.pagado_clp), _fila(e, "presentado", e.presentado.isoformat()),
-                 _fila(e, "total_clp", e.total_clp), _leido("dias_pago", plazo)]
+    evidencia = [_fila(e, "pagado_clp", e.pagado_al), _fila(e, "presentado", e.presentado),
+                 _fila(e, "total_clp", e.presentado), _leido("dias_pago", plazo)]
     if e.retenido_clp is not None:
-        evidencia.append(_fila(e, "retenido_clp", e.retenido_clp))
+        evidencia.append(_fila(e, "retenido_clp", e.retenido_al))
     dias = (hoy - vence).days
     return Hallazgo(
-        id=f"contratos/{e.id}/vencido", causa="contratos", partida="estados_de_pago", fecha=hoy, fecha_impacto=vence,
+        id=f"contratos/{e.id}/vencido", causa="contratos", partida=f"estados_de_pago/{e.id}", fecha=hoy, fecha_impacto=vence,
         titulo=f"{e.nombre}: pago vencido hace {dias} {'día' if dias == 1 else 'días'}" + (f", faltan {pesos(monto)}" if monto else ""),
         impacto_clp=monto, severidad=severidad_por_monto(monto) if monto else "media", evidencia=evidencia,
-        accion_recomendada=f"Cobrar por escrito al mandante y citar el plazo de {plazo.valor:g} días{_cita(plazo)}",
-        decide=DECIDE, confianza=0.9, efecto_caja=EfectoCaja())  # la proyección ya trae los cobros
+        accion_recomendada=f"Cobrar por escrito al mandante y citar el plazo de {_num(plazo.valor)} días{_cita(plazo)}",
+        decide=DECIDE, deriva_por=["pago", "contrato"], confianza=0.9, efecto_caja=SIN_EFECTO)  # la proyección ya trae los cobros
 
 
 def _retencion(e, retencion, pactado, hoy):
     de_mas = (e.retenido_clp or 0) - pactado
     if de_mas <= REDONDEO:
         return None
-    # La proyección descuenta solo lo pactado. Si el estado de pago ya se pagó, la caja real ya trae el descuento.
+    # Si ya se pagó, la caja real ya trae el descuento. Si no, la caja baja el día del cobro, y el contrato común no lleva fecha del costo:
+    # ponerlo hoy adelantaría en falso el mes en que falta la caja. Va vacío, y el orquestador dice que falta contarlo.
     por_pagar = e.total_clp - e.retenido_clp - e.pagado_clp > REDONDEO
     return Hallazgo(
-        id=f"contratos/{e.id}/retencion", causa="contratos", partida="estados_de_pago", fecha=hoy,
+        id=f"contratos/{e.id}/retencion", causa="contratos", partida=f"estados_de_pago/{e.id}", fecha=hoy,
         titulo=f"{e.nombre}: retuvieron {pesos(de_mas)} más que lo pactado", impacto_clp=de_mas, severidad=severidad_por_monto(de_mas),
-        evidencia=[_fila(e, "retenido_clp", e.retenido_clp), _fila(e, "base_retencion_clp", e.base_retencion_clp), _leido("retencion", retencion)],
-        accion_recomendada=f"Pedir al mandante que corrija la retención al {retencion.valor:g} %{_cita(retencion)}",
-        decide=DECIDE, confianza=0.9, efecto_caja=EfectoCaja(costo_clp=de_mas if por_pagar else 0))
+        evidencia=[_fila(e, "retenido_clp", e.retenido_al), _fila(e, "base_retencion_clp", e.presentado), _leido("retencion", retencion)],
+        accion_recomendada=f"Pedir al mandante que corrija la retención al {_num(retencion.valor)} %{_cita(retencion)}",
+        decide=DECIDE, deriva_por=["pago", "contrato"], confianza=0.9,
+        efecto_caja=EfectoCaja(dias_atraso_min=0, dias_atraso_max=0) if por_pagar else SIN_EFECTO)
 
 
 def _sin_confirmar(campo, c, hoy):
     """La frase del contrato es texto ajeno: no pasa al aviso."""
     nombre, unidad, _ = CONDICIONES[campo]
-    leido = "sin una cifra única" if c.valor is None else f"se leyó {c.valor:g} {unidad}"
+    leido = "sin una cifra única" if c.valor is None else f"se leyó {_num(c.valor)} {unidad}"
     falta = campo in NECESARIAS
     return Hallazgo(
         id=f"contratos/{campo}/sin_confirmar", causa="contratos", partida="contrato", fecha=hoy,
         titulo=f"{nombre}: {leido} y nadie lo ha confirmado", severidad="media" if falta else "baja",
-        evidencia=[Evidencia(tipo="documento", ref=f"contratos/condiciones/{campo}", valor="sin cifra" if c.valor is None else c.valor)],
+        evidencia=[_leido(campo, c)],
         accion_recomendada=f"Revisar {f'la página {c.pagina} del' if c.pagina else 'el'} contrato y confirmar o corregir el dato"
                            + (". Mientras tanto, los estados de pago no se comparan con esta condición" if falta else ""),
-        decide=DECIDE, confianza=0.5)
+        decide=DECIDE, deriva_por=["contrato"], confianza=0.5)  # sin efecto_caja: no se sabe

@@ -2,11 +2,11 @@
 
 Compara cada estado de pago con lo que dice el contrato. El servicio no usa IA.
 
-- **Lee** (`contratos.json`): condiciones del contrato, con página, frase y cargo de quien confirmó; y estados de pago con fecha, monto, retención y pago.
+- **Lee** (`contratos.json`): condiciones del contrato, con página, frase y cargo de quien confirmó; y estados de pago con fecha, monto, retención y pago. Cada dato lleva su fecha.
 - **Entrega:**
   - `contratos/<estado de pago>/vencido`: pasó el plazo y falta plata por pagar. Impacto: lo que falta. Sin efecto en la caja, porque la proyección ya trae el cobro.
-  - `contratos/<estado de pago>/retencion`: retuvieron más que lo pactado. Impacto: la diferencia. Baja la caja solo si el estado de pago sigue por pagar; si ya se pagó, la caja real ya lo trae.
-  - `contratos/<condición>/sin_confirmar`: nadie la ha confirmado. No se usa para calcular.
+  - `contratos/<estado de pago>/retencion`: retuvieron más que lo pactado. Impacto: la diferencia. Si ya se pagó, el efecto en la caja es cero: la caja real ya lo trae. Si sigue por pagar, va vacío.
+  - `contratos/<condición>/sin_confirmar`: nadie la ha confirmado. No se usa para calcular y su efecto en la caja va vacío: no se sabe.
 - **Respaldo:** cartola, carátula, factura, liquidación del mandante y acta de adjudicación. Son la segunda fuente del supervisor.
 - **Decide:** administrador de contrato.
 
@@ -15,13 +15,14 @@ Es un paso aparte, con `agentes/contrato.py`: la IA local ubica la frase, el có
 
 ```bash
 cd backend/agente-contratos
-PYTHONPATH=../bunker-shared python -m app.lectura ../../agentes/ejemplos/contrato-ejemplo.pdf
+PYTHONPATH=../bunker-shared python -m app.lectura ../../agentes/ejemplos/contrato-ejemplo.pdf 2026-03-02
 ```
-Muestra las condiciones sin confirmar. No guarda nada.
+La fecha es la del contrato. Muestra las condiciones sin confirmar. No guarda nada.
 
 ## Límites
 - El plazo se cuenta en días corridos desde que se presenta el estado de pago. Si el contrato dice días hábiles o desde la aprobación, el lector lo marca con una duda y la persona ajusta el dato.
 - Falta la pantalla para confirmar y guardar las condiciones: hoy se escriben en `contratos.json`.
-- La retención de más entra como un costo del mes siguiente. No se proyecta su devolución al final de la obra.
+- La retención de más de un cobro pendiente no se suma a la proyección. Baja la caja el día del cobro y `efecto_caja` no lleva fecha: sumarla hoy adelantaría en falso la falta de caja.
+- Todas las condiciones leídas de un PDF quedan con la fecha del contrato. Si una viene de un anexo, la persona corrige esa fecha.
 - No revisa todavía multas ni la devolución del anticipo.
 - Una diferencia de hasta $1.000 se toma como redondeo. Es un supuesto.
