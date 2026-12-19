@@ -9,3 +9,5 @@
 .sin-conexion{padding:32px 28px;font-size:18px}
 @media(max-width:1240px){.con-sesion>header{flex-wrap:wrap;height:auto!important;padding-top:8px!important;padding-bottom:8px!important}.cuenta{flex-basis:100%;order:3}.cuenta-persona{margin-left:auto}}
 @media(max-width:480px){.cuenta{gap:12px}.cuenta select{max-width:46vw}.cuenta b{font-size:14px!important}.cuenta-persona{min-width:0}.cuenta-persona b{white-space:normal}}
+/* Una sola forma de hablarle a Alba: si está la conversación por voz, el botón anterior queda solo de respaldo. */
+#alba-llamada:empty{display:none}#alba-llamada:has(.llamada:not([data-estado=error]))~#alba-inicio #alba-partir{display:none}
