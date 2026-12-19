@@ -25,8 +25,11 @@ export class Voz {
     avanzar(0)
     let d = null
     if (!this.sinNube) {
-      const r = await fetch('/api/voz', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ texto: plano }) }).catch(() => null)
-      if (r?.ok) d = await r.json(); else this.sinNube = true
+      // Una falla no deja pegada la voz del navegador: se reintenta, y la próxima frase vuelve a pedir la voz buena.
+      for (let n = 0; n < 2 && vivo && !d; n++) {
+        const r = await fetch('/api/voz', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ texto: plano }) }).catch(() => null)
+        if (r?.ok) d = await r.json().catch(() => null); else if ([404, 405, 501].includes(r?.status)) { this.sinNube = true; break }
+      }
       if (!vivo) return fin
     }
     if (d) try {
@@ -43,7 +46,7 @@ export class Voz {
         if (d.tiempos?.length) { let k = pos; while (k < d.tiempos.length && d.tiempos[k] <= t) k++; avanzar(k) } else avanzar(Math.floor(t / buf.duration * plano.length))
       })
       return fin
-    } catch (e) { console.warn('Audio no reproducible', e); this.sinNube = true }
+    } catch (e) { console.warn('Audio no reproducible', e) }
     const es = window.speechSynthesis?.getVoices().filter(v => v.lang.startsWith('es')) ?? []
     if (es.length) {
       const u = new SpeechSynthesisUtterance(plano); u.voice = es.find(v => v.lang === 'es-CL') ?? es.find(v => /es-(419|MX|US)/.test(v.lang)) ?? es[0]; u.lang = u.voice.lang

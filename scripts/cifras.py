@@ -4,6 +4,7 @@
 """
 import json
 import sys
+from datetime import date
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -69,6 +70,13 @@ def pago_entero(meses):
     return edificio.resumen(edificio.simular({"dias_pago": 30 * meses}), "constructora")["peor"]
 
 
+def un_cobro():
+    """Peor caja si se atrasa solo el estado de pago 10, que llega entero en la fecha del correo. Es la cuenta que muestra la pantalla."""
+    p = obras()["constructora"]
+    cobro = next(x for x in p["partidas"] if x["id"] == "estados_de_pago_in")["flujo"][p["mes_actual"] + 1]["proyectado"]
+    return acciones.solo_un_cobro(p, cobro, date(2026, 12, 31), date(2027, 2, 14))
+
+
 def linea(tasa):
     return next(x for x in opciones(tasa_linea_mensual_pct=tasa)["opciones"] if x["id"] == "linea")
 
@@ -100,6 +108,9 @@ def documento():
         "## Cada camino, para las dos empresas", "",
         "| Camino | Peor caja de la constructora | Peor caja del contratista eléctrico | Costo para la constructora |", "|---|---|---|---|",
         *(f"| {n} | {m(c['saldo_peor'])} | {m(k['saldo_peor'])} | {costo} |" for n, c, k, costo in caminos), "",
+        f"- Los {m(-tarde['saldo_peor'])} suponen que **todos** los estados de pago que siguen se pagan a {EVENTO['dias_pago']} días, como dice el correo de la demo. "
+        f"Si se atrasa solo el estado de pago 10, en {un_cobro()['mes_peor']} quedan {m(un_cobro()['saldo_peor'])}: no falta, pero el margen es muy justo. "
+        "La pantalla muestra los dos casos. Las opciones se comparan con el atraso de todos.",
         f"- La línea es de {m(o['linea']['datos']['monto'])} y no de {m(-tarde['saldo_peor'])}, porque también cubre los intereses de los primeros meses.",
         "- Seguir igual supone que todos los pagos se hacen aunque falte caja. Con saldo negativo eso no ocurre: alguien deja de cobrar.",
         "- Al contratista se le simula solo el atraso que le traspasa la constructora.", "",

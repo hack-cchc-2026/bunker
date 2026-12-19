@@ -1,5 +1,6 @@
 """Usa Postgres con proyectos propios que se borran al final. No llama al modelo."""
 import unittest
+from datetime import date
 from unittest.mock import patch
 
 import acciones
@@ -7,6 +8,7 @@ import cierre
 import consejero
 import datos
 import memoria
+import mercado
 import redactor
 
 C, K = "prueba-consejero", "prueba-consejero-contratista"
@@ -174,6 +176,24 @@ class TestConsejero(unittest.TestCase):
         self.assertEqual(self.aviso(a["aviso"])["propuesta"]["respuesta"]["persona"], "Ana")
         with self.assertRaises(ValueError):  # 45 ya es el plazo vigente: no se cuenta dos veces
             self.pedir(45)
+
+    def test_si_se_aprueba_un_dolar_nuevo_el_consejo_anterior_ya_no_vale(self):
+        hoy = date.today().isoformat()
+        with datos.conectar() as con:
+            con.execute("insert into bunker.supuestos (proyecto, id, nombre, unidad, valor, fecha, fuente) "
+                        "values (%s, 'dolar', 'Dólar', 'CLP', 1000, %s, 'Inventado')", (C, hoy))
+        a = self.pedir()
+        with patch.object(mercado, "leer_fuentes", lambda: {"dolar": ((1050, hoy), None)}):
+            m = mercado.proponer(C)
+        with datos.conectar() as con:
+            self.assertTrue(consejero.vigente(con, self.aviso(a["aviso"])))  # proponer no cambia la caja
+        mercado.decidir(m["id"], "aprobado", "Ana")
+        with datos.conectar() as con:
+            self.assertFalse(consejero.vigente(con, self.aviso(a["aviso"])))
+        with self.assertRaises(consejero.Conflicto):
+            consejero.decidir(self.grafo, a["aviso"], "aprobado", "Ana")
+        b = self.pedir()  # el nuevo parte de los costos al día
+        self.assertNotEqual(self.aviso(b["aviso"])["propuesta"]["sin_actuar"], self.aviso(a["aviso"])["propuesta"]["sin_actuar"])
 
     def test_si_no_aceptan_propone_otra(self):
         a = self.pedir()

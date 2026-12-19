@@ -138,6 +138,16 @@ class EdificioDeLaDemo(unittest.TestCase):
         self.assertEqual((len(r["variables"]), r["usadas"], r["despues"]["saldo_peor"]), (3, [], 419.2))
         self.assertEqual(r["antes"], cierre.indicadores(demo()))
 
+    def test_con_el_dolar_10_por_ciento_mas_alto(self):
+        from test_planilla import demo
+        f = {"dolar": ((1113.97, "2027-02-01"), (1113.97, "2027-02-01")), "cobre": ((5.25, "2027-02-01"), None), "tpm": ((4.75, "2027-02-01"), None)}
+        r = mercado.simular(demo(), fuentes=f, hoy=date(2027, 2, 1))
+        self.assertEqual((r["usadas"], r["antes"]["saldo_peor"], r["despues"]["saldo_peor"]), (["dolar"], 419.2, 366.7))
+        # De un día para otro, ese mismo salto se trata como un dato dudoso y no mueve nada
+        f = {"dolar": ((1113.97, "2026-12-19"), (1113.97, "2026-12-19")), "cobre": ((5.25, "2026-12-19"), None), "tpm": ((4.75, "2026-12-19"), None)}
+        r = mercado.simular(demo(), fuentes=f, hoy=date(2026, 12, 19))
+        self.assertEqual((r["variables"][0]["estado"], r["usadas"], r["despues"]), ("dudoso", [], r["antes"]))
+
 
 if __name__ == "__main__":
     unittest.main()

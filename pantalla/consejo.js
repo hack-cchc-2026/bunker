@@ -4,7 +4,7 @@ const OBRA = new URLSearchParams(location.search).get('obra') || 'edificio-t3-co
 const CONTRATISTA = OBRA.replace(/constructora$/, 'contratista');
 const COMPRA = 'materiales__terminaciones_out';
 const DESTINO = {calendario: 'la inmobiliaria', traspaso: 'los contratistas y proveedores', compra: 'el proveedor', linea: 'el banco'};
-const EJEMPLO = 'Estimados: por el cierre de año, el estado de pago 10 se pagará el 14 de febrero. Saludos.';
+const EJEMPLO = 'Estimados: por el cierre de año, el estado de pago 10 se pagará el 14 de febrero. Los siguientes se pagarán en el mismo plazo. Saludos.';
 const ROJO = '#c2410c', VERDE = '#008066', GRIS = '#6b7a75';
 
 const $ = s => document.querySelector(s);
@@ -194,7 +194,12 @@ const portada = (clase, paso, titulo, bajada, lado = '', prueba = '') => `<secti
 // Lo que leyó el agente en el correo, o el cobro que detectó solo: es la prueba de la alerta.
 function evidencia(o) {
   if (!o?.texto) return '';
-  return `<div class="leido">${o.cita ? `<small>Lo que leí en el correo</small><q>${esc(o.cita)}</q>` : '<small>Lo que detecté</small>'}<p>${esc(o.cita ? `${o.texto.split('. Su correo dice:')[0]}.` : o.texto)}</p></div>`;
+  return `<div class="leido">${o.cita ? `<small>Lo que leí en el correo</small><q>${esc(o.cita)}</q>` : '<small>Lo que detecté</small>'}<p>${esc(o.cita ? `${o.texto.split('. Su correo dice:')[0]}.` : o.texto)}</p>${o.cobro ? alcance(o.solo) : ''}</div>`;
+}
+// El correo habla de un cobro y la cuenta supone que los siguientes se atrasan igual: se dice, con las dos cifras.
+function alcance(solo) {
+  const otra = solo ? ` Si se atrasa solo este, en el peor mes ${solo.sin_caja ? 'faltan' : 'quedan'} ${millones(Math.abs(solo.saldo_peor))}.` : '';
+  return `<p>Calculé que los pagos que vienen se atrasan igual.${otra}</p>`;
 }
 const contador = n => `<span class="cifra" data-n="${Math.abs(n)}">${millones(n)}</span>`;
 

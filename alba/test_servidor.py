@@ -37,6 +37,15 @@ class Pruebas(unittest.TestCase):
             self.assertEqual(r.json()["fuente"], "voz local")
             self.assertNotIn("llave", r.text)
 
+    def test_si_falla_el_modelo_nuevo_sigue_la_misma_voz_con_el_antiguo(self):
+        async def nube(texto, llave, id, modelo):
+            if modelo == servidor.VOZ_MODELOS[0]:
+                raise servidor.httpx.ConnectError("x")
+            return {"audio": "AA==", "tiempos": [0], "fuente": "ElevenLabs"}
+        with patch.object(servidor, "llaves", lambda: ("llave", "voz")), patch.object(servidor, "por_elevenlabs", nube), patch.object(servidor, "por_local", AsyncMock()) as local:
+            self.assertEqual(web.post("/api/voz", json={"texto": "hola"}).json()["fuente"], "ElevenLabs")
+            local.assert_not_called()
+
     def test_el_modelo_solo_elige_de_la_lista(self):
         for dijo, queda in (("linea", "linea"), ("borrar_todo", "ninguna")):
             with patch.object(servidor, "clasificar", AsyncMock(return_value=dijo)):
