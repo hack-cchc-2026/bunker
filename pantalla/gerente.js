@@ -26,10 +26,11 @@ const fila = o => `<li data-luz="${esc(o.color)}" data-obra="${esc(o.obra_id)}">
   ${cambios[o.obra_id] ? `<small class="antes">${cambios[o.obra_id]}</small>` : ''}</li>`;
 let vistas = {};   // obra → cómo estaba en la vuelta anterior
 const quieto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-async function verObras() {
+async function verObras(pedido, t) {
   let html, nuevas = [];
   try {
-    const xs = await obras();
+    const xs = await pedido;
+    if (t !== turno) return;   // ya se pidió algo más nuevo
     nuevas = xs.filter(o => { const v = vistas[o.obra_id]; return v && (v.color !== o.color || v.razon !== o.razon); });
     for (const o of nuevas) {   // puede seguir en rojo y estar peor: si cambia la razón, también se avisa
       const antes = vistas[o.obra_id].color;
@@ -167,7 +168,7 @@ const burbuja = (m, ultima) => m.de === 'gerente' ? `<article class="yo"><p>${es
 let vistos = [], ocupada = false, turno = 0;
 const suave = () => quieto() ? 'auto' : 'smooth';
 const propio = () => getComputedStyle($('#hilo')).overflowY === 'auto';   // en el celular se mueve la página entera
-const aLaVista = () => { const m = $('#hilo').lastElementChild.getBoundingClientRect(); return m.top < (propio() ? $('#escribir').getBoundingClientRect().top : innerHeight) - 60; };
+const aLaVista = () => $('#hilo').lastElementChild.getBoundingClientRect().top < $('#escribir').getBoundingClientRect().top - 60;
 let destino = null;   // dónde dejó Bunker la conversación: si sigue ahí, la persona no se ha movido a leer otra cosa
 function mostrarUltimo(primera) {   // deja a la vista el comienzo de lo último que dijo Alba
   const hilo = $('#hilo'), m = hilo.lastElementChild;
@@ -195,19 +196,18 @@ function poner(hilo, partes) {
 function pintar(xs, pendiente) {
   const firma = xs.map(m => m.id).join() + (pendiente ?? '');
   if ($('#hilo').dataset.firma === firma) return;
-  const hilo = $('#hilo'), primera = !hilo.dataset.firma, pregunto = Boolean(pendiente) || 'pendiente' in hilo.dataset;
+  const hilo = $('#hilo'), primera = !('firma' in hilo.dataset), pregunto = Boolean(pendiente) || 'pendiente' in hilo.dataset;
   const sigue = propio() && (hilo.scrollHeight - hilo.scrollTop - hilo.clientHeight < 80 || Math.abs(hilo.scrollTop - destino) < 8);
   const ultima = xs.findLastIndex(m => m.de === 'asistente');
-  poner(hilo, [...(xs.length || pendiente ? [] : ['<div class="vacio"><h2>Nada urgente por ahora</h2><p>Pregúntame por la caja de una obra o por cómo financiarte.</p></div>']), ...xs.map((m, i) => burbuja(m, i === ultima && !pendiente)),
+  poner(hilo, [...(xs.length || pendiente ? [] : ['<div class="vacio"><h2>Nada urgente por ahora</h2><p>Alba está atenta a tus obras. Si algo se pone grave, te escribe aquí.</p></div>']), ...xs.map((m, i) => burbuja(m, i === ultima && !pendiente)),
     ...(pendiente ? [`<article class="yo"><p>${esc(pendiente)}</p></article>`, '<article class="alba pensando"><header><b>Alba</b></header><p role="status">Revisando<i></i><i></i><i></i></p></article>'] : [])]);
   hilo.dataset.firma = firma;
   if (pendiente) hilo.dataset.pendiente = 1; else delete hilo.dataset.pendiente;
   if (primera || pregunto || sigue) mostrarUltimo(primera);
   else if (xs.at(-1)?.de === 'asistente' && !aLaVista()) $('#nuevo').hidden = false;   // no se mueve a quien está leyendo: se le avisa
 }
-async function ponerseAlDia() {
-  const t = turno;
-  try { const xs = await mensajes(); if (t !== turno || ocupada) return; vistos = xs; pintar(vistos); $('#aviso').textContent = ''; }
+async function ponerseAlDia(pedido, t) {
+  try { const xs = await pedido; if (t !== turno || ocupada) return; vistos = xs; pintar(vistos); $('#aviso').textContent = ''; }
   catch {
     if (t !== turno || ocupada) return;
     if (vistos.length) $('#aviso').textContent = 'Se perdió la conexión. Lo que ves puede estar atrasado.';
@@ -223,7 +223,8 @@ async function enviar(texto) {
   let fallo = false;
   try { await decir(texto, vistos.findLast(m => m.de === 'asistente')?.id ?? null); } catch { fallo = true; }
   ocupada = false;
-  await alDia();
+  await Promise.all([verObras(obras(), turno), ponerseAlDia(mensajes(), turno)]);   // la respuesta no espera la vuelta que iba a medias
+  verCorreo();
   $('#escribir .pri').disabled = false;
   if (fallo) {
     // Si la respuesta se perdió en el camino, puede que el mensaje sí haya llegado: se mira antes de ofrecer repetirlo.
@@ -252,8 +253,16 @@ document.onclick = e => {
 };
 if (!enVivo) { $('.ejemplo').textContent = 'Conversación grabada'; for (const x of document.querySelectorAll('#escribir button,#escribir textarea')) x.disabled = true; }
 let vuelta = Promise.resolve();   // de a una: una respuesta atrasada no puede devolver la pantalla a lo de antes
-const alDia = () => vuelta = vuelta.then(revisarCorreo).then(() => Promise.all([verObras(), ponerseAlDia()])).then(verCorreo);
+async function refrescar(primera) {
+  if (!primera) await revisarCorreo();
+  const t = turno, o = obras(), m = mensajes(), listo = Promise.allSettled([o, m]);
+  // El semáforo y Alba cambian a la vez. Si Alba se demora, el semáforo no la espera más de 3 segundos.
+  if (!primera) await Promise.race([listo, new Promise(r => setTimeout(r, 3000))]);
+  await Promise.all([verObras(o, t), ponerseAlDia(m, t), primera && revisarCorreo()]);
+  verCorreo();
+}
+const alDia = primera => vuelta = vuelta.then(() => refrescar(primera));
 const CADA = 4000;   // por si llega un correo o Alba tiene algo nuevo que decir
 async function vigilar() { if (!document.hidden && !ocupada && !llegando) await alDia(); setTimeout(vigilar, CADA); }
 ofreceCorreo().then(si => { ofrece = si; if (llegados) verCorreo(); }, () => {});
-alDia().then(() => { if (enVivo) setTimeout(vigilar, CADA); });
+alDia(true).then(() => { if (enVivo) setTimeout(vigilar, CADA); });

@@ -159,6 +159,7 @@ class Vista(unittest.TestCase):
                 expect(self.pg.locator("#anuncio")).to_contain_text("Edificio T3 cambió")
                 self.ultimo("Revisé Edificio T3")
                 expect(boton).to_have_count(0)
+                (expect(self.pg.locator("#nuevo")).to_be_visible if ancho == 390 else expect(self.pg.locator("#hilo .alba .dice").last).to_be_in_viewport)()
                 self.assertEqual(self.pg.input_value("#texto"), "estaba escribiendo")
                 self.assertLessEqual(self.pg.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
                 plegar = self.pg.get_by_role("button", name="Ocultar el correo")
