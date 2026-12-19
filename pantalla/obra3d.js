@@ -48,7 +48,7 @@ async function iniciar() {
   const peorMes = Math.max(...dias.map(x => x.sin_actuar.caja_falta_clp)), millones = x => (x / 1e6).toLocaleString('es-CL', {maximumFractionDigits: 1});
   $('#obra').textContent = D.obra; $('#rotulo').textContent = D.rotulo;
   if (elige !== null) {
-    document.body.classList.add('eligiendo'); $('#elegir').hidden = false; $('#rotulo').textContent = 'Simulación con datos inventados';
+    document.body.classList.add('eligiendo'); $('#elegir').hidden = false;
     for (const [k, x] of Object.entries(deGrilla ? {...PROYECTOS, [cual]: DE_GRILLA[cual]} : PROYECTOS)) $('#proyecto').append(new Option(x, k, k === cual, k === cual));
     for (const x of PLAZOS) { const si = x === String(D.pago.avisado_dias); $('#plazo').append(new Option(`${x} días`, x, si, si)); }
     $('#elegir').onchange = () => { location.search = new URLSearchParams({proyecto: $('#proyecto').value, dias: $('#plazo').value}); };
@@ -62,10 +62,11 @@ async function iniciar() {
   } else if (pedido !== null) { const hay = pedido === String(D.pago.avisado_dias); $('#pregunta').hidden = false; $('#pregunta').textContent = hay ? `Simulación: ¿y si pagan a ${D.pago.avisado_dias} días?` : `No hay simulación para ese plazo. Esta es a ${D.pago.avisado_dias} días`; }
   for (const s of [...D.supuestos, `En el edificio, verde es hasta ${Math.round(TOLERANCIA * 100)} puntos bajo el plan. Ámbar es más atraso que eso. Rojo es atraso con multas corriendo.`, 'El porcentaje total es el promedio de las tareas, según cuántos pisos toma cada una.']) $('#supuestos ul').append(nodo('li', '', s.replaceAll('`', '')));
   const quien = R.titulo.split(':')[0]; $('#banco').textContent = quien; $('#mensaje').textContent = `${quien}: cuesta $${millones(R.costo_clp)} millones`;
-  $('#t-carta').textContent = D.carta.asunto; $('#para').textContent = `Para: ${D.carta.para}`; $('#texto-carta').textContent = D.carta.texto; $('#si-aceptan').textContent = R.condicion;
+  if (D.carta) { $('#t-carta').textContent = D.carta.asunto; $('#para').textContent = `Para: ${D.carta.para}`; $('#texto-carta').textContent = D.carta.texto; $('#si-aceptan').textContent = R.condicion; }
   
   $('.sin b').textContent = `$${num.format(enPesos(multaSin))}`; if (multaSin >= D.multa.tope_uf) $('.sin span').textContent = 'millones en multas: llega al tope'; $('.con b').textContent = `$${num.format(cuesta + multaCon)}`; $('.con em').textContent = `${num.format(cuesta)} de financiamiento y ${num.format(multaCon)} de multas`;
-  $('#letra').textContent = `Multas: ${num.format(multaSin)} UF contra ${num.format(R.multa_sin_uf)} UF. Proyectado, por confirmar.`; $('#condicion').textContent = `Si aceptan ${pide} días más, la multa baja a $${num.format(enPesos(R.multa_con_uf))} millones`;
+  $('#letra').textContent = `Multas: ${num.format(multaSin)} UF contra ${num.format(R.multa_sin_uf)} UF. Proyectado, por confirmar.`; const baja = enPesos(R.multa_con_uf) < multaCon ? `$${num.format(enPesos(R.multa_con_uf))} millones` : `${num.format(R.multa_con_uf)} UF`;
+  $('#condicion').textContent = D.carta ? `Si aceptan ${pide} ${pide === 1 ? 'día' : 'días'} más, la multa baja a ${baja}` : 'No hace falta pedir más plazo';
   const escribir = (t, largo) => { const f = new Date(t * DIA); if (largo) return f.toLocaleDateString('es-CL', {day: 'numeric', month: 'long', timeZone: 'UTC'}); return `${f.getUTCDate()} ${MESES[f.getUTCMonth()]} ${f.getUTCFullYear()}`; };
   const BIEN = 'La obra avanza', CAMBIO = `Pagará a ${D.pago.avisado_dias} días, no a ${D.pago.pactado_dias}`, FRENO = D.alcanza ? 'La caja alcanza: la obra no se frena' : 'Sin decidir, la obra se frena', RITMO = 'La obra retoma su ritmo', VUELTA = `Volvamos al ${escribir(F.aviso, true)}: ${decidido ? 'así sigue la obra con tu decisión' : 'esto pasa si decides ese día'}`, EVITAR = 'Esto es lo que puedes evitar', SIGUE = 'Decidió a tiempo: la obra sigue', FIN = 'Decidió a tiempo: la obra se terminó';
 
@@ -104,7 +105,7 @@ async function iniciar() {
     $('#atraso').hidden = S.cuentas > 0; pon($('#atraso b'), num.format(V.atraso)); pon($('#atraso span'), V.atraso === 1 ? 'día de atraso' : 'días de atraso');
     $('#cuentas').hidden = !S.cuentas; $('.con').classList.toggle('ya', S.cuentas > 1); $('#letra').hidden = S.cuentas < 2; $('#condicion').hidden = !S.cond;
     $('#rescatar').hidden = S.mensaje || S.cuentas > 0; $('#rescatar').style.visibility = S.vuelve || S.t < F.aviso || D.alcanza ? 'hidden' : '';   // antes del aviso no hay nada que rescatar
-    $('#ver-carta').hidden = !S.carta; $('#mensaje').hidden = !S.mensaje; $('#frase').classList.toggle('doble', !S.foco && S.frase === VUELTA); $('#frase').classList.toggle('larga', !S.foco && S.frase.length > 40 && S.frase !== VUELTA); $('#frase').classList.toggle('media', !S.foco && S.frase.length > 31 && S.frase.length <= 40); pon($('#frase'), S.foco ? barras.find(x => x.id === S.foco)?.nombre ?? S.foco_nombre : S.frase);
+    $('#ver-carta').hidden = !S.carta || !D.carta; $('#mensaje').hidden = !S.mensaje; $('#frase').classList.toggle('doble', !S.foco && S.frase === VUELTA); $('#frase').classList.toggle('larga', !S.foco && S.frase.length > 40 && S.frase !== VUELTA); $('#frase').classList.toggle('media', !S.foco && S.frase.length > 31 && S.frase.length <= 40); pon($('#frase'), S.foco ? barras.find(x => x.id === S.foco)?.nombre ?? S.foco_nombre : S.frase);
     for (const b of barras) {
       const p = [0, 1].map(i => mezcla(b.g.plan[i], b.g.con[i], S.r)), o = b.g.plan, q = [0, 1].map(i => mezcla(b.g.sin[i], b.g.con[i], S.r)), va = limite(t, ...q), e = Math.max(...b.ids.map(id => V.nivel[id]));
       ancho(b.plan, ...o); ancho(b.toque, ...o); ancho(b.nuevo, ...p); b.nuevo.hidden = !S.r; ancho(b.real, q[0], va); ancho(b.cola, va, q[1]); b.cola.style.opacity = t > F.aviso ? .8 : 0; b.real.dataset.e = e; b.cola.dataset.e = Math.max(e, S.r < .6 && q[1] - o[1] > 7 ? 1 : 0); // lo que viene: ámbar si va a terminar tarde

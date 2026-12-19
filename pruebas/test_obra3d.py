@@ -383,6 +383,16 @@ class Obra(unittest.TestCase):
         self.abrir("?momento=sin-actuar")
         self.assertFalse(self.pg.locator("#ejemplos").is_visible())
 
+    def test_sin_dias_que_pedir_no_hay_carta(self):
+        for consulta, condicion, carta in (("?proyecto=edificio-20&dias=75", "No hace falta pedir más plazo", False), ("?proyecto=casas-18&dias=60", "No hace falta pedir más plazo", False),
+                                           ("?proyecto=edificio-10&dias=60", "Si aceptan 1 día más, la multa baja a", True)):
+            with self.subTest(consulta=consulta):
+                self.abrir(f"{consulta}&momento=rescate")
+                self.assertIn(condicion, self.texto("#condicion"))
+                self.assertEqual(self.pg.locator("#ver-carta").is_visible(), carta)
+                self.assertNotRegex(self.pg.evaluate("document.body.innerText"), r"\b0 días|\b1 días")
+                self.pg.close()
+
     def test_describir_la_obra(self):
         for frase, obra, dias, dice in (("edificio de 9 pisos, me pagan a tres meses", "Edificio de 10 pisos", "90", "Te muestro 10 pisos, lo más parecido que tengo calculado."),
                                         ("treinta y seis casas", "Conjunto de 36 casas", "75", "No dijiste el plazo de pago"), ("edificio de 4 pisos a 60 días", "Edificio de 4 pisos", "60", "")):
