@@ -1,4 +1,6 @@
 """Casos por actor: qué se espera, qué salió y si pasó.  `python casos/casos.py` escribe docs/casos-ficticios.md"""
+import re
+
 from obras import OBRAS, RAIZ, obra, proyecto
 
 import acciones
@@ -28,10 +30,10 @@ def igual(clave, actor, **cambios):
     return abs(despues - antes) < .01, f"peor mes: {antes:,.0f} a {despues:,.0f}"
 
 
-def consejo(clave, dias):
+def consejo(clave, dias, descartadas=()):
     """Lo que recomienda el Consejero si a esta obra le avisan ese plazo."""
     s = obra(clave)
-    return acciones.comparar(proyecto(s, "constructora", clave), {"dias_pactados": 30, "dias_pago": dias}, proyecto(s, "contratista", clave))
+    return acciones.comparar(proyecto(s, "constructora", clave), {"dias_pactados": 30, "dias_pago": dias}, proyecto(s, "contratista", clave), None, descartadas)
 
 
 def no_deja_a_nadie_sin_caja(c):
@@ -85,6 +87,17 @@ def casos():
             c = consejo(k, d)
             yield k, "Consejero", f"Le avisan pago a {d} días", "No recomienda nada que deje sin caja a la constructora o al contratista", *no_deja_a_nadie_sin_caja(c)
 
+        # --- agregados después de la primera corrida: al romper el cálculo a propósito, estos errores no se notaban
+        a, b = (resumen(obra(k, atraso_obra=3, multa=x), "constructora")["resultado"] for x in (0, .05))
+        tope = base["contrato_uf"] * .045
+        yield k, "constructora", "La misma obra atrasada 3 meses, con y sin multa", "La multa le quita 4,5 % del contrato", \
+            .0397 * tope < a - b < .0450 * tope, f"resultado: {a:,.0f} a {b:,.0f}"
+        for d in (75, 120):
+            o = next(o for o in consejo(k, d)["opciones"] if o["id"] == "calendario")
+            yield k, "Consejero", f"Le avisan pago a {d} días", "El calendario que propone deja caja y es más corto que lo avisado", \
+                not o["constructora"]["sin_caja"] and 30 <= o["datos"]["dias_pago"] < d, f"a {o['datos']['dias_pago']} días, peor mes {o['constructora']['saldo_peor']:,.0f}"
+            yield k, "Consejero", f"A {d} días, y no aceptan el calendario", "No recomienda nada que deje sin caja a ninguno", *no_deja_a_nadie_sin_caja(consejo(k, d, ["calendario"]))
+
     # --- lo que se espera de una obra en particular
     yield "demo", "contratista", "El cable sube 50 %", "Queda sin caja", (x := peor(obra("demo", g_cables=50), "contratista")) < 0, f"peor mes {x:,.0f}"
     r = {a: resumen(obra("demo", dias_pago=75, traspaso=100), a)["mes_sin_caja"] for a in ("constructora", "contratista")}
@@ -122,15 +135,20 @@ def casos():
         a["recomendada"] == b["recomendada"] and abs(b["sin_actuar"]["saldo_peor"] / 1000 - a["sin_actuar"]["saldo_peor"]) < .1, f"{a['recomendada']} y {b['recomendada']}"
 
 
+def en_chileno(t):
+    """1,234.5 -> 1.234,5"""
+    return re.sub(r"(?<=\d),(?=\d{3})", ".", re.sub(r"(?<=\d)\.(?=\d)", ";", t)).replace(";", ",")
+
+
 def informe(filas):
     malas = sum(not f[4] for f in filas)
     t = ["# Casos ficticios: otras obras y otros problemas", "",
          f"Lo escribe `python casos/casos.py`. {len(filas)} comprobaciones, {len(filas) - malas} pasan y {malas} no. Montos en millones de pesos.", "",
-         "Las expectativas se guardaron en un commit antes de la primera corrida. Las obras son inventadas, salvo los montos mensuales de la pública, "
+         "Las expectativas se guardaron en un commit (`a57ebb8`) antes de la primera corrida. Después rompimos el cálculo a propósito de cinco maneras: dos no se notaban, y por eso sumamos las filas de la multa, del plazo propuesto y de cuando no aceptan el calendario. Las obras son inventadas, salvo los montos mensuales de la pública, "
          "que vienen de dos ofertas reales sin nombre (`motor/cuartel.json`). Comprobar que el cálculo es coherente no prueba que acierte en una obra real.", "",
          "## Obras", ""] + [f"- **{k}:** {n}." for k, (n, _) in OBRAS.items()] + ["",
          "| Obra | Actor | Situación | Qué se esperaba | Qué salió | ¿Pasó? |", "|---|---|---|---|---|---|"]
-    t += [f"| {k} | {a} | {s} | {e} | {r} | {'Sí' if ok else '**No**'} |" for k, a, s, e, ok, r in filas]
+    t += [f"| {k} | {a} | {s} | {e} | {en_chileno(r)} | {'Sí' if ok else '**No**'} |" for k, a, s, e, ok, r in filas]
     return "\n".join(t).replace("-0 ", "0 ") + "\n"
 
 
