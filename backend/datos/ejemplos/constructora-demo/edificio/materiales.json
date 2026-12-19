@@ -1,0 +1,25 @@
+{
+  "actualizado": "2026-12-19T09:00:00-03:00",
+  "datos": {
+    "fecha": "2026-12-19",
+    "materiales": [
+      {"id": "porcelanato", "nombre": "Porcelanato", "unidad": "m²", "partida": "pavimentos", "avance": 0.25,
+       "presupuesto_total": 6000, "despachado": 2400, "en_bodega": 350, "precio_clp": 12000,
+       "consumo_diario": 40, "plazo_entrega_dias": 10, "pedido_llega": "2026-12-24"},
+      {"id": "silicona", "nombre": "Silicona", "unidad": "tubos", "partida": "sellos", "avance": 0.25,
+       "presupuesto_total": 1600, "despachado": 450, "en_bodega": 45, "precio_clp": 4000,
+       "consumo_diario": 15, "plazo_entrega_dias": 5, "pedido_llega": null},
+      {"id": "yeso_carton", "nombre": "Yeso cartón", "unidad": "planchas", "partida": "tabiques", "avance": 0.4,
+       "presupuesto_total": 9000, "despachado": 4600, "en_bodega": 1000, "precio_clp": 7000,
+       "consumo_diario": 50, "plazo_entrega_dias": 7, "pedido_llega": null}
+    ]
+  },
+  "respaldos": {
+    "materiales/porcelanato/despachado": {"valor": 2400, "documento": "Suma de las guías de despacho de porcelanato (inventadas)"},
+    "materiales/porcelanato/en_bodega": {"valor": 350, "documento": "Conteo de bodega del 18-12-2026 (inventado)"},
+    "materiales/porcelanato/avance": {"valor": 0.25, "documento": "Avance de pavimentos en el libro de obra (inventado)"},
+    "materiales/silicona/despachado": {"valor": 450, "documento": "Suma de las guías de despacho de silicona (inventadas)"},
+    "materiales/silicona/en_bodega": {"valor": 45, "documento": "Conteo de bodega del 18-12-2026 (inventado)"},
+    "materiales/silicona/avance": {"valor": 0.25, "documento": "Avance de sellos en el libro de obra (inventado)"}
+  }
+}
