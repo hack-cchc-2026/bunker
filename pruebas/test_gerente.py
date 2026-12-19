@@ -224,6 +224,60 @@ class Vista(unittest.TestCase):
         expect(self.pg.locator(".cambio")).to_have_count(0)
         self.assertEqual(self.fallas, [])
 
+    def puerta_fija(self, mensajes, obras=None, correos=()):
+        """La puerta, con una conversación que no cambia."""
+        d = {"semaforo": obras or GRABADO["todos"]["obras"], "conversacion": {"mensajes": mensajes}, "correos": list(correos)}
+        self.pg.route("**/v1/**", lambda r: r.fulfill(status=404) if "ejemplo" in r.request.url else r.fulfill(json=d[r.request.url.split("/v1/")[1]]))
+
+    def test_la_conversacion_lleva_al_3d_solo_para_la_obra_simulada(self):
+        mensajes, fin = GRABADO["todos"]["mensajes"], GRABADO["borradores"]["mas"]
+        aviso = mensajes[:GRABADO["correo"]["hasta"]]
+        otra, otro_plazo = json.loads(json.dumps(aviso)), json.loads(json.dumps(aviso))
+        otra[-1]["tarjeta"]["datos"]["obra_id"] = "mall-poniente"
+        otro_plazo[-1]["tarjeta"]["datos"]["dias_avisados"] = 80
+        self.abrir()
+        for nombre, hilo, texto, destino in (("aviso", aviso, "Ver qué pasa si no decido", "obra3d.html?momento=sin-actuar"),
+                                             ("borradores", [*mensajes, *fin], "Ver cómo sigue la obra", "obra3d.html?momento=rescate&decidido=1"),
+                                             ("confirmar", [*mensajes, *fin[:2]], None, None), ("otra obra", otra, None, None), ("sin simulación", otro_plazo, None, None)):
+            with self.subTest(nombre):
+                self.pg.unroute_all()
+                self.puerta_fija(hilo)
+                self.ir()
+                expect(self.pg.locator("#hilo .alba")).to_have_count(sum(m["de"] == "asistente" for m in hilo))
+                enlace = self.pg.locator("#hilo .ver3d")
+                expect(enlace).to_have_count(1 if texto else 0)
+                if texto:
+                    expect(enlace).to_have_text(texto)
+                    self.assertEqual(enlace.get_attribute("href"), destino)
+        self.assertEqual(self.fallas, [])
+
+    def test_al_volver_del_3d_la_conversacion_sigue_donde_estaba(self):
+        for ancho, alto in ((1366, 768), (390, 844)):
+            with self.subTest(ancho=ancho):
+                self.abrir(ancho, alto)
+                self.puerta_fija([*GRABADO["todos"]["mensajes"], *GRABADO["borradores"]["mas"]], GRABADO["borradores"]["obras"], GRABADO["borradores"]["correos"])
+                self.ir()
+                expect(self.pg.locator(".ver3d")).to_be_visible()
+                self.pg.wait_for_timeout(500)
+                self.pg.locator("#hilo summary").first.evaluate("e => e.click()")  # un detalle de más arriba queda abierto
+                self.pg.fill("#texto", "estaba escribiendo")
+                self.pg.locator(".ver3d").scroll_into_view_if_needed()
+                self.pg.mouse.wheel(0, 60)
+                self.pg.wait_for_timeout(400)
+                donde = "[scrollY, document.querySelector('#hilo').scrollTop].map(Math.round)"
+                antes = self.pg.evaluate(donde)
+                self.assertGreater(max(antes), 100)
+                self.pg.locator(".ver3d").evaluate("e => e.click()")
+                self.pg.wait_for_url("**/obra3d.html?momento=rescate&decidido=1")
+                self.pg.goto(f"{self.b.urls['puerta']}/gerente.html")  # como «Volver a Bunker»: una página nueva, no «atrás»
+                expect(self.pg.locator(".ver3d")).to_be_focused()
+                self.pg.wait_for_timeout(500)
+                for a, b in zip(antes, self.pg.evaluate(donde)):
+                    self.assertAlmostEqual(a, b, delta=3)
+                self.assertEqual(self.pg.input_value("#texto"), "estaba escribiendo")
+                expect(self.pg.locator("#hilo details").first).to_have_attribute("open", "")
+                self.assertEqual(self.fallas, [])
+
     def test_lo_nuevo_no_mueve_a_quien_lee_ni_borra_lo_abierto(self):
         base = GRABADO["todos"]
         d = {"obras": base["obras"], "correos": [], "mensajes": [{**m, "id": i, "tarjeta": base["mensajes"][-1]["tarjeta"] if i == 0 else None} for i, m in enumerate(base["mensajes"] * 4)]}
@@ -316,7 +370,8 @@ class Vista(unittest.TestCase):
         expect(self.pg.locator("#correo.hay")).to_be_visible()
         self.pg.wait_for_timeout(500)  # el correo aparece después y achica la conversación
         caja = self.pg.evaluate("document.querySelector('#escribir').getBoundingClientRect().top")
-        for x in (*botones.all(), *self.pg.locator(".t-borradores dl").all()):
+        expect(self.pg.locator(".ver3d")).to_have_text("Ver cómo sigue la obra")
+        for x in (*botones.all(), *self.pg.locator(".t-borradores dl").all(), self.pg.locator(".ver3d")):
             donde = x.bounding_box()
             self.assertGreaterEqual(donde["y"], 0)
             self.assertLessEqual(donde["y"] + donde["height"], caja)

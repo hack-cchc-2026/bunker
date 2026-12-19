@@ -128,7 +128,7 @@ function aguante(f) {
 }
 const faltan = f => Math.max(0, -(f.opciones.find(o => o.id === 'caja_propia')?.caja_minima_clp ?? 0));
 // Cuando Alba habla primero: solo cuánto falta y hasta qué día aguanta. Las salidas quedan a un toque, y enteras cuando el gerente pregunta.
-const primerAviso = f => `${aguante(f)}<details class="salidas"><summary>Ver las salidas</summary>${salidas(f)}</details>`;
+const primerAviso = (f, en3d) => `${aguante(f)}${en3d}<details class="salidas"><summary>Ver las salidas</summary>${salidas(f)}</details>`;
 const financiamiento = f => aguante(f) + salidas(f);
 function salidas(f) {
   const orden = [...f.opciones].sort((a, b) => (b.id === f.recomendada) - (a.id === f.recomendada) || b.alcanza - a.alcanza || a.costo_clp - b.costo_clp);
@@ -137,13 +137,30 @@ function salidas(f) {
       <td>${o.alcanza ? `${caja(o.caja_minima_clp)}<small>${o.deuda_final_clp ? `Alcanza. Al mes ${f.horizonte_meses} aún debes ${millones(o.deuda_final_clp)}` : o.deuda_final_clp === 0 ? `Alcanza. En ${f.horizonte_meses} meses queda pagado el banco` : 'Alcanza'}</small>` : `${o.caja_minima_clp < 0 ? millones(o.caja_minima_clp) : ''}<small>${o.por_que_no ? enMillones(punto(o.por_que_no)) : 'No alcanza'}</small>`}</td></tr>`).join('')}</tbody></table>
     ${f.supuestos?.length ? `<details class="letra" open><summary>Supuestos usados</summary><ul>${f.supuestos.map(s => `<li>${junto(punto(s))}</li>`).join('')}</ul></details>` : ''}`;
 }
-// Lo que se aprueba, con su costo. Sale del cálculo que calza con el aviso: una prueba con otros días no sirve.
-function seAprueba(a) {
-  if (a.confirmar !== 'aprobado') return '';
+// El cálculo que calza con lo que se aprueba: una prueba con otros días no sirve.
+function calculoDe(a) {
+  if (a.confirmar !== 'aprobado') return null;
   const texto = String(a.texto ?? ''), pesos = n => `$${String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '.')}`;
   for (const m of [...vistos].reverse()) {
     const f = m.tarjeta?.tipo === 'financiamiento' && m.tarjeta.datos.obra_id === a.obra_id ? m.tarjeta.datos : null, o = f?.opciones.find(x => x.id === f.recomendada);
-    if (o && texto.toLowerCase().includes(o.nombre.toLowerCase()) && (!o.costo_clp || texto.includes(pesos(o.costo_clp)))) return `${esc(o.nombre)}${o.costo_clp ? ` por ${millones(o.costo_clp)}` : ''}`;
+    if (o && texto.toLowerCase().includes(o.nombre.toLowerCase()) && (!o.costo_clp || texto.includes(pesos(o.costo_clp)))) return {f, o};
+  }
+  return null;
+}
+function seAprueba(a) {
+  const o = calculoDe(a)?.o;
+  return o ? `${esc(o.nombre)}${o.costo_clp ? ` por ${millones(o.costo_clp)}` : ''}` : '';
+}
+// La obra en 3D: solo hay simulación de esta obra y con estos plazos. Cada plazo nuevo necesita su archivo en pantalla/ y en la puerta.
+const EN_3D = {obra_id: 'edificio', base: 75, plazos: [75]};
+const ver3d = (texto, momento, dias) => EN_3D.plazos.includes(dias) ? `<a class="boton ver3d" href="obra3d.html?${dias === EN_3D.base ? '' : `dias=${dias}&amp;`}momento=${momento}">${texto}</a>` : '';
+// Un enlace por mensaje, y solo en el último. Obra y plazo salen de las tarjetas, nunca del texto.
+function al3d(xs, i, sola) {
+  const t = xs[i].tarjeta, f = t?.datos;
+  if (t?.tipo === 'financiamiento' && f.obra_id === EN_3D.obra_id && sola && faltan(f)) return ver3d('Ver qué pasa si no decido', 'sin-actuar', f.dias_avisados);
+  if (t?.tipo === 'borradores') {
+    const a = xs.slice(0, i).findLast(m => m.de === 'asistente')?.tarjeta;
+    return a?.tipo === 'aviso' && a.datos.obra_id === EN_3D.obra_id ? ver3d('Ver cómo sigue la obra', 'rescate&amp;decidido=1', calculoDe(a.datos)?.f.dias_avisados) : '';
   }
   return '';
 }
@@ -162,8 +179,8 @@ function macro({cifras, informes, nota}) {
 const HUECO = /\[[^[\]\n]{1,80}\]/g;
 const porCompletar = t => esc(t).replace(HUECO, '<mark>$&</mark>');
 const huecos = t => { const n = String(t ?? '').match(HUECO)?.length ?? 0; return n ? `<p class="huecos">${n === 1 ? 'Falta 1 dato por completar' : `Faltan ${n} datos por completar`}</p>` : ''; };
-function borradores(xs) {
-  return `<h3>${xs.length === 1 ? 'Un borrador listo' : `${xs.length} borradores listos`} para revisar</h3><ul>${xs.map(b => `<li><p class="sin-enviar">Borrador: no se ha enviado</p>
+function borradores(xs, ultima, en3d) {
+  return `<div class="titulo"><h3>${xs.length === 1 ? 'Un borrador listo' : `${xs.length} borradores listos`} para revisar</h3>${en3d}</div><ul>${xs.map(b => `<li><p class="sin-enviar">Borrador: no se ha enviado</p>
     <dl><div><dt>Para</dt><dd>${esc(b.para)}</dd></div><div><dt>Asunto</dt><dd>${esc(b.asunto)}</dd></div></dl><details><summary aria-label="Leer el correo para ${esc(b.para)}">Leer el correo</summary><p class="escrito">${porCompletar(b.texto)}</p></details>${huecos(b.texto)}
     <div class="botones"><button type="button" data-copiar aria-label="Copiar el texto para ${esc(b.para)}">Copiar el texto</button><span role="status"></span></div></li>`).join('')}</ul>`;
 }
@@ -182,10 +199,10 @@ async function copiar(boton) {
   clearTimeout(boton.espera); boton.espera = setTimeout(() => { dice.textContent = ''; }, 6000);
 }
 const DIBUJO = {financiamiento, aviso, macro, borradores};   // el semáforo no se repite: está siempre a la vista
-function tarjeta(t, ultima, sola) {
+function tarjeta(t, ultima, sola, en3d) {
   if (!t || !DIBUJO[t.tipo]) return '';
-  if (sola && ultima && t.tipo === 'financiamiento') return `<div class="tarjeta t-financiamiento">${primerAviso(t.datos)}</div>`;
-  const cuerpo = DIBUJO[t.tipo](t.datos, ultima);
+  if (sola && ultima && t.tipo === 'financiamiento') return `<div class="tarjeta t-financiamiento">${primerAviso(t.datos, en3d)}</div>`;
+  const cuerpo = DIBUJO[t.tipo](t.datos, ultima, en3d);
   return ultima ? `<div class="tarjeta t-${t.tipo}">${cuerpo}</div>` : `<details class="tarjeta t-${t.tipo}"><summary>${t.tipo === 'borradores' ? 'Ver los borradores. No se han enviado' : 'Ver el detalle'}</summary>${cuerpo}</details>`;
 }
 // La primera frase es la respuesta; el resto la explica.
@@ -200,8 +217,8 @@ function cabeza(m, sola) {
   const primera = m.texto.match(/^.+?[.!?](?=\s|$)/s)?.[0] ?? m.texto;
   return `<div class="urgente">${/\$\d/.test(primera) ? '' : `<p class="cifra-grande">Faltan ${millones(falta)}</p>`}${frases(m.texto)}</div>`;
 }
-const burbuja = (m, ultima, sola) => m.de === 'gerente' ? `<article class="yo"><p>${esc(m.texto)}</p></article>`
-  : `<article class="alba"><header><b>Alba</b><time datetime="${esc(m.cuando)}">${hora(m.cuando)}</time></header>${cabeza(m, sola)}${tarjeta(m.tarjeta, ultima, sola)}</article>`;
+const burbuja = (m, ultima, sola, en3d) => m.de === 'gerente' ? `<article class="yo"><p>${esc(m.texto)}</p></article>`
+  : `<article class="alba"><header><b>Alba</b><time datetime="${esc(m.cuando)}">${hora(m.cuando)}</time></header>${cabeza(m, sola)}${tarjeta(m.tarjeta, ultima, sola, en3d)}</article>`;
 
 let vistos = [], ocupada = false, turno = 0;
 const suave = () => quieto() ? 'auto' : 'smooth';
@@ -237,7 +254,7 @@ function pintar(xs, pendiente) {
   const hilo = $('#hilo'), primera = !('firma' in hilo.dataset), pregunto = Boolean(pendiente) || 'pendiente' in hilo.dataset;
   const sigue = propio() && (hilo.scrollHeight - hilo.scrollTop - hilo.clientHeight < 80 || Math.abs(hilo.scrollTop - destino) < 8);
   const ultima = xs.findLastIndex(m => m.de === 'asistente');
-  poner(hilo, [...(xs.length || pendiente ? [] : ['<div class="vacio"><h2>Nada urgente por ahora</h2><p>Alba está atenta a tus obras. Si algo se pone grave, te escribe aquí.</p></div>']), ...xs.map((m, i) => burbuja(m, i === ultima && !pendiente, xs[i - 1]?.de !== 'gerente')),
+  poner(hilo, [...(xs.length || pendiente ? [] : ['<div class="vacio"><h2>Nada urgente por ahora</h2><p>Alba está atenta a tus obras. Si algo se pone grave, te escribe aquí.</p></div>']), ...xs.map((m, i) => { const sola = xs[i - 1]?.de !== 'gerente', es = i === ultima && !pendiente; return burbuja(m, es, sola, es ? al3d(xs, i, sola) : ''); }),
     ...(pendiente ? [`<article class="yo"><p>${esc(pendiente)}</p></article>`, '<article class="alba pensando"><header><b>Alba</b></header><p role="status">Revisando<i></i><i></i><i></i></p></article>'] : [])]);
   hilo.dataset.firma = firma;
   if (pendiente) hilo.dataset.pendiente = 1; else delete hilo.dataset.pendiente;
@@ -314,4 +331,22 @@ new ResizeObserver(() => { if (propio() && destino !== null && Math.abs($('#hilo
 const CADA = 4000;   // por si llega un correo o Alba tiene algo nuevo que decir
 async function vigilar() { if (!document.hidden && !ocupada && !llegando) await alDia(); setTimeout(vigilar, CADA); }
 ofreceCorreo().then(si => { ofrece = si; if (llegados) verCorreo(); }, () => {});
-alDia(true).then(() => { if (enVivo) setTimeout(vigilar, CADA); });
+// Al ir al 3D se anota dónde estaba la persona; al volver, la conversación sigue ahí.
+const VOLVER = 'bunker-volver', detalles = () => [...document.querySelectorAll('#hilo details')];
+document.addEventListener('click', e => {
+  if (!e.target.closest('.ver3d') || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  const hilo = $('#hilo');
+  try { sessionStorage.setItem(VOLVER, JSON.stringify({ultimo: vistos.at(-1)?.id, alto: propio() ? hilo.scrollTop : scrollY, sigue: Math.abs(hilo.scrollTop - destino) < 8, abierto, cambios, escrito: $('#texto').value, detalles: detalles().map(d => d.open)})); } catch { /* sin memoria del navegador, vuelve a lo último */ }
+});
+addEventListener('pageshow', e => { if (e.persisted) try { sessionStorage.removeItem(VOLVER); } catch { /* nada que borrar */ } });   // el navegador ya dejó todo como estaba
+let vuelve = null;
+try { vuelve = JSON.parse(sessionStorage.getItem(VOLVER)); sessionStorage.removeItem(VOLVER); } catch { /* empieza de cero */ }
+if (vuelve) { Object.assign(cambios, vuelve.cambios); if (enVivo) $('#texto').value = vuelve.escrito; crecer(); }
+function retomar() {
+  if (!vuelve || vuelve.ultimo !== vistos.at(-1)?.id) return;   // si Alba dijo algo nuevo, eso va primero
+  plegar(vuelve.abierto);
+  detalles().forEach((d, i) => { d.open = Boolean(vuelve.detalles[i]); });
+  if (propio()) { $('#hilo').scrollTop = vuelve.alto; destino = vuelve.sigue ? $('#hilo').scrollTop : null; } else scrollTo(0, vuelve.alto);
+  $('.ver3d')?.focus({preventScroll: true});
+}
+alDia(true).then(retomar).then(() => { if (enVivo) setTimeout(vigilar, CADA); });
