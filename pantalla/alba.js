@@ -34,8 +34,9 @@ function senalar(marca) {
   enfocar(que === 'opcion' ? $(`input[name=opcion][value="${id}"]`)?.closest('label') : DONDE[que]?.());
 }
 
-const voz = new Voz((texto, pos) => { $('#alba-dicho').textContent = texto.slice(0, pos); $('#alba-resto').textContent = texto.slice(pos); },
-  f => { $('#alba-fuente').textContent = f === 'ElevenLabs' ? '' : `Voz: ${f}`; });
+const voz = new Voz((texto, pos) => { $('#alba-dicho').textContent = texto.slice(0, pos); $('#alba-resto').textContent = texto.slice(pos);
+    const l = $('#alba-linea'), d = $('#alba-dicho').getClientRects(), u = d[d.length - 1]; if (u) l.scrollTop += u.bottom - l.getBoundingClientRect().top - l.clientHeight * .67; },
+  f => { $('#alba-fuente').textContent = f === 'ElevenLabs' ? '' : f === 'solo subtítulos' ? 'Sin voz: solo subtítulos' : `Con ${f}`; });
 async function decir(t) {
   const n = ++turno; $('#alba').dataset.estado = 'habla';
   await voz.decir(t, senalar);
