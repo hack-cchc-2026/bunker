@@ -6,13 +6,13 @@ import {buscar, crear, mes, saldo, SIN_ACCESO, SIN_LECTURA} from '../pantalla/al
 const OBRAS = [{id: 'edificio-t3-constructora', nombre: 'Edificio T3', rol: 'constructora'}, {id: 'edificio-t3-contratista', nombre: 'Edificio T3', rol: 'contratista'}, {id: 'casas-sur-constructora', nombre: 'Casas del Sur', rol: 'constructora'}];
 const T3 = {nombre: 'Edificio T3', mes_inicio: '2026-03-01', supuestos: [], partidas: [{id: 'materiales__terminaciones_out'}]};
 const CAJA = {mes_sin_caja: null, mes_peor: 17, saldo_peor: 419.2};
-const HOY = {30: CAJA, 45: {mes_sin_caja: null, mes_peor: 12, saldo_peor: 190.2}, 75: {mes_sin_caja: 11, fecha_sin_caja: 'enero de 2027', mes_peor: 13, saldo_peor: -314.9}};
+const HOY = {30: CAJA, 60: {mes_sin_caja: 11, fecha_sin_caja: 'enero de 2027', mes_peor: 12, saldo_peor: -66.6}, 45: {mes_sin_caja: null, mes_peor: 12, saldo_peor: 190.2}, 75: {mes_sin_caja: 11, fecha_sin_caja: 'enero de 2027', mes_peor: 13, saldo_peor: -314.9}};
 const propuesta = (dias, seguimiento = 'espera_decision') => ({agente: 'consejero', seguimiento, evento: {dias_pago: dias, dias_pactados: 30}, recomendada: 'calendario',
   sin_actuar: {sin_caja: 'enero de 2027', mes_peor: 'marzo de 2027', saldo_peor: -314.9},
   opciones: [{id: 'calendario', nombre: 'Acordar un calendario', datos: {dias_pago: 45}, constructora: {saldo_peor: 190.2, mes_peor: 'febrero de 2027'}, contratista: {sin_caja: null}, costo: 0.1, por_que_no: []},
     {id: 'traspaso', nombre: 'Pagar más tarde', datos: {semanas: 4}, constructora: {saldo_peor: 60, mes_peor: 'febrero de 2027'}, contratista: {sin_caja: 'febrero de 2027', saldo_peor: -36.4}, costo: 0, por_que_no: ['Deja sin caja al contratista']}]});
 
-function armar({avisos = [], fallas = {}, ...resto} = {}) {
+function armar({avisos = [], fallas = {}, resultado = 'pendiente', ...resto} = {}) {
   const llamadas = [], marcas = [], estado = {avisos};
   const pedir = async (url, cuerpo) => {
     llamadas.push([url, cuerpo]);
@@ -21,6 +21,7 @@ function armar({avisos = [], fallas = {}, ...resto} = {}) {
     if (url.endsWith('/caja')) return CAJA;
     if (url.endsWith('/diagnostico')) return {hoy: HOY[cuerpo.variables.pago_atrasado.actual]};
     if (url.includes('/avisos')) return estado.avisos;
+    if (url.endsWith('/consejero') && resultado !== 'pendiente') return {resultado, aviso: null, recomendada: null};
     if (url.endsWith('/consejero')) { estado.avisos = [{id: 9, propuesta: propuesta(cuerpo.dias_pago)}]; return {resultado: 'pendiente'}; }
     return T3;
   };
@@ -75,6 +76,13 @@ test('no pasa por encima de lo aprobado ni de quien está decidiendo', async () 
   const igual = armar({avisos: [{id: 3, propuesta: propuesta(75)}]});
   await igual.h.simular_atraso({dias: 75});
   for (const x of [aprobado, firmando, igual]) assert.equal(pidioConsejo(x.llamadas), false);
+});
+
+test('preguntar por 60 días con un anuncio de 75 da la cifra de 60, no las opciones de 75', async () => {
+  const {h} = armar({resultado: 'solo_pregunta', avisos: [{id: 3, propuesta: propuesta(75)}]}), texto = await h.simular_atraso({dias: 60}), r = JSON.parse(texto);
+  assert.equal(r.en_el_peor_mes, 'faltan 67 millones de pesos'); assert.equal(r.peor_mes, 'febrero de 2027');
+  assert.match(r.salida, /No guardé nada.*pendiente es la de 75 días.*No hay una salida calculada para 60/);
+  assert.doesNotMatch(texto, /ver_opciones|315|190/);
 });
 
 test('quien solo puede ver recibe la cifra igual', async () => {
