@@ -1,4 +1,4 @@
-// node --test alba/    Las herramientas de la conversación, contra API de mentira.
+// node --test alba/*.test.mjs    Las herramientas de la conversación, contra API de mentira.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {buscar, crear, mes, saldo, SIN_ACCESO, SIN_LECTURA} from '../pantalla/alba-herramientas.js';
@@ -62,7 +62,7 @@ test('si la caja alcanza, simular no guarda nada', async () => {
 test('si falta caja, simular deja la propuesta y cuenta la salida', async () => {
   const {h, llamadas, marcas} = armar(), r = JSON.parse(await h.simular_atraso({dias: 75}));
   assert.equal(r.en_el_peor_mes, 'faltan 315 millones de pesos'); assert.equal(r.peor_mes, 'marzo de 2027');
-  assert.equal(r.salida.recomendada.detalle, 'pago a 45 días como máximo');
+  assert.equal(r.salida.recomendada.detalle, 'pago a 45 días como máximo'); assert.match(r.salida.estado, /^guardé una propuesta/);
   assert.deepEqual(llamadas.find(([u]) => u.endsWith('/consejero'))[1], {dias_pago: 75, contratista: 'edificio-t3-contratista', compra_partida: 'materiales__terminaciones_out', visto: ''});
   assert.ok(marcas.includes('aviso'));
 });
@@ -79,7 +79,7 @@ test('no pasa por encima de lo aprobado ni de quien está decidiendo', async () 
 
 test('quien solo puede ver recibe la cifra igual', async () => {
   const r = JSON.parse(await armar({fallas: {'/consejero': 403}}).h.simular_atraso({dias: 75}));
-  assert.equal(r.en_el_peor_mes, 'faltan 315 millones de pesos'); assert.match(r.salida, /puede ver/);
+  assert.equal(r.en_el_peor_mes, 'faltan 315 millones de pesos'); assert.match(r.salida, /no tiene permiso.*No se guardó nada/);
 });
 
 test('un plazo raro se pregunta, no se adivina', async () => {

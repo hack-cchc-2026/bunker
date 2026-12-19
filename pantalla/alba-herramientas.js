@@ -1,6 +1,6 @@
 // Lo que Alba puede consultar mientras conversa. Corre en el navegador con la sesión de la persona: el permiso lo pone el servidor.
 // Devuelve textos cortos con las cifras de las API ya redondeadas. Aquí no se calcula la caja, y no hay forma de aprobar, enviar ni pagar.
-// Sin red ni pantalla propias: se prueba con `node --test alba/`.
+// Sin red ni pantalla propias: se prueba con `node --test alba/*.test.mjs`.
 export const SIN_ACCESO = 'No tienes acceso a esa obra.';
 export const SIN_LECTURA = 'No pude leer la obra. Inténtalo de nuevo.';
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -99,7 +99,7 @@ export function crear({pedir, API, AGENTES, obra, senalar = () => {}, actualizar
   // Deja la propuesta en pantalla, igual que el formulario. Nunca pasa por encima de algo que una persona ya decidió o está decidiendo.
   async function proponer(dias, o) {
     const previo = await ultimo(), p = previo?.propuesta;
-    const contar = q => { const r = q.opciones.find(x => x.id === q.recomendada); return r ? {recomendada: opcion(r, q), estado: 'propuesta en pantalla; decide la persona con el botón'} : 'Ninguna opción alcanza por sí sola.'; };
+    const contar = (q, nueva) => { const r = q.opciones.find(x => x.id === q.recomendada); return r ? {recomendada: opcion(r, q), estado: nueva ? 'guardé una propuesta a nombre de la persona, para que la decida con el botón' : 'esa propuesta ya estaba guardada; decide la persona con el botón'} : 'Ninguna opción alcanza por sí sola.'; };
     if (p?.seguimiento === 'espera_respuesta') return 'Ya hay una salida aprobada por una persona que espera respuesta. No la cambié.';
     if (p?.seguimiento === 'espera_decision' && previo.vigente !== false && p.evento.dias_pago === dias) { senalar('aviso'); return contar(p); }
     if (ocupada()) return 'La persona está escribiendo su decisión, así que no cambié la propuesta en pantalla.';
@@ -109,12 +109,12 @@ export function crear({pedir, API, AGENTES, obra, senalar = () => {}, actualizar
         compra_partida: o.partidas?.some(x => x.id === COMPRA) ? COMPRA : null, visto: previo ? `${previo.id} ${p.seguimiento}` : ''});
       const nuevo = await ultimo();
       await actualizar(); senalar('aviso');
-      return nuevo?.propuesta.evento.dias_pago === dias ? contar(nuevo.propuesta) : 'Usa ver_opciones para la recomendación.';
+      return nuevo?.propuesta.evento.dias_pago === dias ? contar(nuevo.propuesta, true) : 'Usa ver_opciones para la recomendación.';
     })();
     let reloj;
-    const tarda = new Promise(listo => { reloj = setTimeout(() => listo('Todavía estoy comparando las opciones. Usa ver_opciones en un momento.'), paciencia); });
+    const tarda = new Promise(listo => { reloj = setTimeout(() => listo('La propuesta se está preparando. Usa ver_opciones en un momento.'), paciencia); });
     try { return await Promise.race([trabajo, tarda]); }
-    catch (e) { return e.codigo === 403 ? 'Esta persona puede ver, pero no pedir propuestas.' : 'No pude preparar la propuesta. Las cifras de arriba sí valen.'; }
+    catch (e) { return e.codigo === 403 ? 'Esta persona no tiene permiso para pedir propuestas: su cuenta solo puede ver. No se guardó nada.' : 'No pude preparar la propuesta. Las cifras de arriba sí valen.'; }
     finally { clearTimeout(reloj); trabajo.catch(() => {}); }
   }
 
