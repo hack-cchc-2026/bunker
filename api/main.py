@@ -4,6 +4,7 @@ import logging
 import os
 import sys
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from pathlib import Path
 from typing import Literal
 from urllib.parse import quote
@@ -23,6 +24,7 @@ import datos
 import mercado
 import permisos
 import planilla
+import sesiones
 import ventas
 from permisos import Quien, quien
 
@@ -44,13 +46,17 @@ async def vida(_):
 VER = [Depends(permisos.ver)]
 app = FastAPI(title="Bunker: caja de proyectos", version="0.3", lifespan=vida)
 app.add_middleware(permisos.MismaMaquina)
+app.include_router(sesiones.rutas)
 
 
 @app.exception_handler(RequestValidationError)
-def datos_invalidos(_, e):
+def datos_invalidos(pedido, e):
     """El 422 de siempre. El error repite lo recibido, y un NaN no se puede escribir en JSON: va como texto."""
     detalle = json.loads(json.dumps(jsonable_encoder(e.errors())), parse_constant=str)
-    return JSONResponse({"detail": detalle}, 422)
+    for x in detalle if pedido.url.path == "/sesion" else ():
+        x.pop("input", None)  # ahí viene la clave
+    # Solo ASCII: un medio carácter suelto no se puede escribir en UTF-8.
+    return Response(json.dumps({"detail": detalle}), 422, media_type="application/json")
 
 
 @app.exception_handler(DataError)
@@ -125,14 +131,14 @@ def proyecto(id):
 
 
 def revisar_vigia(id, llave=None, direccion="127.0.0.1"):
-    """Pide al Vigía que mire la obra de nuevo, con la llave de quien aprobó: no hay una llave maestra.
+    """Pide al Vigía que mire la obra de nuevo, con la llave o la sesión de quien aprobó: no hay una llave maestra.
 
     El cierre ya está guardado: ninguna falla aquí puede botarlo.
     """
     try:
         base = f"http://{direccion}:19007" if AGENTES is None else AGENTES
         pedido = Request(f"{base}/proyectos/{quote(id, safe='')}/vigia", method="POST",
-                         headers={permisos.ENCABEZADO: llave} if llave else {})
+                         headers=permisos.credencial(llave))
         with urlopen(pedido, timeout=ESPERA_VIGIA) as r:
             return {"revision": "hecha", **json.load(r)}
     except Exception as e:
@@ -275,8 +281,9 @@ async def archivo(pedido: Pedido):
 
 
 def puede_cargar(q: Quien = Depends(quien)):
-    """Una obra nueva no está en ninguna llave: la crea quien aprueba en todas. Se exige antes de abrir el archivo."""
-    q.exigir("aprueba", "*")
+    """Una obra nueva no está en ninguna llave: la crea quien aprueba en todas. Con login, quien aprueba en su
+    empresa, y queda en ella. Se exige antes de abrir el archivo."""
+    q.exigir("aprueba", None if q.empresa else "*")
     return q
 
 
@@ -300,7 +307,7 @@ def bajar_planilla(id: str):
 @app.post("/planillas/revisar")
 def revisar_planilla(q: Quien = Depends(puede_cargar), contenido: bytes = Depends(archivo)):
     """Muestra qué entendió, qué celda corregir y cómo queda la caja. NO guarda nada."""
-    return planilla.revisar(contenido)
+    return planilla.revisar(contenido, q.empresa)
 
 
 @app.post("/planillas", status_code=201)
@@ -308,7 +315,9 @@ def cargar_planilla(persona: str | None = Query(default=None, min_length=1, max_
                     contenido: bytes = Depends(archivo)):
     """Crea una obra nueva. Con errores responde 422, y 409 si la obra ya existe: nunca la reemplaza."""
     q = q.firma(persona)
-    obra, errores, _ = planilla.leer(contenido)
+    obra, errores, _ = planilla.leer(contenido, q.empresa)
+    if obra and q.empresa:  # la obra nueva será suya: su id ya parte con su empresa
+        q = replace(q, proyectos=(*q.proyectos, obra["id"]))
     with permisos.accion(q, "aprueba", obra and obra["id"]) as detalle:
         if not permisos._nombre_valido((q.persona or "").replace("\x00", "")):
             raise HTTPException(422, "Falta el nombre de quien carga la obra. «sistema» está reservado")

@@ -1,0 +1,14 @@
+/* La cuenta, dentro del encabezado de cada pantalla. Hereda los colores de la página. */
+.cuenta{display:flex;align-items:center;gap:18px;margin-left:auto;font-size:14px;line-height:1.25}
+.cuenta p{display:grid;gap:2px;margin:0}.cuenta b{font:600 15px/1.25 B,Arial!important;color:inherit!important;letter-spacing:0!important;white-space:nowrap}
+.cuenta-persona{text-align:right}.cuenta-persona span{opacity:.82;white-space:nowrap}
+.cuenta select{font:14px/1.2 B,Arial;color:inherit;background:transparent;border:0;border-bottom:1px solid currentColor;border-radius:0;padding:2px 2px 3px 0;max-width:230px;min-height:24px;cursor:pointer}.cuenta option{color:#14211f;background:#fff}.mando .cuenta option{color:#e6f2ee;background:#0c1c19}
+.cuenta #salir{min-height:38px;padding:7px 14px;font-size:15px}
+.con-sesion>header{gap:8px 20px}
+.firma-de{margin:0}.obra-ajena{margin:0;padding:10px 28px;font-weight:600;background:#0b6bcb;color:#fff}
+.sin-conexion{padding:32px 28px;font-size:18px}
+@media(max-width:1240px){.con-sesion>header{flex-wrap:wrap;height:auto!important;padding-top:8px!important;padding-bottom:8px!important}.cuenta{flex-basis:100%;order:3}.cuenta-persona{margin-left:auto}}
+@media(max-width:480px){.cuenta{gap:12px}.cuenta select{max-width:46vw}.cuenta b{font-size:14px!important}.cuenta-persona{min-width:0}.cuenta-persona b{white-space:normal}}
+/* Una sola forma de hablarle a Alba: si está la conversación por voz, el botón anterior queda solo de respaldo. */
+#alba-llamada:empty{display:none}#alba-llamada:has(.llamada:not([data-estado=error]))~#alba-inicio #alba-partir{display:none}
+#alba-llamada:has(.llamada:not([data-estado=error]))~#alba-inicio #alba-sigueme{grid-column:1/-1;flex:1 1 100%;width:100%}

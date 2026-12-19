@@ -1,6 +1,5 @@
 // Aviso y pantalla de decisión. Toda cifra de caja sale de la API; aquí no se calcula la proyección.
-// La API corre en la misma máquina que sirve esta página, en el puerto 19005.
-const API = `http://${location.hostname}:19005`;
+import {API, pedir as llamar, campoNombre} from './sesion.js';
 const OBRA = `/proyectos/${encodeURIComponent(new URLSearchParams(location.search).get('obra') || 'edificio-constructora')}`;
 // Cierre inventado para la demo: reemplaza a los datos que cargaría la empresa.
 const MES = 10;
@@ -37,21 +36,14 @@ const EFECTO = {siguiente: 'Pasa al mes siguiente', redistribuir: 'Se reparte en
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
-const plata = n => `${Math.round(n) < 0 ? '−' : ''}$${Math.abs(Math.round(n)).toLocaleString('es-CL')} M`;
+const plata = n => `${n <= -.5 ? '−' : ''}$${Math.round(Math.abs(n)).toLocaleString('es-CL')} M`;
 const pct = n => n == null ? 's/d' : `${n.toLocaleString('es-CL')} %`;
 
 let obra, sinActuar, actual, ultimo = 0;
 const estado = {};   // partida -> {fase: pendiente|editando|aprobada|rechazada, regla, borrador}
 const registro = [];
 
-async function pedir(ruta, cuerpo) {
-  const r = await fetch(API + ruta, cuerpo && {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(cuerpo)});
-  if (!r.ok) {
-    const {detail} = await r.json().catch(() => ({}));
-    throw Object.assign(new Error(typeof detail === 'string' ? detail : `la API respondió ${r.status}`), {codigo: r.status});
-  }
-  return r.json();
-}
+const pedir = (ruta, cuerpo) => llamar(API + ruta, cuerpo);
 const simular = decisiones => pedir(`${OBRA}/cierre/simular`, {reales: REALES, decisiones});
 const nombreMes = (m, largo) => {
   const [a, mm] = obra.mes_inicio.split('-').map(Number);
@@ -181,7 +173,7 @@ function pintarGuardar() {
 $('#guardar').onsubmit = async ev => {
   ev.preventDefault();
   if (quedan()) return;
-  const b = $('#guardar button'), reglas = decisiones(), persona = $('#persona').value.trim(), nota = $('#motivo').value.trim();
+  const b = $('#guardar button'), reglas = decisiones(), persona = $('#persona')?.value.trim(), nota = $('#motivo').value.trim();
   const propuestas = Object.fromEntries(Object.entries(PROPUESTAS).map(([id, p]) => [id, p.regla]));
   const distintas = Object.fromEntries(Object.entries(reglas).filter(([id, regla]) => regla !== propuestas[id] || estado[id].fase === 'rechazada'));
   const rechazadas = Object.keys(estado).filter(id => estado[id].fase === 'rechazada').map(id => cambio(id).nombre);
@@ -222,7 +214,7 @@ async function pintarEscenarios() {
     <table><tr><th>Escenario</th><th>Peor momento</th><th>Caja ese mes</th><th>Qué pasa</th></tr>${filas.map(e => `<tr><td>${ESCENARIOS[e.escenario] ?? esc(e.escenario)}</td><td>${nombreMes(e.mes_peor, true)}</td><td>${plata(e.saldo_peor)}</td><td>${e.causas.map(c => EN_PALABRAS[c.riesgo]?.(c.valor) ?? esc(c.nombre)).join(', ') || 'Nada nuevo'}</td></tr>`).join('')}</table>`;
 }
 
-function falla(e) { $('#error').hidden = false; $('#error').textContent = `No pude calcular la caja: ${e.message}. Revisa que la API esté arriba en el puerto 19005 y recarga.`; }
+function falla(e) { $('#error').hidden = false; $('#error').textContent = `No pude calcular la caja: ${e.message}. Recarga la página.`; }
 function ver() {
   const v = location.hash === '#decision' ? 'decision' : 'aviso';
   const cerrado = obra.mes_actual >= MES;
@@ -253,5 +245,6 @@ async function cargar(soloEstado) {
   ver();
   return c;
 }
+$('#firma').innerHTML = campoNombre;
 addEventListener('hashchange', () => obra && ver());
 cargar().catch(falla);

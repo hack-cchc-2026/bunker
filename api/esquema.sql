@@ -37,7 +37,12 @@ create table if not exists bunker.cobros (
   contratista text, compra_partida text,
   dias_consultados int,  -- último atraso que ya vio el Consejero
   primary key (proyecto, id));
-alter table bunker.cobros add column if not exists cita text;  -- frase del correo que anunció la fecha
+-- Solo si falta: alterar bloquea la tabla aunque la columna ya exista, y recargar con pedidos en curso quedaba esperando.
+do $$ begin
+  if not exists (select from pg_attribute where attrelid = 'bunker.cobros'::regclass and attname = 'cita') then
+    alter table bunker.cobros add column cita text;  -- frase del correo que anunció la fecha
+  end if;
+end $$;
 
 -- Registro de acciones: solo se agrega. Sin referencia a proyectos, para que recargar una obra no lo borre ni choque con él.
 create table if not exists bunker.acciones (
@@ -53,5 +58,27 @@ do $$ begin
   if not exists (select from pg_trigger where tgrelid = 'bunker.acciones'::regclass and tgname = 'solo_agregar') then
     create trigger solo_agregar before update or delete or truncate on bunker.acciones
       for each statement execute function bunker.solo_agregar();
+  end if;
+end $$;
+
+-- Empresas, personas y sesiones. Solo se usan con BUNKER_LOGIN=1 (api/sesiones.py). De la clave y del token se guarda el hash.
+create table if not exists bunker.empresas (
+  id text primary key check (id ~ '^[a-z0-9]+(-[a-z0-9]+)*$'), nombre text not null);
+create table if not exists bunker.usuarios (
+  correo text primary key check (correo = lower(correo)), persona text not null,
+  rol text not null check (rol in ('ve','propone','aprueba')),
+  empresa text not null references bunker.empresas, clave text not null);
+create unique index if not exists usuarios_persona on bunker.usuarios (empresa, lower(persona)); -- el nombre firma las acciones
+create table if not exists bunker.sesiones (
+  token text primary key, correo text not null references bunker.usuarios on delete cascade,
+  creada timestamptz not null default now(), vence timestamptz not null);
+create table if not exists bunker.intentos (correo text not null, cuando timestamptz not null default now());
+-- Solo si faltan: alterar bloquea la tabla aunque la columna ya exista.
+do $$ begin
+  if not exists (select from pg_attribute where attrelid = 'bunker.proyectos'::regclass and attname = 'empresa') then
+    alter table bunker.proyectos add column empresa text references bunker.empresas;
+  end if;
+  if not exists (select from pg_attribute where attrelid = 'bunker.acciones'::regclass and attname = 'empresa') then
+    alter table bunker.acciones add column empresa text;  -- de quién hizo la acción; sin referencia, para que nada la borre
   end if;
 end $$;

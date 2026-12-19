@@ -105,13 +105,22 @@ def aconsejar(id: Proyecto, c: Consulta, q: Quien = Depends(quien)):
 
 
 def _sin_caja_ajena(q, a):
-    """Un consejo guarda la caja del contratista, que es otra obra: se quita si la llave no la alcanza."""
+    """Un consejo guarda la caja del contratista, que es otra obra: se quita si la llave no la alcanza.
+
+    El texto y los motivos quedan iguales esté como esté esa caja. Queda una pista que no se puede quitar: la propia
+    recomendación, porque el traspaso solo se recomienda si el contratista resiste.
+    """
     p, visibles = a["propuesta"] or {}, q.visibles()
     if visibles is None or not p.get("contratista") or p["contratista"] in visibles:
         return a
-    tapar = lambda motivos: ["hay un motivo del contratista que tu llave no permite ver" if "contratista" in m else m for m in motivos]
-    opciones = [{**o, "contratista": None, "por_que_no": tapar(o["por_que_no"])} for o in p["opciones"]]
-    return {**a, "propuesta": {**p, "contratista": None, "contratista_hoy": None, "huella": None, "opciones": opciones}}
+    opciones = []
+    for o in p["opciones"]:
+        motivos = [m for m in o["por_que_no"] if "contratista" not in m]
+        if o["id"] == "traspaso":  # la única que cambia su caja
+            motivos.append("el impacto en el contratista es desconocido: tu llave no permite ver su caja")
+        opciones.append({**o, "contratista": None, "por_que_no": motivos, "sirve": not motivos or o["id"] == p["recomendada"]})
+    mensaje = a["mensaje"].rsplit(consejero.OJO, 1)[0] + " Impacto en el contratista desconocido: tu llave no permite ver su caja."
+    return {**a, "mensaje": mensaje, "propuesta": {**p, "contratista": None, "contratista_hoy": None, "huella": None, "opciones": opciones}}
 
 
 @app.get("/avisos")
@@ -129,11 +138,11 @@ def avisos(proyecto: Filtro = None, estado: Filtro = None, q: Quien = Depends(qu
 def decidir(id: Aviso, d: Decision, q: Quien = Depends(quien)):
     """Retoma el grafo donde quedó y registra la decisión. No envía nada."""
     with datos.conectar() as con:
-        a = con.execute("select proyecto, propuesta->>'agente' as agente from bunker.avisos where id = %s", (id,)).fetchone()
+        a = con.execute("select propuesta->>'agente' as agente from bunker.avisos where id = %s", (id,)).fetchone()
     q = q.firma(d.persona)
     persona = q.persona or ""
     autor = None if d.estado == "rechazado" else permisos.autor_de(id)  # rechazar lo que uno pidió siempre se puede
-    with permisos.accion(q, "aprueba", a and a["proyecto"], autor) as detalle:
+    with permisos.accion(q, "aprueba", permisos.proyecto_de(id), autor) as detalle:
         detalle.append(f"aviso {id}: {d.estado}")
         if a and a["agente"] == "consejero":
             return responder(consejero.decidir, app.state.consejero, id, d.estado, persona, d.motivo, d.opcion, d.mensaje)
@@ -160,13 +169,14 @@ class Cobro(BaseModel):
 
 
 @app.get("/proyectos/{id}/cobros", dependencies=[Depends(permisos.ver)])
-def ver_cobros(id: Proyecto):
+def ver_cobros(id: Proyecto, q: Quien = Depends(quien)):
     """Si hay un cobro sin fecha de pago, puede venir un correo: se despierta el modelo para que lo lea sin demora."""
     with datos.conectar() as con:
         filas = con.execute("select * from bunker.cobros where proyecto = %s order by presentado desc, id", (id,)).fetchall()
     if any(not c["pagado"] and not c["pago_anunciado"] for c in filas):
         redactor.despertar()
-    return filas
+    visibles = q.visibles()
+    return [c if visibles is None or c["contratista"] in visibles else {**c, "contratista": None} for c in filas]
 
 
 @app.post("/proyectos/{id}/cobros", name="anotar_cobro")

@@ -5,13 +5,10 @@ Con BUNKER_CAPTURAS=<carpeta> guarda una imagen de cada paso.
 """
 import os
 import shutil
-import threading
 import unittest
-from functools import partial
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
-from servicios import (CORREO, MENSAJE_BANCO, MENSAJE_INMOBILIARIA, ORIGEN, RAIZ, ConServicios,
-                       ModeloSimulado)
+from servicios import (CORREO, MENSAJE_BANCO, MENSAJE_INMOBILIARIA, ORIGEN, ConServicios,
+                       ModeloSimulado, puerto_libre)
 
 try:
     from playwright.sync_api import expect, sync_playwright
@@ -51,21 +48,16 @@ LEER = """s => {
 }"""
 
 
-class Archivos(SimpleHTTPRequestHandler):
-    def log_message(self, *_):
-        pass
-
-
 @unittest.skipUnless(sync_playwright and CHROME, "Falta playwright o Chrome para probar la pantalla")
 class Pantalla(ConServicios):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        web = ThreadingHTTPServer(("127.0.0.1", 0), partial(Archivos, directory=RAIZ / "pantalla"))
-        cls.addClassCleanup(web.server_close)
-        threading.Thread(target=web.serve_forever, daemon=True).start()
-        cls.addClassCleanup(web.shutdown)
-        cls.url = f"http://127.0.0.1:{web.server_port}/consejo.html"
+        # El servidor de verdad: entrega la página y reenvía a la API y a los agentes. Sin voz: quedan los subtítulos.
+        web = puerto_libre()
+        cls.entorno.update({"BUNKER_CAJA_URL": cls.API, "BUNKER_VOZ_ENV": "/dev/null", "BUNKER_VOZ_SOCKET": f"{cls.carpeta}/no-hay"})
+        cls.servicio("alba", "servidor:app", web)
+        cls.url = f"http://127.0.0.1:{web}/consejo.html"
         p = sync_playwright().start()
         cls.addClassCleanup(p.stop)
         cls.navegador = p.chromium.launch(executable_path=CHROME)
@@ -74,12 +66,6 @@ class Pantalla(ConServicios):
     def abrir(self, ancho=1280, alto=900):
         pagina = self.navegador.new_page(viewport={"width": ancho, "height": alto})
         self.addCleanup(pagina.close)
-        # La pantalla trae fijos los puertos del equipo: aquí se cambian por los de la prueba.
-        js = (RAIZ / "pantalla" / "consejo.js").read_text(encoding="utf-8")
-        for puerto, destino in ((":19005", self.API), (":19007", self.AGENTES)):
-            self.assertIn(puerto, js)
-            js = js.replace(puerto, ":" + destino.rsplit(":", 1)[1])
-        pagina.route("**/consejo.js", lambda r: r.fulfill(body=js, content_type="text/javascript"))
         self.errores = []
         pagina.on("pageerror", lambda e: self.errores.append(str(e)))
         self.addCleanup(lambda: self.assertEqual(self.errores, [], "Errores de JavaScript"))
@@ -334,6 +320,9 @@ class Pantalla(ConServicios):
         pg.fill("#dias", "40")
         pg.click("#evento button")
         self.ve(pg.locator("#error"), "La alerta sigue", "rechaza esta propuesta")
+        pg.fill("#dias", "60")  # un plazo intermedio se responde, pero no rebaja la alerta
+        pg.click("#evento button")
+        self.ve(pg.locator("#error"), "Con pago a 60 días faltarían $67 millones en febrero de 2027", "La alerta sigue")
         self.ve(pg.locator("h1"), "En marzo de 2027 te faltan $315 millones")
         pg.fill("#persona", "Gerencia")
         pg.fill("#motivo", "Prefiero hablarlo antes")

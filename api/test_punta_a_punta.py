@@ -1,8 +1,9 @@
 """Cierre, aprobación y Vigía de verdad, por HTTP. Obra INVENTADA que se borra al final.
 
-Levanta el servicio de agentes en 127.0.0.1:19108, sin modelo de IA, y lo apaga al terminar.
+Levanta el servicio de agentes en un puerto libre de 127.0.0.1, sin modelo de IA, y lo apaga al terminar.
 """
 import os
+import socket
 import subprocess
 import sys
 import tempfile
@@ -18,8 +19,7 @@ import datos
 import main
 import permisos
 
-ID, PUERTO = "prueba-punta-a-punta", 19108
-URL = f"http://127.0.0.1:{PUERTO}"
+ID = "prueba-punta-a-punta"
 
 
 def flujo(*montos):
@@ -34,6 +34,7 @@ def obra():
                 {"id": "ep", "nombre": "Estado de pago", "sentido": "ingreso", "tipo": "estado_pago", "flujo": flujo(50, 0, 50, 300)}]}
 
 
+@unittest.skipUnless(datos.DSN.strip(), "Define BUNKER_DB con una base de pruebas separada")
 class Base(unittest.TestCase):
     def setUp(self):
         sin_llaves = patch.dict(os.environ)  # estas pruebas van en modo demostración
@@ -133,16 +134,20 @@ class TestConVigia(Base):
 
     @classmethod
     def setUpClass(cls):
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            puerto = sock.getsockname()[1]
+        cls.url = f"http://127.0.0.1:{puerto}"
         cls.proceso = subprocess.Popen(
-            [sys.executable, "-m", "uvicorn", "servidor:app", "--host", "127.0.0.1", "--port", str(PUERTO), "--log-level", "error"],
+            [sys.executable, "-m", "uvicorn", "servidor:app", "--host", "127.0.0.1", "--port", str(puerto), "--log-level", "error"],
             cwd=Path(__file__).resolve().parents[1] / "agentes",
             env={**{k: v for k, v in os.environ.items() if k != "BUNKER_LLAVES"}, **cls.entorno, "BUNKER_LLM_URL": "http://127.0.0.1:9/v1"})  # sin modelo: va la plantilla
         cls.addClassCleanup(cls.apagar)
         for _ in range(100):
             if cls.proceso.poll() is not None:
-                raise RuntimeError(f"No partió el servicio de agentes. ¿Está ocupado el puerto {PUERTO}?")
+                raise RuntimeError(f"No partió el servicio de agentes. ¿Está ocupado el puerto {puerto}?")
             try:
-                return urlopen(f"{URL}/estado", timeout=1).close()
+                return urlopen(f"{cls.url}/estado", timeout=1).close()
             except OSError:
                 time.sleep(0.2)
         raise RuntimeError("El servicio de agentes no respondió")
@@ -154,7 +159,7 @@ class TestConVigia(Base):
 
     def setUp(self):
         super().setUp()
-        p = patch.object(main, "AGENTES", URL)
+        p = patch.object(main, "AGENTES", self.url)
         p.start()
         self.addCleanup(p.stop)
 

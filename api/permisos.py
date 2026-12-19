@@ -3,7 +3,9 @@
 Cada persona manda su llave en el encabezado X-Bunker-Llave. BUNKER_LLAVES dice dónde está el archivo, fuera del
 repo, con una entrada por persona: {"persona", "rol", "proyectos", "hash"}. La llave nunca se guarda.
 Sin BUNKER_LLAVES no se pide llave (modo demostración). Definida pero con el archivo ausente o malo, no entra nadie.
-Con llaves y BUNKER_DOS_PERSONAS=1, nadie aprueba lo que propuso o pidió.
+Con llaves o login y BUNKER_DOS_PERSONAS=1, nadie aprueba lo que propuso o pidió.
+
+Con BUNKER_LOGIN=1 manda la sesión (sesiones.py): ni llaves ni modo demostración. Cada persona alcanza solo su empresa.
 
   python permisos.py crear PERSONA ve|propone|aprueba PROYECTO...     ('*' = todos los proyectos)
 
@@ -24,12 +26,14 @@ from pathlib import Path
 
 from fastapi import Depends, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.security import APIKeyHeader
 
 import datos
 
 ENCABEZADO = "X-Bunker-Llave"
 ROLES = ("ve", "propone", "aprueba")  # cada uno incluye a los anteriores
+SIN_SESION = "Entra con tu correo y tu clave"
 registro = logging.getLogger("uvicorn.error")  # el que se ve en el registro del servicio
 
 
@@ -39,6 +43,18 @@ class MismaMaquina:
         self.app = app
 
     async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and con_login():
+            # La cookie viaja a cualquier puerto de esta dirección: otra página del servidor no puede usarla para cambiar algo.
+            # Chrome no manda Sec-Fetch-Site por http con una IP: ahí se compara Origin. En 127.0.0.1 ya lo comparó el
+            # reenvío (alba/reenvio.py), que llega con otro Host.
+            h = dict(scope["headers"])
+            origen, directo = h.get(b"origin"), (scope.get("server") or ("",))[0] not in ("127.0.0.1", "::1")
+            ajeno = directo and origen and origen.split(b"://")[-1] != h.get(b"host")
+            if scope["method"] not in ("GET", "HEAD", "OPTIONS") and (
+                    ajeno or h.get(b"sec-fetch-site", b"same-origin") not in (b"same-origin", b"none")):
+                return await JSONResponse({"detail": "El pedido viene de otra página"}, 403)(scope, receive, send)
+            if scope["path"].rstrip("/") in ("/docs", "/redoc", "/openapi.json", "/docs/oauth2-redirect"):
+                return await JSONResponse({"detail": "Not Found"}, 404)(scope, receive, send)
         propia = re.escape((scope.get("server") or ("localhost",))[0])  # dónde entró la conexión, no el encabezado Host
         await CORSMiddleware(self.app, allow_origin_regex=rf"http://({propia}|localhost|127\.0\.0\.1):\d+",
                              allow_methods=["GET", "POST"], allow_headers=["content-type", ENCABEZADO])(scope, receive, send)
@@ -54,8 +70,9 @@ class Quien:
     persona: str | None = None
     rol: str = "aprueba"
     proyectos: tuple = ("*",)
-    verificada: bool = False  # True solo si la persona salió de una llave
-    llave: str | None = field(default=None, repr=False)
+    verificada: bool = False  # True solo si la persona salió de una llave o de una sesión
+    llave: str | None = field(default=None, repr=False)  # con login, el token de la sesión
+    empresa: str | None = None  # solo con login
 
     def firma(self, persona):
         """Con llave manda la llave. En demostración, vale el nombre que venga en el pedido."""
@@ -66,14 +83,28 @@ class Quien:
         return None if "*" in self.proyectos else list(self.proyectos)
 
     def exigir(self, rol, proyecto=None):
+        # Primero la obra: el rol que pide una acción puede depender de algo que pasa en ella, y eso no se revela.
+        if proyecto is not None and not {"*", proyecto} & set(self.proyectos):
+            self._negar("No tienes acceso a esa obra" if self.empresa else "Tu llave no incluye este proyecto", proyecto)
         if ROLES.index(self.rol) < ROLES.index(rol):
             self._negar(f"Tu rol es «{self.rol}» y esto necesita «{rol}»", proyecto)
-        if proyecto is not None and not {"*", proyecto} & set(self.proyectos):
-            self._negar("Tu llave no incluye este proyecto", proyecto)
 
     def _negar(self, motivo, proyecto):
+        if self.empresa and proyecto not in self.proyectos:
+            proyecto = None  # su registro tampoco le confirma a qué obra ajena apuntó
         registrar(self, proyecto, "negado", motivo)
         raise HTTPException(403, motivo)
+
+
+def con_login():
+    return os.environ.get("BUNKER_LOGIN", "").strip() not in ("", "0")
+
+
+def credencial(secreto):
+    """Encabezado para pedirle algo al otro servicio a nombre de la misma persona."""
+    if not secreto:
+        return {}
+    return {"Cookie": f"{sesiones.COOKIE}={secreto}"} if con_login() else {ENCABEZADO: secreto}
 
 
 def _hash(llave):
@@ -106,6 +137,15 @@ def leer_llaves():
 def quien(request: Request, llave: str | None = Depends(APIKeyHeader(name=ENCABEZADO, auto_error=False))):
     """Dependencia de FastAPI: identifica a la persona o corta el pedido."""
     q = Quien(request.scope["route"].name)
+    if con_login():
+        token = request.cookies.get(sesiones.COOKIE)
+        s = sesiones.leer(token)
+        if s:
+            return replace(q, persona=s["persona"], rol=s["rol"], proyectos=tuple(p["id"] for p in s["proyectos"]),
+                           verificada=True, llave=token, empresa=s["empresa"])
+        if token:  # sin cookie es solo alguien que aún no entra
+            registrar(q, None, "negado", f"Sesión vencida o inventada ({request.url.path})")
+        raise HTTPException(401, SIN_SESION)
     try:
         llaves = leer_llaves()
     except LlavesMalas as e:
@@ -132,6 +172,8 @@ def ver(id: str, q: Quien = Depends(quien)):
 def proyecto_de(aviso):
     with datos.conectar() as con:
         a = con.execute("select proyecto from bunker.avisos where id = %s", (aviso,)).fetchone()
+    if not a and con_login():
+        return ""  # no es obra de nadie: responde igual que un aviso ajeno, sin revelar cuál existe
     return a and a["proyecto"]
 
 
@@ -167,19 +209,24 @@ def accion(q, rol, proyecto, autor=None):
 
 def registrar(q, proyecto, resultado, detalle=None):
     limpio = lambda t: t and t.replace("\x00", "")[:500]  # Postgres no guarda el carácter nulo
-    fila = (limpio(q.persona), q.verificada, q.accion, limpio(proyecto), resultado, limpio(detalle))
+    fila = (limpio(q.persona), q.verificada, q.accion, limpio(proyecto), resultado, limpio(detalle), q.empresa)
     try:
         with datos.conectar() as con:
-            con.execute("insert into bunker.acciones (persona, verificada, accion, proyecto, resultado, detalle) "
-                        "values (%s, %s, %s, %s, %s, %s)", fila)
+            con.execute("insert into bunker.acciones (persona, verificada, accion, proyecto, resultado, detalle, empresa) "
+                        "values (%s, %s, %s, %s, %s, %s, %s)", fila)
     except Exception:
         # La acción ya ocurrió (o ya se negó): responder con un error haría creer lo contrario.
         registro.exception("No se pudo guardar en el registro de acciones: %s", fila)
 
 
 def acciones(q, proyecto=None, limite=100, resultado=None):
+    """Con login se ve lo que hizo la propia empresa, también lo que le negaron. Lo que otra intentó es de la otra."""
     q.exigir("ve", proyecto)
     with datos.conectar() as con:
+        if q.empresa:
+            return con.execute("select * from bunker.acciones where empresa = %(e)s and (%(p)s::text is null or proyecto = %(p)s) "
+                               "and (%(r)s::text is null or resultado = %(r)s) order by id desc limit %(n)s",
+                               {"e": q.empresa, "p": proyecto, "n": limite, "r": resultado}).fetchall()
         return con.execute("select * from bunker.acciones where (%(p)s::text is null or proyecto = %(p)s) "
                            "and (%(r)s::text is null or resultado = %(r)s) "
                            "and (%(v)s::text[] is null or proyecto = any(%(v)s)) order by id desc limit %(n)s",
@@ -187,7 +234,10 @@ def acciones(q, proyecto=None, limite=100, resultado=None):
 
 
 def estado():
-    """Si se piden llaves. No necesita llave."""
+    """Cómo se entra. No necesita llave ni sesión."""
+    if con_login():
+        return {"permisos": "login", "mensaje": "Cada persona entra con su correo y su clave, y ve solo las obras de su empresa"
+                + (". Nadie aprueba lo que propuso" if dos_personas() else "")}
     try:
         activos = leer_llaves() is not None
     except LlavesMalas:
@@ -204,7 +254,7 @@ def al_partir():
     with datos.conectar() as con:
         datos.crear_tablas(con)
     e = estado()
-    registro.log({"activos": logging.INFO, "demostracion": logging.WARNING}.get(e["permisos"], logging.ERROR),
+    registro.log({"activos": logging.INFO, "login": logging.INFO, "demostracion": logging.WARNING}.get(e["permisos"], logging.ERROR),
                  "Permisos: %s", e["mensaje"])
 
 
@@ -228,6 +278,8 @@ def crear(persona, rol, proyectos):
     os.replace(nuevo, archivo)
     return llave
 
+
+import sesiones  # noqa: E402  al final: sesiones.py también usa este módulo
 
 if __name__ == "__main__":
     if len(sys.argv) < 5 or sys.argv[1] != "crear":

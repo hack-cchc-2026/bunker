@@ -27,7 +27,8 @@ export class Voz {
     if (!this.sinNube) {
       // Una falla no deja pegada la voz del navegador: se reintenta, y la próxima frase vuelve a pedir la voz buena.
       for (let n = 0; n < 2 && vivo && !d; n++) {
-        const r = await fetch('/api/voz', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ texto: plano }) }).catch(() => null)
+        const r = await fetch('/api/voz', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ texto: plano }) }).catch(() => null);
+        if (r?.status === 401) dispatchEvent(new Event('bunker:vencida'));
         if (r?.ok) d = await r.json().catch(() => null); else if ([404, 405, 501].includes(r?.status)) { this.sinNube = true; break }
       }
       if (!vivo) return fin

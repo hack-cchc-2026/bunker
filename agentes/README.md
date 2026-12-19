@@ -39,6 +39,19 @@ comparar → redactar → proponer → [decide el gerente] → [responde la cont
 | Comprar terminaciones antes | −$474 millones | $21 millones | Ahorra $4 millones |
 | Línea de crédito | $0 | $21 millones | $15 millones |
 
+## Cobranza del contratista: ¿alcanza para los sueldos?
+`cobranza.py` es un cálculo aparte, sin IA. **Todavía no está conectado a la API ni a la pantalla.** Pruébalo con `python3 agentes/cobranza.py`.
+
+- **Usa solo datos del contratista:** caja, facturas por cobrar y compromisos, con sus fechas. No ve la caja de quien le debe.
+- **Una factura vencida sin fecha nueva no cuenta como plata segura.** Lo que entra un día tampoco cubre un pago de ese mismo día.
+- **Orden de las salidas:** cobrar lo vencido, adelantar facturas por vencer y, al final, pedir plazo a proveedores. Nunca propone atrasar sueldos ni cotizaciones.
+- **Sigue el caso:** si el cliente paga, lo cierra. Si promete una fecha que no alcanza o dice que no, propone otra salida.
+- **El mensaje de cobranza no dice que falta caja.** Es información del contratista.
+
+En el ejemplo inventado, faltan $10 millones para los sueldos del 29 de enero. Si el cliente promete pagar el 5 de febrero, propone adelantar otra factura, con un costo de $396 mil.
+
+**Supuestos sin validar:** el factoring adelanta 90 % y cobra 2 % mensual; los proveedores dan 30 días. Solo sigue la respuesta a una cobranza, no la del factoring ni la de los proveedores.
+
 ## Decisiones de diseño
 - **Por qué LangGraph:** el caso queda en pausa hasta que alguien responde, quizás días después. La memoria está en Postgres (`bunker_grafo`) y resiste un reinicio.
 - **La IA no pone cifras.** Escribe el mensaje con casilleros, como `{dias_propuestos}`, y el código los completa. Si agrega un número, cambia los casilleros o menciona problemas de caja, se usa un texto fijo. El control es una lista de palabras: reduce el riesgo, no lo elimina. Por eso una persona lee el mensaje antes de usarlo.
@@ -57,11 +70,11 @@ comparar → redactar → proponer → [decide el gerente] → [responde la cont
 | `GET /avisos?proyecto=&estado=` | Bandeja. La comparación completa viene en `propuesta` |
 | `POST /avisos/{id}/decidir` | `aprobado`, `editado` (otra `opcion` u otro `mensaje`) o `rechazado` (con `motivo`) |
 | `POST /avisos/{id}/respuesta` | `{"acepta": true, "persona": "..."}` |
-| `GET /estado` | Si se piden llaves |
+| `GET /estado` | Cómo se entra: demostración, clave o llaves |
 | `GET /vigia/grafo`, `GET /consejero/grafo` | Diagramas generados desde el código |
 
-**Permisos:** son los mismos de la API (`api/permisos.py`, guía en `api/README.md`). Sin `BUNKER_LLAVES`, modo demostración: no se piden llaves y `persona` viene en el pedido. Con ella, cada llamada lleva `X-Bunker-Llave` y la persona sale de la llave:
-- `ve`: leer los avisos de sus proyectos. Si un consejo incluye un contratista que la llave no alcanza, su caja y su nombre llegan vacíos.
+**Permisos:** son los mismos de la API (`api/permisos.py`, guía en `api/README.md`). Con `BUNKER_LOGIN=1` manda la sesión: cada persona alcanza solo las obras de su empresa, y sin sesión responde 401. Sin `BUNKER_LOGIN` ni `BUNKER_LLAVES`, modo demostración: no se piden llaves y `persona` viene en el pedido. Con `BUNKER_LLAVES`, cada llamada lleva `X-Bunker-Llave` y la persona sale de la llave:
+- `ve`: leer los avisos de sus proyectos. Si un consejo o un cobro incluye un contratista que la llave no alcanza, su caja y su nombre llegan vacíos, y el aviso dice «impacto en el contratista desconocido».
 - `propone`: además, pedir una revisión o un consejo. Para incluir un contratista, la llave también debe alcanzar ese proyecto.
 - `aprueba`: además, decidir avisos y anotar la respuesta de la contraparte.
 
@@ -75,7 +88,7 @@ uvicorn servidor:app --port 19007
 python -m unittest          # necesita Postgres; borra sus obras de prueba
 python evaluar.py           # mide a la IA: llama al modelo de verdad
 ```
-Variables: `BUNKER_DB`, `BUNKER_LLM_URL`, `BUNKER_LLM_MODELO`, `BUNKER_LLM_LLAVE`, `BUNKER_LLAVES`, `BUNKER_DOS_PERSONAS`. Por defecto usa un modelo local con Ollama.
+Variables: `BUNKER_DB`, `BUNKER_LLM_URL`, `BUNKER_LLM_MODELO`, `BUNKER_LLM_LLAVE`, `BUNKER_LOGIN`, `BUNKER_LLAVES`, `BUNKER_DOS_PERSONAS`. Por defecto usa un modelo local con Ollama.
 
 Archivos: `acciones.py` (opciones y regla, sin IA), `combinar.py` (combina medidas, sin conectar todavía), `consejero.py` y `vigia.py` (grafos), `cobros.py` (detecta atrasos), `correo.py` (lee el correo), `redactor.py` (IA y controles), `memoria.py` y `servidor.py`.
 
@@ -104,5 +117,5 @@ Son pocos casos y ninguno es un correo real: sirve para encontrar fallas, no par
 - Si la inmobiliaria cambia el plazo otra vez, se cuenta el atraso completo desde los cobros originales. Si entre medio se cerró un mes o cambió la caja, se cuenta desde la caja vigente, y con medios meses el resultado es aproximado.
 - Solo hay un consejo vivo por obra: si una persona pide otro, reemplaza al anterior, aunque esperara respuesta. Con llaves, reemplazar uno ya aprobado exige el rol `aprueba`. Un atraso detectado solo nunca anula un acuerdo ya aprobado: queda anotado y se consulta cuando respondan.
 - Ollama saca el modelo de la memoria tras unos 5 minutos sin uso. Al abrir una obra con un cobro sin fecha de pago, se carga de nuevo en segundo plano (`redactor.despertar`). La lectura del correo espera 15 segundos; si no alcanza, la persona escribe los días.
-- Sin llaves activas, `persona` no se verifica.
+- Sin login ni llaves, `persona` no se verifica.
 - Recargar una obra con `api/datos.py` borra sus avisos.

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es-CL"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="data:,"><title>Bunker: aviso y decisión</title><link rel="stylesheet" href="estilo.css"><link rel="stylesheet" href="mando.css"><link rel="stylesheet" href="mando-paginas.css"></head><body class="mando">
+<link rel="icon" href="data:,"><title>Bunker: aviso y decisión</title><link rel="stylesheet" href="estilo.css"><link rel="stylesheet" href="mando.css"><link rel="stylesheet" href="mando-paginas.css"><link rel="stylesheet" href="sesion.css"></head><body class="mando">
 <header><b>Bunker</b><nav aria-label="Vistas"><a href="mando.html">Atraso de pago</a><a href="planilla.html">Planilla</a><a href="#aviso">1. Aviso</a><a href="#decision">2. Decisión</a><a href="cargar.html">Cargar obra</a><a href="flujo.html">Cómo funciona</a></nav></header>
 <p id="error" role="alert" hidden></p>
 <main id="aviso" hidden></main>
@@ -10,7 +10,7 @@
     <details><summary>Ver como tabla</summary><div id="tabla"></div></details></section>
   <section id="tarjetas" aria-label="Decisiones"></section>
   <form id="guardar"><h2>Guardar el cierre</h2>
-    <label for="persona">Tu nombre</label><input id="persona" required maxlength="80" autocomplete="name">
+    <div id="firma"></div>
     <label for="motivo">Comentario (opcional)</label><input id="motivo" maxlength="300">
     <p id="falta"></p><button class="pri">Guardar el cierre</button></form>
   <section id="registro"><h2>Registro</h2><ol></ol></section>

@@ -1,6 +1,5 @@
 // Opciones del Consejero ante un pago más tardío. Toda cifra sale de las API; aquí no se calcula la caja.
-const BASE = `http://${location.hostname}`, API = `${BASE}:19005`, AGENTES = `${BASE}:19007`;
-const OBRA = new URLSearchParams(location.search).get('obra') || 'edificio-t3-constructora';
+import {API, AGENTES, OBRA, sesion, obras, pedir, campoNombre} from './sesion.js';
 const CONTRATISTA = OBRA.replace(/constructora$/, 'contratista');
 const COMPRA = 'materiales__terminaciones_out';
 const DESTINO = {calendario: 'la inmobiliaria', traspaso: 'los contratistas y proveedores', compra: 'el proveedor', linea: 'el banco'};
@@ -9,25 +8,20 @@ const ROJO = '#c2410c', VERDE = '#008066', GRIS = '#6b7a75';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
-const plata = n => `${Math.round(n) < 0 ? '−' : ''}$${Math.abs(Math.round(n)).toLocaleString('es-CL')} M`;
+const plata = n => `${n <= -.5 ? '−' : ''}$${Math.round(Math.abs(n)).toLocaleString('es-CL')} M`;
 let obra, aviso, elegida, corregido = null, ocupado = false;   // corregido: mensaje que la persona editó
 
-async function pedir(url, cuerpo) {
-  const r = await fetch(url, cuerpo && {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(cuerpo)});
-  if (!r.ok) {
-    const {detail} = await r.json().catch(() => ({}));
-    throw new Error(typeof detail === 'string' ? detail : `el servidor respondió ${r.status}`);
-  }
-  return r.json();
-}
 const mes = m => {
   const [a, mm] = obra.mes_inicio.split('-').map(Number);
   return new Date(a, mm - 2 + m, 1).toLocaleDateString('es-CL', {month: 'short'}).replace('.', '');
 };
 
-const millones = n => `$${Math.abs(Math.round(n)).toLocaleString('es-CL')} millones`;
+const millones = n => `$${Math.round(Math.abs(n)).toLocaleString('es-CL')} millones`;
 const quieto = matchMedia('(prefers-reduced-motion: reduce)'), angosto = matchMedia('(max-width: 820px)');
-const MESES = 9, G = {};   // G: lo que cada gráfico necesita para moverse sin volver a dibujarse
+let MESES = 9; const G = {};   // G: lo que cada gráfico necesita para moverse sin volver a dibujarse
+// Se muestran 9 meses, o los que hagan falta para que se vea el peor de cada serie: la cifra del título siempre está en el gráfico.
+const alcanzar = (...series) => { MESES = Math.max(9, ...series.map(s => { const v = s.filter(x => x.mes > obra.mes_actual); return v.length ? v.reduce((a, b) => b.saldo < a.saldo ? b : a).mes - obra.mes_actual + 1 : 0; })); };
+const delCaso = p => [p.antes.meses, p.sin_actuar.meses, ...p.opciones.map(o => o.constructora.meses), ...(p.contratista_hoy ? [p.contratista_hoy.meses, ...p.opciones.filter(o => o.contratista).map(o => o.contratista.meses)] : [])];
 // Al terminar una serie se mantiene su último saldo.
 const serie = meses => Array.from({length: MESES}, (_, i) => (meses.find(x => x.mes === obra.mes_actual + i) ?? meses.at(-1)).saldo);
 const peor = v => v.indexOf(Math.min(...v.slice(1)), 1);   // el primer mes ya está cerrado
@@ -69,7 +63,7 @@ function trazar(caja, g, v) {
   caja.querySelector('.con-area').setAttribute('d', g.area(v));
 }
 function marcar(caja, g) {
-  const i = peor(g.v), m = caja.querySelector('.mia'), t = m.querySelector('text'), n = g.v[i], color = Math.round(n) < 0 ? ROJO : VERDE;
+  const i = peor(g.v), m = caja.querySelector('.mia'), t = m.querySelector('text'), n = g.v[i], color = n <= -.5 ? ROJO : VERDE;
   m.querySelector('circle').setAttribute('cx', g.x(i)); m.querySelector('circle').setAttribute('cy', g.y(n)); m.querySelector('circle').setAttribute('fill', color);
   t.setAttribute('x', g.x(i)); t.setAttribute('y', g.y(n) + (n < 0 && g.y(n) + 26 < g.fondo ? 24 : -13)); t.style.fill = color; t.setAttribute('text-anchor', i === MESES - 1 ? 'end' : 'middle');
   t.textContent = plata(n);
@@ -139,6 +133,7 @@ function lista(p, fija) {
 const opcion = p => p.opciones.find(x => x.id === elegida);
 function curvas(p) {
   const o = opcion(p), con = p.seguimiento === 'aplicado' ? 'Con lo acordado' : 'Con esta opción';
+  alcanzar(...delCaso(p));
   return grafico('empresa', 'La caja de tu empresa', 320, [[`Pago a ${p.evento.dias_pactados} días`, GRIS, p.antes.meses, 'antes'],
       [`Pago a ${p.evento.dias_pago} días, sin actuar`, ROJO, p.sin_actuar.meses, 'sin']], o && [con, o.constructora.meses], p.opciones.map(x => x.constructora.meses))
     + (p.contratista_hoy ? grafico('contratista', 'La caja de tu contratista', 210, [['Como estaba', GRIS, p.contratista_hoy.meses, 'antes']],
@@ -152,7 +147,6 @@ function veredicto(p) {
   const el = !k ? '.' : k.sin_caja ? `${c.sin_caja ? ' y' : ', pero'} tu contratista queda sin caja en ${k.sin_caja}.` : c.sin_caja ? '. Tu contratista no queda en rojo.' : ' y tu contratista tampoco queda en rojo.';
   return `<p class="veredicto ${c.sin_caja || k?.sin_caja ? 'mal' : ''}">${esc((p.seguimiento === 'espera_respuesta' ? `Si aceptan, ${yo[0].toLowerCase()}${yo.slice(1)}` : yo) + el)}</p>`;
 }
-const campoNombre = '<label for="persona">Tu nombre</label><input id="persona" required maxlength="80" autocomplete="name">';
 
 function formDecision(p) {
   const propia = elegida && elegida === p.opcion;
@@ -219,6 +213,7 @@ function pintar() {
     const c = obra.caja, sigue = p && aviso.vigente !== false && p.sin_actuar?.sin_caja ? p.sin_actuar : null;
     const rechazo = p ? ` <b>${esc(aviso.decidido_por)}</b> rechazó la última propuesta: «${esc(aviso.motivo)}».` : '';
     const cambio = p && cajaCambio(aviso) && p.sin_actuar?.sin_caja;   // las cifras del rechazo ya no valen
+    alcanzar(c.meses, ...(sigue ? [sigue.meses] : []));
     main.innerHTML = (cambio ? portada('alerta sola', null, 'La caja cambió: hay que calcular de nuevo', `El aviso de pago a ${p.evento.dias_pago} días sigue, pero las cifras de esa propuesta ya no valen.${rechazo}`)
       : sigue ? portada('alerta sola', null, `Si pagan a ${p.evento.dias_pago} días, te faltan ${contador(sigue.saldo_peor)}`, `El peor mes es ${esc(sigue.mes_peor)} y la caja queda en rojo desde ${esc(sigue.sin_caja)}.${rechazo}`)
       : portada(c.mes_sin_caja ? 'alerta sola' : 'calma', null, c.mes_sin_caja ? `Te faltan ${contador(c.saldo_peor)}` : 'La caja alcanza', `En el peor mes queda en ${plata(c.saldo_peor)}.${rechazo}`))
@@ -228,10 +223,12 @@ function pintar() {
     const fija = p.seguimiento !== 'espera_decision', listo = p.seguimiento === 'aplicado', s = p.sin_actuar, o = opcion(p);
     const recalcula = !fija || cajaCambio(aviso) || p.seguimiento === 'no_aceptado';
     const plazo = p.origen && !p.origen.cita && !/anunció/.test(p.origen.texto) ? `El pago se atrasó. Calculé con ${p.evento.dias_pago} días en vez de ${p.evento.dias_pactados}.` : `La inmobiliaria avisó que pagará a ${p.evento.dias_pago} días en vez de ${p.evento.dias_pactados}.`;
+    // Sin correo ni cobro atrasado nadie ha avisado nada: puede ser solo una pregunta.
+    const rojo = p.origen ? `${plazo} Tu caja queda` : `Si la inmobiliaria paga a ${p.evento.dias_pago} días en vez de ${p.evento.dias_pactados}, tu caja queda`;
     main.innerHTML = (listo ? portada(o?.constructora.sin_caja ? 'alerta' : 'calma', 4, o?.constructora.sin_caja ? `Acuerdo aplicado, pero te faltan ${contador(o.constructora.saldo_peor)}` : 'Acuerdo aplicado a la caja',
           `${esc(o?.nombre)}. Lo aprobó <b>${esc(aviso.decidido_por)}</b>. La respuesta la anotó <b>${esc(p.respuesta?.persona)}</b>.`)
       : fija ? portada('espera', 2, `Falta la respuesta ${`de ${DESTINO[p.opcion]}`.replace('de el ', 'del ')}`, `Aprobó <b>${esc(aviso.decidido_por)}</b>. La caja no cambia hasta que anotes qué respondieron.`)
-      : portada('alerta', 1, `En ${esc(s.mes_peor)} te faltan ${contador(s.saldo_peor)}`, `${p.ronda ? 'No aceptaron la propuesta anterior; esta es la siguiente. ' : ''}${plazo} Tu caja queda en rojo desde ${esc(s.sin_caja)}.`, recomendacion(p), evidencia(p.origen)))
+      : portada('alerta', 1, `En ${esc(s.mes_peor)} te faltan ${contador(s.saldo_peor)}`, `${p.ronda ? 'No aceptaron la propuesta anterior; esta es la siguiente. ' : ''}${rojo} en rojo desde ${esc(s.sin_caja)}.`, recomendacion(p), evidencia(p.origen)))
       + (fija && !listo ? `<div class="ancho">${formRespuesta(p)}</div>` : '')
       + `<div class="ancho mesa">${lista(p, fija)}<div class="vista"><div id="veredicto" aria-live="polite">${veredicto(p)}</div><div id="curvas">${curvas(p)}</div></div></div>
       <div class="ancho">${listo ? formEvento('¿Volvió a cambiar el plazo?', 'Calcular de nuevo') : fija ? '' : `<div id="accion">${formDecision(p)}</div>`}
@@ -261,12 +258,12 @@ $('#consejo').oninput = ev => { if (ev.target.id === 'mensaje') corregido = ev.t
 $('#consejo').onchange = ev => {
   if (ev.target.name !== 'opcion') return;
   elegida = ev.target.value;
-  const nombre = $('#persona').value, motivo = $('#motivo').value;
+  const nombre = $('#persona')?.value, motivo = $('#motivo').value;
   const p = aviso.propuesta, o = opcion(p), faltaba = !G.empresa?.v || (o.contratista && G.contratista && !G.contratista.v);
   if (faltaba) { $('#curvas').innerHTML = curvas(p); activar(); }   // no había opción elegida: aún no existe la curva
   else { mover('empresa', o.constructora.meses); if (o.contratista) mover('contratista', o.contratista.meses); }
   $('#veredicto').innerHTML = veredicto(p); $('#accion').innerHTML = formDecision(p);
-  $('#persona').value = nombre; $('#motivo').value = motivo;
+  if (!sesion) $('#persona').value = nombre; $('#motivo').value = motivo;
 };
 $('#consejo').onclick = async ev => {
   if (ev.target.id === 'ejemplo') { $('#texto').value = EJEMPLO; return $('#texto').focus(); }
@@ -292,11 +289,11 @@ $('#consejo').onsubmit = ev => {
       const compra = obra.partidas.some(x => x.id === COMPRA) ? COMPRA : null;
       const r = await pedir(`${AGENTES}/proyectos/${encodeURIComponent(OBRA)}/consejero`, {dias_pago: dias, contratista: obra.contratista, compra_partida: compra,
         visto: aviso ? `${aviso.id} ${aviso.propuesta.seguimiento}` : ''});
-      if (r.sigue_anunciado) throw final(`Con pago a ${dias} días la caja alcanza, pero la inmobiliaria anunció una fecha más tardía. La alerta sigue. Si cambió la fecha, ${p?.seguimiento === 'espera_decision' ? 'rechaza esta propuesta y pega su correo' : 'pega su correo'}.`);
+      if (r.resultado === 'solo_pregunta') throw final(`Con pago a ${dias} días ${r.sin_actuar.sin_caja ? `faltarían ${millones(r.sin_actuar.saldo_peor)} en ${r.sin_actuar.mes_peor}` : 'la caja alcanza'}, pero hay un cobro que se atrasa más. La alerta sigue. Si cambió la fecha, ${p?.seguimiento === 'espera_decision' ? 'rechaza esta propuesta y pega su correo' : 'pega su correo'}.`);
       if (r.resultado === 'sin_problema') throw final(`Con pago a ${dias} días la caja igual alcanza. No hay nada que decidir.`);
     });
   }
-  if (!persona) return falla(new Error('Escribe tu nombre.'));
+  if (!sesion && !persona) return falla(new Error('Escribe tu nombre.'));
   if (ev.target.id === 'responder') return hacer(b, 'Guardando…', () => pedir(`${AGENTES}/avisos/${aviso.id}/respuesta`, {acepta: b.value === 'si', persona}));
   const motivo = $('#motivo').value.trim() || null;
   if (b.value === 'rechazar') {
@@ -309,11 +306,11 @@ $('#consejo').onsubmit = ev => {
   return hacer(b, 'Guardando…', () => pedir(`${AGENTES}/avisos/${aviso.id}/decidir`, {estado: Object.keys(cambios).length ? 'editado' : 'aprobado', persona, motivo, ...cambios}));
 };
 
-function falla(e) { $('#error').hidden = false; $('#error').textContent = e.message === 'Failed to fetch' ? 'No hay conexión con Bunker. Revisa los puertos 19005 y 19007 y recarga.' : e.message; scrollTo(0, 0); }
+function falla(e) { $('#error').hidden = false; $('#error').textContent = e.message === 'Failed to fetch' ? 'No hay conexión con Bunker. Recarga la página.' : e.message; scrollTo(0, 0); }
 const estadoDe = a => a && `${a.id} ${a.propuesta.seguimiento} ${cajaCambio(a)}`;
 async function cargar(soloSiCambio) {
   const id = encodeURIComponent(OBRA), previo = obra && estadoDe(aviso);
-  const [o, caja, avisos, obras, cobros] = await Promise.all([pedir(`${API}/proyectos/${id}`), pedir(`${API}/proyectos/${id}/caja`), pedir(`${AGENTES}/avisos?proyecto=${id}`), pedir(`${API}/proyectos`),
+  const [o, caja, avisos, cobros] = await Promise.all([pedir(`${API}/proyectos/${id}`), pedir(`${API}/proyectos/${id}/caja`), pedir(`${AGENTES}/avisos?proyecto=${id}`),
     pedir(`${AGENTES}/proyectos/${id}/cobros`).catch(() => [])]);   // sin cobros anotados, queda el formulario de días
   obra = {...o, caja, contratista: CONTRATISTA !== OBRA && obras.some(x => x.id === CONTRATISTA) ? CONTRATISTA : null,
     cobro: cobros.find(x => !x.pagado) ?? null};
@@ -321,10 +318,12 @@ async function cargar(soloSiCambio) {
   if (soloSiCambio && estadoDe(nuevo) === previo) return;
   // Si es la misma propuesta y solo cambió la caja, lo que la persona escribió sigue ahí.
   const misma = nuevo?.id === aviso?.id && nuevo?.propuesta.seguimiento === 'espera_decision' && $('#decidir');
-  const escrito = misma && [$('#persona').value, $('#motivo').value];
+  const escrito = misma && [$('#persona')?.value, $('#motivo').value];
   aviso = nuevo;
   if (!misma) { corregido = null; elegida = aviso?.propuesta.opcion; }
   pintar();
-  if (escrito) [$('#persona').value, $('#motivo').value] = escrito;
+  if (escrito) { if (!sesion) $('#persona').value = escrito[0]; $('#motivo').value = escrito[1]; }
 }
 cargar().catch(e => { $('#consejo').innerHTML = ''; falla(e); });
+// La voz puede cambiar el caso: entonces se vuelve a leer, sin borrar lo que la persona escribe.
+addEventListener('bunker:actualizar', ev => { if (!ocupado) ev.detail?.hecho(cargar(true).catch(() => {})); });

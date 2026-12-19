@@ -18,6 +18,7 @@ from test_consejero import C, K, constructora, contratista
 CONSULTA = {"dias_pago": 60, "dias_pactados": 30}
 
 
+@unittest.skipUnless(datos.DSN.strip(), "Define BUNKER_DB con una base de pruebas separada")
 class TestPermisos(unittest.TestCase):
     def setUp(self):
         carpeta = tempfile.TemporaryDirectory()
@@ -151,6 +152,39 @@ class TestPermisos(unittest.TestCase):
                 self.assertEqual([o["constructora"] for o in visto["opciones"]], [o["constructora"] for o in completo["opciones"]])
         del os.environ["BUNKER_LLAVES"]
         self.assertEqual(leer(None, id)["propuesta"]["contratista"], K)
+
+    def test_ni_el_texto_ni_los_motivos_ni_los_errores_cuentan_del_contratista(self):
+        ver = lambda llave, ruta=f"/avisos?proyecto={C}": self.api.get(ruta, headers={permisos.ENCABEZADO: llave}).json()
+        visto = []
+        for caja in (-5, 100_000):  # ya estaba sin caja, o le sobra
+            with datos.conectar() as con:
+                con.execute("update bunker.proyectos set caja_inicial = %s where id = %s", (caja, K))
+            self.post(f"/proyectos/{C}/consejero", {**CONSULTA, "contratista": K}, self.aprueba)
+            completo, a = ver(self.aprueba)[0], ver(self.ve)[0]
+            self.assertEqual("ya estaba sin caja" in completo["mensaje"], caja < 0)
+            self.assertTrue(a["mensaje"].endswith("tu llave no permite ver su caja."))
+            self.assertIn("desconocido", str(next(o["por_que_no"] for o in a["propuesta"]["opciones"] if o["id"] == "traspaso")))
+            visto.append((a["mensaje"], a["propuesta"]["opciones"]))
+        self.assertEqual(*visto)  # quien no puede ver esa caja lee lo mismo esté como esté
+        cobro = {"id": "EP 1", "monto": 10, "presentado": "2026-12-01", "pagado": "2026-12-15", "contratista": K}
+        self.assertEqual(self.post(f"/proyectos/{C}/cobros", cobro, self.aprueba).status_code, 200)
+        self.assertEqual([ver(k, f"/proyectos/{C}/cobros")[0]["contratista"] for k in (self.aprueba, self.ve)], [K, None])
+        ana = permisos.crear("Ana", "aprueba", [C])  # pierde al contratista, pero sigue el caso
+        self.assertEqual(self.post(f"/avisos/{a['id']}/decidir", {"estado": "aprobado"}, ana).status_code, 200)
+        with datos.conectar() as con:
+            con.execute("update bunker.proyectos set mes_actual = 99 where id = %s", (K,))
+        r = self.post(f"/avisos/{a['id']}/respuesta", {"acepta": False}, ana)
+        self.assertEqual((r.status_code, K in r.text), (422, False), r.text)
+
+    def test_ninguna_ruta_de_una_obra_atiende_a_otra_empresa(self):
+        """Recorre las rutas declaradas: una nueva que pida llave pero olvide revisar la obra falla aquí."""
+        rutas = [(r.path, m) for r in servidor.app.routes if r.path.startswith("/proyectos/{id}") for m in r.methods]
+        self.assertGreater(len(rutas), 4)
+        cuerpo = {**CONSULTA, "id": "EP 1", "monto": 10, "presentado": "2026-12-01", "texto": "Pagaremos el 3 de marzo"}
+        for ruta, metodo in rutas:
+            with self.subTest(ruta, metodo=metodo):
+                r = self.api.request(metodo, ruta.replace("{id}", C), json=cuerpo, headers={permisos.ENCABEZADO: self.ajena})
+                self.assertEqual(r.status_code, 403, r.text)
 
     def test_los_diagramas_tambien_piden_llave(self):
         for ruta in ("/vigia/grafo", "/consejero/grafo"):
