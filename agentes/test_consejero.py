@@ -203,6 +203,16 @@ class TestConsejero(unittest.TestCase):
         with self.assertRaises(consejero.Conflicto):
             consejero.decidir(self.grafo, a["aviso"], "aprobado", "Ana")
 
+    def test_vigente_dice_si_la_caja_cambio(self):
+        a = self.pedir()
+        with datos.conectar() as con:
+            self.assertIs(consejero.vigente(con, self.aviso(a["aviso"])), True)
+            con.execute("update bunker.proyectos set caja_inicial = 61 where id = %s", (C,))
+            self.assertIs(consejero.vigente(con, self.aviso(a["aviso"])), False)
+        consejero.decidir(self.grafo, a["aviso"], "rechazado", "Ana", "No sirve")
+        with datos.conectar() as con:
+            self.assertIsNone(consejero.vigente(con, self.aviso(a["aviso"])))
+
     def test_una_propuesta_nueva_reemplaza_la_pendiente(self):
         a, b = self.pedir(), self.pedir(75)
         self.assertEqual(self.aviso(a["aviso"])["decidido_por"], "sistema")
