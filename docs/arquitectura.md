@@ -129,8 +129,8 @@ Es una lectura nuestra de la ley, no asesoría legal. Supone que la factura se e
 6. Borrar o archivar los casos cerrados. Hoy se acumulan.
 
 ## Límites de hoy
-- No hay importador de planillas ni pantalla para crear una obra. Hoy alguien técnico arma un archivo JSON como `datos/edificio-api.json` y lo carga con un programa.
-- Aprobar un aviso del Vigía solo lo da por visto. Si pregunta «¿Lo actualizo?» por el dólar o la UF, aprobarlo no cambia el supuesto ni recalcula la caja.
+- Una obra se carga desde una planilla de Excel con nuestro formato (`pantalla/cargar.html`). No se conecta al ERP ni lee otros formatos, y parte sin dólar, cobre ni tasa.
+- Aprobar un aviso del Vigía solo lo da por visto. Si pregunta «¿Lo actualizo?» por el dólar, aprobarlo no cambia el supuesto: eso se propone y aprueba aparte (`/proyectos/{id}/mercado`), y todavía no tiene pantalla.
 - Cuando la contraparte acepta, la caja cambia, pero el Vigía la revisa recién a las 7:00 o si alguien se lo pide.
 - Si la persona edita el mensaje del Consejero, el aviso guarda el texto nuevo, no el anterior.
 - Alba reconoce las frases del guion y otras parecidas. Falta probarla con un micrófono real.
