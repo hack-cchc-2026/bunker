@@ -127,7 +127,7 @@ class Pantalla(ConServicios):
         self.assertEqual(pg.input_value("#texto"), CORREO)
         pg.click("#correo button.pri")
         self.ve(pg.locator("h1"), FALTA)
-        self.ve(pg.locator(".bajada"), "Si la inmobiliaria paga a 75 días en vez de 30, tu caja queda en rojo desde enero de 2027.")
+        self.ve(pg.locator(".bajada"), "La inmobiliaria avisó que pagará a 75 días en vez de 30. Tu caja queda en rojo desde enero de 2027.")
         origen, cita = ORIGEN.split(" Su correo dice: «")
         self.ve(pg.locator(".leido"), cita.rstrip("». "), origen)
         self.ve(pg.locator(".leido"), "los pagos que vienen se atrasan igual. Si se atrasa solo este, en el peor mes quedan $2 millones")
