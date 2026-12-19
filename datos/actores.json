@@ -131,6 +131,7 @@
    "concepto": "Materiales de su especialidad",
    "cuando": "Contado o plazo corto (por validar)",
    "variables": [
+    "cables",
     "metales_no_ferrosos",
     "pinturas",
     "dolar"
