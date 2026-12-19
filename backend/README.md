@@ -84,6 +84,7 @@ Si no está en `orquestador/agentes.json`, se agrega ahí. `levantar.py` lo cone
 ## Límites conocidos
 - Los datos son inventados y están en JSON. Falta el adaptador a Postgres con separación por empresa en la propia base.
 - Los permisos viven en memoria: si `datos` se reinicia, la corrida se repite.
+- En modo `--demo`, si un servicio se cae cuando llega el correo, la obra puede quedar sin revisar, y si se reinicia `datos`, se pierde el plazo avisado y Alba vuelve a responder con el anterior. Nadie reintenta solo: hay que reiniciar la demo completa.
 - **El supervisor contrasta solo lo que un agente avisó.** Si el dato viene mal y el agente no ve un problema, nadie lo compara con la segunda fuente.
 - El plazo pactado que usa `agente-caja` no se compara todavía con el que leyó `agente-contratos`.
 - Los avisos muestran de cuándo son los datos, pero un archivo viejo no se rechaza.
