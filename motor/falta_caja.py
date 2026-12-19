@@ -10,7 +10,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "api"))
 from cierre import indicadores, monto  # noqa: E402
-from riesgos import CATALOGO, SEMANAS_MES, aplicar, choques_desde  # noqa: E402
+from riesgos import ACTIVOS, CATALOGO, ROLES, SEMANAS_MES, aplicar, choques_desde  # noqa: E402
 
 NOMBRES = {r["id"]: r["nombre"] for r in CATALOGO["riesgos"]}
 MESES = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split()
@@ -33,12 +33,17 @@ def _a_obra(p):
 
 def con_riesgos(p, variables):
     """Copia del proyecto con las partidas futuras movidas por los riesgos."""
+    return con_choques(p, choques_desde(_a_obra(p), variables))
+
+
+def con_choques(p, choques):
+    """Igual, pero con el tamaño del riesgo ya dado: {"pago_atrasado": 4} son 4 semanas."""
     obra = _a_obra(p)
     nuevo, hoy = copy.deepcopy(p), p["mes_actual"]
     por_id = {x["id"]: x for x in nuevo["partidas"]}
     for x in nuevo["partidas"]:
         x["flujo"] = {m: c for m, c in x["flujo"].items() if m <= hoy}
-    for m in aplicar(obra, choques_desde(obra, variables)):
+    for m in aplicar(obra, choques):
         if m["semana"] <= obra["semana_actual"]:
             continue
         pid = m.get("partida") or f"riesgo_{m['tipo']}"
@@ -99,10 +104,25 @@ def diagnostico(p, variables):
             "causas": causas, "mensaje": msg}
 
 
+def escenarios(p):
+    """T14: caja normal, mala y muy mala. En cada una, qué pesa cada riesgo por separado."""
+    # Los cobros de la inmobiliaria son ventas, y ese tema quedó fuera: ahí no se atrasa el cobro.
+    omite = {"pago_atrasado"} if "ventas" in ROLES[p["rol"]]["cobros"] else set()
+    base, salida = indicadores(p), []
+    for nombre in ("normal", "malo", "muy_malo"):
+        choques = {k: v for k, v in CATALOGO["escenarios"][nombre].items() if k not in omite}
+        causas = [{"riesgo": k, "nombre": NOMBRES[k], "valor": v,
+                   "empeora_en": round(max(0, base["saldo_peor"] - indicadores(con_choques(p, {k: v}))["saldo_peor"]), 1)}
+                  for k, v in choques.items()]
+        salida.append({"escenario": nombre, **_corto(p, indicadores(con_choques(p, choques))),
+                       "causas": sorted(causas, key=lambda c: -c["empeora_en"])})
+    return salida
+
+
 if __name__ == "__main__":
     import json
     crudo = json.loads((Path(__file__).resolve().parents[1] / "api" / "ejemplo.json").read_text(encoding="utf-8"))
-    variables = {r["id"]: r["variable_ejemplo"] for r in CATALOGO["riesgos"]}
+    variables = {r["id"]: r["variable_ejemplo"] for r in ACTIVOS}
     print("Datos inventados, $ millones")
     for p in crudo:
         for x in p["partidas"]:
@@ -112,3 +132,8 @@ if __name__ == "__main__":
         for c in d["causas"]:
             print(f"  - {c['nombre']:<17} {c['supuesto']:>4} -> {c['actual']:<4} empeora {c['empeora_en']:>8}"
                   f"   falta desde: {c['fecha_sin_caja'] or 'no falta'}")
+        print("  Escenarios:")
+        for e in escenarios(p):
+            print(f"  - {e['escenario']:<9} falta desde: {e['fecha_sin_caja'] or 'no falta':<19} "
+                  f"máximo: {e['falta_maxima']:>7}  final: {e['saldo_final']:>7}  "
+                  + ", ".join(f"{c['nombre']} {c['empeora_en']}" for c in e["causas"]))

@@ -26,7 +26,8 @@
         "unidad": "unidades",
         "supuesto": 40,
         "actual": 28
-      }
+      },
+      "activo": false
     },
     {
       "id": "pago_atrasado",
@@ -169,8 +170,22 @@
         "gastos_financieros",
         "gastos_generales"
       ],
-      "multa": 1,
+      "multa": 0,
       "garantia": 1
+    }
+  },
+  "escenarios": {
+    "nota": "Supuestos por validar con mentores. Solo riesgos sin relación con las ventas.",
+    "normal": {},
+    "malo": {
+      "pago_atrasado": 4,
+      "alza_costos": 8,
+      "atraso_obra": 6
+    },
+    "muy_malo": {
+      "pago_atrasado": 8,
+      "alza_costos": 15,
+      "atraso_obra": 12
     }
   }
 }

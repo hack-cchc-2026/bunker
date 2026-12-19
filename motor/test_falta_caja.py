@@ -3,7 +3,7 @@ import json
 import unittest
 from pathlib import Path
 
-from falta_caja import con_riesgos, diagnostico, fecha
+from falta_caja import con_choques, con_riesgos, diagnostico, escenarios, fecha
 from cierre import indicadores, monto
 from riesgos import CATALOGO
 
@@ -81,6 +81,24 @@ class TestFaltaCaja(unittest.TestCase):
         # Última venta: semana 96 -> 36 + 60/0,7 = 122 (hacia arriba): 26 semanas más.
         # Cada semana: 26/4 de intereses + 15/4 de administración = 10,25
         self.assertAlmostEqual(d["hoy"]["saldo_final"] - d["proyectado"]["saldo_final"], -26 * 10.25, delta=0.2)
+
+    def test_escenarios_van_de_mejor_a_peor(self):
+        for p in self.ps.values():
+            e = escenarios(p)
+            self.assertEqual(e[0]["saldo_final"], indicadores(p)["saldo_final"])
+            for campo in ("saldo_peor", "saldo_final"):
+                valores = [x[campo] for x in e]
+                self.assertEqual(valores, sorted(valores, reverse=True), (p["rol"], campo))
+
+    def test_escenarios_no_tocan_ventas(self):
+        for p in self.ps.values():
+            for e in escenarios(p):
+                self.assertNotIn("venta_lenta", [c["riesgo"] for c in e["causas"]])
+        self.assertNotIn("pago_atrasado", [c["riesgo"] for c in escenarios(self.ps["inmobiliaria"])[2]["causas"]])
+
+    def test_con_choques_equivale_a_variables(self):
+        self.assertEqual(con_choques(self.c, {"pago_atrasado": 4}),
+                         con_riesgos(self.c, {"pago_atrasado": {"supuesto": 28, "actual": 56}}))
 
     def test_fecha(self):
         self.assertEqual(fecha({"mes_inicio": "2026-03-01"}, 10), "diciembre de 2026")

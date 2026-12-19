@@ -20,6 +20,8 @@ SUP = CATALOGO["supuestos_generales"]
 ROLES = CATALOGO["roles"]
 SEMANAS_MES = 4  # simplificación: 13 meses de 4 semanas al año
 IDS = [r["id"] for r in CATALOGO["riesgos"]]
+# Los que se muestran. Venta lenta está apagada en riesgos.json ("activo": false).
+ACTIVOS = [r for r in CATALOGO["riesgos"] if r.get("activo", True)]
 
 
 def choques_desde(obra, variables):
@@ -107,7 +109,7 @@ def aplicar(obra, choques):
         extra = max(extra, ultima(salida) - ultima(obra["movimientos"]))
     for tipo in rol.get("sigue_a_ventas", ["gastos_generales"]):
         salida += _alargar(obra["movimientos"], tipo, extra)
-    if atraso_obra:
+    if atraso_obra and rol["multa"]:
         pct = min(atraso_obra * 7 * SUP["multa_por_dia_pct_contrato"], SUP["tope_multa_pct_contrato"])
         salida.append({"semana": fin + atraso_obra, "tipo": "multa", "monto": rol["multa"] * contrato * pct / 100})
     if garantia:
@@ -217,7 +219,7 @@ def proyecto_prueba(rol):
 
 
 if __name__ == "__main__":
-    ejemplo = {r["id"]: r["variable_ejemplo"] for r in CATALOGO["riesgos"]}
+    ejemplo = {r["id"]: r["variable_ejemplo"] for r in ACTIVOS}
     print("Edificio inventado, $ millones, sin IVA. Semana sin caja y peor saldo futuro.")
     for rol in ROLES:
         ev = evaluar_variables(proyecto_prueba(rol), ejemplo)
