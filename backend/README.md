@@ -33,7 +33,7 @@ flowchart LR
 python backend/levantar.py     # levanta todo en 127.0.0.1, revisa la obra inventada y se apaga
 python backend/probar.py       # pruebas de cada servicio y de todos juntos
 ```
-Usa las dependencias de `agentes/requirements.txt` y `httpx`. No usa Postgres.
+Usa las dependencias de `requirements.txt`. No usa Postgres.
 
 ## Cómo se relaciona con la demo
 - **Vigía y Consejero** son los agentes de la demo: siguen un solo problema, el atraso del pago, de principio a fin.

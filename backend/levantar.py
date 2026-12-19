@@ -22,10 +22,11 @@ from bunker_shared.cliente import FallaVecino, llamar  # noqa: E402
 DEMO, OBRA = "constructora-demo", "edificio"
 
 
-def _puerto():
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
+def _reservar():
+    """Un puerto libre, tomado desde ya. Si se soltara antes de partir el servicio, otro programa podría ocuparlo."""
+    s = socket.socket()
+    s.bind(("127.0.0.1", 0))
+    return s
 
 
 class Backend:
@@ -36,7 +37,8 @@ class Backend:
         self.carpetas = {"datos": "datos", "supervisor": "supervisor", "notificaciones": "notificaciones", "orquestador": "orquestador"}
         self.carpetas |= {a["nombre"]: f"agente-{a['nombre']}" for a in catalogo}
         self.carpetas = {n: c for n, c in self.carpetas.items() if n not in sin and (AQUI / c / "app" / "main.py").exists()}
-        self.urls = {n: f"http://127.0.0.1:{_puerto()}" for n in self.carpetas}
+        self._puertos = {n: _reservar() for n in self.carpetas}
+        self.urls = {n: f"http://127.0.0.1:{s.getsockname()[1]}" for n, s in self._puertos.items()}
         self._servicio = {n: secrets.token_urlsafe(32) for n in self.carpetas}
         self._empresa = {e: secrets.token_urlsafe(32) for e in empresas}
         self._salida = subprocess.DEVNULL if silencio else None
@@ -64,9 +66,11 @@ class Backend:
     def __enter__(self):
         try:
             for n, carpeta in self.carpetas.items():
+                puerto = self._puertos[n]
                 self._procesos[n] = subprocess.Popen(
-                    [sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", self.urls[n].rsplit(":", 1)[1], "--log-level", "warning"],
-                    cwd=AQUI / carpeta, env=self._entorno(n), stdout=self._salida, stderr=self._salida)
+                    [sys.executable, "-m", "uvicorn", "app.main:app", "--fd", str(puerto.fileno()), "--log-level", "warning"],
+                    cwd=AQUI / carpeta, env=self._entorno(n), stdout=self._salida, stderr=self._salida, pass_fds=[puerto.fileno()])
+                puerto.close()  # desde aquí es solo del servicio
             for n in self.carpetas:
                 self._esperar(n)
         except BaseException:
