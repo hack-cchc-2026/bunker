@@ -77,6 +77,27 @@ class Comprobar(unittest.TestCase):
         self.assertTrue(c.leer_cifra("45 meses", "días")[1])
         self.assertIsNone(c.leer_cifra("30 o 45 días", "días")[0])
 
+    def test_cifras_en_letras(self):
+        for t, v in (("ciento veinte días", 120), ("ciento cinco días", 105), ("cien días", 100), ("cuarenta y cinco días", 45), ("treinta y un días", 31),
+                     ("veintiún días", 21), ("120 (ciento veinte) días", 120), ("noventa días", 90)):
+            self.assertEqual(c.leer_cifra(t, "días"), (v, []), t)
+
+    def test_lo_que_no_se_entiende_no_es_una_cifra(self):
+        for t, u in (("doscientos diez días", "días"), ("diez y medio por ciento", "%"), ("treinta coma cinco por ciento", "%"), ("6O días", "días"),
+                     ("l5 días", "días"), ("dos mil días", "días"), ("treinta o sesenta días", "días")):
+            valor, dudas = c.leer_cifra(t, u)
+            self.assertIsNone(valor, t)
+            self.assertTrue(dudas, t)
+        self.assertTrue(c.leer_cifra("2 (tres) por mil", "%")[1])
+
+    def test_dos_cifras_en_la_misma_frase(self):
+        f = "El mandante pagará en 30 días los anticipos y en 60 días los estados de pago."
+        self.assertTrue(any("otra cifra" in d for d in uno("dias_pago", f, "30 días")["dudas"]))
+        doble = "Un anticipo equivalente al 5% (cinco por ciento) del precio, dentro de los 10 días siguientes."
+        self.assertEqual([uno("anticipo", doble, x)["dudas"] for x in ("5%", "5% (cinco por ciento)")], [[], []])
+        self.assertTrue(uno("dias_pago", "Se pagará a 30 días y no a ciento veinte días.", "30 días")["dudas"])
+        self.assertIsNone(uno("dias_pago", "El Mandante pagará a los 45 días.", "5 días"))  # un pedazo de otra cifra
+
     def test_fuera_de_lo_habitual(self):
         self.assertIn("90 está fuera de lo habitual", uno("anticipo", "Un anticipo de 90% del precio.", "90%")["dudas"])
 

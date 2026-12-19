@@ -77,7 +77,8 @@ def leer(con, id):
             cobros.append(x)
     compromisos = [{"id": c["id"], "tipo": c["tipo"], "monto": c["saldo"], "vence": c["vence"].isoformat()}
                    for c in _saldos(con, id, "compromisos", -1) if c["saldo"]]
-    return {"nombre": e["nombre"], "caja": e["caja"], "cobros": cobros, "compromisos": compromisos}, incumplidas
+    sueltos = con.execute(f"select coalesce(sum(monto), 0)::bigint as n from {B}.movimientos where empresa = %s and documento is null and monto > 0", (id,)).fetchone()["n"]
+    return {"nombre": e["nombre"], "caja": e["caja"], "cobros": cobros, "compromisos": compromisos, "por_identificar": sueltos}, incumplidas
 
 
 def _documento(con, id, glosa, monto):
@@ -112,6 +113,26 @@ def importar(con, id, archivo, hoy):
     return nuevos
 
 
+def identificar(con, id, movimiento, documento, persona, hoy):
+    """Una persona dice de qué factura o compromiso es un movimiento suelto. Un rechazo del banco vuelve a abrir la factura."""
+    _bloquear(con, id)
+    if not persona.strip():
+        raise ValueError("Falta quién lo identifica")
+    m = con.execute(f"select monto, documento from {B}.movimientos where empresa = %s and id = %s", (id, movimiento)).fetchone()
+    if not m:
+        raise LookupError(f"No existe el movimiento {movimiento}")
+    if m["documento"]:
+        raise RuntimeError(f"El movimiento {movimiento} ya es de {m['documento']}")
+    for tabla, signo in (("facturas", 1), ("compromisos", -1)):
+        for d in _saldos(con, id, tabla, signo):
+            if d["id"] == documento:
+                if not 0 <= d["saldo"] - signo * m["monto"] <= d["monto"]:
+                    raise ValueError(f"{_pesos(abs(m['monto']))} no calza con lo que falta de {documento}")
+                con.execute(f"update {B}.movimientos set documento = %s where empresa = %s and id = %s", (documento, id, movimiento))
+                return anotar(con, id, hoy, persona, f"identificó el movimiento {movimiento}: {documento}")
+    raise LookupError(f"No existe {documento}")
+
+
 def prometer(con, id, factura, fecha, persona, hoy):
     """Una persona anota la fecha que prometió el cliente. Una promesa no es un pago: la caja no cambia."""
     _bloquear(con, id)
@@ -122,8 +143,22 @@ def prometer(con, id, factura, fecha, persona, hoy):
     anotar(con, id, hoy, persona, f"anotó que {factura} se pagará el {_fecha(fecha)}")
 
 
+def _sin_contar_dos_veces(e, hoy):
+    """Un abono sin identificar ya está en la caja y puede ser de un cobro que todavía se espera. Se descuenta de los que
+    llegan primero: es el caso más prudente, sea de la factura que sea."""
+    resto, cobros = e.get("por_identificar", 0), []
+    for c in sorted(e["cobros"], key=lambda c: str(cobranza.esperada(c, hoy) or "9999")):
+        quita = min(resto, c["monto"]) if cobranza.esperada(c, hoy) else 0
+        resto -= quita
+        if c["monto"] > quita:
+            cobros.append({**c, "monto": c["monto"] - quita})
+    orden = [c["id"] for c in e["cobros"]]
+    return {**e, "cobros": sorted(cobros, key=lambda c: orden.index(c["id"]))}
+
+
 def _situacion(e, hoy, incumplidas, sin_respuesta):
     """Lo que ve el agente hoy. Lo vencido conserva su fecha: si corriera con el día, cada mañana parecería un aviso nuevo."""
+    e = _sin_contar_dos_veces(e, hoy)
     r = controlar(e, hoy, None, incumplidas, sin_respuesta)
     s = r["caso"]["comparacion"]["situacion"]["sueldos_en_riesgo"]
     vencidos = [c for c in e["compromisos"] if cobranza._dia(c["vence"]) < hoy]
@@ -142,7 +177,7 @@ def _texto(r):
                       else f"Faltan {_pesos(r['brecha'])} desde el {_fecha(r['desde'])}.")
         partes.append(f"Recomiendo: {cobranza.NOMBRES[r['opcion']].lower()}." if r["opcion"] else "Ninguna salida alcanza por sí sola: lo tiene que ver Finanzas.")
     if n := r["por_identificar"]:
-        partes.append(f"Hay {n} movimiento{'s' if n > 1 else ''} por identificar en la cartola.")
+        partes.append(f"Hay {n} movimiento{'s' if n > 1 else ''} por identificar en la cartola. Mientras tanto, no lo{'s' if n > 1 else ''} cuento como plata extra.")
     return " ".join(partes)
 
 
@@ -159,7 +194,7 @@ def revisar(con, id, hoy):
     r = _situacion(e, hoy, incumplidas, bool(calladas))
     sueltos = con.execute(f"select count(*) as n from {B}.movimientos where empresa = %s and documento is null", (id,)).fetchone()["n"]
     resumen = {**r["resumen"], "por_identificar": sueltos}
-    if not r["avisar"] and not (sueltos and r["resumen"]["accion"] == "sin_alerta"):
+    if not r["avisar"] and not sueltos:
         if ultimo and ultimo["estado"] == "pendiente":
             con.execute(f"update {B}.avisos set estado = 'cerrado', decidido_por = 'cobrador', decidido_dia = %s, motivo = 'Ya no hace falta' where id = %s", (hoy, ultimo["id"]))
             anotar(con, id, hoy, "cobrador", f"cerró el aviso {ultimo['id']}: ya no hace falta")

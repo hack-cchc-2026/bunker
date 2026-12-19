@@ -78,31 +78,51 @@ def ver(pdf):
     return paginas
 
 
+_U, _D = "|".join(sorted(UNIDADES, key=len, reverse=True)), "|".join(DECENAS)
+EN_LETRAS = re.compile(rf"\b(?:(?P<c>cien(?:to)?)(?: (?=(?:{_U}|{_D})\b))?)?(?:(?P<d>{_D})(?: y (?P<du>{_U}))?|(?P<u>{_U}))?\b")
+# Palabras de cantidad que no se saben sumar: si aparece una, la cifra no se entendió.
+OTRAS = re.compile(r"\b(?:\w+cient[oa]s|quinient[oa]s|mil|medi[oa]s?|coma|punto|tercios?|cuartos?|decimas?|centesimas?)\b")
+
+
 def en_palabras(t):
-    """Número escrito con letras, de 0 a 99, o None. «cuarenta y cinco» → 45; «cinco por ciento» → 5."""
-    for w1, w2 in re.findall(r"\b(" + "|".join(DECENAS) + r")\b(?: y (\w+))?", t):
-        return DECENAS[w1] + (UNIDADES.get(w2, 0) if w2 else 0)
-    halladas = [UNIDADES[w] for w in re.findall(r"\w+", t) if w in UNIDADES and w not in ("un", "uno")]
-    return halladas[0] if len(halladas) == 1 else None
+    """(número, entendido). De 0 a 199: «ciento veinte» → 120; «cinco por ciento» → 5. Si algo no se entiende entero, no hay número."""
+    t = re.sub(r"\bpor (?:ciento|mil)\b", " ", t)
+    halladas = [100 * bool(m["c"]) + DECENAS.get(m["d"], 0) + UNIDADES.get(m["du"] or m["u"], 0)
+                for m in EN_LETRAS.finditer(t) if m[0].strip() and m[0].strip() not in ("un", "uno")]
+    if OTRAS.search(t) or len(halladas) > 1:
+        return None, False
+    return (halladas[0] if halladas else None), True
 
 
 def leer_cifra(trozo, unidad):
     """(valor, dudas). Si la cifra está en número y en letras, tienen que coincidir."""
     t, dudas = _normal(trozo), []
     numeros = re.findall(r"\d+(?:[.,]\d+)?", t)
-    letras = en_palabras(t)
+    letras, entendido = en_palabras(t)
     if len(set(numeros)) > 1:
         return None, ["La frase trae más de una cifra"]
+    if re.search(r"\d[^\W\d]|[^\W\d]\d", t):
+        return None, ["La cifra tiene una letra pegada: puede estar mal leída"]
+    if not entendido:
+        return None, ["No entendí completa la cifra en letras"]
     if not numeros and letras is None:
         return None, ["No encontré la cifra"]
     valor = float(numeros[0].replace(",", ".")) if numeros else float(letras)
     if not re.search(r"\bdias\b" if unidad == "días" else r"%|por ciento|por mil", t):
         dudas.append(f"La cifra no dice que sea en {unidad}")
+    if numeros and letras is not None and letras != valor:
+        dudas.append(f"El número dice {numeros[0]} y las letras dicen {letras}")
     if re.search("por mil|‰", t):
         valor /= 10
-    elif numeros and letras is not None and letras != valor:
-        dudas.append(f"El número dice {numeros[0]} y las letras dicen {letras}")
     return valor, dudas
+
+
+def _otra_cifra(frase, cifra, unidad, valor):
+    """¿La frase trae otra cantidad en la misma unidad, distinta de la que eligió la IA? «5% (cinco por ciento)» es la misma."""
+    letras = rf"(?:cien(?:to)?|{_D}|{_U})"
+    final = r"dias\b" if unidad == "días" else r"(?:%|por ciento|por mil|‰)"
+    otras = re.finditer(rf"(?:\d+(?:[.,]\d+)?|\b(?:(?:{letras}|y)\s+)*{letras}\b)\s*(?:\([^)]*\)\s*)?{final}", frase.replace(cifra, " ", 1))
+    return any(leer_cifra(m[0], unidad)[0] != valor for m in otras)
 
 
 def _certeza(palabras, trozo):
@@ -123,13 +143,15 @@ def comprobar(h, pagina, n):
         return None
     nombre, unidad, (menor, mayor), habla = CAMPOS[campo]
     f = _normal(frase)
-    if f not in _normal(pagina["texto"]) or _normal(cifra) not in f or not re.search(habla, f):
+    if f not in _normal(pagina["texto"]) or not re.search(rf"(?<![\w.,]){re.escape(_normal(cifra))}(?!\w)", f) or not re.search(habla, f):
         return None
     valor, dudas = leer_cifra(cifra, unidad)
     if valor is not None and not menor <= valor <= mayor:
         dudas.append(f"{valor:g} está fuera de lo habitual")
     if _certeza(pagina["palabras"], cifra) < CERTEZA_MINIMA:
         dudas.append("La cifra se ve borrosa")
+    if _otra_cifra(f, _normal(cifra), unidad, valor):
+        dudas.append("La frase trae otra cifra parecida: hay que ver cuál corresponde")
     if campo == "dias_pago":
         if re.search(r"\bhabiles\b", f):
             dudas.append("Son días hábiles: en días corridos es más")
