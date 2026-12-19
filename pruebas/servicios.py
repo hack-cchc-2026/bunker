@@ -169,11 +169,14 @@ class ConServicios(unittest.TestCase):
         return self.pedir(f"{self.AGENTES}/proyectos/{OBRA}/consejero", {
             "dias_pago": dias, "contratista": ELECTRICO, "compra_partida": "materiales__terminaciones_out"})
 
-    def cerrar_mes(self):
-        """Cierra el mes que sigue, tal como estaba proyectado."""
+    def cerrar_mes(self, menos=0):
+        """Cierra el mes que sigue, tal como estaba proyectado, o con `menos` millones en cada ingreso."""
         p = self.pedir(f"{self.API}/proyectos/{OBRA}")
         mes = p["mes_actual"] + 1
         reales = {x["id"]: x["flujo"][str(mes)]["proyectado"] for x in p["partidas"] if str(mes) in x["flujo"]}
+        for x in p["partidas"]:
+            if x["id"] in reales and x["sentido"] == "ingreso":
+                reales[x["id"]] -= menos
         a = self.pedir(f"{self.API}/proyectos/{OBRA}/cierre", {"mes": mes, "reales": reales}, 201)
         self.pedir(f"{self.API}/cierres/{a['id']}/decidir", {"estado": "aprobado", "persona": "Finanzas"})
 

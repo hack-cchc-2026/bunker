@@ -122,7 +122,7 @@ Es una lectura nuestra de la ley, no asesoría legal. Supone que la factura se e
 
 **Qué habría que hacer, en este orden (futuro)**
 1. Llaves en la pantalla, conexión cifrada y respaldos.
-2. Un importador de planillas, para agregar una obra sin ayuda técnica.
+2. Leer planillas con el formato de cada empresa. Hoy hay que pasar la obra a la plantilla de Bunker.
 3. Leer solo la casilla de correo, la cartola y los estados de pago del sistema contable.
 4. Separar los datos de cada empresa. Hoy las llaves separan obras, no empresas: lo simple es una instalación por constructora.
 5. Revisar varias obras a la vez y vigilar que la revisión diaria corra. Hoy van una tras otra.
@@ -140,6 +140,6 @@ Es una lectura nuestra de la ley, no asesoría legal. Supone que la factura se e
 - El control del texto de la IA es una lista de palabras: reduce el riesgo, no lo elimina. Por eso lo lee una persona.
 - El Consejero mira una constructora y un contratista a la vez, y no combina opciones.
 - No se ha probado en una empresa real. La IA se midió con 45 casos inventados por nosotros.
-- El reajuste por dólar, UF, cobre y tasa (`motor/macro.py`) y el gestor de riesgo (`riesgo/`) funcionan por separado: los agentes todavía no los usan.
+- El reajuste por dólar, UF, cobre y tasa (`motor/macro.py`) y el gestor de riesgo (`riesgo/`) funcionan por separado: los agentes todavía no los usan. La API sí usa el reajuste para dólar, cobre y tasa.
 
 Para correrlo: [instalacion.md](instalacion.md). Más detalle en [agentes/](../agentes/README.md), [motor/](../motor/README.md) y [api/](../api/README.md).
