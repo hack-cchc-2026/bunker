@@ -18,11 +18,24 @@ class Pedido(Base):
     disparador: Literal["diario", "documento_nuevo"] = "diario"
 
 
-@app.post("/v1/revisar")
-def revisar(pedido: Pedido, tenant: str = Depends(empresa)):
-    vecinos = Vecinos(tenant, pedido.obra_id)
+def _obra(tenant, obra_id):
+    vecinos = Vecinos(tenant, obra_id)
     try:
         vecinos.existe()
     except FallaVecino as e:
         raise HTTPException(404 if e.codigo == 404 else 502, "No existe esa obra" if e.codigo == 404 else str(e)) from None
-    return revisar_obra(vecinos, pedido.disparador)
+    return vecinos
+
+
+@app.post("/v1/revisar")
+def revisar(pedido: Pedido, tenant: str = Depends(empresa)):
+    return revisar_obra(_obra(tenant, pedido.obra_id), pedido.disparador)
+
+
+@app.get("/v1/financiamiento")
+def financiamiento(obra_id: str, tenant: str = Depends(empresa)):
+    """Factoring, línea del banco o caja propia, lado a lado."""
+    try:
+        return _obra(tenant, obra_id).financiamiento()
+    except FallaVecino as e:
+        raise HTTPException(e.codigo if e.codigo in (409, 422) else 502, str(e)) from None

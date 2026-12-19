@@ -6,10 +6,11 @@ Un servicio por agente, cada uno en su carpeta, con su código, sus datos y sus 
 flowchart LR
   R[Reloj o documento nuevo] --> O[orquestador<br/>cuida la meta de caja]
   O -->|permiso corto| C[agente-caja]
+  O -->|permiso corto| F[agente-financiamiento]
   O -->|permiso corto| M[agente-materiales]
   O -->|permiso corto| K[agente-contratos]
   O -->|permiso corto| P[agente-planificacion]
-  C & M & K & P -->|solo su tema| D[(datos)]
+  C & F & M & K & P -->|solo su tema| D[(datos)]
   O -->|solo la evidencia| S[supervisor]
   S -->|segunda fuente| D
   O --> N[notificaciones<br/>borradores]
@@ -21,6 +22,7 @@ flowchart LR
 | `bunker-shared` | Contrato común, llaves entre servicios y borde igual para todos | Listo |
 | `datos` | Único dueño de los datos. Abre permisos de cinco minutos: una empresa, una obra, un agente | Listo, con casos inventados en JSON |
 | `agente-caja` | Cuándo falta caja, cuánto y qué salida conviene, con el motor de Bunker | Listo |
+| `agente-financiamiento` | «No me pagan»: caja propia, línea del banco o factoring, con su costo y hasta qué día aguanta la caja | Listo |
 | `agente-materiales` | Material de más y material por acabarse | Listo |
 | `agente-contratos` | Pagos, retenciones y plazos contra lo que dice el contrato | Listo |
 | `agente-planificacion` | Días de atraso de cada partida, como rango, contra el programa de la obra | Listo |
@@ -37,7 +39,7 @@ Usa las dependencias de `requirements.txt`. No usa Postgres.
 
 ## Cómo se relaciona con la demo
 - **Vigía y Consejero** son los agentes de la demo: siguen un solo problema, el atraso del pago, de principio a fin.
-- **Los cuatro de aquí** miran más causas, cada uno la suya. `agente-caja` usa el mismo cálculo y la misma comparación de salidas que la demo.
+- **Los cinco de aquí** miran más causas, cada uno la suya. `agente-caja` usa el mismo cálculo y la misma comparación de salidas que la demo.
 - **Por qué hay dos cifras:** por el atraso del pago faltan $314,9 millones, los 315 de la demo. Si se suman el material sin explicar y hasta 13 días de atraso, faltarían $350,4 millones. Podría ser más: tres avisos todavía no tienen cifra completa.
 
 ## Reglas

@@ -1,5 +1,6 @@
 [
   {"nombre": "caja", "deriva_siempre": true},
+  {"nombre": "financiamiento", "deriva_siempre": true},
   {"nombre": "materiales", "deriva_siempre": false},
   {"nombre": "contratos", "deriva_siempre": true},
   {"nombre": "planificacion", "deriva_siempre": false}

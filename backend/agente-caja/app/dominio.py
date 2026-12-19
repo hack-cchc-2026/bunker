@@ -1,7 +1,6 @@
 """Cuándo falta caja, cuánto y qué conviene hacer. Sin IA: las cifras salen del motor y la salida, del comparador."""
+from bunker_shared import motor
 from bunker_shared.contratos import EfectoCaja, Evidencia, Hallazgo, pesos, severidad_por_monto
-
-from . import motor
 
 
 def meta(datos, costo_clp=0, dias_atraso=0):

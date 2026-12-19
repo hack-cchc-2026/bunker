@@ -75,6 +75,9 @@ class Vecinos:
     def proyectar(self, costo_clp=0, dias_atraso=0):
         return self._agente("caja", "/v1/proyectar", costo_clp=costo_clp, dias_atraso=dias_atraso)[1]
 
+    def financiamiento(self):
+        return self._agente("financiamiento", "/v1/comparar")[1]
+
     def contrastar(self, hallazgo):
         with self._permiso("supervisor") as (run_id, permiso):
             r = llamar("POST", os.environ["BUNKER_SUPERVISOR_URL"] + "/v1/contrastar", "supervisor", permiso=permiso,
