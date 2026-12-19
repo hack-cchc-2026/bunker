@@ -1,4 +1,4 @@
-"""La IA redacta la causa en una frase. Si falla o trae una cifra que no salió del motor, va la plantilla."""
+"""La IA redacta la causa y los mensajes. Si falla o trae una cifra que no salió del motor, va la plantilla."""
 import json
 import logging
 import os
@@ -35,12 +35,17 @@ def valida(texto, h):
     return 0 < len(t) <= 300 and numeros <= {str(h["meses_seguidos_gastando_mas"])} and not re.search(CANTIDADES, t)
 
 
-def _modelo(instruccion, contenido, clave):
-    r = OpenAI(base_url=URL, api_key=LLAVE, timeout=60, max_retries=0).chat.completions.create(
+def consultar(instruccion, contenido, espera=60):
+    """Pregunta al modelo y devuelve su JSON. `espera` en segundos: corta si hay una persona mirando la pantalla."""
+    r = OpenAI(base_url=URL, api_key=LLAVE, timeout=espera, max_retries=0).chat.completions.create(
         model=MODELO, temperature=0, reasoning_effort="none", response_format={"type": "json_object"},
         messages=[{"role": "system", "content": instruccion},
                   {"role": "user", "content": json.dumps(contenido, ensure_ascii=False)}])
-    return json.loads(r.choices[0].message.content)[clave].strip()
+    return json.loads(r.choices[0].message.content)
+
+
+def _modelo(instruccion, contenido, clave, espera=60):
+    return consultar(instruccion, contenido, espera)[clave].strip()
 
 
 def pedir(h):
@@ -61,31 +66,58 @@ def causa(h):
 
 # --- Mensajes que una persona revisa y envía ---
 INSTRUCCION_MENSAJE = (
-    "Redactas un mensaje breve de una constructora chilena, en español de Chile, cordial, directo y en primera persona plural. "
-    "Reescribe el borrador con tus palabras, sin agregar hechos, plazos, montos, amenazas ni promesas. "
-    "Conserva EXACTOS todos los textos entre llaves, como {obra}: son datos que se completan después. "
-    "No escribas números ni menciones problemas de caja de la empresa. Sin asunto, firma ni nombres. "
-    'Máximo 90 palabras. Responde JSON: {"mensaje": "..."}')
+    "Escribes el mensaje que una constructora chilena enviará a otra empresa. Español de Chile, cordial, directo, "
+    "en primera persona plural, con frases cortas y naturales, sin relleno ni frases hechas. "
+    "Di lo mismo que el borrador con mejor redacción: sin agregar hechos, plazos, montos, motivos, amenazas ni promesas. "
+    "Es una propuesta o una consulta: nada está decidido todavía, así que no lo presentes como un hecho. "
+    "Los textos entre llaves son datos que se completan después: usa todos los de la lista 'casilleros', una sola vez, "
+    "en ese orden y escritos igual, con las mismas palabras de unidad que los acompañan en el borrador. "
+    "No escribas números ni menciones problemas de caja de la empresa. Sin saludo, asunto, firma ni nombres. "
+    'Máximo 60 palabras. Responde JSON: {"mensaje": "..."}')
 RESERVADO = r"\b(?:caja|d[ée]ficit|quiebra\w*|insolven\w*|liquidez|crisis|flujo|plata|fondos|dinero|sueldos|deudas?)\b"
+DECIDIDO = r"\b(?:les informamos|hemos (?:ajustado|decidido|definido|modificado|cambiado|resuelto|fijado|acordado)|ya (?:ajustamos|decidimos|cambiamos))\b"
 
 
-def pedir_mensaje(borrador, destinatario):
-    return _modelo(INSTRUCCION_MENSAJE, {"destinatario": destinatario, "borrador": borrador}, "mensaje")
+def casilleros(texto):
+    return re.findall(r"\{(\w+)\}", texto)
+
+
+def pedir_mensaje(borrador, destinatario, correccion=None):
+    contenido = {"destinatario": destinatario, "borrador": borrador, "casilleros": ["{%s}" % c for c in casilleros(borrador)]}
+    return _modelo(INSTRUCCION_MENSAJE, {**contenido, **({"corrige_tu_intento_anterior": correccion} if correccion else {})}, "mensaje", espera=8)
+
+
+def objecion(texto, borrador):
+    """Por qué no se puede usar el texto del modelo, o None si pasa el control."""
+    unidades = re.findall(r"\{\w+\} millones", borrador)  # la única cantidad permitida es la que ya trae el borrador
+    t = texto
+    for u in unidades:
+        t = t.replace(u, "")
+    t = re.sub(r"\{\w+\}", "", t).lower()
+    if not 0 < len(texto) <= 900:
+        return "está vacío o es muy largo"
+    if casilleros(texto) != casilleros(borrador):  # en otro orden se cruzarían el plazo avisado y el propuesto
+        return "los casilleros deben ser exactamente estos y en este orden: " + ", ".join("{%s}" % c for c in casilleros(borrador))
+    if re.search(r"[\d{}]", t) or re.search(CANTIDADES, t) or set(re.findall(r"\w+", t)) & set(PALABRAS):
+        return "agrega números o cantidades"
+    if any(u not in texto for u in unidades):
+        return "los montos van en millones, como en el borrador"
+    if re.search(RESERVADO, t):
+        return "menciona problemas de caja"
+    if re.search(DECIDIDO, t):
+        return "presenta como decidido algo que solo se propone"
 
 
 def mensaje(borrador, destinatario, datos):
     """El modelo escribe con casilleros y el código pone las cifras. Devuelve (texto, 'modelo' | 'plantilla')."""
+    motivo = None
     try:
-        texto = pedir_mensaje(borrador, destinatario)
-        sin_casillas = re.sub(r"\{\w+\}", "", texto)
-        t = sin_casillas.lower()
-        # Mismos casilleros y en el mismo orden: así no se cruzan el plazo avisado y el propuesto.
-        mismas = re.findall(r"\{(\w+)\}", texto) == re.findall(r"\{(\w+)\}", borrador)
-        limpio = not (re.search(r"[\d{}]", t) or re.search(CANTIDADES, t) or re.search(RESERVADO, t)
-                      or set(re.findall(r"\w+", t)) & set(PALABRAS))
-        if mismas and limpio and 0 < len(texto) <= 900:
-            return texto.format(**datos), "modelo"
-        logging.warning("Mensaje del modelo descartado: %r", texto)
+        for _ in range(2):  # si el control lo rechaza, un segundo intento con el motivo
+            texto = pedir_mensaje(borrador, destinatario, motivo)
+            motivo = objecion(texto, borrador)
+            if not motivo:
+                return texto.format(**datos), "modelo"
+            logging.warning("Mensaje del modelo descartado, %s: %r", motivo, texto)
     except Exception as e:
         logging.warning("El modelo no respondió bien: %s", e)
     return borrador.format(**datos), "plantilla"

@@ -9,6 +9,7 @@ La proyección cambia únicamente cuando alguien confirma que la contraparte ace
 """
 import hashlib
 import json
+import re
 import uuid
 from typing import TypedDict
 
@@ -24,8 +25,9 @@ import redactor
 ESTADOS = ("aprobado", "editado", "rechazado")
 MENSAJES = {
     "calendario": ("la inmobiliaria", "Nos informaron que los estados de pago de {obra} se pagarán a {dias_avisados} días. "
-                   "Para mantener el ritmo de la obra, les proponemos un calendario con pago a {dias_propuestos} días como máximo. "
-                   "¿Podemos coordinar una reunión para revisarlo?"),
+                   "Para mantener el ritmo de la obra, les proponemos un calendario con pago a {dias_propuestos} días como máximo "
+                   "desde que presentamos cada estado de pago: hasta {dias_revision} para aprobarlo y {dias_factura} desde que reciben "
+                   "la factura. ¿Podemos coordinar una reunión para revisarlo?"),
     "traspaso": ("los contratistas y proveedores de la obra", "Por un cambio en las fechas de pago de {obra}, necesitamos "
                  "acordar con ustedes un nuevo calendario, que mueve los pagos pendientes {semanas} semanas. ¿Pueden revisarlo con nosotros?"),
     "compra": ("el proveedor", "Queremos adelantar compras de {partida} para {obra}, por cerca de {compra} millones de pesos. "
@@ -133,7 +135,10 @@ def _opcion(e, id):
 def _escribir(e, id, obra):
     destinatario, borrador = MENSAJES[id]
     d = _opcion(e, id)["datos"]
+    if id == "calendario" and d["dias_pago"] <= acciones.DIAS_FACTURA:  # no queda plazo que repartir
+        borrador = re.sub(r" desde que presentamos.*?la factura", "", borrador)
     campos = {"obra": obra, "dias_avisados": e["evento"]["dias_pago"], "dias_propuestos": d["dias_pago"],
+              "dias_factura": acciones.DIAS_FACTURA, "dias_revision": d["dias_pago"] - acciones.DIAS_FACTURA,
               "semanas": d.get("semanas"), "partida": str(d.get("partida", "")).split(":")[-1].strip(),
               "compra": f"{d.get('compra', 0):.0f}", "monto": f"{d.get('monto', 0):.0f}"}
     return redactor.mensaje(borrador, destinatario, campos)
@@ -290,8 +295,15 @@ def construir(memoria):
 
 # --- Uso desde la API ---
 def aconsejar(grafo, proyecto, dias_pago, dias_pactados=None, contratista=None, parametros=None, origen=None):
+    """`origen` viene solo si lo activó un cobro atrasado. En ese caso no puede anular lo que ya aprobó una persona."""
     with datos.conectar() as con:
         _bloquear(con, proyecto)
+        if origen:
+            a = con.execute("update bunker.avisos set propuesta = propuesta || jsonb_build_object('atraso_mayor', %s::jsonb) "
+                            "where proyecto = %s and propuesta->>'agente' = 'consejero' "
+                            "and propuesta->>'seguimiento' = 'espera_respuesta' returning id", (Jsonb(origen), proyecto)).fetchone()
+            if a:
+                return {"proyecto": proyecto, "resultado": "espera_respuesta", "aviso": a["id"], "recomendada": None}
         p = _leer(con, proyecto)
         vigente = next((s["valor"] for s in p["supuestos"] if s["id"] == "dias_pago"), 30)
         hilo = f"consejero:{proyecto}:{uuid.uuid4()}"

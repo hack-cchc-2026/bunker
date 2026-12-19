@@ -32,6 +32,15 @@ class TestReinicio(unittest.TestCase):
         obras = json.loads((datos.AQUI.parent / "datos" / "edificio-api.json").read_text(encoding="utf-8"))
         self.assertLessEqual(set(datos.DEMO), {p["id"] for p in obras})
 
+    def test_la_demo_parte_con_un_cobro_sin_fecha(self):
+        obras = json.loads((datos.AQUI.parent / "datos" / "edificio-api.json").read_text(encoding="utf-8"))
+        obra = {**next(p for p in obras if p["id"] == datos.DEMO[0]), "id": IDS[0]}
+        for _ in range(2):  # reiniciar dos veces deja lo mismo
+            datos.cargar(self.con, [obra])
+            datos.anotar_cobro_demo(self.con, obra)
+        c, = self.con.execute("select * from bunker.cobros where proyecto = %s", (IDS[0],)).fetchall()
+        self.assertEqual((c["id"], float(c["monto"]), c["pago_anunciado"], c["pagado"]), ("Estado de pago 10", 438.9, None, None))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -5,6 +5,7 @@ Levanta el servicio de agentes en 127.0.0.1:19108, sin modelo de IA, y lo apaga 
 import os
 import subprocess
 import sys
+import tempfile
 import time
 import unittest
 from pathlib import Path
@@ -15,6 +16,7 @@ from fastapi.testclient import TestClient
 
 import datos
 import main
+import permisos
 
 ID, PUERTO = "prueba-punta-a-punta", 19108
 URL = f"http://127.0.0.1:{PUERTO}"
@@ -34,6 +36,10 @@ def obra():
 
 class Base(unittest.TestCase):
     def setUp(self):
+        sin_llaves = patch.dict(os.environ)  # estas pruebas van en modo demostración
+        sin_llaves.start()
+        self.addCleanup(sin_llaves.stop)
+        os.environ.pop("BUNKER_LLAVES", None)
         self.api = TestClient(main.app)
         self.addCleanup(self.limpiar)
         with datos.conectar() as con:
@@ -107,18 +113,20 @@ class TestSinAgentes(Base):
 
 
 class TestConVigia(Base):
+    entorno = {}
+
     @classmethod
     def setUpClass(cls):
         cls.proceso = subprocess.Popen(
             [sys.executable, "-m", "uvicorn", "servidor:app", "--host", "127.0.0.1", "--port", str(PUERTO), "--log-level", "error"],
             cwd=Path(__file__).resolve().parents[1] / "agentes",
-            env={**os.environ, "BUNKER_LLM_URL": "http://127.0.0.1:9/v1"})  # sin modelo: va la plantilla
+            env={**{k: v for k, v in os.environ.items() if k != "BUNKER_LLAVES"}, **cls.entorno, "BUNKER_LLM_URL": "http://127.0.0.1:9/v1"})  # sin modelo: va la plantilla
         cls.addClassCleanup(cls.apagar)
         for _ in range(100):
             if cls.proceso.poll() is not None:
                 raise RuntimeError(f"No partió el servicio de agentes. ¿Está ocupado el puerto {PUERTO}?")
             try:
-                return urlopen(f"{URL}/vigia/grafo", timeout=1).close()
+                return urlopen(f"{URL}/estado", timeout=1).close()
             except OSError:
                 time.sleep(0.2)
         raise RuntimeError("El servicio de agentes no respondió")
@@ -156,6 +164,39 @@ class TestConVigia(Base):
         self.assertEqual((r["vigia"]["resultado"], r["vigia"]["cerrados"]), ("sin_novedad", [id]))
         a, = self.avisos()
         self.assertEqual((a["estado"], a["decidido_por"]), ("rechazado", "sistema"))
+
+
+class TestConVigiaYLlaves(TestConVigia):
+    """El mismo recorrido con llaves: la API le pasa al Vigía la de quien aprobó."""
+
+    @classmethod
+    def setUpClass(cls):
+        carpeta = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(carpeta.cleanup)
+        cls.entorno = {"BUNKER_LLAVES": str(Path(carpeta.name) / "llaves.json")}
+        with patch.dict(os.environ, cls.entorno):
+            cls.llave = permisos.crear("Ana", "aprueba", [ID])
+        super().setUpClass()
+
+    def setUp(self):
+        super().setUp()
+        os.environ.update(self.entorno)
+        self.api.headers[permisos.ENCABEZADO] = self.llave
+
+    def test_cerrar_aprobar_y_ver_el_aviso_al_dia(self):
+        with self.assertLogs(level="WARNING"):  # sin llave, el Vigía no atiende
+            self.assertEqual(main.revisar_vigia(ID)["revision"], "pendiente")
+        r = self.cerrar({"mo": 130, "ep": 50}, persona="Otro nombre")
+        self.assertEqual((r["decidido_por"], r["propuesta"]["propuesto_por"]), ("Ana", "Ana"))
+        self.assertEqual((r["vigia"]["revision"], r["vigia"]["resultado"]), ("hecha", "pendiente"))
+        ultimas = [(a["accion"], a["persona"], a["resultado"]) for a in self.api.get("/acciones?limite=3").json()]
+        self.assertEqual(ultimas, [("revisar_vigia", "Ana", "hecho"), ("decidir_cierre", "Ana", "hecho"),
+                                   ("proponer_cierre", "Ana", "hecho")])
+        with datos.conectar() as con:  # el pedido sin llave queda anotado, pero no en la obra
+            f = con.execute("select proyecto, detalle from bunker.acciones where accion = 'revisar_vigia' "
+                            "and resultado = 'negado' order by id desc limit 1").fetchone()
+        self.assertIsNone(f["proyecto"])
+        self.assertIn(ID, f["detalle"])
 
 
 if __name__ == "__main__":

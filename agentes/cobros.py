@@ -24,13 +24,15 @@ def _origen(c, hoy, dias, vigente):
     f = lambda d: d.strftime("%d-%m-%Y")
     if c["pago_anunciado"] and c["pago_anunciado"] >= hoy:
         senal = f"La inmobiliaria anunció que lo pagará el {f(c['pago_anunciado'])}"
+        if c["cita"]:
+            senal += f". Su correo dice: «{c['cita'].rstrip('.')}»"
     else:
         senal = f"Al {f(hoy)} sigue sin pagarse"
-    return {"cobro": c["id"], "dias": dias, "detectado": hoy.isoformat(),
+    return {"cobro": c["id"], "dias": dias, "detectado": hoy.isoformat(), "cita": c["cita"],
             "texto": f"{c['id']}, presentado el {f(c['presentado'])} a {vigente} días. {senal}."}
 
 
-def anotar(proyecto, id, monto, presentado, pago_anunciado=None, pagado=None, contratista=None, compra_partida=None):
+def anotar(proyecto, id, monto, presentado, pago_anunciado=None, pagado=None, contratista=None, compra_partida=None, cita=None):
     """Guarda o corrige un cobro. No cambia la caja: eso lo hace el cierre de mes."""
     for d in (pago_anunciado, pagado):
         if d and d < presentado:
@@ -43,11 +45,12 @@ def anotar(proyecto, id, monto, presentado, pago_anunciado=None, pagado=None, co
             raise ValueError("Los cobros se siguen solo para la constructora")
         if contratista and not datos.leer(con, contratista):
             raise LookupError(f"No existe el proyecto {contratista}")
-        con.execute("insert into bunker.cobros (proyecto, id, monto, presentado, pago_anunciado, pagado, contratista, compra_partida) "
-                    "values (%s, %s, %s, %s, %s, %s, %s, %s) on conflict (proyecto, id) do update set monto = excluded.monto, "
+        con.execute("insert into bunker.cobros (proyecto, id, monto, presentado, pago_anunciado, pagado, contratista, compra_partida, cita) "
+                    "values (%s, %s, %s, %s, %s, %s, %s, %s, %s) on conflict (proyecto, id) do update set monto = excluded.monto, "
                     "presentado = excluded.presentado, pago_anunciado = excluded.pago_anunciado, pagado = excluded.pagado, "
-                    "contratista = excluded.contratista, compra_partida = excluded.compra_partida",
-                    (proyecto, id, monto, presentado, pago_anunciado, pagado, contratista, compra_partida))
+                    "contratista = excluded.contratista, compra_partida = excluded.compra_partida, "
+                    "cita = excluded.cita",
+                    (proyecto, id, monto, presentado, pago_anunciado, pagado, contratista, compra_partida, cita))
 
 
 def revisar(grafo, proyecto, hoy=None):
@@ -77,6 +80,9 @@ def revisar(grafo, proyecto, hoy=None):
             r = consejero.aconsejar(grafo, proyecto, min(dias, 365), contratista=c["contratista"],
                                     parametros={"compra_partida": c["compra_partida"]} if c["compra_partida"] else {},
                                     origen=_origen(c, hoy, dias, vigente))
+        if r["resultado"] == "espera_respuesta":
+            # Hay un acuerdo aprobado sin respuesta: se deja constancia y se vuelve a mirar cuando respondan.
+            return {**r, "cobro": c["id"], "dias_pago": dias}
         # Se anota al final: si algo falla, mañana se vuelve a intentar.
         for d, otro in nuevos:
             con.execute("update bunker.cobros set dias_consultados = %s where proyecto = %s and id = %s",

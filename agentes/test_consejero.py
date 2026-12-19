@@ -213,6 +213,12 @@ class TestConsejero(unittest.TestCase):
         with datos.conectar() as con:
             self.assertIsNone(consejero.vigente(con, self.aviso(a["aviso"])))
 
+    def test_el_mensaje_reparte_el_plazo_segun_la_ley(self):
+        m = self.aviso(self.pedir()["aviso"])["propuesta"]["mensaje"]
+        self.assertIn("a 45 días como máximo desde que presentamos cada estado de pago: hasta 15 para aprobarlo y 30 desde", m)
+        e = {"evento": {"dias_pago": 60}, "comparacion": {"opciones": [{"id": "calendario", "datos": {"dias_pago": 30}}]}}
+        self.assertIn("a 30 días como máximo. ¿Podemos", consejero._escribir(e, "calendario", "Torre")[0])
+
     def test_una_propuesta_nueva_reemplaza_la_pendiente(self):
         a, b = self.pedir(), self.pedir(75)
         self.assertEqual(self.aviso(a["aviso"])["decidido_por"], "sistema")

@@ -37,4 +37,4 @@ button:disabled{background:#e2e8e0;border-color:var(--ln);color:var(--mut);curso
 #cerrado{display:grid;gap:14px;align-content:start}#escenarios{margin-top:14px;display:grid;gap:8px}
 #cerrado td:last-child,#cerrado th:last-child{text-align:left;padding-left:20px}
 #registro{grid-column:1/-1}#registro ol{padding-left:22px;margin-top:6px}
-@media(max-width:820px){#cerrado{overflow-x:auto}#decision{grid-template-columns:1fr}#guardar{grid-column:1}#grafico{position:static}h1{font-size:30px}main{padding:20px 16px}}
+@media(max-width:820px){body>header,nav{flex-wrap:wrap}nav a{padding:6px 8px;font-size:16px}#cerrado{overflow-x:auto}#decision{grid-template-columns:1fr}#guardar{grid-column:1}#grafico{position:static}h1{font-size:30px}main{padding:20px 16px}}
