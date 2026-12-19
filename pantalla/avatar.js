@@ -112,8 +112,8 @@ function selector(cambiar) {
     b.onclick = async () => { try { if (!await cambiar(n)) return; } catch (e) { return console.warn('No cargó esa figura', e); } try { localStorage.setItem('alba-figura', n); } catch {} caja.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); };
     caja.append(b);
   });
-  // En el centro de mando va sobre la figura; en otras pantallas, en una fila justo debajo.
-  const marco = $('#presencia'); if (marco) marco.append(caja); else { caja.className = 'figuras-debajo'; lienzo.after(caja); }
+  // Siempre sobre la figura: aparece tarde y no debe empujar los botones de abajo.
+  ($('#presencia') ?? $('#alba')).append(caja);
 }
 
 const lienzo = globalThis.document && $('#avatar');
