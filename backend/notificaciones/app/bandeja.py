@@ -25,7 +25,7 @@ create table if not exists registro (
   tenant_id text not null, obra_id text not null, clave text not null, cuando text not null, que text not null, cargo text, motivo text,
   huella text, contenido text);
 create table if not exists obras (
-  tenant_id text not null, obra_id text not null, nombre text not null, revisada_al text, falto text not null default '[]', datos_al text,
+  tenant_id text not null, obra_id text not null, nombre text not null, revisada_al text, falto text not null default '[]', datos_al text, datos_por_tema text not null default '{}',
   primary key (tenant_id, obra_id));
 """
 
@@ -106,6 +106,8 @@ class Bandeja:
         hay = {c["name"] for c in self._con.execute("pragma table_info(avisos)")}
         for c in NUEVAS.keys() - hay:  # una bandeja guardada antes de este cambio
             self._con.execute(f"alter table avisos add column {c} {NUEVAS[c]}")
+        if "datos_por_tema" not in {c["name"] for c in self._con.execute("pragma table_info(obras)")}:
+            self._con.execute("alter table obras add column datos_por_tema text not null default '{}'")
         self._con.execute("update avisos set pendiente_desde = actualizado where pendiente_desde is null and estado = 'por_decidir'")
         self._con.commit()
         self._candado = threading.Lock()
@@ -136,15 +138,16 @@ class Bandeja:
             self._anotar(donde, "actualizado" if fila else "creado")
             return "actualizado" if fila else "creado"
 
-    def cerrar(self, tenant, obra, vigentes, revisados, falto=(), datos_al=None, obras=()):
+    def cerrar(self, tenant, obra, vigentes, revisados, falto=(), datos_al=None, obras=(), por_tema=None):
         """Deja anotada la revisión, también si no encontró nada: sin eso, «sin avisos» y «sin revisar» se verían igual.
 
         Marca resuelto lo que ya no aparece, solo de los agentes que sí revisaron. La clave parte con el agente."""
         with self._candado, self._con:
             for o in ({"obra_id": obra, "nombre": obra}, *obras):  # las demás obras de la empresa aparecen aunque nadie las haya revisado
                 self._con.execute("insert into obras (tenant_id, obra_id, nombre) values (?,?,?) on conflict do update set nombre = excluded.nombre", (tenant, o["obra_id"], o["nombre"]))
-            self._con.execute("update obras set revisada_al = ?, falto = ?, datos_al = ? where (tenant_id, obra_id) = (?,?)",
-                              (datetime.now(timezone.utc).isoformat(), json.dumps(sorted(falto), ensure_ascii=False), datos_al and datos_al.isoformat(), tenant, obra))
+            self._con.execute("update obras set revisada_al = ?, falto = ?, datos_al = ?, datos_por_tema = ? where (tenant_id, obra_id) = (?,?)",
+                              (datetime.now(timezone.utc).isoformat(), json.dumps(sorted(falto), ensure_ascii=False), datos_al and datos_al.isoformat(),
+                               json.dumps({k: v.isoformat() for k, v in (por_tema or {}).items()}), tenant, obra))
             filas = self._con.execute("select clave from avisos where (tenant_id, obra_id) = (?,?) and estado <> 'resuelto'", (tenant, obra)).fetchall()
             fuera = [f["clave"] for f in filas if f["clave"] not in vigentes and f["clave"].split("/")[0] in revisados]
             for clave in fuera:
@@ -181,13 +184,13 @@ class Bandeja:
         with self._candado:
             obras = {o["obra_id"]: dict(o) for o in self._con.execute("select * from obras where tenant_id = ?", (tenant,))}
         for a in avisos:  # una bandeja guardada antes de que se anotaran las revisiones
-            obras.setdefault(a["obra_id"], {"obra_id": a["obra_id"], "nombre": a["obra_id"], "revisada_al": None, "falto": "[]", "datos_al": None})
+            obras.setdefault(a["obra_id"], {"obra_id": a["obra_id"], "nombre": a["obra_id"], "revisada_al": None, "falto": "[]", "datos_al": None, "datos_por_tema": "{}"})
         filas = []
         for o in obras.values():
             suyos = [a for a in avisos if a["obra_id"] == o["obra_id"]]
             c, razon = color(o, suyos, ahora)
             pendientes = [a for a in suyos if a["estado"] == "por_decidir"]
-            filas.append({"obra_id": o["obra_id"], "nombre": o["nombre"], "color": c, "razon": razon, "revisada_al": o["revisada_al"], "datos_al": o["datos_al"],
+            filas.append({"obra_id": o["obra_id"], "nombre": o["nombre"], "color": c, "razon": razon, "revisada_al": o["revisada_al"], "datos_al": o["datos_al"], "datos_por_tema": json.loads(o["datos_por_tema"]),
                           "por_decidir": len(pendientes), "escalados": sum(a["escalado_a"] is not None for a in pendientes)})
         return sorted(filas, key=lambda f: (ORDEN.index(f["color"]), -f["escalados"], -f["por_decidir"], f["obra_id"]))
 

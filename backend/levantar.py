@@ -100,7 +100,7 @@ class Backend:
             e["BUNKER_PUERTA_NOMBRES"] = urlsplit(self.urls["puerta"]).hostname
             e["BUNKER_ORQUESTADOR_URL"] = self.urls["orquestador"]  # solo para leer el registro de eventos
             e["BUNKER_BUZON_URL"], e["BUNKER_DEMO"] = self.urls["buzon"], "1" if self._demo else "0"
-        if nombre == "notificaciones":
+        if nombre in ("notificaciones", "asistente"):
             e["BUNKER_DATOS_VIGENTES_DIAS"] = "36500"  # los ejemplos tienen una fecha fija: no envejecen
         return e
 
