@@ -1,6 +1,7 @@
 Bibliotecas de terceros servidas desde aquí, sin CDN. No las escribió el equipo.
 
-elevenlabs-cliente-1.44.0.js — @elevenlabs/client 1.44.0 (npm, archivo dist/lib.iife.js sin su última línea, que apunta al mapa).
+elevenlabs-cliente-1.44.0.js — @elevenlabs/client 1.44.0 (npm, archivo dist/lib.iife.js, sin cambios).
+SHA-256: 7bbbc8ce2b3911fada422c3dbbbc1e34769653edaac7681fa48c062feda11f2a
 Incluye livekit-client 2.26.2, con licencia Apache 2.0, copiada al final.
 
 MIT License
@@ -26,6 +27,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 libsamplerate-2.1.2.js — @alexanderolsen/libsamplerate-js 2.1.2 (npm, archivo dist/libsamplerate.worklet.js, sin cambios).
+SHA-256: ca6e162f194d3ee5a2d2cd3c3b49641d31e56845aeae507feca1cdf8aa8116cb
 
 # libsamplerate-js License (MIT)
 

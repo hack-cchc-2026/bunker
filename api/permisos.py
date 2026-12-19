@@ -78,10 +78,11 @@ class Quien:
         return None if "*" in self.proyectos else list(self.proyectos)
 
     def exigir(self, rol, proyecto=None):
-        if ROLES.index(self.rol) < ROLES.index(rol):
-            self._negar(f"Tu rol es «{self.rol}» y esto necesita «{rol}»", proyecto)
+        # Primero la obra: el rol que pide una acción puede depender de algo que pasa en ella, y eso no se revela.
         if proyecto is not None and not {"*", proyecto} & set(self.proyectos):
             self._negar("No tienes acceso a esa obra" if self.empresa else "Tu llave no incluye este proyecto", proyecto)
+        if ROLES.index(self.rol) < ROLES.index(rol):
+            self._negar(f"Tu rol es «{self.rol}» y esto necesita «{rol}»", proyecto)
 
     def _negar(self, motivo, proyecto):
         if self.empresa and proyecto not in self.proyectos:
