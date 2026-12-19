@@ -268,8 +268,9 @@ class Oficina(unittest.TestCase):
                     self.sala("economia")  # la cámara acompaña a Alba
                     expect(chile).to_have_attribute("data-estado", "trabaja", timeout=8000)
                     expect(chile.locator("span")).to_have_text(re.compile(r"^TPM: \d,\d\d\s% → \d,\d\d\s%$"), timeout=5000)
-                    expect(self.pg.locator("[data-quien=visita]")).to_be_visible()
-                    if ancho > 980:
+                    expect(relato).to_contain_text("Alba pasó a la sala de Economía")
+                    if ancho > 980:  # en el teléfono el rótulo de Alba no se muestra: lo cuenta el relato
+                        expect(self.pg.locator("[data-quien=visita]")).to_be_visible()
                         self.assertEqual(self.tapadas(), [])
                     self.sala("obra")
                     expect(boton).not_to_have_attribute("aria-disabled", "true", timeout=40000)
@@ -366,7 +367,8 @@ class Oficina(unittest.TestCase):
                 expect(self.pg.locator("#hilo .alba").first).to_be_visible(timeout=15000)
                 expect(sim).to_be_visible()
                 self.assertEqual(sim.get_attribute("href"), destino)
-                self.assertEqual([round(lugar[k]) for k in "xy"], [round(obra.bounding_box()[k]) for k in "xy"])  # siempre en el mismo lugar
+                for k in "xy":  # en el mismo lugar del encabezado: cada vista tiene su propio margen
+                    self.assertAlmostEqual(lugar[k], obra.bounding_box()[k], delta=20)
                 self.assertLessEqual(self.pg.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
                 self.pg.get_by_role("link", name="Ver a los agentes en vivo").click()
                 expect(self.pg.locator("#titulo")).to_have_text("Una pregunta a Alba", timeout=15000)  # se ve lo último sin pedirlo
@@ -384,6 +386,7 @@ class Oficina(unittest.TestCase):
     def test_aprobar_y_simular_se_ve_tambien_en_la_oficina(self):
         self.levantar()
         self.b.correo("Pagaremos a 75 días.")
+        self.b.conversacion()  # el gerente decide en la vista de Alba, y al abrirla ella habla primero
         for frase in ("¿Hago factoring o pongo caja propia?", "apruébalo", "sí", "simula 24 casas"):
             self.b.decir(frase)
         self.abrir(reduced_motion="reduce")
