@@ -67,7 +67,7 @@ class ModeloSimulado(BaseHTTPRequestHandler):
         pregunta = json.loads(json.loads(self.rfile.read(int(self.headers["content-length"])))["messages"][-1]["content"])
         if self.caido or "correo" not in pregunta:
             return self.send_error(500)
-        fecha = re.search(r"\d{1,2} de [a-z]+", pregunta["correo"])
+        fecha = re.search(r"\d{1,2} de [a-z]+|\d+ días", pregunta["correo"])
         frase = fecha and next(f for f in re.split(r"(?<=[.!?])\s+", pregunta["correo"]) if fecha[0] in f)
         r = {"cobro": pregunta["pendientes"][0], "frase": frase, "fecha": fecha and fecha[0]}
         cuerpo = json.dumps({"id": "x", "object": "chat.completion", "created": 0, "model": "x", "choices": [

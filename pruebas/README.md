@@ -10,7 +10,7 @@
 
 - **Antes de un ensayo, corre también `python -m unittest discover -s motor`:** avisa si la imagen de la lámina quedó vieja.
 - No toca la base ni los servicios del equipo: se puede correr antes de cada ensayo.
-- Necesita `agentes/requirements.txt`, `initdb` y `pg_ctl`. La pantalla necesita además `playwright` y Chrome. **Si falta algo, esa parte se salta: antes de un ensayo, el final debe decir `Ran 12 tests` y `OK`, sin `skipped`.**
+- Necesita `agentes/requirements.txt`, `initdb` y `pg_ctl`. La pantalla necesita además `playwright` y Chrome. **Si falta algo, esa parte se salta: antes de un ensayo, el final debe decir `Ran 13 tests` y `OK`, sin `skipped`.**
 - El correo de ejemplo dice «14 de febrero» sin año: desde el 15 de febrero de 2027 se leería como 2028, y la prueba y la demo fallarían.
 - `BUNKER_CAPTURAS=<carpeta>` guarda una imagen de cada paso.
 - **Si una cifra cambia, hay que cambiarla también en el guion y en las láminas.**
