@@ -166,7 +166,8 @@ def resumen(e, obra):
         return texto + " Ninguna opción alcanza por sí sola: hay que combinar medidas."
     o = _opcion(e, c["recomendada"])
     plazo = f", a {o['datos']['dias_pago']} días como máximo" if o["id"] == "calendario" else ""
-    costo = f"Cuesta {_plata(o['costo'])}." if o["costo"] > 0.5 else "No tiene costo financiero."
+    n = o["costo"]
+    costo = "No tiene costo financiero." if n <= 0 else "Cuesta menos de $1 millón." if n <= 0.5 else f"Cuesta {_plata(n)}."
     texto += f" Recomiendo: {o['nombre'].lower()}{plazo}. "
     texto += "La caja llega justo a cero. " if o["constructora"]["saldo_peor"] < 0.5 else \
              f"A fin de mes, la caja no baja de {_plata(o['constructora']['saldo_peor'])}. "

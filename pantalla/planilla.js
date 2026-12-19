@@ -48,7 +48,10 @@ function detalle(o) {
   return {calendario: `Pago a ${d.dias_pago} días como máximo`, traspaso: `Mueve sus pagos ${d.semanas} semanas`,
     compra: `${plata(d.compra ?? 0)} en ${esc(d.partida)}`, linea: `Hasta ${plata(d.monto ?? 0)}`}[o.id] ?? '';
 }
-const costo = n => n > 0.5 ? `Cuesta <span class="junto">${plata(n)}</span>` : n < -0.5 ? `Ahorra <span class="junto">${plata(-n)}</span>` : 'Sin costo financiero';
+// «Sin costo» es solo para cero: lo que no llega a un millón se dice así, no se redondea a nada.
+const corto = n => Math.abs(n) <= .5 ? 'menos de $1 millón' : `<span class="junto">${plata(Math.abs(n))}</span>`;
+const mayus = s => s[0].toUpperCase() + s.slice(1);
+const costo = (n, cuesta = 'Cuesta ') => typeof n !== 'number' ? 'Costo sin calcular' : n > 0 ? `${cuesta}${corto(n)}` : n < 0 ? `Ahorra ${corto(n)}` : 'Sin costo financiero';
 
 const opcion = p => p.opciones.find(x => x.id === elegida);
 // La consecuencia en una frase, armada con lo que calculó el agente.
@@ -110,7 +113,7 @@ function lista(p, fija) {
   return `<fieldset class="opciones"><legend>${fija ? 'Lo que se comparó' : 'Qué puedes hacer'}</legend><div class="opcion cab" aria-hidden="true"><span></span><span>${fija ? '' : 'Elige una y mira cómo cambia la planilla'}</span><span>Tu peor mes</span><span>Contratista</span><span>Costo</span></div>${p.opciones.map(o => `<label class="opcion">
     <input type="radio" name="opcion" value="${esc(o.id)}" ${o.id === elegida ? 'checked' : ''} ${fija ? 'disabled' : ''}>
     <span class="nombre"><b>${esc(o.nombre)}</b>${o.id === p.recomendada ? '<span class="sello">Recomendada</span>' : ''}<small>${detalle(o)}${o.por_que_no.length ? `. <span class="porque">No conviene: ${esc(o.por_que_no.join('; '))}.</span>` : ''}</small></span>
-    ${peorMes(o.constructora)}${peorMes(o.contratista)}<span class="num">${o.costo > .5 ? `<b>${plata(o.costo)}</b>` : o.costo < -.5 ? `<b>Ahorra ${plata(-o.costo)}</b>` : 'Sin costo'}</span></label>`).join('')}</fieldset>`;
+    ${peorMes(o.constructora)}${peorMes(o.contratista)}<span class="num">${o.costo === 0 ? 'Sin costo' : `<b>${mayus(costo(o.costo, ''))}</b>`}</span></label>`).join('')}</fieldset>`;
 }
 function curvas(p) {
   const o = opcion(p), con = p.seguimiento === 'aplicado' ? 'Con lo acordado' : 'Con la opción elegida';
@@ -126,7 +129,7 @@ const cifra = n => `<span class="cifra">${millones(n)}</span>`;
 // La decisión completa a la primera mirada: qué conviene, cuánto queda, cuánto cuesta, quién decide y qué sigue. El detalle está más abajo.
 function salida(p) {
   const o = p.opciones.find(x => x.id === p.recomendada), c = o?.constructora, dato = (t, v) => `<div><dt>${t}</dt><dd>${v}</dd></div>`;
-  return `<div class="salida"><dl>${o ? dato('Bunker recomienda', `${esc(o.nombre)}<small>${detalle(o)}</small>`) + dato('Tu peor mes, si aceptan', `${plata(c.saldo_peor)}<small>${esc(c.mes_peor)}</small>`) + dato('Costo', o.costo > .5 ? plata(o.costo) : o.costo < -.5 ? `Ahorra ${plata(-o.costo)}` : 'Sin costo financiero') : dato('Bunker no recomienda ninguna', 'Ninguna opción alcanza por sí sola')}${dato('Decide', 'Gerente de finanzas')}</dl>
+  return `<div class="salida"><dl>${o ? dato('Bunker recomienda', `${esc(o.nombre)}<small>${detalle(o)}</small>`) + dato('Tu peor mes, si aceptan', `${plata(c.saldo_peor)}<small>${esc(c.mes_peor)}</small>`) + dato('Costo', mayus(costo(o.costo, ''))) : dato('Bunker no recomienda ninguna', 'Ninguna opción alcanza por sí sola')}${dato('Decide', 'Gerente de finanzas')}</dl>
     <div class="sigue"><button type="button" class="pri" id="revisar">Revisar y decidir</button><small>Aprobar no envía nada ni cambia la caja.</small></div></div>`;
 }
 

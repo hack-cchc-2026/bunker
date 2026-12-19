@@ -32,6 +32,10 @@ test('dice las cifras de los datos y a quién perjudica', () => {
   assert.match(G.opcion(p, 'linea'), /justo a cero.*15 millones/s);
   assert.ok(!/undefined|NaN|\[object/.test([t, tr, G.comparar(p), G.contratista(p), G.mensaje(p), G.opcion(p, 'compra')].join()));
 });
+test('«no tiene costo» es solo para cero', () => {
+  assert.deepEqual([0, .396, .5, 15, -.3, undefined].map(G.costo), ['No tiene costo financiero.', 'Cuesta menos de un millón de pesos.', 'Cuesta menos de un millón de pesos.',
+    'Cuesta 15 millones de pesos.', 'Ahorra menos de un millón de pesos.', 'No tengo calculado el costo.']);
+});
 test('si no aceptaron, lo dice y pasa a la siguiente', () => {
   const t = G.estado({}, {...p, ronda: 1, recomendada: 'linea', opciones: p.opciones.slice(1)});
   assert.match(t, /No aceptaron/); assert.match(t, /319 millones/);

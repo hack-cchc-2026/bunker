@@ -159,6 +159,28 @@ class Planilla(unittest.TestCase):
         expect(self.pg.locator("input[name=opcion]:checked")).to_be_focused()
         expect(self.pg.locator(".opciones")).to_be_in_viewport()
 
+    def test_sin_costo_es_solo_para_cero(self):
+        """Un costo chico no se redondea a gratis, y uno que falta se dice. Se cambia solo lo que responde el servicio."""
+        self.p.correo()
+
+        def con_costos(ruta):
+            r = ruta.fetch()
+            avisos = r.json()
+            for a in avisos:
+                for o in (a.get("propuesta") or {}).get("opciones", []):
+                    o["costo"] = {"calendario": .396, "traspaso": 0, "compra": None, "linea": 15}[o["id"]]
+            ruta.fulfill(response=r, json=avisos)
+        self.pg.route("**/avisos?*", con_costos)
+        opcion = lambda id: f"label:has(input[value={id}])"
+        self.pg.reload()
+        self.ve(".salida", "Menos de $1 millón")
+        for id, dice in (("calendario", "Menos de $1 millón"), ("traspaso", "Sin costo"), ("compra", "Costo sin calcular"), ("linea", "$15 M")):
+            self.ve(opcion(id), dice)
+        self.pg.goto(self.base.url)
+        self.ve(".consejo", "Cuesta menos de $1 millón")
+        for id, dice in (("calendario", "Cuesta menos de $1 millón"), ("traspaso", "Sin costo financiero"), ("compra", "Costo sin calcular"), ("linea", "Cuesta $15 M")):
+            self.ve(opcion(id), dice)
+
     def test_la_opcion_elegida_muestra_el_limite_y_la_ley(self):
         """Los 190 millones son de fin de mes y la ley tiene algo que decir: se lee junto al resultado, en las dos pantallas."""
         fechas, ley = "hay que fijar la fecha de cada pago", "La ley da 30 días desde que se recibe la factura"

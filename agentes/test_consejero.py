@@ -130,6 +130,14 @@ class TestAcciones(unittest.TestCase):
         self.assertIn("Ojo: el contratista ya estaba sin caja y sigue así desde diciembre de 2026.", texto(-5))
         self.assertNotIn("Ojo", texto(10))
 
+    def test_sin_costo_es_solo_para_cero(self):
+        # La línea de 20 cuesta 0,2 (ver test_linea_a_mano): no puede decir que es gratis.
+        r, o = self.comparar(descartadas=["calendario"], parametros={"tasa_linea_mensual_pct": 1})
+        texto = lambda: consejero.resumen({"comparacion": r, "evento": EV, "descartadas": []}, "la obra")
+        for costo, dice in ((o["linea"]["costo"], "Cuesta menos de $1 millón."), (0, "No tiene costo financiero."), (15, "Cuesta $15 millones.")):
+            o["linea"]["costo"] = costo
+            self.assertIn(dice, texto())
+
 
 class TestRedactor(unittest.TestCase):
     def test_mensaje_solo_con_casilleros(self):
