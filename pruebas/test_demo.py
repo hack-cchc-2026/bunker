@@ -6,7 +6,7 @@ Si una cifra de aquí cambia, hay que cambiarla también en el guion y en las l�
 """
 import unittest
 
-from servicios import ELECTRICO, OBRA, RAIZ, ConServicios
+from servicios import AVISO_1, AVISO_2, ELECTRICO, MENSAJE_BANCO, MENSAJE_INMOBILIARIA, OBRA, RAIZ, ConServicios
 
 
 class Demo(ConServicios):
@@ -25,7 +25,7 @@ class Demo(ConServicios):
         self.assertEqual((a["id"], a["estado"], p["seguimiento"]), (r["aviso"], "pendiente", "espera_decision"))
         self.saldo(p["sin_actuar"], -315, "marzo de 2027")
         self.assertEqual(p["sin_actuar"]["sin_caja"], "enero de 2027")
-        self.assertIn("$315 millones", a["mensaje"])
+        self.assertEqual(a["mensaje"], AVISO_1)
 
         # «La constructora se salva. Pero el contratista eléctrico queda sin caja en enero.»
         o = {x["id"]: x for x in p["opciones"]}
@@ -44,20 +44,26 @@ class Demo(ConServicios):
         self.assertEqual(o["calendario"]["costo"], 0)
 
         # «El mensaje ya está escrito. El gerente lo corrige, pone su nombre y aprueba.» No cambia la caja.
-        self.assertIn("45 días", p["mensaje"])
+        self.assertEqual(p["mensaje"], MENSAJE_INMOBILIARIA)
         texto = p["mensaje"] + " Quedamos atentos."
         self.decidir(a["id"], estado="editado", mensaje=texto)
         a = self.ultimo()
         self.assertEqual((a["estado"], a["decidido_por"], a["propuesta"]["mensaje"], a["propuesta"]["seguimiento"]),
                          ("editado", "Gerencia", texto, "espera_respuesta"))
+        self.assertTrue(a["decidido"], "Falta cuándo se decidió")
         self.assertEqual(self.caja(), inicio)
 
         # «¿Y si la inmobiliaria dice que no? Propone la siguiente, una línea de crédito que cuesta 29 millones.»
+        self.reiniciar_agentes()  # «Puede esperar días una respuesta y seguir donde quedó.»
         self.responder(a["id"], False)
+        previo = next(x for x in self.pedir(f"{self.AGENTES}/avisos?proyecto={OBRA}") if x["id"] == a["id"])["propuesta"]["respuesta"]
+        self.assertEqual((previo["acepta"], previo["persona"]), (False, "Gerencia"))
+        self.assertTrue(previo["fecha"])
         b = self.ultimo()
         p = b["propuesta"]
         self.assertGreater(b["id"], a["id"])
         self.assertEqual((b["estado"], p["opcion"], p["seguimiento"]), ("pendiente", "linea", "espera_decision"))
+        self.assertEqual((b["mensaje"], p["mensaje"]), (AVISO_2, MENSAJE_BANCO))
         self.assertNotIn("calendario", [x["id"] for x in p["opciones"]])
         self.assertEqual(round(next(x for x in p["opciones"] if x["id"] == "linea")["costo"]), 29)
         self.assertEqual(self.caja(), inicio)
@@ -89,6 +95,10 @@ class Demo(ConServicios):
         for texto in (f"${-round(p['sin_actuar']['saldo_peor'])} millones en {p['sin_actuar']['mes_peor']}",
                       f"${round(con['saldo_peor'])} millones", f"${round(con['saldo_final'])} millones"):
             self.assertIn(texto, lamina)
+
+    def test_la_caja_aguanta_hasta_56_dias(self):
+        self.assertEqual(self.avisar(56)["resultado"], "sin_problema")
+        self.assertEqual(self.avisar(57)["recomendada"], "calendario")
 
     def test_la_respuesta_no_se_salta_la_decision(self):
         a = self.avisar(75)["aviso"]

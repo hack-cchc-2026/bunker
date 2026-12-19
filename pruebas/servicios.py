@@ -2,10 +2,12 @@
 
 No usa la base ni los servicios del equipo. Va sin modelo de IA: los mensajes salen de la plantilla.
 """
+import atexit
 import glob
 import json
 import os
 import shutil
+import signal
 import socket
 import subprocess
 import sys
@@ -18,6 +20,19 @@ from urllib.request import Request, urlopen
 
 RAIZ = Path(__file__).resolve().parents[1]
 OBRA, ELECTRICO = "edificio-t3-constructora", "edificio-t3-contratista"
+
+# Lo que se lee en la demo, palabra por palabra.
+AVISO = ("Si la inmobiliaria paga Edificio T3 a 75 días en vez de 30, falta caja desde enero de 2027. El peor mes es marzo de 2027, "
+         "con $315 millones menos de lo necesario. ")
+AVISO_1 = (AVISO + "Recomiendo: acordar un calendario de pago con la inmobiliaria, a 45 días como máximo. "
+           "La caja no baja de $190 millones. No tiene costo financiero.")
+AVISO_2 = ("No aceptaron: acordar un calendario de pago con la inmobiliaria. " + AVISO +
+           "Recomiendo: usar una línea de crédito. La caja llega justo a cero. Cuesta $29 millones.")
+MENSAJE_INMOBILIARIA = ("Nos informaron que los estados de pago de Edificio T3 se pagarán a 75 días. Para mantener el ritmo de la obra, "
+                        "les proponemos un calendario con pago a 45 días como máximo. ¿Podemos coordinar una reunión para revisarlo?")
+# 323 y no 315: la línea también cubre los intereses de los primeros meses.
+MENSAJE_BANCO = ("Necesitamos evaluar una línea de crédito de hasta 323 millones de pesos para el capital de trabajo de Edificio T3. "
+                 "¿Qué condiciones y antecedentes necesitan para revisarla?")
 
 
 def programa(nombre):
@@ -36,39 +51,44 @@ class ConServicios(unittest.TestCase):
         initdb, pg_ctl = programa("initdb"), programa("pg_ctl")
         if not (initdb and pg_ctl):
             raise unittest.SkipTest("Falta PostgreSQL (initdb y pg_ctl) para levantar la base temporal")
-        cls.carpeta = tempfile.mkdtemp(prefix="bunker-", dir="/tmp")  # corta: el socket de Postgres tiene un largo máximo
+        # unittest no limpia si se corta la prueba: con Ctrl+C o TERM, esto igual apaga y borra todo.
+        signal.signal(signal.SIGTERM, signal.default_int_handler)
+        atexit.register(cls.doClassCleanups)
+        os.environ["no_proxy"] = "127.0.0.1"
+        # Sin variables PG*: PGHOSTADDR, por ejemplo, llevaría la prueba a otra base.
+        cls.entorno = {k: v for k, v in os.environ.items() if not k.startswith("PG") and k != "BUNKER_LLAVES"}  # sin llaves: modo demostración
+        cls.carpeta = tempfile.mkdtemp(prefix="prueba-demo-", dir="/tmp")  # corta: el socket de Postgres tiene un largo máximo
         cls.addClassCleanup(shutil.rmtree, cls.carpeta, ignore_errors=True)
         base = f"{cls.carpeta}/base"
-        subprocess.run([initdb, "-D", base, "-U", "bunker", "-A", "trust", "-E", "UTF8", "--no-sync"], check=True, capture_output=True)
+        subprocess.run([initdb, "-D", base, "-U", "bunker", "-A", "trust", "-E", "UTF8", "--no-sync"], env=cls.entorno, check=True, capture_output=True)
+        cls.addClassCleanup(subprocess.run, [pg_ctl, "-D", base, "-m", "immediate", "stop"], env=cls.entorno, capture_output=True)
         subprocess.run([pg_ctl, "-D", base, "-w", "-l", f"{cls.carpeta}/base.log", "-o",
-                        f"-c listen_addresses='' -k {cls.carpeta}", "start"], check=True, stdout=subprocess.DEVNULL)
-        cls.addClassCleanup(subprocess.run, [pg_ctl, "-D", base, "-m", "immediate", "stop"], stdout=subprocess.DEVNULL)
+                        f"-c listen_addresses='' -k {cls.carpeta}", "start"], env=cls.entorno, check=True, stdout=subprocess.DEVNULL)
 
         api, agentes = puerto_libre(), puerto_libre()
         cls.API, cls.AGENTES = f"http://127.0.0.1:{api}", f"http://127.0.0.1:{agentes}"
-        cls.entorno = {**os.environ, "BUNKER_DB": f"host={cls.carpeta} dbname=postgres user=bunker",
-                       "BUNKER_AGENTES_URL": cls.AGENTES, "BUNKER_LLM_URL": "http://127.0.0.1:9/v1"}
+        cls.entorno.update({"BUNKER_DB": f"host={cls.carpeta} dbname=postgres user=bunker",
+                       "BUNKER_AGENTES_URL": cls.AGENTES, "BUNKER_LLM_URL": "http://127.0.0.1:9/v1"})
         cls.reiniciar()
-        cls.servicio("api", "main:app", api, "/proyectos")
-        cls.servicio("agentes", "servidor:app", agentes, "/consejero/grafo")
+        cls.servicio("api", "main:app", api)
+        cls.partir_agentes = lambda: cls.servicio("agentes", "servidor:app", agentes)
+        cls.agentes = cls.partir_agentes()
 
     @classmethod
-    def servicio(cls, carpeta, app, puerto, ruta):
-        registro = open(f"{cls.carpeta}/{carpeta}.log", "w+")
-        cls.addClassCleanup(registro.close)
-        p = subprocess.Popen([sys.executable, "-m", "uvicorn", app, "--host", "127.0.0.1", "--port", str(puerto),
-                              "--log-level", "warning"], cwd=RAIZ / carpeta, env=cls.entorno, stdout=registro, stderr=registro)
+    def servicio(cls, carpeta, app, puerto):
+        registro = Path(cls.carpeta) / f"{carpeta}.log"
+        with open(registro, "w") as salida:
+            p = subprocess.Popen([sys.executable, "-m", "uvicorn", app, "--host", "127.0.0.1", "--port", str(puerto)],
+                                 cwd=RAIZ / carpeta, env=cls.entorno, stdout=salida, stderr=salida)
         cls.addClassCleanup(p.wait, 10)
         cls.addClassCleanup(p.terminate)
-        for _ in range(150):
+        for _ in range(300):
+            if "Uvicorn running on" in registro.read_text():  # lo dice él: no basta que alguien responda en ese puerto
+                return p
             if p.poll() is not None:
                 break
-            try:
-                return urlopen(f"http://127.0.0.1:{puerto}{ruta}", timeout=2).close()
-            except OSError:
-                time.sleep(0.2)
-        registro.seek(0)
-        raise RuntimeError(f"No partió {carpeta}:\n{registro.read()[-2000:]}")
+            time.sleep(0.1)
+        raise RuntimeError(f"No partió {carpeta}:\n{registro.read_text()[-2000:]}")
 
     @classmethod
     def reiniciar(cls):
@@ -105,6 +125,13 @@ class ConServicios(unittest.TestCase):
 
     def responder(self, aviso, acepta, espera=200):
         return self.pedir(f"{self.AGENTES}/avisos/{aviso}/respuesta", {"acepta": acepta, "persona": "Gerencia"}, espera)
+
+    def reiniciar_agentes(self):
+        """Como si el servidor se cayera con un caso a medias."""
+        cls = type(self)
+        cls.agentes.terminate()
+        cls.agentes.wait(10)
+        cls.agentes = cls.partir_agentes()
 
     def saldo(self, caja, peor, mes=None):
         self.assertEqual(round(caja["saldo_peor"]), peor)

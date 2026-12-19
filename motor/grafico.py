@@ -8,11 +8,14 @@ de 15 en 15 días, con que la caja no queda bajo cero.
 """
 import argparse
 import base64
+import hashlib
 import json
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
+import zlib
 from pathlib import Path
 
 from falta_caja import con_choques, fecha
@@ -126,6 +129,10 @@ def svg(p, avisado=75):
             f"<title>Caja de la constructora con y sin Bunker</title><desc>{resumen}</desc><style>{fuentes}</style>{''.join(s)}</svg>\n"), resumen
 
 
+def huella(origen):
+    return hashlib.sha256(origen.read_bytes()).hexdigest()
+
+
 def imagen(origen):
     """PNG para la presentación, con Chrome. El SVG se puede ver mal en programas que ignoran sus fuentes."""
     chrome = next(filter(None, map(shutil.which, ("google-chrome", "chromium", "chrome"))), None)
@@ -137,7 +144,12 @@ def imagen(origen):
         subprocess.run([chrome, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--window-size=1600,900",
                         f"--user-data-dir={perfil}", f"--screenshot={destino}", origen.as_uri()],
                        capture_output=True, timeout=60)
-    return destino if destino.exists() else None
+    if not destino.exists():
+        return None
+    # Guarda de qué SVG salió, para que una prueba avise si la imagen quedó vieja.
+    png, dato = destino.read_bytes(), b"tEXtsvg-sha256\x00" + huella(origen).encode()
+    destino.write_bytes(png[:33] + struct.pack(">I", len(dato) - 4) + dato + struct.pack(">I", zlib.crc32(dato)) + png[33:])
+    return destino
 
 
 if __name__ == "__main__":

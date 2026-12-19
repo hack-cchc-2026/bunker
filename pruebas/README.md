@@ -4,13 +4,13 @@
 
 | Archivo | Qué recorre |
 |---|---|
-| `test_demo.py` | Las API: aviso a 75 días, opciones, aprobación, negativa, línea de crédito y cambio de la caja. También la lámina, el orden de los pasos y el comando que reinicia la demo |
-| `test_pantalla.py` | Lo mismo en el navegador, más rechazar, recargar a mitad de camino y verla en un celular |
-| `servicios.py` | Levanta un PostgreSQL y los dos servicios en 127.0.0.1, con puertos libres, y los borra al final |
+| `test_demo.py` | Las API: aviso a 75 días, opciones, aprobación, reinicio del servicio a medio caso, negativa, línea de crédito y cambio de la caja. También los textos completos, la lámina, el orden de los pasos y el comando que reinicia la demo |
+| `test_pantalla.py` | Lo mismo en el navegador, con las curvas dibujadas mes a mes, más rechazar, recargar a mitad de camino y verla en un celular |
+| `servicios.py` | Levanta un PostgreSQL y los dos servicios en 127.0.0.1, con puertos libres, y los borra al final, también si se corta con Ctrl+C |
 
 - No toca la base ni los servicios del equipo: se puede correr antes de cada ensayo.
-- Necesita `agentes/requirements.txt`, `initdb` y `pg_ctl`. La pantalla necesita además `playwright` y Chrome. **Si falta algo, esa parte se salta y lo dice: revisa que no aparezca `skipped`.**
+- Necesita `agentes/requirements.txt`, `initdb` y `pg_ctl`. La pantalla necesita además `playwright` y Chrome. **Si falta algo, esa parte se salta: antes de un ensayo, el final debe decir `Ran 9 tests` y `OK`, sin `skipped`.**
 - `BUNKER_CAPTURAS=<carpeta>` guarda una imagen de cada paso.
 - **Si una cifra cambia, hay que cambiarla también en el guion y en las láminas.**
 
-No prueba la redacción con IA (los mensajes salen de la plantilla), el cierre de mes ni a dos personas decidiendo a la vez.
+No prueba el Vigía (lo hace `api/test_punta_a_punta.py`), la redacción con IA (los mensajes salen de la plantilla), el cierre de mes ni a dos personas decidiendo a la vez.

@@ -10,7 +10,7 @@ import unittest
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
-from servicios import RAIZ, ConServicios
+from servicios import AVISO_1, AVISO_2, MENSAJE_BANCO, MENSAJE_INMOBILIARIA, RAIZ, ConServicios
 
 try:
     from playwright.sync_api import expect, sync_playwright
@@ -18,6 +18,26 @@ except ImportError:
     sync_playwright = None
 CHROME = next(filter(None, map(shutil.which, ("google-chrome", "chromium", "chrome"))), None)
 CAPTURAS = os.environ.get("BUNKER_CAPTURAS")
+MESES = "nov dic ene feb mar abr may jun jul".split()
+GRIS, ROJO, VERDE = "#6b7a75", "#c2410c", "#008066"
+A_30 = [460, 449, 441, 447, 440, 431, 435, 436, 419]
+A_75 = [460, 10, -256, -305, -315, -289, -281, -229, -132]
+TRASPASO = [460, 317, 86, 70, 60, 61, 77, 93, 124]
+ELECTRICO_TRASPASO = [47, 7, -16, -32, -36, -32, -21, 0, 26]
+A_45 = [460, 230, 202, 190, 191, 195, 195, 223, 250]
+# Lee un gráfico como el ojo: la altura de cada punto contra los montos del eje, y su color contra la leyenda.
+LEER = """s => {
+  const n = t => Number(t.replace('−', '-').replace(/[$.M ]/g, '')), eje = [...s.querySelectorAll('text.eje')];
+  const y = eje.filter(t => t.textContent.includes('$')).map(t => [+t.getAttribute('y') - 5, n(t.textContent)]);
+  const [[y0, v0], [y1, v1]] = [y[0], y.at(-1)], curvas = {}, tabla = {};
+  for (const p of s.querySelectorAll('path')) curvas[p.getAttribute('stroke')] =
+    p.getAttribute('d').slice(1).split('L').map(q => v0 + (+q.split(' ')[1] - y0) * (v1 - v0) / (y1 - y0));
+  const hex = c => '#' + c.match(/\\d+/g).slice(0, 3).map(x => (+x).toString(16).padStart(2, '0')).join('');
+  const leyenda = Object.fromEntries([...s.querySelectorAll('.leyenda span')].map(l => [l.textContent, hex(l.querySelector('i').style.borderTopColor)]));
+  const filas = [...s.querySelectorAll('table tr')].map(f => [...f.children].map(c => c.textContent));
+  filas[0].slice(1).forEach((k, i) => tabla[k] = filas.slice(1).map(f => n(f[i + 1])));
+  return {titulo: s.querySelector('h2').textContent, meses: eje.filter(t => !t.textContent.includes('$')).map(t => t.textContent), curvas, leyenda, tabla};
+}"""
 
 
 class Archivos(SimpleHTTPRequestHandler):
@@ -64,6 +84,18 @@ class Pantalla(ConServicios):
         for t in textos:
             expect(lugar).to_contain_text(t)
 
+    def curvas(self, pagina, titulo, **esperadas):
+        """esperadas: color -> (nombre en la leyenda, saldo de cada mes). Admite 1 millón por redondeo."""
+        g = pagina.locator("#curvas section", has=pagina.get_by_role("heading", name=titulo, exact=True)).evaluate(LEER)
+        self.assertEqual(g["meses"], MESES)
+        self.assertEqual(g["leyenda"], {nombre: globals()[color] for color, (nombre, _) in esperadas.items()})
+        self.assertEqual(len(g["curvas"]), len(esperadas))
+        for color, (nombre, saldos) in esperadas.items():
+            for donde, v in (("curva", g["curvas"][globals()[color]]), ("tabla", g["tabla"][nombre])):
+                self.assertEqual(len(v), len(saldos))
+                for mes, obtenido, esperado in zip(MESES, v, saldos):
+                    self.assertAlmostEqual(obtenido, esperado, delta=1.1, msg=f"{titulo}, {nombre}, {donde}, {mes}")
+
     def test_el_guion_en_la_pantalla(self):
         pg = self.abrir()
         main, opcion = pg.locator("#consejo"), lambda id: pg.locator(".opcion", has=pg.locator(f"input[value={id}]"))
@@ -73,17 +105,25 @@ class Pantalla(ConServicios):
         pg.fill("#dias", "75")
         pg.click("#evento button")
         self.ve(pg.locator("h1"), "Falta caja desde enero de 2027")
-        self.ve(main, "marzo de 2027", "$315 millones")
-        self.ve(opcion("calendario"), "Recomendada", "45 días", "$190 M", "Sin costo financiero")
-        self.ve(opcion("traspaso"), "$60 M", "−$36 M", "enero de 2027", "No la recomiendo")
+        self.ve(main, AVISO_1)
+        fijas = {"GRIS": ("Pago a 30 días", A_30), "ROJO": ("Pago a 75 días, sin actuar", A_75)}
+        electrico = {"GRIS": ("Como estaba", [47, 36, 25, 21, 21, 25, 32, 45, 55])}
+        self.curvas(pg, "Caja de la constructora", **fijas, VERDE=("Con esta opción", A_45))
+        self.curvas(pg, "Caja del contratista", **electrico, VERDE=("Con esta opción", electrico["GRIS"][1]))
+        self.ve(opcion("calendario"), "Recomendada", "Acordar un calendario de pago con la inmobiliaria", "45 días", "$190 M", "Sin costo financiero")
+        self.ve(opcion("traspaso"), "Pagar más tarde a contratistas y proveedores", "$60 M", "−$36 M", "enero de 2027", "No la recomiendo")
         self.ve(opcion("compra"), "−$474 M", "No la recomiendo")
         self.ve(opcion("linea"), "Cuesta $29 M")
         self.foto(pg, "2-consejo")
         pg.check("input[value=traspaso]")
-        expect(pg.locator("#curvas svg")).to_have_count(2)  # constructora y contratista
+        # «Miren los dos gráficos. La constructora se salva. Pero el contratista eléctrico queda sin caja en enero.»
+        self.curvas(pg, "Caja de la constructora", **fijas, VERDE=("Con esta opción", TRASPASO))
+        self.curvas(pg, "Caja del contratista", **electrico, VERDE=("Con esta opción", ELECTRICO_TRASPASO))
         self.foto(pg, "3-traspaso")
         pg.check("input[value=calendario]")
 
+        self.assertEqual(pg.input_value("#mensaje"), MENSAJE_INMOBILIARIA)
+        self.ve(pg.locator("footer"), "Bunker no envía mensajes: los envía una persona")
         pg.fill("#mensaje", pg.input_value("#mensaje") + " Quedamos atentos.")
         pg.fill("#persona", "Gerencia")
         pg.click("button[value=aprobar]")
@@ -97,6 +137,8 @@ class Pantalla(ConServicios):
         pg.click("button[value=no]")
         self.ve(opcion("linea"), "Recomendada", "Cuesta $29 M")
         expect(opcion("calendario")).to_have_count(0)
+        self.ve(main, AVISO_2)
+        self.assertEqual(pg.input_value("#mensaje"), MENSAJE_BANCO)
         self.foto(pg, "5-linea")
         pg.fill("#persona", "Gerencia")
         pg.click("button[value=aprobar]")
