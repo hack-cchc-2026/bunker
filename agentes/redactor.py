@@ -24,7 +24,8 @@ def plantilla(h):
 
 PALABRAS = {w: n for n, w in enumerate(
     "dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince".split(), 2)}
-CANTIDADES = r"[$%]|\b(?:cien\w*|mil|mill\w+|mitad|doble|triple|tercio|veint\w*|treinta|cuarenta|cincuenta)\b"
+CANTIDADES = (r"[$%]|\b(?:cien\w*|\w*cient[oa]s|quinient[oa]s|mil|mill\w+|mitad|doble|triple|tercio|quincen\w*|dieci\w+|veint\w*|"
+              r"treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa)\b")
 
 
 def valida(texto, h):
@@ -65,7 +66,7 @@ INSTRUCCION_MENSAJE = (
     "Conserva EXACTOS todos los textos entre llaves, como {obra}: son datos que se completan después. "
     "No escribas números ni menciones problemas de caja de la empresa. Sin asunto, firma ni nombres. "
     'Máximo 90 palabras. Responde JSON: {"mensaje": "..."}')
-RESERVADO = r"\b(?:caja|d[ée]ficit|quiebra\w*|insolven\w*|liquidez|crisis)\b"
+RESERVADO = r"\b(?:caja|d[ée]ficit|quiebra\w*|insolven\w*|liquidez|crisis|flujo|plata|fondos|dinero|sueldos|deudas?)\b"
 
 
 def pedir_mensaje(borrador, destinatario):
@@ -78,7 +79,8 @@ def mensaje(borrador, destinatario, datos):
         texto = pedir_mensaje(borrador, destinatario)
         sin_casillas = re.sub(r"\{\w+\}", "", texto)
         t = sin_casillas.lower()
-        mismas = set(re.findall(r"\{(\w+)\}", texto)) == set(re.findall(r"\{(\w+)\}", borrador))
+        # Mismos casilleros y en el mismo orden: así no se cruzan el plazo avisado y el propuesto.
+        mismas = re.findall(r"\{(\w+)\}", texto) == re.findall(r"\{(\w+)\}", borrador)
         limpio = not (re.search(r"[\d{}]", t) or re.search(CANTIDADES, t) or re.search(RESERVADO, t)
                       or set(re.findall(r"\w+", t)) & set(PALABRAS))
         if mismas and limpio and 0 < len(texto) <= 900:

@@ -7,6 +7,7 @@
 Las cifras salen de acciones.py. La IA solo redacta el mensaje, y lo envía una persona.
 La proyección cambia únicamente cuando alguien confirma que la contraparte aceptó.
 """
+import hashlib
 import json
 import uuid
 from typing import TypedDict
@@ -41,12 +42,12 @@ class Conflicto(Exception):
 class Estado(TypedDict, total=False):
     proyecto: str
     hilo: str
-    evento: dict        # dias_pactados, dias_pago
+    evento: dict        # dias_pactados, dias_pago, dias_base
     contratista: str | None
     parametros: dict
     descartadas: list   # opciones que la contraparte no aceptó
     comparacion: dict
-    huella: dict        # caja con la que se calculó
+    huella: list        # con qué datos se calculó: la obra y el contratista
     opcion: str
     mensaje: str
     redactado_por: str
@@ -68,9 +69,48 @@ def _leer(con, id):
 
 
 def _huella(p):
-    """Lo que hace válida una propuesta: los saldos de cada mes. TIR y ROI no cambian el consejo."""
-    i = cierre.indicadores(p)
-    return _plano({"mes_actual": p["mes_actual"], "meses": i["meses"]})
+    """Cambia si cambia cualquier monto o mes de la obra: ahí la propuesta ya no vale."""
+    if not p:
+        return None
+    flujo = {x["id"]: {m: [c["proyectado"], c["real"]] for m, c in sorted(x["flujo"].items())} for x in p["partidas"]}
+    return hashlib.sha256(json.dumps([p["mes_actual"], p["caja_inicial"], flujo], sort_keys=True).encode()).hexdigest()
+
+
+def _huellas(con, proyecto, contratista):
+    return [_huella(_leer(con, proyecto)), _huella(_leer(con, contratista)) if contratista else None]
+
+
+def _bloquear(con, proyecto):
+    """Un solo paso a la vez por obra: pedir, decidir o responder. Dura hasta cerrar la conexión."""
+    con.execute("select pg_advisory_xact_lock(hashtext(%s))", (f"{proyecto}:consejero",))
+
+
+def _cerrar_vigentes(con, proyecto):
+    """Solo hay un consejo vivo por obra. El pendiente se rechaza; el aprobado que esperaba respuesta queda reemplazado."""
+    con.execute("update bunker.avisos set estado = 'rechazado', decidido_por = 'sistema', decidido = now(), "
+                "motivo = 'Reemplazado por una consulta nueva', propuesta = propuesta || '{\"seguimiento\": \"reemplazado\"}' "
+                "where proyecto = %s and estado = 'pendiente' and propuesta->>'agente' = 'consejero'", (proyecto,))
+    con.execute("update bunker.avisos set propuesta = propuesta || '{\"seguimiento\": \"reemplazado\"}' where proyecto = %s "
+                "and propuesta->>'agente' = 'consejero' and propuesta->>'seguimiento' = 'espera_respuesta'", (proyecto,))
+
+
+def _cobros(p):
+    return {x["id"]: {m: c["proyectado"] for m, c in x["flujo"].items() if m > p["mes_actual"]}
+            for x in p["partidas"] if x["sentido"] == "ingreso" and x["tipo"] != "credito"}
+
+
+def _con_base(con, p, evento):
+    """Si ya se aplicó otro plazo y nada cambió después, vuelve a los cobros originales y cuenta el atraso completo."""
+    a = con.execute("select propuesta->'base' as base from bunker.avisos where proyecto = %s and "
+                    "propuesta->>'seguimiento' = 'aplicado' order by id desc limit 1", (p["id"],)).fetchone()
+    base = a and a["base"]
+    if not base or base["huella"] != _huella(p) or base["dias_vigentes"] != evento["dias_pactados"]:
+        return p, {**evento, "dias_base": evento["dias_pactados"]}
+    for x in p["partidas"]:
+        if x["id"] in base["cobros"]:
+            x["flujo"] = {m: c for m, c in x["flujo"].items() if m <= p["mes_actual"]}
+            x["flujo"].update({int(m): {"proyectado": v, "real": None} for m, v in base["cobros"][x["id"]].items()})
+    return p, {**evento, "dias_base": base["dias_base"]}
 
 
 def _plata(n):
@@ -113,9 +153,11 @@ def comparar(e: Estado):
     with datos.conectar() as con:
         p = _leer(con, e["proyecto"])
         otro = _leer(con, e["contratista"]) if e.get("contratista") else None
-    c = acciones.comparar(p, e["evento"], otro, e["parametros"], e["descartadas"])
+        huella = [_huella(p), _huella(otro)]
+        p, evento = _con_base(con, p, e["evento"])
+    c = acciones.comparar(p, evento, otro, e["parametros"], e["descartadas"])
     r = "sin_problema" if not c["sin_actuar"]["sin_caja"] else "pendiente" if c["recomendada"] else "sin_opciones"
-    return {"comparacion": _plano(c), "huella": _huella(p), "opcion": c["recomendada"], "resultado": r}
+    return {"comparacion": _plano(c), "huella": huella, "opcion": c["recomendada"], "resultado": r}
 
 
 def redactar(e: Estado):
@@ -131,15 +173,12 @@ def proponer(e: Estado):
     """Un aviso por ronda. Si LangGraph repite el paso, encuentra el que ya dejó."""
     ronda = len(e["descartadas"])
     with datos.conectar() as con:
-        con.execute("select pg_advisory_xact_lock(hashtext(%s))", (f"{e['proyecto']}:consejero",))
         previo = con.execute("select id from bunker.avisos where propuesta->>'hilo' = %s and propuesta->>'ronda' = %s",
                              (e["hilo"], str(ronda))).fetchone()
         if previo:
             return {"aviso": previo["id"]}
         obra = _leer(con, e["proyecto"])["nombre"]
-        con.execute("update bunker.avisos set estado = 'rechazado', decidido_por = 'sistema', decidido = now(), "
-                    "motivo = 'Reemplazado por una propuesta nueva' where proyecto = %s and estado = 'pendiente' "
-                    "and propuesta->>'agente' = 'consejero'", (e["proyecto"],))
+        _cerrar_vigentes(con, e["proyecto"])
         propuesta = {"agente": "consejero", "hilo": e["hilo"], "ronda": ronda, "opcion": e["opcion"],
                      "contratista": e.get("contratista"), "parametros": e["parametros"], "mensaje": e["mensaje"],
                      "redactado_por": e["redactado_por"], "huella": e["huella"], "seguimiento": "espera_decision",
@@ -166,9 +205,13 @@ def anotar_decision(e: Estado):
     sigue = {"opcion": opcion, "mensaje": texto, "redactado_por": por,
              "seguimiento": "cerrado" if d["estado"] == "rechazado" else "espera_respuesta"}
     with datos.conectar() as con:
-        con.execute("update bunker.avisos set estado = %s, decidido_por = %s, decidido = now(), motivo = %s, "
-                    "propuesta = propuesta || %s where id = %s and estado = 'pendiente'",
-                    (d["estado"], d["persona"], d.get("motivo"), Jsonb(sigue), e["aviso"]))
+        a = con.execute("select estado, decidido_por from bunker.avisos where id = %s for update", (e["aviso"],)).fetchone()
+        if a["estado"] == "pendiente":
+            con.execute("update bunker.avisos set estado = %s, decidido_por = %s, decidido = now(), motivo = %s, "
+                        "propuesta = propuesta || %s where id = %s",
+                        (d["estado"], d["persona"], d.get("motivo"), Jsonb(sigue), e["aviso"]))
+        elif (a["estado"], a["decidido_por"]) != (d["estado"], d["persona"]):  # si son iguales, es un reintento
+            raise Conflicto(f"El consejo {e['aviso']} ya fue {a['estado']} por {a['decidido_por']}")
     return {"opcion": opcion, "mensaje": texto, "redactado_por": por, "resultado": d["estado"]}
 
 
@@ -178,24 +221,34 @@ def esperar_respuesta(e: Estado):
 
 def anotar_respuesta(e: Estado):
     r = e["respuesta"]
+    sigue = "aplicado" if r["acepta"] else "no_aceptado"
     with datos.conectar() as con:
-        if r["acepta"]:
-            _aplicar(con, e)
-        con.execute("update bunker.avisos set propuesta = propuesta || jsonb_build_object('respuesta', %s::jsonb || "
-                    "jsonb_build_object('fecha', now()), 'seguimiento', %s::text) where id = %s",
-                    (Jsonb(r), "aplicado" if r["acepta"] else "no_aceptado", e["aviso"]))
+        a = con.execute("select propuesta->>'seguimiento' as s from bunker.avisos where id = %s for update",
+                        (e["aviso"],)).fetchone()
+        if a["s"] == "espera_respuesta":
+            extra = {"base": _aplicar(con, e)} if r["acepta"] else {}
+            con.execute("update bunker.avisos set propuesta = propuesta || %s || jsonb_build_object('respuesta', %s::jsonb || "
+                        "jsonb_build_object('fecha', now()), 'seguimiento', %s::text) where id = %s",
+                        (Jsonb(extra), Jsonb(r), sigue, e["aviso"]))
+        elif a["s"] != sigue:  # si son iguales, es un reintento y ya quedó guardado
+            raise Conflicto(f"El consejo {e['aviso']} ya está {a['s']}")
     if r["acepta"]:
         return {"resultado": "aplicado"}
     return {"descartadas": e["descartadas"] + [e["opcion"]]}
 
 
 def _aplicar(con, e):
-    """Guarda la proyección con el plazo nuevo y la opción. `original` y lo ya cerrado no se tocan."""
+    """Guarda la proyección con el plazo nuevo y la opción. `original` y lo ya cerrado no se tocan.
+
+    Devuelve los cobros a su plazo base, por si la inmobiliaria vuelve a cambiar el plazo.
+    """
     con.execute("select 1 from bunker.proyectos where id = %s for update", (e["proyecto"],))
     p = _leer(con, e["proyecto"])
-    if _huella(p) != e["huella"]:
+    if _huellas(con, e["proyecto"], e.get("contratista")) != e["huella"]:
         raise Conflicto("La caja cambió después de esta propuesta. Pide un consejo nuevo")
-    nuevo, _, d = acciones.construir(e["opcion"], p, e["evento"], None, e["parametros"])
+    p, evento = _con_base(con, p, e["evento"])
+    cobros = _cobros(p)
+    nuevo, _, d = acciones.construir(e["opcion"], p, evento, None, e["parametros"])
     con.execute("update bunker.flujo set proyectado = 0 where proyecto = %s and mes > %s", (p["id"], p["mes_actual"]))
     for x in nuevo["partidas"]:
         con.execute("insert into bunker.partidas (proyecto, id, nombre, sentido, tipo) values (%s, %s, %s, %s, %s) "
@@ -206,6 +259,8 @@ def _aplicar(con, e):
                 "(%s, 'dias_pago', 'Plazo de pago del mandante', 'días', %s, current_date, %s) on conflict (proyecto, id) "
                 "do update set valor = excluded.valor, fecha = excluded.fecha, fuente = excluded.fuente",
                 (p["id"], d["dias_pago"], f"Confirmado por {e['respuesta']['persona']}"))
+    return {"dias_base": evento["dias_base"], "dias_vigentes": d["dias_pago"], "cobros": cobros,
+            "huella": _huella(_leer(con, p["id"]))}
 
 
 def construir(memoria):
@@ -227,32 +282,57 @@ def construir(memoria):
 # --- Uso desde la API ---
 def aconsejar(grafo, proyecto, dias_pago, dias_pactados=None, contratista=None, parametros=None):
     with datos.conectar() as con:
+        _bloquear(con, proyecto)
         p = _leer(con, proyecto)
-    vigente = next((s["valor"] for s in p["supuestos"] if s["id"] == "dias_pago"), 30)
-    hilo = f"consejero:{proyecto}:{uuid.uuid4()}"
-    e = grafo.invoke({"proyecto": proyecto, "hilo": hilo, "contratista": contratista, "parametros": parametros or {},
-                      "descartadas": [], "evento": {"dias_pago": dias_pago, "dias_pactados": int(dias_pactados or vigente)}},
-                     {"configurable": {"thread_id": hilo}})
+        vigente = next((s["valor"] for s in p["supuestos"] if s["id"] == "dias_pago"), 30)
+        hilo = f"consejero:{proyecto}:{uuid.uuid4()}"
+        e = grafo.invoke({"proyecto": proyecto, "hilo": hilo, "contratista": contratista, "parametros": parametros or {},
+                          "descartadas": [], "evento": {"dias_pago": dias_pago, "dias_pactados": int(dias_pactados or vigente)}},
+                         {"configurable": {"thread_id": hilo}})
+        if e["resultado"] == "sin_problema":
+            _cerrar_vigentes(con, proyecto)  # con el plazo nuevo, lo que se había propuesto ya no hace falta
     return {"proyecto": proyecto, "resultado": e["resultado"], "aviso": e.get("aviso"),
             "recomendada": e["opcion"] if e["resultado"] == "pendiente" else None}
 
 
-def _retomar(grafo, aviso, seguimiento, valor, exige_vigente):
+def _entregar(grafo, hilo, clave, valor):
+    """Da la respuesta humana al grafo. Si un intento anterior falló a medias, vale la respuesta nueva."""
+    cfg = {"configurable": {"thread_id": hilo}}
+    for _ in range(5):
+        sigue = grafo.get_state(cfg).next
+        if sigue == (f"esperar_{clave}",):
+            return grafo.invoke(Command(resume=valor), cfg)
+        if sigue == (f"anotar_{clave}",):
+            grafo.update_state(cfg, {clave: valor}, as_node=f"esperar_{clave}")
+            return grafo.invoke(None, cfg)
+        if not sigue:
+            break
+        grafo.invoke(None, cfg)  # termina el paso que había quedado a medias
+    raise Conflicto("Este caso no se puede retomar. Pide un consejo nuevo")
+
+
+def _retomar(grafo, aviso, clave, valor, exige_vigente):
     with datos.conectar() as con:
-        con.execute("select pg_advisory_xact_lock(%s)", (aviso,))
-        a = con.execute("select proyecto, estado, propuesta from bunker.avisos where id = %s", (aviso,)).fetchone()
+        a = con.execute("select proyecto, propuesta from bunker.avisos where id = %s", (aviso,)).fetchone()
         if not a or (a["propuesta"] or {}).get("agente") != "consejero":
             raise LookupError(f"No existe el consejo {aviso}")
+        _bloquear(con, a["proyecto"])
+        a = con.execute("select proyecto, estado, propuesta from bunker.avisos where id = %s", (aviso,)).fetchone()
         pr = a["propuesta"]
-        if a["estado"] == "rechazado" or pr["seguimiento"] != seguimiento:
+        cfg = {"configurable": {"thread_id": pr["hilo"]}}
+        if pr["seguimiento"] == "no_aceptado" and valor.get("acepta") is False:
+            s = grafo.get_state(cfg)
+            if s.values.get("aviso") == aviso and s.next and s.next[0] in ("anotar_respuesta", "comparar", "redactar", "proponer"):
+                return grafo.invoke(None, cfg)  # ya estaba anotado; faltó proponer lo que sigue
+        if pr["seguimiento"] != f"espera_{clave}":
             raise Conflicto(f"El consejo {aviso} no está esperando eso: {a['estado']}, {pr['seguimiento']}")
-        if exige_vigente and _huella(_leer(con, a["proyecto"])) != pr["huella"]:
+        if exige_vigente and _huellas(con, a["proyecto"], pr.get("contratista")) != pr["huella"]:
             raise Conflicto("La caja cambió después de esta propuesta. Pide un consejo nuevo")
         if valor.get("opcion") and valor["opcion"] not in {o["id"] for o in pr["opciones"]}:
             raise ValueError(f"La opción {valor['opcion']!r} no está en esta propuesta")
         if valor.get("estado") in ("aprobado", "editado") and not (valor.get("opcion") or pr["opcion"]):
             raise ValueError("No hay una opción recomendada: elige una o rechaza")
-        return grafo.invoke(Command(resume=valor), {"configurable": {"thread_id": pr["hilo"]}})
+        return _entregar(grafo, pr["hilo"], clave, valor)
 
 
 def decidir(grafo, aviso, estado, persona, motivo=None, opcion=None, mensaje=None):
@@ -265,7 +345,7 @@ def decidir(grafo, aviso, estado, persona, motivo=None, opcion=None, mensaje=Non
         raise ValueError("Para rechazar hay que decir por qué")
     if (estado == "editado") != bool(opcion or mensaje):
         raise ValueError("Otra opción u otro mensaje van solo, y siempre, al editar")
-    e = _retomar(grafo, aviso, "espera_decision", {"estado": estado, "persona": persona, "motivo": motivo,
+    e = _retomar(grafo, aviso, "decision", {"estado": estado, "persona": persona, "motivo": motivo,
                                                   "opcion": opcion, "mensaje": mensaje}, estado != "rechazado")
     return {"aviso": aviso, "resultado": e["resultado"], "opcion": e["opcion"], "mensaje": e["mensaje"],
             "redactado_por": e["redactado_por"]}
@@ -275,6 +355,6 @@ def responder(grafo, aviso, acepta, persona, motivo=None):
     """Una persona anota lo que respondió la contraparte. Si no aceptó, el agente propone lo que sigue."""
     if not persona.strip():
         raise ValueError("Falta quién anota la respuesta")
-    e = _retomar(grafo, aviso, "espera_respuesta", {"acepta": acepta, "persona": persona.strip(), "motivo": motivo}, acepta)
+    e = _retomar(grafo, aviso, "respuesta", {"acepta": acepta, "persona": persona.strip(), "motivo": motivo}, acepta)
     nuevo = e["aviso"] if e["aviso"] != aviso else None
     return {"aviso": aviso, "resultado": e["resultado"], "aviso_nuevo": nuevo, "recomendada": e["opcion"] if nuevo else None}

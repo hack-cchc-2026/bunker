@@ -83,6 +83,32 @@ class TestAcciones(unittest.TestCase):
         self.assertLess(x["constructora"]["saldo_peor"], -20)
         self.assertFalse(x["sirve"])
 
+    def test_no_hunde_mas_a_un_contratista_ya_en_rojo(self):
+        r, o = self.comparar(caja=-100, descartadas=["calendario"])
+        self.assertFalse(o["traspaso"]["sirve"])
+        self.assertEqual(r["recomendada"], "linea")
+
+    def test_la_linea_pide_tambien_para_los_intereses(self):
+        # Dos meses sin cobrar, 10 % al mes: -20 el mes 2, -120 el 3, más 2 de interés
+        ev = {"dias_pactados": 30, "dias_pago": 90}
+        o = next(o for o in acciones.comparar(en_memoria(constructora()), ev, parametros={"tasa_linea_mensual_pct": 10})["opciones"]
+                 if o["id"] == "linea")
+        self.assertEqual(o["datos"]["monto"], 122)
+
+    def test_dos_lineas_no_se_pisan(self):
+        p = acciones.con_linea(acciones.atrasar_cobros(en_memoria(constructora()), 4), 1)[0]
+        p = acciones.con_linea(acciones.atrasar_cobros(p, 4), 1)[0]
+        ids = [x["id"] for x in p["partidas"]]
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertIn("linea_giro_2", ids)
+
+    def test_entradas_malas_avisan(self):
+        k = en_memoria(contratista())
+        k["mes_actual"] = 6
+        for otro, par in ((k, {}), (None, {"compra_partida": "sueldos"}), (None, {"compra_partida": "nada"})):
+            with self.assertRaises(ValueError):
+                acciones.comparar(en_memoria(constructora()), EV, otro, par)
+
     def test_no_modifica_el_proyecto(self):
         p = en_memoria(constructora())
         acciones.comparar(p, EV, en_memoria(contratista()), {"compra_partida": "mat"})
@@ -94,7 +120,9 @@ class TestRedactor(unittest.TestCase):
         base, d = "Pago de {obra} a {dias} días.", {"obra": "Torre 2", "dias": 51}
         for texto, por in (("Por {obra}, proponemos pagar a {dias} días.", "modelo"), ("Por {obra}, a 40 días, {dias}.", "plantilla"),
                            ("Por {obra}, pronto.", "plantilla"), ("{obra} {dias} {otro}", "plantilla"),
-                           ("{obra} {dias}: no tenemos caja.", "plantilla"), ("{obra} {dias} o dos semanas", "plantilla")):
+                           ("{obra} {dias}: no tenemos caja.", "plantilla"), ("{obra} {dias} o dos semanas", "plantilla"),
+                           ("{obra} {dias} o sesenta", "plantilla"), ("{obra} {dias}, menos doscientos", "plantilla"),
+                           ("{obra} {dias}, sin plata para sueldos", "plantilla"), ("A {dias} días por {obra}", "plantilla")):
             with patch.object(redactor, "pedir_mensaje", return_value=texto):
                 self.assertEqual(redactor.mensaje(base, "x", d)[1], por, texto)
 
@@ -181,6 +209,66 @@ class TestConsejero(unittest.TestCase):
         with self.assertRaises(consejero.Conflicto):
             consejero.decidir(self.grafo, a["aviso"], "aprobado", "Ana")
         self.assertEqual(self.aviso(b["aviso"])["estado"], "pendiente")
+
+    def test_si_falla_al_aplicar_vale_la_respuesta_nueva(self):
+        a, antes = self.pedir(), self.caja()
+        consejero.decidir(self.grafo, a["aviso"], "aprobado", "Ana")
+        with patch.object(consejero, "_aplicar", side_effect=OSError("se cortó")), self.assertRaises(OSError):
+            consejero.responder(self.grafo, a["aviso"], True, "Ana")
+        self.assertEqual(consejero.responder(self.grafo, a["aviso"], False, "Ana")["recomendada"], "linea")
+        self.assertEqual(self.caja(), antes)
+
+    def test_si_falla_al_anotar_la_decision_se_puede_repetir(self):
+        a = self.pedir()
+        with patch.object(consejero, "Jsonb", side_effect=OSError("se cortó")), self.assertRaises(OSError):
+            consejero.decidir(self.grafo, a["aviso"], "aprobado", "Ana")
+        consejero.decidir(self.grafo, a["aviso"], "rechazado", "Luis", "Mejor no")
+        self.assertEqual((self.aviso(a["aviso"])["estado"], self.aviso(a["aviso"])["decidido_por"]), ("rechazado", "Luis"))
+
+    def test_si_falla_al_proponer_lo_que_sigue_se_puede_repetir(self):
+        a = self.pedir()
+        consejero.decidir(self.grafo, a["aviso"], "aprobado", "Ana")
+        with patch.object(acciones, "comparar", side_effect=OSError("se cortó")), self.assertRaises(OSError):
+            consejero.responder(self.grafo, a["aviso"], False, "Ana")
+        self.assertEqual(consejero.responder(self.grafo, a["aviso"], False, "Ana")["recomendada"], "linea")
+
+    def test_un_segundo_atraso_da_lo_mismo_que_uno_solo(self):
+        directo = self.aviso(self.pedir(60)["aviso"])["propuesta"]["sin_actuar"]["meses"]
+        a = self.pedir(60)
+        consejero.decidir(self.grafo, a["aviso"], "aprobado", "Ana")
+        consejero.responder(self.grafo, a["aviso"], True, "Ana")  # queda a 45
+        b = self.aviso(self.pedir(60)["aviso"])
+        self.assertIn("en vez de 45", b["mensaje"])
+        self.assertEqual(b["propuesta"]["sin_actuar"]["meses"], directo)
+        self.assertEqual(b["propuesta"]["antes"]["saldo_peor"], 40)
+
+    def test_lo_guardado_es_lo_que_se_mostro_al_encadenar(self):
+        for dias in (60, 90):
+            a = self.pedir(dias)
+            consejero.decidir(self.grafo, a["aviso"], "editado", "Ana", opcion="linea")
+            consejero.responder(self.grafo, a["aviso"], True, "Ana")
+            visto = next(o for o in self.aviso(a["aviso"])["propuesta"]["opciones"] if o["id"] == "linea")
+            self.assertEqual([m["saldo"] for m in self.caja()["meses"]], [m["saldo"] for m in visto["constructora"]["meses"]])
+
+    def test_un_solo_consejo_vivo(self):
+        a = self.pedir()
+        consejero.decidir(self.grafo, a["aviso"], "aprobado", "Ana")
+        self.pedir(90)
+        self.assertEqual(self.aviso(a["aviso"])["propuesta"]["seguimiento"], "reemplazado")
+        with self.assertRaises(consejero.Conflicto):
+            consejero.responder(self.grafo, a["aviso"], True, "Ana")
+
+    def test_corregir_el_plazo_cierra_lo_pendiente(self):
+        a = self.pedir(60)
+        self.pedir(45)
+        self.assertEqual(self.aviso(a["aviso"])["estado"], "rechazado")
+
+    def test_si_cambio_el_contratista_no_se_aprueba(self):
+        a = self.pedir()
+        with datos.conectar() as con:
+            con.execute("update bunker.proyectos set caja_inicial = 0 where id = %s", (K,))
+        with self.assertRaises(consejero.Conflicto):
+            consejero.decidir(self.grafo, a["aviso"], "aprobado", "Ana")
 
     def test_si_la_caja_aguanta_no_molesta(self):
         self.assertEqual(self.pedir(45), {"proyecto": C, "resultado": "sin_problema", "aviso": None, "recomendada": None})

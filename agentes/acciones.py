@@ -51,7 +51,7 @@ def correr(p, tipos, semanas):
 
 def con_linea(p, tasa_pct):
     """Gira lo justo para no quedar bajo cero y devuelve apenas hay caja. El interés se paga cada mes."""
-    nuevo, saldo, deuda = copy.deepcopy(p), p["caja_inicial"], 0.0
+    nuevo, saldo, deuda, maxima = copy.deepcopy(p), p["caja_inicial"], 0.0, 0.0
     flujos = {"linea_giro": {}, "linea_pago": {}, "linea_interes": {}}
     for m, neto in cierre.flujo_mensual(p).items():
         saldo += neto
@@ -61,23 +61,28 @@ def con_linea(p, tasa_pct):
         saldo -= interes
         giro, pago = max(0, -saldo), min(deuda, max(0, saldo))
         saldo, deuda = saldo + giro - pago, deuda + giro - pago
+        maxima = max(maxima, deuda)
         for k, v in (("linea_giro", giro), ("linea_pago", pago), ("linea_interes", interes)):
             if v > 1e-9:
                 flujos[k][m] = {"proyectado": v, "real": None}
+    # Si ya había una línea, la nueva va aparte: no pisa sus montos.
+    usados, n = {x["id"] for x in p["partidas"]}, 1
+    while any(f"{k}_{n}" in usados for k in flujos):
+        n += 1
     for id, nombre, sentido, tipo in (("linea_giro", "Giros de la línea de crédito", "ingreso", "credito"),
                                       ("linea_pago", "Pago de la línea de crédito", "egreso", "credito"),
                                       ("linea_interes", "Intereses de la línea", "egreso", "gastos_financieros")):
         if flujos[id]:
-            nuevo["partidas"].append({"id": id, "nombre": nombre, "sentido": sentido, "tipo": tipo, "flujo": flujos[id]})
-    return nuevo, deuda
+            nuevo["partidas"].append({"id": f"{id}_{n}", "nombre": nombre if n == 1 else f"{nombre} ({n})", "sentido": sentido, "tipo": tipo, "flujo": flujos[id]})
+    return nuevo, deuda, maxima
 
 
 def comprar_antes(p, partida, alza_anual_pct, meses):
     """Paga el mes siguiente lo que se iba a comprar en los `meses` que vienen después, sin el alza de esa espera."""
     nuevo = copy.deepcopy(p)
     x = next((x for x in nuevo["partidas"] if x["id"] == partida and x["sentido"] == "egreso"), None)
-    if x is None:
-        raise ValueError(f"No existe el gasto {partida!r}")
+    if x is None or x["tipo"] != "materiales":
+        raise ValueError(f"{partida!r} no es una partida de materiales de esta obra")
     compra = p["mes_actual"] + 1
     ahorro = total = 0.0
     for i in range(1, meses + 1):
@@ -96,17 +101,30 @@ def _caja(p):
             "meses": [{"mes": s["mes"], "saldo": s["saldo"]} for s in i["meses"]]}
 
 
+def exigir_futuro(p):
+    if p["mes_actual"] >= max((m for x in p["partidas"] for m in x["flujo"]), default=0):
+        raise ValueError(f"El proyecto {p['id']} no tiene meses por proyectar")
+
+
+def a_plazo(p, evento, dias):
+    """Los cobros de `p` están a `dias_base`. Siempre se parte de ahí: medio mes más medio mes debe dar un mes."""
+    return atrasar_cobros(p, semanas_de(dias, evento.get("dias_base", evento["dias_pactados"])))
+
+
 def construir(id, p, evento, contratista=None, parametros=None):
-    """Proyecto con el atraso y la opción aplicada, caja del contratista y datos de la opción."""
+    """Proyecto con el atraso y la opción aplicada, caja del contratista y datos de la opción.
+
+    evento: dias_pactados (plazo vigente), dias_pago (plazo avisado) y, si ya hubo otro cambio, dias_base.
+    """
     par = {**PARAMETROS, **(parametros or {})}
     pactados, total = evento["dias_pactados"], semanas_de(evento["dias_pago"], evento["dias_pactados"])
-    tarde, datos = atrasar_cobros(p, total), {"dias_pago": evento["dias_pago"]}
+    tarde, datos = a_plazo(p, evento, evento["dias_pago"]), {"dias_pago": evento["dias_pago"]}
     if id == "calendario":
         # El plazo más largo, de 15 en 15 días, con que la caja no queda bajo cero.
         plazos = range(pactados, evento["dias_pago"], PASO_DIAS)
-        caja = lambda d: cierre.indicadores(atrasar_cobros(p, semanas_de(d, pactados)))
+        caja = lambda d: cierre.indicadores(a_plazo(p, evento, d))
         datos["dias_pago"] = max((d for d in plazos if caja(d)["mes_sin_caja"] is None), default=pactados)
-        nuevo = atrasar_cobros(p, semanas_de(datos["dias_pago"], pactados))
+        nuevo = a_plazo(p, evento, datos["dias_pago"])
     elif id == "traspaso":
         # Lo menos que debe traspasar para no quedar bajo cero; si no alcanza, todo el atraso.
         tope = math.ceil(total)
@@ -118,8 +136,8 @@ def construir(id, p, evento, contratista=None, parametros=None):
         nuevo, datos["partida"], datos["compra"], datos["ahorro"] = comprar_antes(
             tarde, par["compra_partida"], par["compra_alza_anual_pct"], par["compra_meses"])
     elif id == "linea":
-        nuevo, deuda = con_linea(tarde, par["tasa_linea_mensual_pct"])
-        datos.update(monto=round(max(0, -cierre.indicadores(tarde)["saldo_peor"]), 1), deuda_final=round(deuda, 1))
+        nuevo, deuda, maxima = con_linea(tarde, par["tasa_linea_mensual_pct"])
+        datos.update(monto=round(maxima, 1), deuda_final=round(deuda, 1))  # el monto incluye girar para intereses
     else:
         raise ValueError(f"Opción desconocida: {id}")
     return nuevo, contratista, datos
@@ -130,10 +148,11 @@ def comparar(p, evento, contratista=None, parametros=None, descartadas=()):
         raise ValueError("Por ahora el Consejero trabaja para la constructora")
     if evento["dias_pago"] <= evento["dias_pactados"]:
         raise ValueError("El plazo nuevo debe ser mayor que el pactado")
-    if p["mes_actual"] >= max(m for x in p["partidas"] for m in x["flujo"]):
-        raise ValueError("El proyecto ya no tiene meses por proyectar")
+    for x in (p, contratista):
+        if x:
+            exigir_futuro(x)
     par = {**PARAMETROS, **(parametros or {})}
-    tarde = _caja(atrasar_cobros(p, semanas_de(evento["dias_pago"], evento["dias_pactados"])))
+    tarde = _caja(a_plazo(p, evento, evento["dias_pago"]))
     contratista_hoy = contratista and _caja(contratista)
     opciones = []
     for id in NOMBRES:
@@ -144,8 +163,11 @@ def comparar(p, evento, contratista=None, parametros=None, descartadas=()):
         motivos = []
         if caja["sin_caja"]:
             motivos.append(f"la constructora queda sin caja en {caja['sin_caja']}")
-        if caja_otro and caja_otro["sin_caja"] and not contratista_hoy["sin_caja"]:
-            motivos.append(f"el contratista queda sin caja en {caja_otro['sin_caja']}")
+        if caja_otro and caja_otro["sin_caja"]:
+            if not contratista_hoy["sin_caja"]:
+                motivos.append(f"el contratista queda sin caja en {caja_otro['sin_caja']}")
+            elif caja_otro["saldo_peor"] < contratista_hoy["saldo_peor"]:
+                motivos.append("el contratista ya está sin caja y queda peor")
         if id == "traspaso" and not contratista:
             motivos.append("no hay datos del contratista para saber si resiste")
         if datos.get("deuda_final"):
@@ -154,5 +176,5 @@ def comparar(p, evento, contratista=None, parametros=None, descartadas=()):
                          "costo": round(tarde["saldo_final"] - caja["saldo_final"], 1),
                          "sirve": not motivos, "por_que_no": motivos})
     sirven = sorted((o for o in opciones if o["sirve"]), key=lambda o: (o["costo"], -o["constructora"]["saldo_peor"]))
-    return {"evento": evento, "antes": _caja(p), "sin_actuar": tarde, "contratista_hoy": contratista_hoy,
+    return {"evento": evento, "antes": _caja(a_plazo(p, evento, evento["dias_pactados"])), "sin_actuar": tarde, "contratista_hoy": contratista_hoy,
             "opciones": opciones, "recomendada": sirven[0]["id"] if sirven else None}
