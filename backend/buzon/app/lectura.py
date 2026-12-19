@@ -1,70 +1,43 @@
-"""Lee a cuántos días pagarán. Reglas en código, sin IA: acepta un solo plazo total y claro. Ante la duda no adivina.
+"""Lee a cuántos días pagarán. Reglas en código, sin IA: acepta solo formas afirmativas conocidas.
 
-El correo lo escribe un tercero: aquí solo se buscan días. Nada de lo que diga se ejecuta ni se repite en el motivo.
+El correo lo escribe un tercero. Se quitan la frase del plazo y las de cortesía: si queda cualquier otra cosa, lo revisa una persona.
 """
 import re
 import unicodedata
 
-TOPE_DIAS = 365
-UNIDADES = "dos tres cuatro cinco seis siete ocho nueve".split()
-NUMEROS = {p: i for i, p in enumerate("diez once doce trece catorce quince dieciseis diecisiete dieciocho diecinueve veinte veintiuno".split(), 10)}
-NUMEROS |= {"veinti" + u: 20 + i for i, u in enumerate(UNIDADES, 2)} | {u: i for i, u in enumerate(UNIDADES, 2)}
-for decena, palabra in enumerate("treinta cuarenta cincuenta sesenta setenta ochenta noventa".split(), 3):
-    NUMEROS |= {palabra: decena * 10} | {f"{palabra} y {u}": decena * 10 + i for i, u in enumerate(["un", "dos", *UNIDADES[1:]], 1)}
-NUMEROS |= {"cien": 100} | {f"{c} {p}": v + n for c, v in (("ciento", 100), ("doscientos", 200), ("trescientos", 300)) for p, n in NUMEROS.items()} | {"doscientos": 200, "trescientos": 300}
+NO_CLARO = "No queda claro: lo revisa una persona"
+DECENAS = {d: n * 10 for n, d in enumerate("treinta cuarenta cincuenta sesenta setenta ochenta noventa".split(), 3)}
+NUMEROS = DECENAS | {f"{d} y {u}": v + n for d, v in DECENAS.items() for n, u in enumerate("un dos tres cuatro cinco seis siete ocho nueve".split(), 1)}
+NUMEROS |= {"cien": 100} | {f"ciento {p}": 100 + n for p, n in {**NUMEROS, "diez": 10, "quince": 15, "veinte": 20}.items()}
 EN_PALABRAS = re.compile(r"\b(" + "|".join(sorted(NUMEROS, key=len, reverse=True)) + r")\b")
 
-N = r"(?<![\d.,$])(\d{1,3})(?![.,]?\d)"
-DIAS = r"\)? dias?\b"
-CAMBIO = re.compile(rf"\b((?:pas|cambi|sub|baj|aument|extend|extiend|ampli)\w*[^\d.;]{{0,80}}?)\bde (?:los )?{N}(?: dias)?(?: corridos)? (a (?:los )?{N}{DIAS})")
-SINO = re.compile(rf"\bno ([^\d.;]{{0,60}}?)\ba (?:los )?{N}(?: dias)?(?: corridos)?,? sino (?=a )")
-VIEJO = re.compile(rf",? ?\b(?:en vez de|en lugar de|(?:y |ya )?no) (?:a )?(?:los )?{N}(?: dias\b)?(?: corridos)?")
-PLAZO = re.compile(rf"\bpag\w*(?:[^\d.;]|(?<=[a-z])\d){{0,120}}?\b(a|de)(?: los)? {N}{DIAS}")
-MENCION = re.compile(rf"{N}{DIAS}|\ba (?:los )?{N}|\bdias?(?: corridos)?(?:,| [ouy])+ {N}")
-OTRA_UNIDAD = re.compile(r"\b(\d+|un|medio) (mes(es)?|semanas?|quincenas?)\b")
-DE_MAS = re.compile(rf"{N}{DIAS}(?: corridos| habiles)?,? (?:o )?(?:mas|adicional\w*|extras?|despues|tarde|de (?:mas|atraso|retraso|demora|desfase))\b"
-                   rf"|\b(?:otros|adicional\w*|atraso de|retraso de|demora de|en) (?:los )?{N}{DIAS}")
-SUMA = re.compile(r"\b(atras|retras|demor|aument|exten|extiend|ampli|posterg|prorrog|desfas)")
-HABILES = re.compile(r"\bdias? habil|\bfin de mes\b")
-DUDOSO = re.compile(r"\b(propuest|propon|borrador|evalua|estudia|quizas?\b|tal vez|podri|posible|probable|estima(mos|do)\b|por confirmar|sin confirmar|por definir"
-                    r"|no (es|esta|se|hemos|aplica|corre)\b)")
-DUDA_AL_LADO = re.compile(r"\b(no|si|antes|era|eran|pagaba\w*|nunca|tampoco|maximo|minimo|mitad|saldo|retencion\w*|anticipo|parte|hasta|unos|aprox\w*|cerca|alrededor|mas|menos|entre|excepto|salvo)\b|%|\?")
+N = r"(?:los )?[0-9]{1,3}"
+OBRA = r"(?:(?:de la|en la|la|del|en el|el|de|en) )?(?:OBRA|obra)"  # OBRA: el nombre de la obra del correo
+PAGO = r"(?:(?:(?:todos )?los )?(?:estados de pago|pagos)|el pago)"
+PLAZO = rf"(?:(?:el )?(?:nuevo )?plazo de pago(?: de los estados de pago)?|{PAGO})(?: {OBRA})?"
+CAMBIA = r"(?:pasan?|pasaran?|cambian?|cambiaran?|suben?|subiran?|aumentan?|aumentaran?|se extienden?|se extenderan?)"
+AVISO = re.compile(rf"\b(?:(?:les )?(?:pagaremos|vamos a pagar)(?: {PAGO})?(?: {OBRA})? a|{PAGO}(?: {OBRA})? se (?:pagaran?|haran?) a|{PLAZO} (?:es|seran?) (?:a|de)"
+                   rf"|{PLAZO} {CAMBIA}(?: de {N}(?: dias)?)? a) (?:los )?([0-9]{{1,3}}) dias?(?: corridos)?(?: {PAGO})?(?: {OBRA})?(?:,? (?:(?:y )?no a|en vez de(?: a)?) {N}(?: dias)?)?\b")
+MESES = "enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre"
+CORTESIA = re.compile(r"\b(?:estimad[oa]s?|hola|buen[oa]s (?:dias|tardes)|junto con saludar|(?:les )?(?:aviso|avisamos|informo|informamos|comunico|comunicamos) que"
+                      rf"|(?:desde|a partir de) (?:este mes|hoy|ahora|{MESES})|incluye (?:a )?los (?:que )?(?:ya )?(?:estan )?presentados"
+                      r"|si tienen dudas,? escribannos|(?:muchas )?gracias|saludos(?: cordiales)?|atentamente|area de pagos"
+                      rf"|(?:aviso de )?(?:cambio (?:en el|del?) |nuevo )?plazo de pago|pagos?|{OBRA})\b")
 
 
-def normal(texto):
-    t = "".join(c for c in unicodedata.normalize("NFKD", texto.lower()) if not unicodedata.combining(c))
-    t = re.sub(r"\n\s*\n", ". ", t)
-    t = EN_PALABRAS.sub(lambda m: str(NUMEROS[m[1]]), re.sub(r"\s+", " ", t))
-    return re.sub(r"\b(\d+) \(\1\)", r"\1", t)  # «75 (setenta y cinco)»
+def normal(texto, obra=""):
+    sin_tildes = lambda t: re.sub(r"\s+", " ", "".join(c for c in unicodedata.normalize("NFD", t.lower()) if not unicodedata.combining(c))).strip()
+    t = sin_tildes(texto)
+    if obra:
+        t = re.sub(rf"\b{re.escape(sin_tildes(obra))}\b", "OBRA", t)
+    return re.sub(r"\b([0-9]+) \(\1\)", r"\1", EN_PALABRAS.sub(lambda m: str(NUMEROS[m[1]]), t))  # «75 (setenta y cinco)»
 
 
-def leer(asunto, texto):
-    """(días, motivo). Días es None si no hay un plazo total y único."""
-    t = normal(f"{asunto}\n\n{texto}")
-    t = CAMBIO.sub(lambda m: m[0] if " a ser" in m[1] else m[1] + m[3], t)  # «pasa de 30 a 75 días»: el nuevo es 75
-    t = VIEJO.sub("", SINO.sub(r"\1", t))  # «a 75 días y no a 30», «no a 30 sino a 75»
-    dichos = {int(n) for grupo in MENCION.findall(t) for n in grupo if n}
-    if OTRA_UNIDAD.search(t):
-        return None, "Habla de meses o semanas, no de un plazo en días"
-    if not dichos:
-        return None, "No dice a cuántos días pagarán"
-    if DE_MAS.search(t):
-        return None, "Dice días de más o de atraso, no el plazo total"
-    if HABILES.search(t):
-        return None, "No son días corridos: hay que confirmar el plazo"
-    if len(dichos) > 1:
-        return None, "Nombra más de un plazo y no está claro cuál vale"
-    if DUDOSO.search(t):
-        return None, "No queda claro que el plazo esté decidido"
-    for frase in re.findall(r"(?:[^.;!?]|\.(?=\d))+[.;!?]?", t):
-        if not (m := PLAZO.search(frase)):
-            continue
-        if re.search(r"\b\d+,? $", frase[:m.start(1)]):  # «de 30 a 75 días» sin decir que cambia: puede ser un rango
-            break
-        if m[1] == "de" and (SUMA.search(frase) or "plazo" not in frase[:m.start(1)]):
-            return None, "Dice días de más o de atraso, no el plazo total"
-        if DUDA_AL_LADO.search(frase):
-            return None, "No queda claro que el plazo esté decidido"
-        dias = int(m[2])
-        return (dias, f"Pagarán a {dias} días") if 1 <= dias <= TOPE_DIAS else (None, "El plazo no es creíble: hay que confirmarlo")
-    return None, "Nombra días, pero no dice con claridad a cuántos pagarán"
+def leer(asunto, texto, obra=""):
+    """(días, motivo). Días es None si no hay un solo plazo, claro y sin nada más alrededor."""
+    t = normal(f"{asunto} . {texto}", obra)
+    dias = {int(d) for d in AVISO.findall(t)}
+    resto = CORTESIA.sub(";", AVISO.sub(";", t))
+    if len(dias) != 1 or not 1 <= min(dias) <= 365 or re.search(r"[^\s.,:;!]", resto):
+        return None, NO_CLARO
+    return min(dias), f"Pagarán a {min(dias)} días"
