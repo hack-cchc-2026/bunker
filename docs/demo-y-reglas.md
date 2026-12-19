@@ -45,7 +45,7 @@ Para la demo bastan 2, 3, 4 y 6, más el plazo de pago.
 |---|---|
 | La caja proyectada queda bajo cero | Rojo |
 | El peor mes no cubre un mes de gastos | Amarillo |
-| Un pago pasó su fecha y no llegó | Amarillo |
+| Un pago pasó su fecha, no llegó y por eso falta caja | Amarillo |
 | Un supuesto cambió 3 % o más | Pregunta si lo actualiza |
 
 Hoy funcionan la primera, la tercera y la última; falta la del peor mes que no cubre un mes de gastos. No repite un aviso si nada cambió.

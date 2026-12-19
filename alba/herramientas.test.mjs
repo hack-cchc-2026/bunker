@@ -1,6 +1,7 @@
 // node --test alba/*.test.mjs    Las herramientas de la conversación, contra API de mentira.
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {salvedades} from '../pantalla/salvedades.js';
 import {buscar, crear, mes, saldo, SIN_ACCESO, SIN_LECTURA} from '../pantalla/alba-herramientas.js';
 
 const OBRAS = [{id: 'edificio-t3-constructora', nombre: 'Edificio T3', rol: 'constructora'}, {id: 'edificio-t3-contratista', nombre: 'Edificio T3', rol: 'contratista'}, {id: 'casas-sur-constructora', nombre: 'Casas del Sur', rol: 'constructora'}];
@@ -102,6 +103,21 @@ test('ver_opciones dice a quién perjudica cada una', async () => {
   assert.equal(r.recomendada, 'Acordar un calendario');
   assert.match(r.opciones[1].contratista, /faltan 36 millones/); assert.equal(r.opciones[1].por_que_no, 'Deja sin caja al contratista');
   assert.match(await armar().h.ver_opciones(), /No hay opciones/);
+});
+
+test('el saldo del acuerdo de pago nunca llega sin su límite, con la cifra que muestra la pantalla', async () => {
+  const entero = {sin_caja: 'febrero de 2027', mes_peor: 'febrero de 2027', saldo_peor: -66.6}, con = (cambio = {}) => { const p = {...propuesta(75), ...cambio}; p.opciones[0].entero = entero; return {avisos: [{id: 1, propuesta: p}]}; };
+  const LIMITE = 'hay que fijar la fecha de cada pago: si un pago llega entero en el segundo mes, podrían faltar 67 millones de pesos en febrero de 2027';
+  const {h} = armar(con()), r = JSON.parse(await h.ver_opciones());
+  assert.equal(r.condicion, LIMITE); assert.equal(r.opciones[0].condicion, LIMITE);   // junto a la recomendada, no solo al final
+  for (const o of r.opciones.slice(1)) assert.equal(o.condicion, undefined);
+  assert.equal(JSON.parse(await h.simular_atraso({dias: 75})).salida.condicion, 'hay que fijar la fecha de cada pago');   // ahí no da el saldo: corto, para oírlo
+  assert.equal(JSON.parse(await h.simular_atraso({dias: 45})).condicion, LIMITE);     // «¿con 45 días quedo tranquilo?»
+  assert.ok(salvedades(con().avisos[0].propuesta.opciones[0]).includes('67 millones</span> en febrero de 2027'));
+  const otra = JSON.parse(await armar(con({recomendada: 'linea'})).h.ver_opciones());  // también si el acuerdo es la segunda salida
+  assert.equal(otra.condicion, undefined); assert.equal(otra.si_no_aceptan.condicion, LIMITE);
+  // Sin esa cifra se pide igual fijar las fechas, y no se inventa un monto.
+  assert.equal(JSON.parse(await armar().h.simular_atraso({dias: 45})).condicion, 'hay que fijar la fecha de cada pago');
 });
 
 test('si no aceptan, la siguiente salida es la que sirve, no la que perjudica a otro', async () => {

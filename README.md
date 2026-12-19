@@ -57,7 +57,7 @@ El detalle está en [arquitectura y decisiones](docs/arquitectura.md#las-cinco-p
 |---|---|
 | **En la pantalla** | Leer el correo, detectar el atraso, comparar las cuatro salidas, decidir, anotar la respuesta y pasar al plan B. También el cierre de mes, la carga de una obra desde Excel, el ingreso con clave y Alba |
 | **Solo por la API** | Los avisos del Vigía, actualizar el dólar, el cobre y la tasa, y simular las ventas |
-| **Solo desde la terminal, sin conectar** | El cobrador de promesas de pago, el lector de contratos escaneados, la proyección económica a 11 meses, el gestor de riesgo y el cálculo del retorno de un piloto |
+| **Solo desde la terminal, sin conectar** | El cobrador de promesas de pago, el lector de contratos escaneados, la proyección económica a 11 meses, el gestor de riesgo, la combinación de medidas y el cálculo del retorno de un piloto |
 
 Lo de la última fila tiene pruebas y se puede [correr por separado](docs/instalacion.md#opcional-probar-lo-que-todavía-no-está-conectado). No participa en ninguna cifra ni decisión de la demo.
 
@@ -105,7 +105,7 @@ Parte en modo demostración, sin clave. Para entrar con correo y clave, y que ca
 |---|---|
 | La demo completa da las cifras de este README | `pruebas/test_demo.py` |
 | Una empresa no puede ver ni cambiar lo de otra | `pruebas/test_empresas.py` |
-| Si un cobro vence, la revisión diaria avisa sin que nadie pregunte | `pruebas/test_vencido.py` |
+| Si un cobro vence y por eso falta caja, la revisión diaria avisa sin que nadie pregunte | `pruebas/test_vencido.py` |
 | Dos cálculos hechos por separado llegan a los mismos $315 millones | `scripts/test_cifras.py` |
 | La IA lee 41 correos inventados y redacta 4 mensajes. Usa el modelo real y se corre aparte: [resultados y límites](agentes/README.md) | `agentes/evaluar.py` |
 

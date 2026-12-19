@@ -68,7 +68,10 @@ export function crear({pedir, API, AGENTES, obra, senalar = () => {}, actualizar
       // Esta consulta no guarda nada: preguntar «¿y si…?» no cambia la obra.
       const {hoy} = await pedir(`${ruta}/diagnostico`, {variables: {pago_atrasado: {supuesto: pactados, actual: d}}});
       const r = {obra: corto(o.nombre), si_pagan_a_dias: d, en_vez_de: pactados, ...caja({sin_caja: hoy.mes_sin_caja && hoy.fecha_sin_caja, mes_peor: mes(o.mes_inicio, hoy.mes_peor), saldo_peor: hoy.saldo_peor})};
-      if (!hoy.mes_sin_caja) return r;
+      if (!hoy.mes_sin_caja) {
+        const a = await ultimo().catch(() => null), igual = a?.vigente !== false && a?.propuesta?.opciones?.find(x => x.id === 'calendario' && x.datos?.dias_pago === d);
+        return {...r, ...fechas(igual?.entero)};   // si ese plazo es el del acuerdo propuesto, con la cifra de su límite
+      }
       return {...r, salida: await proponer(d, o)};
     },
 
@@ -77,7 +80,7 @@ export function crear({pedir, API, AGENTES, obra, senalar = () => {}, actualizar
       if (!p || !ABIERTOS.includes(p.seguimiento)) return 'No hay opciones calculadas. Pregunta a cuántos días pagarían y usa simular_atraso.';
       if (a.vigente === false) return 'La caja cambió después de calcular las opciones. Hay que simular el atraso de nuevo.';
       senalar('opciones');
-      return {si_pagan_a_dias: p.evento.dias_pago, recomendada: corto(p.opciones.find(o => o.id === p.recomendada)?.nombre) || 'ninguna alcanza por sí sola', si_no_aceptan: siguiente(p),
+      return {si_pagan_a_dias: p.evento.dias_pago, recomendada: corto(p.opciones.find(o => o.id === p.recomendada)?.nombre) || 'ninguna alcanza por sí sola', ...condicion(p.opciones.find(o => o.id === p.recomendada)), si_no_aceptan: siguiente(p),
         opciones: p.opciones.map(o => opcion(o, p)), nota: AVISO_MENSUAL};
     },
 
@@ -93,7 +96,7 @@ export function crear({pedir, API, AGENTES, obra, senalar = () => {}, actualizar
     const o = p.opciones.filter(x => x.id !== p.recomendada && !x.por_que_no?.length).sort((a, b) => a.costo - b.costo || b.constructora.saldo_peor - a.constructora.saldo_peor)[0];
     if (!o) return 'ninguna otra alcanza por sí sola';
     const {nombre, detalle, tu_caja, costo} = opcion(o, p);
-    return {nombre, detalle, tu_caja, costo};
+    return {nombre, detalle, tu_caja, costo, ...condicion(o)};
   }
 
   // Dice si el mensaje está escrito de verdad en la pantalla. Enviarlo es de la persona, por su cuenta.
@@ -104,11 +107,19 @@ export function crear({pedir, API, AGENTES, obra, senalar = () => {}, actualizar
       : 'El mensaje ya está escrito en pantalla para que la persona lo revise. Si aprueba, aparece un botón para copiarlo, y lo manda por su cuenta: desde aquí no se envía nada.';
   }
 
+  // El límite viaja pegado a la cifra del acuerdo: en una nota aparte, Alba a veces lo omitía.
+  // La cifra es la misma que muestra la pantalla (salvedades.js): la calcula el agente, no esta herramienta.
+  function fechas(e) {
+    const base = 'hay que fijar la fecha de cada pago';
+    if (!e?.sin_caja) return {condicion: base};
+    return {condicion: `${base}: si un pago llega entero en el segundo mes, ${Math.round(e.saldo_peor) < 0 ? `podrían faltar ${millones(e.saldo_peor)}` : 'podría faltar caja'} en ${corto(e.mes_peor)}`};
+  }
+  const condicion = o => o?.id === 'calendario' && !o.constructora.sin_caja ? fechas(o.entero) : {};
   function opcion(o, p) {
     const d = o.datos ?? {}, c = o.contratista;
     const detalle = {calendario: () => `pago a ${d.dias_pago} días como máximo`, traspaso: () => `${d.semanas} semanas más tarde`, linea: () => `línea de hasta ${millones(d.monto)}`,
       compra: () => `compra por ${millones(d.compra)}`}[o.id]?.();
-    return {nombre: corto(o.nombre), detalle, recomendada: o.id === p.recomendada, tu_caja: `${saldo(o.constructora.saldo_peor)} en el peor mes, ${o.constructora.mes_peor}`, costo: costo(o.costo),
+    return {nombre: corto(o.nombre), detalle, recomendada: o.id === p.recomendada, tu_caja: `${saldo(o.constructora.saldo_peor)} en el peor mes, ${o.constructora.mes_peor}`, costo: costo(o.costo), ...condicion(o),
       ...(c ? {contratista: c.sin_caja ? `le ${saldo(c.saldo_peor)} y se queda sin caja desde ${c.sin_caja}` : 'no se queda sin caja'} : {}),
       ...(o.por_que_no?.length ? {por_que_no: corto(o.por_que_no[0], 160)} : {})};
   }
@@ -116,7 +127,7 @@ export function crear({pedir, API, AGENTES, obra, senalar = () => {}, actualizar
   // Deja la propuesta en pantalla, igual que el formulario. Nunca pasa por encima de algo que una persona ya decidió o está decidiendo.
   async function proponer(dias, o) {
     const previo = await ultimo(), p = previo?.propuesta;
-    const contar = (q, nueva) => { const r = q.opciones.find(x => x.id === q.recomendada); return r ? {recomendada: `${corto(r.nombre)}: ${opcion(r, q).detalle}`, estado: nueva ? 'dejé una propuesta a nombre de la persona, para que la decida con el botón' : 'no dejé una nueva: esta propuesta ya estaba pendiente; decide la persona con el botón'} : 'Ninguna opción alcanza por sí sola.'; };
+    const contar = (q, nueva) => { const r = q.opciones.find(x => x.id === q.recomendada); return r ? {recomendada: `${corto(r.nombre)}: ${opcion(r, q).detalle}`, ...(condicion(r).condicion ? fechas() : {}), estado: nueva ? 'dejé una propuesta a nombre de la persona, para que la decida con el botón' : 'no dejé una nueva: esta propuesta ya estaba pendiente; decide la persona con el botón'} : 'Ninguna opción alcanza por sí sola.'; };
     if (p?.seguimiento === 'espera_respuesta') return 'Ya hay una salida aprobada por una persona que espera respuesta. No la cambié.';
     if (p?.seguimiento === 'espera_decision' && previo.vigente !== false && p.evento.dias_pago === dias) { senalar('aviso'); return contar(p); }
     if (ocupada()) return 'La persona está escribiendo su decisión, así que no cambié la propuesta en pantalla.';
