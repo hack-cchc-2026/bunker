@@ -45,8 +45,13 @@ class MismaMaquina:
     async def __call__(self, scope, receive, send):
         if scope["type"] == "http" and con_login():
             # La cookie viaja a cualquier puerto de esta dirección: otra página del servidor no puede usarla para cambiar algo.
-            sitio = dict(scope["headers"]).get(b"sec-fetch-site", b"same-origin")
-            if scope["method"] not in ("GET", "HEAD", "OPTIONS") and sitio not in (b"same-origin", b"none"):
+            # Chrome no manda Sec-Fetch-Site por http con una IP: ahí se compara Origin. En 127.0.0.1 ya lo comparó el
+            # reenvío (alba/reenvio.py), que llega con otro Host.
+            h = dict(scope["headers"])
+            origen, directo = h.get(b"origin"), (scope.get("server") or ("",))[0] not in ("127.0.0.1", "::1")
+            ajeno = directo and origen and origen.split(b"://")[-1] != h.get(b"host")
+            if scope["method"] not in ("GET", "HEAD", "OPTIONS") and (
+                    ajeno or h.get(b"sec-fetch-site", b"same-origin") not in (b"same-origin", b"none")):
                 return await JSONResponse({"detail": "El pedido viene de otra página"}, 403)(scope, receive, send)
             if scope["path"].rstrip("/") in ("/docs", "/redoc", "/openapi.json", "/docs/oauth2-redirect"):
                 return await JSONResponse({"detail": "Not Found"}, 404)(scope, receive, send)

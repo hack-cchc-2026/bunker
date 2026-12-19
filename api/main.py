@@ -50,10 +50,13 @@ app.include_router(sesiones.rutas)
 
 
 @app.exception_handler(RequestValidationError)
-def datos_invalidos(_, e):
+def datos_invalidos(pedido, e):
     """El 422 de siempre. El error repite lo recibido, y un NaN no se puede escribir en JSON: va como texto."""
     detalle = json.loads(json.dumps(jsonable_encoder(e.errors())), parse_constant=str)
-    return JSONResponse({"detail": detalle}, 422)
+    for x in detalle if pedido.url.path == "/sesion" else ():
+        x.pop("input", None)  # ahí viene la clave
+    # Solo ASCII: un medio carácter suelto no se puede escribir en UTF-8.
+    return Response(json.dumps({"detail": detalle}), 422, media_type="application/json")
 
 
 @app.exception_handler(DataError)
