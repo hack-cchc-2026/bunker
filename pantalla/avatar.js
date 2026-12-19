@@ -95,9 +95,10 @@ async function montar(lienzo) {
   // Selector de figura. La elección queda guardada en este navegador.
   let pedido = 0;
   return async cual => {
-    const n = ++pedido, otra = await persona(cual); if (n !== pedido) return;
+    const n = ++pedido, otra = await persona(cual); if (n !== pedido) return false;   // ya pidieron otra
     escena.remove(yo.grupo); for (const m of yo.mallas) { m.geometry.dispose(); m.material.map?.dispose(); m.material.normalMap?.dispose(); m.material.dispose(); }
     yo = otra; escena.add(yo.grupo); ancho = 0;   // vuelve a encuadrar
+    return true;
   };
 }
 
@@ -106,7 +107,7 @@ function selector(cambiar) {
   FIGURAS.forEach((nombre, i) => {
     const b = document.createElement('button'), n = i + 1; b.type = 'button'; b.title = nombre; b.setAttribute('aria-label', nombre); b.setAttribute('aria-pressed', n === elegida());
     b.style.backgroundImage = `url(${RUTA}${n}/mini.webp)`;
-    b.onclick = async () => { try { await cambiar(n); } catch (e) { return console.warn('No cargó esa figura', e); } try { localStorage.setItem('alba-figura', n); } catch {} caja.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); };
+    b.onclick = async () => { try { if (!await cambiar(n)) return; } catch (e) { return console.warn('No cargó esa figura', e); } try { localStorage.setItem('alba-figura', n); } catch {} caja.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); };
     caja.append(b);
   });
   $('#presencia').append(caja);
