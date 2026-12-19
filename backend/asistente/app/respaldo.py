@@ -450,6 +450,8 @@ def mostrar(a, texto, abierta=False):
     """El documento y la frase de donde sale algo. No registra nada."""
     semaforo = a.v.semaforo()
     una, desconocida = a._obra(texto, semaforo)
+    if desconocida:
+        a.e["ajeno"] = a.e["ultimo"]  # «apruébalo» después de esto no es el aviso de antes
     if desconocida or not semaforo:
         return (a._no_esta(desconocida, semaforo) if desconocida else "Todavía no tengo una revisión de tus obras."), None
     obra = una or next((o for o in semaforo if a.e["ultimo"] and o["obra_id"] == a.e["ultimo"][0]), semaforo[0])
