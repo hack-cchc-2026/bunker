@@ -21,6 +21,17 @@ class Plazos(UnOrigen):
         self.pg.on("pageerror", lambda e: self.errores.append(str(e)))
         self.addCleanup(lambda: self.assertEqual(self.errores, [], "Errores de JavaScript"))
         self.entrar(self.pg)
+        self.abrir_teclado()
+
+    def abrir_teclado(self):
+        """Como le pasa a la persona: intenta conversar, no hay micrófono ni voz, y sigue por escrito donde le dicen."""
+        self.pg.locator("#alba-llamada button:visible").first.click()
+        expect(self.pg.locator(".llamada-error")).to_contain_text("Sigue con Alba por texto")
+        if CAPTURAS:
+            self.pg.screenshot(path=f"{CAPTURAS}/plazos-sin-voz.png")
+        if not self.pg.locator("#alba-texto").is_visible():
+            self.pg.locator("#alba-partir").click()
+        expect(self.pg.locator("#alba-texto")).to_be_visible()
 
     def escribir(self, frase):
         self.pg.fill("#alba-texto", frase)
