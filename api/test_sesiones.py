@@ -24,6 +24,7 @@ SIN = {"detail": permisos.SIN_SESION}
 AJENA = {"detail": "No tienes acceso a esa obra"}
 
 
+@unittest.skipUnless(datos.DSN.strip(), "Define BUNKER_DB con una base de pruebas separada")
 class TestSesiones(unittest.TestCase):
     def setUp(self):
         p = patch.dict(os.environ, {"BUNKER_LOGIN": "1"})

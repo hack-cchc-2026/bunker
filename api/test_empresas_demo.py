@@ -48,6 +48,7 @@ class Cifras(unittest.TestCase):
 
 
 @unittest.skipUnless(sesiones and datos.DSN, "necesita el login y una base aparte en BUNKER_DB")
+@unittest.skipUnless(datos.DSN.strip(), "Define BUNKER_DB con una base de pruebas separada")
 class Carga(unittest.TestCase):
     def setUp(self):
         carpeta = tempfile.TemporaryDirectory()
