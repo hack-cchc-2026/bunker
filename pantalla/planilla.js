@@ -173,8 +173,10 @@ function registro() {
       else espera(p.seguimiento === 'no_aceptado' ? 'Pedir la propuesta que sigue' : 'Anotar qué respondieron');
     }
   }
-  $('#hizo ol').innerHTML = l.map(([q, t, c]) => `<li class="${c ?? ''}"><b>${esc(q)}</b>${esc(t)}</li>`).join('');
+  $('#hizo ol').innerHTML = l.map(([q, t, c]) => `<li class="${c ?? ''}"><b>${esc(q)}</b>${esc(t)}</li>`).join(''); alFinal();
 }
+const alFinal = () => { const h = $('#hizo'); h.scrollTop = h.scrollHeight; };   // lo pendiente queda siempre a la vista
+new ResizeObserver(alFinal).observe($('#hizo'));
 function ahora(texto) { const v = $('#hizo .ahora'); if (!texto) return v?.remove(); if (!v) $('#hizo ol').insertAdjacentHTML('beforeend', `<li class="ahora"><b>Bunker</b>${esc(texto)}</li>`); }
 
 // El cálculo terminó bien y cerró el caso: lo cambió esta misma persona, no otra.

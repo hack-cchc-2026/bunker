@@ -39,7 +39,8 @@ async function montar(lienzo) {
 
   const pesos = {}; const va = (n, meta, k) => { pesos[n] = (pesos[n] ?? 0) + (meta - (pesos[n] ?? 0)) * k; for (const m of mallas) { const i = m.morphTargetDictionary?.[n]; if (i !== undefined) m.morphTargetInfluences[i] = pesos[n]; } };
   let antes = 0, parpadeo = 2, mx = 0, my = 0, salto = 0, sx = 0, sy = 0, cabX = 0, cabY = 0, cabZ = 0, enfasis = 0, ancho = 0, alto = 0;
-  const verde = new T.Color('#5fe3bf'), naranjo = new T.Color('#ff7a3d'), azul = new T.Color('#8fd0ff');
+  // data-luz="estudio": luz blanca y pareja, sin el color del centro de mando.
+  const estudio = lienzo.dataset.luz === 'estudio', [verde, naranjo, azul] = (estudio ? ['#ffffff', '#ffffff', '#ffffff'] : ['#5fe3bf', '#ff7a3d', '#8fd0ff']).map(c => new T.Color(c)); if (estudio) borde.intensity = 1.5;
   let nitidez = Math.min(devicePixelRatio, 2), cuadros = 0, desde = 0, saltar = false;
   function cuadro(ms) {
     requestAnimationFrame(cuadro);
