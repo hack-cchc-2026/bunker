@@ -62,8 +62,9 @@ El detalle está en [arquitectura y decisiones](docs/arquitectura.md#las-cinco-p
 | **Solo desde la terminal, sin conectar** | El cobrador de promesas de pago, el lector de contratos escaneados, la proyección económica a 11 meses, el gestor de riesgo, la combinación de medidas y el cálculo del retorno de un piloto. También [`backend/`](backend/README.md): cinco agentes separados, con supervisor y orquestador |
 | **Vista aparte, con datos inventados** | El gerente general ve el semáforo de sus obras y conversa con Alba por escrito: `python backend/levantar.py --pantalla`. No es parte de la demo y todavía no tiene ingreso con clave |
 | **Simulación aparte, con datos inventados** | La obra en 3D con su carta Gantt: qué pasa con la caja, el plazo y las multas si nadie decide o si se financia a tiempo. Regla simple: se avanza lo que se puede pagar; no es un pronóstico. Con la misma orden, en `/obra3d.html` |
+| **Segunda demo, aparte** | [`avance-obra/`](avance-obra/README.md): el mismo edificio en 3D, que se construye mes a mes al lado de su caja. Se simulan lluvia, ventas, tasas y precios. Compara fotos con un plano, por ahora solo simuladas. No tiene ingreso con clave |
 
-Lo de las tres últimas filas tiene pruebas y se puede [correr por separado](docs/instalacion.md#opcional-probar-lo-que-todavía-no-está-conectado). No participa en ninguna cifra ni decisión de la demo.
+Lo de las cuatro últimas filas tiene pruebas y se puede [correr por separado](docs/instalacion.md#opcional-probar-lo-que-todavía-no-está-conectado). No participa en ninguna cifra ni decisión de la demo.
 
 ## Cómo correrlo
 Necesitas Python 3.12 o más nuevo y PostgreSQL. La guía paso a paso, desde cero, está en **[docs/instalacion.md](docs/instalacion.md)**.
@@ -88,10 +89,11 @@ Parte en modo demostración, sin clave. Para entrar con correo y clave, y que ca
 | [`riesgo/`](docs/gestor-de-riesgo.md) | Revisión de datos de economía y de obra. También, la proyección a 11 meses. Funciona aparte: todavía no alimenta a los agentes |
 | `datos/` | La obra de la demo y las variables que mueven la caja |
 | [`pruebas/`](pruebas/README.md) | Recorre el guion de la demo, por la API y en el navegador, y compara cada cifra |
+| [`avance-obra/`](avance-obra/README.md) | Segunda demo: avance de la obra en 3D, ventas, caja y fotos |
 | `casos/` | Obras inventadas que ponen a prueba el cálculo: [resultados](docs/casos-ficticios.md) |
 | `scripts/` | Genera las cifras y la lista de variables, y calcula el retorno de un piloto |
 
-**Para leer más:** [arquitectura y decisiones](docs/arquitectura.md), [la demo y las reglas del agente](docs/demo-y-reglas.md) y [variables con sus fuentes](docs/variables-y-actores.md).
+**Para leer más:** [de dónde sale cada dato](docs/origen-de-los-datos.md), [arquitectura y decisiones](docs/arquitectura.md), [la demo y las reglas del agente](docs/demo-y-reglas.md) y [variables con sus fuentes](docs/variables-y-actores.md).
 
 ## Límites de hoy
 - **La pantalla muestra los consejos y el cierre de mes, no los avisos del Vigía.** Esos se ven solo por la API.
@@ -112,10 +114,11 @@ Parte en modo demostración, sin clave. Para entrar con correo y clave, y que ca
 | Una empresa no puede ver ni cambiar lo de otra | `pruebas/test_empresas.py` |
 | Si un cobro vence y por eso falta caja, la revisión diaria avisa sin que nadie pregunte | `pruebas/test_vencido.py` |
 | Dos cálculos hechos por separado llegan a los mismos $315 millones | `scripts/test_cifras.py` |
+| El avance, las ventas y la caja de `avance-obra/` calzan con los pagos del modelo | `avance-obra/test_caja.py` |
 | Los cinco agentes de `backend/` revisan una obra inventada, cada uno con su permiso | `backend/probar.py` |
 | La IA lee 41 correos inventados y redacta 4 mensajes. Usa el modelo real y se corre aparte: [resultados y límites](agentes/README.md) | `agentes/evaluar.py` |
 
-**Cómo correrlas.** `python -m unittest` dentro de `api/`, `motor/`, `agentes/`, `modelo/`, `riesgo/`, `alba/`, `scripts/` y `casos/`. Las de `api/` y `agentes/` necesitan PostgreSQL y [una base aparte](docs/instalacion.md#correr-las-pruebas).
+**Cómo correrlas.** `python -m unittest` dentro de `api/`, `motor/`, `agentes/`, `modelo/`, `riesgo/`, `alba/`, `scripts/`, `casos/` y `avance-obra/`. Las de `api/` y `agentes/` necesitan PostgreSQL y [una base aparte](docs/instalacion.md#correr-las-pruebas).
 
 `python -m unittest discover -s pruebas`, desde la raíz, recorre la demo completa con su propia base. También intenta cruzar de una empresa a otra.
 

@@ -19,6 +19,8 @@ CON_3D = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gp
 SIN_DECIDIR, DECIDIO = "Sin decidir, la obra se frena", "Decidió a tiempo: la obra se terminó"
 
 
+MENSAJE = f'{DATOS["rescate"]["titulo"].split(":")[0]}: cuesta ${DATOS["rescate"]["costo_clp"] / 1e6:.1f} millones'.replace(".", ",")
+VUELTA = "Volvamos al 19 de diciembre: esto pasa si decides ese día"
 MULTA_SIN = max(d["sin_actuar"]["multa_uf"] for d in DATOS["dias"])
 
 
@@ -110,10 +112,11 @@ class Obra(unittest.TestCase):
         self.assertLess(self.pg.evaluate("window.obra3d.escena().info.render.calls"), 40)
         self.foto("sin-actuar-1920")
         self.pg.click("#rescatar")
-        expect(self.pg.locator("#mensaje")).to_contain_text(DATOS["rescate"]["titulo"])
+        expect(self.pg.locator("#frase")).to_have_text(VUELTA)
+        expect(self.pg.locator("#mensaje")).to_have_text(MENSAJE)
         expect(self.pg.locator("#frase")).to_have_text(DECIDIO, timeout=90000)
         expect(self.pg.locator("#ver-carta")).to_be_visible(timeout=30000)
-        expect(self.pg.locator("#rescatar")).to_have_text("Repetir el rescate", timeout=30000)
+        expect(self.pg.locator("#rescatar")).to_be_hidden()
         self.foto("rescate-1920")
         self.assertEqual(self.fallas, [])
 
@@ -140,6 +143,106 @@ class Obra(unittest.TestCase):
         p = DATOS["pago"]
         expect(self.pg.locator("#frase")).to_have_text(f'Pagará a {p["avisado_dias"]} días, no a {p["pactado_dias"]}')
         self.assertEqual(self.pg.evaluate("window.obra3d.vista().flujo"), 0)
+
+    def test_no_ofrece_rescatar_antes_del_aviso(self):
+        self.abrir("?segundo=1")
+        self.assertFalse(self.pg.locator("#rescatar").is_visible())
+        self.abrir("?momento=sin-actuar")
+        self.assertTrue(self.pg.locator("#rescatar").is_visible())
+
+    def test_el_rescate_vuelve_al_dia_del_aviso_y_de_ahi_avanza(self):
+        """Nunca baja el atraso con la fecha quieta: primero retrocede la fecha, y recién ahí entra el banco."""
+        antes = None
+        for s in [x / 4 for x in range(0, 41)]:
+            self.abrir(f"?momento=rescate&segundo={s}")
+            e, v = self.estado(), self.pg.evaluate("window.obra3d.vista()")
+            if antes and abs(e["t"] - antes[0]) < 1:
+                self.assertAlmostEqual(v["atraso"], antes[1], delta=1, msg=s)
+                self.assertAlmostEqual(v["tr"], antes[2], delta=.01, msg=s)
+            if 0 < e["r"] < 1:
+                expect(self.pg.locator("#fecha output")).to_have_text("19 dic 2026")
+            antes = e["t"], v["atraso"], v["tr"]
+            self.pg.close()
+        self.abrir("?momento=rescate&segundo=2")
+        self.assertEqual((self.texto("#frase"), self.texto("#mensaje")), (VUELTA, MENSAJE))
+        self.assertFalse(self.pg.locator("#rescatar").is_visible())
+
+    def test_la_imagen_final_deja_solo_los_totales(self):
+        self.abrir("?momento=rescate", 1920, 1080)
+        for s in ("#rescatar", "#tocar", "#inicio", "#mensaje", "#atraso"):
+            self.assertFalse(self.pg.locator(s).is_visible(), s)
+        self.pg.keyboard.press("d")  # el rescate de nuevo, sin botón a la vista
+        self.assertEqual((self.estado()["seq"], self.estado()["r"]), (True, 0))
+
+    def test_lo_que_falta_es_una_sola_cifra_y_es_la_de_alba(self):
+        falta = f'En el peor mes faltan ${max(d["sin_actuar"]["caja_falta_clp"] for d in DATOS["dias"]) / 1e6:.1f} millones'.replace(".", ",")
+        self.assertIn("314,9", falta)  # la misma que dice Alba
+        for mas in ("?segundo=6", "?segundo=10", "?momento=sin-actuar", "?momento=rescate&segundo=1"):
+            self.abrir(mas)
+            self.assertEqual(self.texto("#linea"), falta)
+        self.abrir("?segundo=2")  # antes del aviso no falta nada
+        self.assertFalse(self.pg.locator("#linea").is_visible())
+        self.abrir("?momento=rescate&segundo=5")
+        self.assertNotIn("faltan", self.texto("main"))
+
+    def test_si_ya_aprobo_parte_con_lo_que_evito(self):
+        self.abrir("?momento=rescate&decidido=1&segundo=1")
+        self.assertEqual((self.texto("#frase"), self.estado()["t"]), ("Esto es lo que evitaste", self.estado()["parada"]))
+        self.assertFalse(self.pg.locator("#rescatar").is_visible())
+        self.assertNotIn(SIN_DECIDIR, self.texto("main"))
+        self.abrir("?momento=rescate&decidido=1&segundo=4.5")
+        self.assertEqual(self.texto("#frase"), VUELTA)
+        self.abrir("?momento=rescate&decidido=1")  # sigue solo
+        self.assertTrue(self.estado()["seq"])
+        self.pg.keyboard.press("f")
+        expect(self.pg.locator("#frase")).to_have_text(DECIDIO)
+
+    def test_cada_plazo_muestra_su_propia_simulacion(self):
+        for dias in (60, 75, 90):
+            d = json.loads((RAIZ / f"pantalla/obra3d-datos{'' if dias == 75 else f'-{dias}'}.json").read_text(encoding="utf-8"))
+            r, quien = d["rescate"], d["rescate"]["titulo"].split(":")[0]
+            cuesta, multa, sin = round(r["costo_clp"] / 1e6), millones(r["multa_sin_uf"]), millones(max(x["sin_actuar"]["multa_uf"] for x in d["dias"]))
+            for ancho, alto in ((1920, 1080), (390, 844)):
+                with self.subTest(dias=dias, ancho=ancho):
+                    self.abrir(f"?dias={dias}&segundo=6", ancho, alto)
+                    self.assertEqual(self.texto("#frase"), f"Pagará a {dias} días, no a 30")
+                    self.assertEqual(self.texto("#pregunta"), f"Simulación: ¿y si pagan a {dias} días?")
+                    expect(self.pg.locator("#rotulo")).to_be_in_viewport()
+                    self.abrir(f"?dias={dias}&segundo=10", ancho, alto)
+                    self.assertEqual(self.texto("#frase"), d["textos"]["atraso"])
+                    self.abrir(f"?dias={dias}&momento=sin-actuar", ancho, alto)
+                    self.asentar()
+                    self.assertEqual(self.estado()["t"], self.estado()["parada"])
+                    self.assertEqual(self.revisar(ancho), ([], []))
+                    self.foto(f"{dias}-sin-actuar-{ancho}")
+                    self.abrir(f"?dias={dias}&momento=rescate&segundo=2.5", ancho, alto)
+                    self.assertTrue(self.texto("#mensaje").startswith(f"{quien}: cuesta $"))
+                    self.assertEqual(self.texto("#banco"), quien)
+                    self.assertEqual(self.revisar(ancho), ([], []))
+                    self.abrir(f"?dias={dias}&momento=rescate", ancho, alto)
+                    self.assertEqual([self.texto(f".{x} b") for x in ("sin", "con")], [f"${sin}", f"${cuesta + multa}"])
+                    self.assertEqual(self.texto(".con em"), f"{cuesta} de financiamiento y {multa} de multas")
+                    self.assertEqual("llega al tope" in self.texto(".sin span"), dias == 90)
+                    self.assertEqual(self.revisar(ancho), ([], []))
+                    self.foto(f"{dias}-rescate-{ancho}")
+                    self.assertEqual(self.fallas, [])
+
+    def test_si_falta_plata_hasta_con_la_obra_detenida_lo_dice(self):
+        self.abrir("?dias=90&momento=sin-actuar")
+        v = self.pg.evaluate("window.obra3d.vista()")
+        self.assertLess(v["caja"], 0)
+        self.assertEqual(self.texto("#caja b"), "$0")
+        self.assertEqual(self.texto("#linea"), "En el peor mes faltan $571,8 millones")
+        self.pg.click("#ver-supuestos")
+        expect(self.pg.locator("#supuestos")).to_contain_text("ni con la obra detenida alcanza")
+
+    def test_un_plazo_sin_simulacion_vuelve_al_de_siempre_y_lo_dice(self):
+        for dias in ("105", "abc", "", "../x"):
+            self.abrir(f"?dias={dias}&momento=sin-actuar")
+            self.assertEqual(self.texto("#pregunta"), f'No hay simulación para ese plazo. Esta es a {DATOS["pago"]["avisado_dias"]} días')
+            self.assertEqual(self.texto("#pago"), f'Pagará a {DATOS["pago"]["avisado_dias"]} días')
+        self.abrir("?momento=sin-actuar")
+        self.assertFalse(self.pg.locator("#pregunta").is_visible())
 
     def test_la_apertura_para_donde_mas_se_separan_el_plan_y_lo_real(self):
         self.abrir("?momento=sin-actuar")
@@ -314,18 +417,24 @@ class Obra(unittest.TestCase):
                 with self.subTest(ancho=ancho, momento=momento):
                     self.abrir(f"?momento={momento}&3d=no", ancho, alto)
                     self.assertLessEqual(self.pg.evaluate("document.documentElement.scrollWidth"), ancho)
-                    fuera = self.pg.evaluate("""w => [...document.querySelectorAll('main :is(b,small,p,span,button,output)')].filter(e => { const c = e.getBoundingClientRect(); return c.width && (c.left < -1 || c.right > w + 1); }).map(e => e.id || e.textContent)""", ancho)
+                    fuera, topan = self.revisar(ancho)
                     self.assertEqual(fuera, [])
-                    topan = self.pg.evaluate("""() => {
-                      const r = document.createRange(), caja = s => { const e = document.querySelector(s); if (!e || !e.offsetWidth) return null; if (s !== '#frase') return e.getBoundingClientRect(); r.selectNodeContents(e); return r.getBoundingClientRect(); };
-                      const partes = ['#frase', '#mandos', '#claves', '#lado', '#linea', '#caja', '#gantt', '#quien'].map(s => [s, caja(s)]).filter(x => x[1]), aire = 8;
-                      return partes.flatMap(([a, p], i) => partes.slice(i + 1).filter(([, q]) => p.left < q.right + (innerWidth > 900 ? aire : 0) && q.left < p.right + (innerWidth > 900 ? aire : 0) && p.top < q.bottom - 1 && q.top < p.bottom - 1).map(([b]) => a + ' con ' + b));
-                    }""")
                     self.assertEqual(topan, [])
                     if ancho == 1920:
                         chico = self.pg.evaluate("""[...document.querySelectorAll('main *')].filter(e => e.offsetWidth > 1 && [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()) && !e.closest('.oculto') && parseFloat(getComputedStyle(e).fontSize) < 23.9).map(e => e.id || e.textContent)""")
                         self.assertEqual(chico, [])
                     self.assertEqual(self.fallas, [])
+
+    def revisar(self, ancho):
+        """(textos que se salen de la pantalla, partes que se topan)."""
+        self.asentar()
+        fuera = self.pg.evaluate("""w => [...document.querySelectorAll('main :is(b,small,p,span,button,output)')].filter(e => { const c = e.getBoundingClientRect(); return c.width && (c.left < -1 || c.right > w + 1); }).map(e => e.id || e.textContent)""", ancho)
+        topan = self.pg.evaluate("""() => {
+          const r = document.createRange(), caja = s => { const e = document.querySelector(s); if (!e || !e.offsetWidth) return null; if (s !== '#frase') return e.getBoundingClientRect(); r.selectNodeContents(e); return r.getBoundingClientRect(); };
+          const partes = ['#frase', '#mandos', '#claves', '#lado', '#linea', '#caja', '#gantt', '#quien', '.marca', '#pregunta', '#ver-supuestos'].map(s => [s, caja(s)]).filter(x => x[1]), aire = 8;
+          return partes.flatMap(([a, p], i) => partes.slice(i + 1).filter(([, q]) => p.left < q.right + (innerWidth > 900 ? aire : 0) && q.left < p.right + (innerWidth > 900 ? aire : 0) && p.top < q.bottom - 1 && q.top < p.bottom - 1).map(([b]) => a + ' con ' + b));
+        }""")
+        return fuera, topan
 
     def foto(self, nombre):
         if os.environ.get("BUNKER_CAPTURAS"):

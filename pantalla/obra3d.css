@@ -14,7 +14,7 @@ html{font-size:min(.5208333vw,.9259259vh)}
 
 .obra3d main>header{inset:2rem 6rem auto;display:flex;justify-content:space-between;align-items:center;background:none;border:0}
 .marca b{font:700 4.4rem/1 BC;color:#fff;margin-right:1.4rem}.marca span{color:#c4d6d0}
-#ver-supuestos{border-color:#56776f;color:#fff}#ver-supuestos u{margin-left:1rem}
+.obra3d #pregunta{font:700 3.6rem/1.05 BC;color:#ffd08a}#ver-supuestos{border-color:#56776f;color:#fff}#ver-supuestos u{margin-left:1rem}
 
 /* La caja */
 #plata{left:0;top:9rem;width:64rem;height:72rem;pointer-events:none}#flujo{position:absolute;inset:0;width:100%;height:100%}
@@ -23,7 +23,7 @@ html{font-size:min(.5208333vw,.9259259vh)}
 .cifra-grande{color:#fff}.cifra-grande b{font:700 9.8rem/.9 BC;font-variant-numeric:tabular-nums;letter-spacing:-.01em}.cifra-grande small{display:block;font-size:2.8rem;color:#c4d6d0;font-weight:600}.cifra-grande span{font:700 3.6rem/1 BC;margin-left:.8rem}
 #caja{position:absolute;left:6rem;top:52.8rem;white-space:nowrap}.falta{color:#ff6a57}.falta small{color:#ff9d8f}
 
-#linea{position:absolute;left:6rem;top:65.4rem;width:36rem;font-size:2.6rem;line-height:1.15;color:#b5dcff}#linea.pide{color:#ffd08a}#frase.media{font-size:5.2rem}#frase.larga{font-size:3.6rem}
+#linea{position:absolute;left:6rem;top:65.4rem;width:36rem;font-size:2.6rem;line-height:1.15;color:#b5dcff}#linea.pide{color:#ffd08a}#frase.media{font-size:5.2rem}#frase.larga{font-size:3.6rem}#frase.doble{font-size:3.7rem;white-space:normal;text-wrap:balance;width:56rem;left:53.5rem}
 
 /* El edificio */
 #edificio{left:48rem;top:9rem;width:96rem;height:71rem;pointer-events:none}#hueco{position:absolute;inset:0}#plano{position:absolute;left:8rem;top:3rem;width:66rem;height:67rem}
@@ -37,21 +37,21 @@ html{font-size:min(.5208333vw,.9259259vh)}
 #atraso{margin-top:3.4rem;font-size:4rem;line-height:1;color:#dbe8e3}#atraso b{display:block;font:700 22rem/.86 BC;color:#fff;font-variant-numeric:tabular-nums;margin-left:-.6rem;margin-bottom:1.4rem}
 #cuentas{display:grid;grid-template-columns:1fr 1fr;gap:3rem;margin-top:2rem}#cuentas p{border-top:.5rem solid;padding-top:1rem;animation:hoja .7s cubic-bezier(.16,1,.3,1)}#cuentas small{display:block;font-size:2.8rem;line-height:1.15;font-weight:600}#cuentas b{display:block;font:700 13.4rem/.9 BC;font-variant-numeric:tabular-nums;letter-spacing:-.02em;margin-top:.4rem}#cuentas span{font:700 3.2rem/1.05 BC;display:block}#cuentas em{display:block;font-style:normal;font-size:2.5rem;line-height:1.2;color:#dbe8e3;margin-top:.5rem}
 .sin{color:#ff6a57}.con{color:var(--verde)}.con:not(.ya){visibility:hidden}
-#letra{font-size:2.4rem;color:#a9c0b9;margin-top:1rem}#condicion{font-size:2.8rem;line-height:1.15;font-weight:600;color:#fff;border-left:.5rem solid var(--verde);padding-left:1.4rem;margin-top:1rem;text-wrap:balance;animation:hoja .7s cubic-bezier(.16,1,.3,1)}
+#letra{font-size:2.4rem;color:#a9c0b9;margin-top:1rem}#condicion{font-size:2.7rem;line-height:1.15;font-weight:600;color:#fff;border-left:.5rem solid var(--verde);padding-left:1.4rem;margin-top:1rem;text-wrap:balance;animation:hoja .7s cubic-bezier(.16,1,.3,1)}
 #acciones{display:grid;gap:3rem;margin-top:4.4rem}#rescatar{font:700 5rem/1 BC;min-height:12rem;background:var(--or)}#rescatar:hover{background:#ff8f52}
+#linea,#mensaje{text-wrap:balance}#mensaje{font:700 5rem/1.05 BC;min-height:12rem;display:grid;align-items:center;color:#b5dcff;border-left:.6rem solid #9fd2ff;padding-left:2rem;animation:hoja .6s cubic-bezier(.16,1,.3,1)}
 .espera #rescatar{animation:llama 1.8s ease-in-out infinite alternate}@keyframes llama{to{box-shadow:0 0 6rem rgb(255 111 31/.75)}}
-.cerrado #acciones{grid-template-columns:1fr 1fr;margin-top:1.6rem;align-items:start}.cerrado #rescatar{font-size:3rem;min-height:6.4rem}.corriendo.cerrado #rescatar{visibility:hidden}
+.cerrado #acciones{grid-template-columns:1fr 1fr;margin-top:1.6rem;align-items:start}
 #ver-carta{width:100%;padding:1.4rem 1.8rem;background:#f4f3ec;color:#14211f;border:0;display:grid;gap:.7rem;text-align:left;animation:hoja .8s cubic-bezier(.16,1,.3,1)}#ver-carta:hover{background:#fff}
 @keyframes hoja{from{opacity:0;transform:translateY(4rem)}}
 #ver-carta strong{font:700 3rem/1 BC;color:#a3300a;letter-spacing:.06em}#ver-carta u{color:#14211f}#hoja{height:1.8rem;background:repeating-linear-gradient(#9aa8a2 0 .3rem,transparent .3rem 1.5rem);-webkit-mask:linear-gradient(90deg,#000 88%,transparent);mask:linear-gradient(90deg,#000 88%,transparent)}
 
 /* Lo que se dice en grande */
 #frase{left:45rem;width:73rem;top:80.2rem;height:7rem;display:grid;place-items:center;text-align:center;font:700 6.2rem/1 BC;color:#fff;text-shadow:0 .3rem 2rem #000;white-space:nowrap;transition:opacity .35s}#frase:empty{opacity:0}
-#mensaje{left:51rem;width:68rem;top:33rem;padding:3.4rem 4rem;background:rgb(6 22 19/.94);border-top:.6rem solid var(--verde);box-shadow:0 3rem 12rem #000;animation:hoja .6s cubic-bezier(.16,1,.3,1)}
-#mensaje h2{font:700 5rem/1 BC;color:#fff}#mensaje p{font-size:3.4rem;line-height:1.3;margin:1.4rem 0}#mensaje b{font:700 4rem/1 BC;color:var(--verde)}
 
 /* La carta Gantt: la línea de fecha es el único control del tiempo */
-.corriendo #mandos{visibility:hidden}#mandos{left:6rem;top:81.4rem;display:flex;gap:1rem}#mandos button{padding:.8rem 1.4rem}#claves{right:6rem;top:81.4rem;display:flex;align-items:center;gap:2rem;font-size:2.4rem;color:#dbe8e3}#claves button{padding:.8rem 1.4rem}
+.corriendo #mandos{visibility:hidden}@media(min-width:901px){.cerrado #mandos{visibility:hidden}} /* al cerrar quedan solo los totales; con teclado: R, D y espacio */
+#mandos{left:6rem;top:81.4rem;display:flex;gap:1rem}#mandos button{padding:.8rem 1.4rem}#claves{right:6rem;top:81.4rem;display:flex;align-items:center;gap:2rem;font-size:2.4rem;color:#dbe8e3}#claves button{padding:.8rem 1.4rem}
 #claves span::before{content:"";display:inline-block;width:3.4rem;height:1.4rem;margin-right:.9rem;border:.2rem solid var(--plan)}#claves .k-nuevo::before{border:.2rem dashed #b8f5dc}#claves .k-real::before{background:var(--nivel);border-color:var(--nivel)}
 #gantt{inset:88rem 0 0;background:rgb(4 14 12/.86);border-top:.1rem solid #34544d;--letra:24rem}
 #nombres{position:absolute;left:6rem;top:4.4rem;bottom:1.4rem;width:20rem;display:grid;font-size:2.4rem;font-weight:600;color:#fff;align-items:center}
@@ -79,12 +79,12 @@ dialog h2{font:700 4.4rem/1.1 BC;margin-bottom:1.6rem}.consejo-carta{font-weight
 @media(max-width:900px){html{font-size:10px}.obra3d{height:auto;min-height:100vh;overflow:auto;font-size:16px}
 #lienzo{position:absolute;inset:auto;left:0;top:0;width:100%;height:520px}
 .obra3d main{position:relative;left:0;top:0;transform:none;width:100%;height:auto;display:flex;flex-direction:column;padding-bottom:20px}.obra3d main>*{position:relative;inset:auto!important;width:auto!important}.obra3d main>.oculto{position:absolute}
-.obra3d main>header{padding:8px 14px;display:block}.marca b{font-size:26px;margin-right:8px}.obra3d button{font-size:16px;min-height:44px;padding:8px 12px}#ver-supuestos{width:100%;margin-top:6px;font-size:15px!important}
-#edificio{height:350px;order:1}#frase{order:2}#lado{order:3}#plata{order:4}#mandos{order:5}#claves{order:6}#gantt{order:7}.obra3d main>header{order:0}#plano{left:14px;top:10px;width:calc(100% - 28px);height:330px}#frase{height:72px;font-size:29px;white-space:normal;padding:0 14px;text-wrap:balance}#frase.media{font-size:26px}#frase.larga{font-size:22px}
+.obra3d main>header{padding:8px 14px;display:block}.marca b{font-size:26px;margin-right:8px}.obra3d #pregunta{font-size:22px;margin-top:4px}.obra3d button{font-size:16px;min-height:44px;padding:8px 12px}#ver-supuestos{width:100%;margin-top:6px;font-size:15px!important}
+#edificio{height:350px;order:1}#frase{order:2}#lado{order:3}#plata{order:4}#mandos{order:5}#claves{order:6}#gantt{order:7}.obra3d main>header{order:0}#plano{left:14px;top:10px;width:calc(100% - 28px);height:330px}#frase{height:72px;font-size:29px;white-space:normal;padding:0 14px;text-wrap:balance}#frase.media{font-size:26px}#frase.larga,#frase.doble{font-size:22px}
 #lado{padding:8px 14px}#senal{font-size:32px;gap:9px}#senal::before{width:20px;height:20px}#avance{font-size:25px;margin-top:4px}#atraso{font-size:20px;margin-top:12px}#atraso b{display:inline;font-size:64px;margin:0}#rescatar{font-size:26px;min-height:60px}#acciones{margin-top:14px;gap:12px}
-#cuentas{gap:14px;margin-top:14px}#cuentas small{font-size:18px}#cuentas b{font-size:68px}#cuentas span{font-size:19px}#cuentas em{font-size:16px}#letra{font-size:15px}#condicion{font-size:18px;padding-left:10px;border-width:3px}.cerrado #rescatar{font-size:19px;min-height:46px}#ver-carta{padding:10px;gap:5px}#ver-carta strong{font-size:18px}#hoja{height:18px;background-size:auto}
+#cuentas{gap:14px;margin-top:14px}#cuentas small{font-size:18px}#cuentas b{font-size:68px}#cuentas span{font-size:19px}#cuentas em{font-size:16px}#letra{font-size:15px}#condicion{font-size:18px;padding-left:10px;border-width:3px}#ver-carta{padding:10px;gap:5px}#ver-carta strong{font-size:18px}#hoja{height:18px;background-size:auto}
 #plata{height:330px;margin-top:14px}#quien{left:88px;top:6px;font-size:16px}#banco{left:118px;top:56px;font-size:15px}.cifra-grande b{font-size:54px}.cifra-grande span{font-size:20px}.cifra-grande small{font-size:16px}#caja{left:14px;top:226px}#linea{left:200px;top:150px;width:170px;font-size:18px}
-#mensaje{position:absolute!important;inset:230px 14px auto!important;padding:18px;z-index:2}#mensaje h2{font-size:28px}#mensaje p{font-size:18px;margin:8px 0}#mensaje b{font-size:24px}
+#mensaje{font-size:26px;min-height:60px;padding:8px 12px}
 #mandos{padding:12px 14px 0}#mandos button{flex:1}#claves{padding:12px 14px;font-size:15px;gap:12px;flex-wrap:wrap}
 #gantt,.completo #gantt{height:230px;z-index:0}.completo #gantt{height:420px}#nombres,.completo #nombres{left:14px;top:40px;width:88px;font-size:15px;line-height:1.1}.completo #nombres{font-size:13px;width:100px}#cancha{left:108px;right:16px}.completo #cancha{left:122px}#meses{height:40px}#meses span{font-size:15px;top:9px;padding-left:4px}#meses span::before,.completo #meses span::before{height:380px}#gantt{overflow:hidden}#filas{inset:40px 0 0}#fecha{width:44px;margin-left:-22px}#fecha output{font-size:18px;line-height:30px;padding:0 10px;top:4px}.completo #claves{top:auto}.completo #mandos{display:flex}
 .obra3d dialog{padding:20px;font-size:17px;width:calc(100vw - 20px);max-width:none}dialog h2{font-size:25px}.sello-borrador{font-size:19px}#texto-carta{padding:14px}dialog .botones{bottom:-20px;margin:0 -20px -20px;padding:12px 20px}#falla{font-size:20px}}

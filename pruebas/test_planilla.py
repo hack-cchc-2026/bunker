@@ -195,7 +195,8 @@ class Planilla(unittest.TestCase):
                     self.ve("#veredicto", "la ley no permite acordar un pago a más de 30 días")
                     expect(self.pg.locator("#veredicto")).not_to_contain_text(fechas)
                     self.pg.check("input[value=linea]")
-                    expect(self.pg.locator("#veredicto .salvedad")).to_have_count(0)
+                    expect(self.pg.locator("#veredicto .salvedad")).to_have_count(1)  # solo la del cupo: ni fechas ni ley
+                    self.ve("#veredicto .salvedad", "Supone que el banco presta todo el monto")
                     self.assertLessEqual(self.pg.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
 
     def test_en_el_celular_las_dos_tablas_muestran_los_mismos_meses(self):

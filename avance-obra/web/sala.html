@@ -1,0 +1,10 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Recorre la obra · Bunker</title><link rel="stylesheet" href="recorrido.css"></head><body>
+<canvas id="vista"></canvas>
+<header><b>Bunker</b><span>Recorre la obra</span><div class="sel" id="modo"><button data-v="caminar" aria-pressed="true">Caminar</button><button data-v="aire" aria-pressed="false">Desde la cámara</button></div></header>
+<section id="cerca" hidden></section>
+<aside id="lado" hidden><figure><img id="foto" alt="Foto de la obra"><svg id="marcas"></svg></figure><p id="foto-pie"></p><div id="cifras"></div></aside>
+<div id="palanca"><i></i></div>
+<p id="ayuda">WASD o flechas para caminar · Mayús para apurar · arrastra para mirar</p>
+<footer><div class="arriba"><button id="play" aria-label="Reproducir">▶</button><strong id="dia">Día 0</strong><div class="sel" id="que"><button data-v="plan" aria-pressed="true">Plan</button><button data-v="real" aria-pressed="false">Obra real</button></div><span id="leyenda"></span></div>
+<div class="linea"><input id="tiempo" type="range" min="0" max="10" step="0.02" value="0" aria-label="Línea de tiempo"><div id="hitos"></div></div></footer>
+<script type="module" src="recorrido.js"></script></body></html>
