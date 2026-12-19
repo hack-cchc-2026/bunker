@@ -91,7 +91,7 @@ Cada persona tiene su llave, con un rol y sus obras:
 
 - **Parten apagados, en modo demostración.** Cada quien escribe su nombre y nadie lo comprueba. Se activan con una variable, `BUNKER_LLAVES`.
 - Con llaves, el nombre sale de la llave y no del pedido. Solo se guarda su huella (hash), nunca la llave.
-- Si un consejo incluye a un contratista que la persona no puede ver, su nombre y su caja llegan vacíos.
+- Si un consejo incluye a un contratista que la persona no puede ver, su nombre y su caja llegan vacíos y el aviso dice «impacto desconocido». La recomendación sí lo tomó en cuenta: si propone pagarle más tarde, se entiende que resiste.
 - No hay una llave maestra: los servicios se llaman entre sí con la de quien aprobó.
 - **La pantalla todavía no envía llaves.** Activarlas hoy obliga a usar las consultas directas.
 - Si la empresa lo pide, nadie aprueba lo que propuso: se activa con `BUNKER_DOS_PERSONAS`. Parte apagado y, sin eso, el registro lo muestra.

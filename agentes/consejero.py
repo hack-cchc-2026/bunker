@@ -23,6 +23,7 @@ import datos
 import redactor
 
 ESTADOS = ("aprobado", "editado", "rechazado")
+OJO = " Ojo: el contratista "  # desde aquí el aviso habla de la caja de otra empresa: servidor.py lo quita a quien no puede verla
 MENSAJES = {
     "calendario": ("la inmobiliaria", "Nos informaron que los estados de pago de {obra} se pagarán a {dias_avisados} días. "
                    "Para mantener el ritmo de la obra, les proponemos un calendario con pago a {dias_propuestos} días como máximo "
@@ -171,7 +172,7 @@ def resumen(e, obra):
              f"La caja no baja de {_plata(o['constructora']['saldo_peor'])}. "
     otro = o["contratista"]
     if otro and otro["sin_caja"]:  # la regla no lo hunde más, pero la persona debe saberlo antes de decidir
-        costo += f" Ojo: el contratista ya estaba sin caja y sigue así desde {otro['sin_caja']}."
+        costo += f"{OJO}ya estaba sin caja y sigue así desde {otro['sin_caja']}."
     return texto + costo
 
 

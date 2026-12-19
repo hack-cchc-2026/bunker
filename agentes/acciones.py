@@ -206,9 +206,9 @@ def comparar(p, evento, contratista=None, parametros=None, descartadas=()):
         raise ValueError("Por ahora el Consejero trabaja para la constructora")
     if evento["dias_pago"] <= evento["dias_pactados"]:
         raise ValueError("El plazo nuevo debe ser mayor que el pactado")
-    for x in (p, contratista):
-        if x:
-            exigir_futuro(x)
+    exigir_futuro(p)
+    if contratista and contratista["mes_actual"] >= max((m for x in contratista["partidas"] for m in x["flujo"]), default=0):
+        raise ValueError("La obra del contratista no tiene meses por proyectar")  # sin nombrarla: puede leerlo quien no la ve
     par = {**PARAMETROS, **(parametros or {})}
     tarde = resumen(a_plazo(p, evento, evento["dias_pago"]))
     contratista_hoy = contratista and resumen(contratista)

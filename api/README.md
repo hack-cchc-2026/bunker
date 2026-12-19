@@ -106,6 +106,9 @@ curl -H "X-Bunker-Llave: $LLAVE" http://127.0.0.1:19005/proyectos
 Desde la pantalla: `fetch(url, {headers: {'content-type': 'application/json', 'X-Bunker-Llave': llave}})`, en **todas** las llamadas a la API y a los agentes, también las `GET`. La llave la escribe la persona: no va en el código.
 
 - El comando muestra la llave una sola vez; el archivo guarda solo su hash. Repetirlo para la misma persona reemplaza su llave. Para quitarla, borra su entrada. Rige al instante, sin reiniciar.
+- **Entre empresas:** cada llave lleva solo las obras de su empresa. Para que la constructora vea el efecto en su contratista, quien administra el servidor agrega esa obra a su llave: se crea de nuevo con las dos, y la anterior deja de servir. Antes, el contratista debe autorizarlo por escrito: Bunker no guarda ese permiso.
+- **Para quitarlo,** crea otra vez la llave solo con su obra. Los consejos ya hechos también ocultan esa caja al instante, pero no lo que alguien copió o bajó antes. Los casos y cobros que ya nombraban a ese contratista lo siguen usando en el cálculo: para cortarlo, pide un consejo nuevo y anota el cobro sin él.
+- El nombre identifica la llave: dos personas con el mismo nombre se reemplazan. Usa nombre y apellido o empresa.
 - La persona que queda registrada sale de la llave. Si el pedido trae `persona`, se ignora.
 - Responde 401 sin llave o con una que no existe, y 403 si el rol o el proyecto no alcanzan.
 - **Falla cerrado:** si la variable está definida y el archivo falta o está malo, todo responde 503, salvo `GET /estado`.

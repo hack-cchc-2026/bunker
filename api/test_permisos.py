@@ -143,6 +143,17 @@ class TestLlaves(Base):
         self.assertEqual([p["id"] for p in self.pedir("/proyectos", llave=self.aprueba).json()], [A])
         self.assertLessEqual({A, B}, {p["id"] for p in self.pedir("/proyectos", llave=self.todo).json()})
 
+    def test_ninguna_ruta_de_una_obra_atiende_a_otra_empresa(self):
+        """Recorre las rutas declaradas: una nueva que pida llave pero olvide revisar la obra falla aquí."""
+        rutas = [(r.path, m) for r in main.app.routes if r.path.startswith("/proyectos/{id}") for m in r.methods]
+        self.assertGreater(len(rutas), 12)
+        cuerpo, filtros = {**CIERRE, "variables": {}}, "?baja_precio_pct=5&umbral_tir=10"
+        for ruta, metodo in rutas:
+            with self.subTest(ruta, metodo=metodo):
+                c = {**cuerpo, "variables": None} if ruta.endswith("/mercado") else cuerpo
+                r = self.api.request(metodo, ruta.replace("{id}", B) + filtros, json=c, headers={permisos.ENCABEZADO: self.aprueba})
+                self.assertEqual(r.status_code, 403, r.text)
+
     def test_leer_el_registro(self):
         self.pedir(f"/proyectos/{B}/caja", llave=self.ve)  # negado: queda en la obra B
         self.pedir(f"/proyectos/{A}/cierre", CIERRE, self.propone)
