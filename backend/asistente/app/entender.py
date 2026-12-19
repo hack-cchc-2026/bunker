@@ -13,7 +13,8 @@ import httpx
 TEMAS = {
     "financiamiento": "no le pagan, factoring, línea o crédito del banco, caja propia, cuánto aguanta la caja",
     "obra": "cómo van sus obras, qué está pendiente, qué problema hay hoy",
-    "explicar": "por qué pasa el último problema o de dónde sale esa cifra",
+    "explicar": "por qué pasa el último problema",
+    "respaldo": "qué dice un contrato, correo, acta, guía, informe u otro documento de la obra, o un detalle que solo estaría escrito ahí",
     "macro": "economía, informe de la Cámara, precios de materiales, sueldos, ventas de viviendas",
     "borradores": "ver los correos que quedaron preparados",
     "esperar": "dejar una decisión para después",
@@ -30,12 +31,14 @@ SIN_DATO = (
     (r"(?!.*\d)(?=.*\b(camara|cchc|inmobiliarias|industria|mercado)\b)(?=.*\bpag).*\b(demor|tard|atras)", "cuánto demoran en pagar las inmobiliarias. Los informes de la Cámara no traen ese número: tiene que salir de tus propios cobros"),
     (r"(?!.*\b(camara|cchc|plata|caja|sub\w*)\b)(?=.*\b(sueldo|salario|finiquito|planilla)s?\b).*\b(pag\w*|deb\w+|tengo|tenemos)\b", "tus sueldos por pagar: solo veo la caja completa de cada obra"),
     (r"(?=.*\b(he|hemos|mis?|tengo|llevo|llevamos|me quedan?|obras?|edificio|mall|proyecto)\b).*\b(vend\w*|ventas?)\b", "las ventas de tus proyectos. De la Cámara solo tengo las del país"),
-    (r".*\bcuanto\b.*\b(debo|debemos|tengo|tenemos)\b.*\bbanco\b|.*\bbanco central\b", "tu saldo ni tu deuda en el banco, ni la tasa del Banco Central"),
+    (r".*\bbanco central\b", "la tasa del Banco Central, y no es la que te cobra tu banco. Dime cuánto te cotizaron al mes y lo recalculo, por ejemplo «el banco al 1,5 %»"),
+    (r".*\bcuanto\b.*\b(debo|debemos|tengo|tenemos)\b.*\bbanco\b", "tu saldo ni tu deuda en el banco"),
     (r".*\bgobierno", "una comparación entre gobiernos. Los informes de la Cámara no la hacen"),
     (r".*\bdolar\b|.*\ba cuanto\b.*\buf\b", "el valor del dólar ni de la UF, y tampoco los proyecto"),
     (r".*\b(que|cual) (banco|factoring)\b", "cotizaciones de bancos ni de empresas de factoring: uso tasas supuestas. Si tienes una oferta, dime su tasa mensual y la pruebo"),
     (r".*\b(precio|vale|cuesta|costo)\b.*\b(cemento|hormigon|fierro|acero|cobre)\b", "el precio de cada material. De la Cámara solo tengo el alza general"),
     (r".*(\ba ganar\b|\bcuanto gan(o|amos)\b|\bganancias?\b|\butilidad|\bmargen)", "el margen de tus obras: aquí solo veo la caja. Que la plata alcance no significa que la obra gane"),
+    (r".*(\b(el|un|los|mi|del) seguros?\b|\bpolizas?\b)", "los seguros de tus obras"),
     (r".*\baccident", "los accidentes de tus obras"))
 # De qué avisos habla una pregunta puntual -> cómo parte la clave de esos avisos.
 DETALLE = (
@@ -47,10 +50,17 @@ DETALLE = (
     ("materiales", r"(?!.*\b(camara|cchc|precio|sub)).*(\b(falt|alcanz)\w*.*\bmaterial|\bmaterial\w*.*\b(falt|alcanz))", r"materiales/"))
 FALTA_PLATA = r"\b(falt|alcanz)\w*.*\b(plata|caja)\b|\b(plata|caja)\b.*\b(falt|alcanz)|\bcuando (me|nos) (van? a )?pag|\bcuanto (me |nos )?(va a )?falta(ria|r)?$|\b(voy|vamos) a quebr"
 PAGO_ENTERO = r"\b(pag|cobr)\w*\b.*\bsegundo mes\b|\bsegundo mes\b.*\b(pag|cobr)"
+PAPEL = r"(contratos?|anexos?|correos?|actas?|carta|cotizacion(es)?|guias?|liquidacion|libro de obra|(informe de (la )?)?inspeccion|conteo|documentos?|papeles?|clausulas?)"
+# Pide ver de dónde sale algo. «No tiene respaldo» o «el contrato dice otra cosa» son un motivo, no una pregunta.
+RESPALDO = (r"(?!.*\b(camara|cchc|mach)\b)(?=.*(\bde donde (sale|salen|salio|salieron|sacaste|sacas|viene|vienen)\b(?! la plata)|\b(que|cual|cuales|en que) (documento|papel|correo|pagina|clausula|anexo)s?\b"
+            r"|\b(muestrame|mostrame|quiero ver|dejame ver|puedo ver|puedes mostrar\w*|cual es|tienes|hay) (el |la |los |las |un |una |algun |ese |esa )?(respaldo|fuente|frase|" + PAPEL + r")\b"
+            r"|\b(que|como|donde|cuanto) (lo )?(dice|dicen|decia|pone|establece|fija|aparece)\b.*\b" + PAPEL + r"\b|\b(el|la|los|las) " + PAPEL + r" (que|cuanto|como) (dice|fija|pone)"
+            r"|\bsegun (el|la|los|las|que) " + PAPEL + r"\b|\b(donde|quien) (lo )?(dice|sale|aparece|esta escrito)\b|^(el |y el |cual )?(respaldo|fuente)$))")
 # En orden: gana la primera que calza.
 REGLAS = (
     ("esperar", r"\bno\b.*\b(apr[ou]e?b|rechaz)\w*.*\b(todavia|aun|por ahora)\b|\b(todavia|aun) no\b.*\b(apr[ou]e?b|rechaz)|\bno (lo |la )?((voy a|quiero|pienso) (aprob|rechaz)|rechac|rechaz)"),
     ("explicar", r"\bcomo (sacaste|calculaste|llegaste)|\b(que pasa|que pasaria|que significa|deberia|conviene|puedo|quien)\b.*\b(apr[ou]e?b|rechaz)"),
+    ("respaldo", "^" + RESPALDO),
     ("rechazar", r"\b(rechaz(o|a|al[oa]|ar|arl[oa]|ado|emos)|no (lo |la |se )?aprueb\w+)\b"),
     ("aprobar", r"\b(aprueb(o|a|al[oa]|e|en)|aprobar(l[oa])?|aprobado)\b"),
     ("borradores", r"\bborrador(es)?\b"),
@@ -255,14 +265,27 @@ def solo_la_caja(texto):
     return re.search(FALTA_PLATA + r"|\baguant", t) is not None and not re.search(r"factoring|banco|linea|credito|prestamo|caja propia|convien|que hago|financi", t)
 
 
-TIPO = r"edificio|mall|condominio|torre"
+TIPO = r"edificio|mall|condominio|torre|bodegas"
+
+
+TIPOS = TIPO + r"|bodegas|parque|hospital|colegio|hotel|loteo|plaza"
+LUGAR = r"norte|sur|oriente|poniente|centro|central"
+CON_NOMBRE = (r"\b((?i:" + TIPOS + r")(?: [A-ZÁÉÍÓÚÑ]\w*)+)", r"\b(?:(?i:obra|proyecto)) (?!Alba\b|Gruesa\b)([A-ZÁÉÍÓÚÑ]\w*(?: [A-ZÁÉÍÓÚÑ]\w*)*)")
+
+
+def obras_dichas(texto):
+    """Lo que suena a nombre de obra, sea suya o no: «Bodegas Sur», «la obra Los Aromos». «Los materiales de la obra» o «la tasa del banco» no nombran ninguna."""
+    t = normal(texto)
+    return [x for p in CON_NOMBRE for x in re.findall(p, texto)] + re.findall(r"\b(?:en|del?|va) (?:el |la )?((?:" + TIPO + r") (?!hoy|ahora|ya|atrasad)\w+)$", t) \
+        + re.findall(r"\b((?:" + TIPO + r"|bodegas) (?:" + LUGAR + r"))\b", t)
 
 
 def obras_de(texto, semaforo):
     """(las obras que nombra, en orden; el nombre que dijo si no es de las suyas). Basta una palabra que tenga una sola obra: «el norte», «el mall»."""
     t, nombres = normal(texto), [normal(o["nombre"]) for o in semaforo]
-    otras = re.findall(r"\b(?:(?i:" + TIPO + r")) [A-ZÁÉÍÓÚÑ]\w*", texto) + re.findall(r"\b(?:en|del?|va) (?:el |la )?((?:" + TIPO + r") (?!hoy|ahora|ya|atrasad)\w+)$", t)
-    if otra := next((x for x in otras if not any(n.startswith(normal(x)) for n in nombres)), None):
+    # «Obra Norte» vale por «Edificio Norte», pero «Bodegas Norte» no
+    suya = lambda p: any(n.startswith(" ".join(p[:2])) for n in nombres) or (not re.fullmatch(TIPOS, p[0]) and any(p[0] in n.split() for n in nombres))
+    if otra := next((x for x in obras_dichas(texto) if not suya(normal(x).split())), None):
         return [], otra
     lugar = {}
     for o, n in zip(semaforo, nombres):
@@ -274,7 +297,12 @@ def obras_de(texto, semaforo):
 
 def senala(texto):
     """«¿Y cuánta plata falta ahí?»: la obra de la que se venía hablando."""
-    return re.search(r"\b(ahi|alli|(esa|esta) (misma )?obra)\b", normal(texto)) is not None
+    return re.search(r"\b(ahi|alli|(esa|esta) (misma )?obra)\b|\b(va|esta|en) la obra( hoy| ahora)?$", normal(texto)) is not None
+
+
+def por_todas(texto):
+    """«¿En qué obra…?», «¿cómo van mis obras?»: pregunta por todas, no por la que se venía hablando."""
+    return re.search(r"\bobras\b|\b(que|cual|alguna|otra|cada|ninguna) obra\b|\b(cual|todas|todo|empresa|resumen|novedad\w*|urgente|primero|pendientes?)\b", normal(texto)) is not None
 
 
 def cosas_de(texto, avisos):

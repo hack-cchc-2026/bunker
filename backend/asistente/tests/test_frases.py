@@ -229,6 +229,12 @@ class Frases(unittest.TestCase):
         for frase in ("¿Qué dice la Cámara?", "¿Cómo está la economía?", "¿Cuánto han subido los sueldos?", "¿Cómo va la venta de viviendas?"):
             self.assertIn("%" if "venta" not in frase else "viviendas", self.hablar(frase), frase)
 
+    def test_la_tasa_del_banco_central_lleva_a_la_de_su_banco(self):
+        for frase in ("subió la tasa del Banco Central, ¿cómo me afecta?", "¿A cuánto está la tasa del Banco Central?"):
+            self.assertEqual(self.hablar(frase), "No tengo la tasa del Banco Central, y no es la que te cobra tu banco. Dime cuánto te cotizaron al mes y lo recalculo, por ejemplo «el banco al 1,5 %».")
+        self.assertIn("Con el banco al 1,5 % mensual", self.hablar("el banco al 1,5 %"))
+        self.assertEqual(self.hablar("cuánto le debo al banco"), "No tengo tu saldo ni tu deuda en el banco.")
+
     def test_lo_que_nombra_tiene_su_aviso(self):
         for frase, dice in (("¿qué hago con la silicona?", "alcanza hasta"), ("cuánta silicona queda", "alcanza hasta"), ("la multa por atraso de obra, ¿cuánto es?", "0,05 %"), ("cuanto me retubieron", "$21,5 millones")):
             r = self.hablar(frase)
@@ -237,7 +243,7 @@ class Frases(unittest.TestCase):
 
     def test_dos_cosas_en_una_frase(self):
         for frase, responde, falta in (("¿cuánto subieron los materiales y cómo va el Edificio Norte?", "5 %", "cómo van las obras"), ("¿cómo va el Edificio Norte y el Edificio T3?", "en verde", "Edificio T3"),
-                                       ("¿cuánto me retuvieron y hago factoring?", "combina la línea", "retenciones"), ("¿me conviene factoring en el Edificio Norte o en el T3?", "no conviene", "Edificio T3")):
+                                       ("¿cuánto me retuvieron y hago factoring en el T3?", "combina la línea", "retenciones"), ("¿me conviene factoring en el Edificio Norte o en el T3?", "no conviene", "Edificio T3")):
             r = self.hablar(frase)
             self.assertIn(f"me falta contestarte sobre {falta}.", r, frase)
             self.assertIn(responde, r, frase)

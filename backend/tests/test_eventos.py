@@ -4,10 +4,11 @@ import sys
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path[:0] = [str(Path(__file__).resolve().parents[1]), str(Path(__file__).resolve().parent)]
 import httpx  # noqa: E402
 from bunker_shared.cliente import FallaVecino  # noqa: E402
 from levantar import OBRA, Backend  # noqa: E402
+from test_respaldo import modelo_falso  # noqa: E402
 
 CINCO = ["caja", "contratos", "financiamiento", "materiales", "planificacion"]
 
@@ -26,6 +27,29 @@ class Eventos(unittest.TestCase):
 
     def pares(self, eventos):
         return [(e["quien"], e["que"]) for e in eventos]
+
+    def test_si_alba_abre_un_documento_queda_anotado_y_si_no_no(self):
+        with Backend(demo=True) as b:
+            b.correo("Pagaremos a 75 días.")
+            es = self.nuevos(b, lambda: b.decir("¿Dónde dice el contrato que son 30 días?"))
+            self.assertEqual(next(e["datos"] for e in es if e["que"] == "entendio"), {"como": "reglas", "tema": "respaldo", "ia_en_documentos": False})
+            self.assertEqual({p for p in self.pares(es) if p[0] in ("biblioteca", "buzon")}, {("biblioteca", "consulto"), ("buzon", "correos")})
+            self.assertEqual(es[-1]["datos"]["tarjeta"], "respaldo")
+            self.assertNotIn("Mandante", json.dumps(es, ensure_ascii=False))  # ni la cita ni la pregunta quedan en el registro
+            self.assertNotIn("Dónde dice", json.dumps(es, ensure_ascii=False))
+            es = self.nuevos(b, lambda: b.decir("¿Hago factoring o pongo caja propia?"))
+            self.assertNotIn("biblioteca", {e["quien"] for e in es})
+            b.apagar("biblioteca")
+            es = self.nuevos(b, lambda: b.decir("¿Dónde dice el contrato que son 30 días?"))
+            self.assertEqual(next(e["estado"] for e in es if e["quien"] == "biblioteca"), "falla")
+
+    def test_si_el_modelo_ayudo_a_buscar_en_los_documentos_se_dice(self):
+        with modelo_falso(lambda *_: {"carpetas": ["contratos"], "seccion": None, "frase": None, "tema": None}), Backend(demo=True) as b:
+            b.correo("Pagaremos a 75 días.")
+            es = self.nuevos(b, lambda: b.decir("¿Qué dice el contrato sobre el seguro?"))
+            self.assertTrue(next(e["datos"] for e in es if e["que"] == "entendio")["ia_en_documentos"])
+            es = self.nuevos(b, lambda: b.decir("¿Hago factoring o pongo caja propia?"))
+            self.assertEqual(next(e["datos"] for e in es if e["que"] == "entendio"), {"como": "reglas", "tema": "financiamiento", "ia_en_documentos": False})
 
     def test_correo_pregunta_y_aprobacion(self):
         with Backend(demo=True) as b:
@@ -56,7 +80,7 @@ class Eventos(unittest.TestCase):
             es = self.nuevos(b, lambda: b.decir(pregunta))
             self.assertEqual({e["quien"] for e in es} & set(CINCO), {"financiamiento"})
             self.assertEqual(len({e["vuelta"] for e in es}), 1)
-            self.assertEqual(next(e["datos"] for e in es if e["que"] == "entendio"), {"como": "reglas", "tema": "financiamiento"})
+            self.assertEqual(next(e["datos"] for e in es if e["que"] == "entendio"), {"como": "reglas", "tema": "financiamiento", "ia_en_documentos": False})
             self.assertIn("línea del banco y factoring", next(e["resumen"] for e in es if e["quien"] == "financiamiento"))
 
             b.decir("apruébalo")

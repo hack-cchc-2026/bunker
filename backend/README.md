@@ -22,6 +22,8 @@ flowchart LR
   G <-->|navegador| W[puerta]
   W <-->|una conversación| A[asistente<br/>Alba]
   A --> O & N
+  A -->|solo lee, con llave propia| L[(biblioteca)]
+  A -->|lee el correo que llegó| B
   W --> B
 ```
 
@@ -38,10 +40,10 @@ flowchart LR
 | `supervisor` | Compara cada dato citado con una segunda fuente, sin ver lo que concluyó el agente | Listo |
 | `orquestador` | Corre a los agentes a la vez, junta sus efectos, recalcula la meta, ordena por prioridad y decide si vigilar, notificar o escalar | Listo |
 | `notificaciones` | Deja borradores por cargo y urgencia, guarda la decisión y sube al gerente general lo que nadie decidió a tiempo | Listo. No envía nada |
-| `asistente` | Alba conversa con el gerente: habla primero, explica, compara con otro supuesto y pide confirmar | Listo. Se ve en `pantalla/gerente.html` |
+| `asistente` | Alba conversa con el gerente: habla primero, explica, compara con otro supuesto, muestra de qué documento salió un dato y pide confirmar | Listo. Se ve en `pantalla/gerente.html` |
 | `puerta` | Lo único que ve el navegador: entrega la pantalla y deja pasar cinco pedidos. Guarda la llave de la empresa | Listo, sin ingreso con clave |
 | `bunker_shared/registro.py` | Anota en memoria quién trabajó, cuánto demoró y qué encontró, para ver a los agentes en `pantalla/agentes.html`. Sin el texto del correo ni de las preguntas | Listo. Si falla, la revisión sigue |
-| `biblioteca` | Documentos de cada obra por sección, con cita y con permiso. Cada agente lee lo de su tema; los contratos, completos | Aparte, con documentos inventados. No está conectada a los agentes ni a la demo |
+| `biblioteca` | Documentos de cada obra por sección, con cita y con permiso. Alba los cita cuando le preguntan de dónde salió un dato | Conectada solo a Alba, con documentos inventados. Los agentes todavía no la usan: siguen con `datos` |
 | `conector-ejemplo` | Trae datos de un software **simulado**, los traduce al tema `contratos` y rechaza lo dudoso | Ejemplo aparte, se corre desde la terminal |
 
 ## Probarlo
@@ -58,7 +60,7 @@ Usa las dependencias de `requirements.txt`. No usa Postgres.
 - **Por qué hay dos cifras:** por el atraso del pago faltan $314,9 millones, los 315 de la demo. Si se suman el material sin explicar y hasta 13 días de atraso, faltarían $350,4 millones. Podría ser más: tres avisos todavía no tienen cifra completa.
 
 ## Reglas
-1. **El código calcula y decide.** Solo `asistente` puede usar un modelo, y solo para elegir el tema de una pregunta que sus reglas no entendieron. Si un agente usa IA para leer un documento, el código comprueba lo leído y los montos salen del código.
+1. **El código calcula y decide.** Solo `asistente` puede usar un modelo, y solo para elegir: el tema de una pregunta que sus reglas no entendieron, o la frase de un documento que la responde. El código comprueba que la frase esté escrita ahí, tal cual. Si un agente usa IA para leer un documento, el código comprueba lo leído y los montos salen del código.
 2. **Sin evidencia no hay aviso.** Cada hallazgo cita un dato que se puede volver a pedir.
 3. **La empresa sale del permiso o de la llave,** nunca del texto del pedido.
 4. **Los agentes no se hablan entre sí** ni entran a los datos de otro tema.
@@ -96,6 +98,8 @@ Si no está en `orquestador/agentes.json`, se agrega ahí. `levantar.py` lo cone
 - No hay reloj: sin un correo nuevo, alguien tiene que llamar a `POST /v1/revisar`. El escalamiento al gerente general se revisa en esa misma llamada.
 - Los plazos para decidir corren de noche y en feriados.
 - Quien aprueba escribe su cargo. Falta unirlo con las cuentas de la API.
+- Alba cita documentos solo del Edificio T3 y del Edificio Norte. Si la frase la eligió el modelo puede ser verdadera y no contestar lo preguntado: Alba lo avisa. [Cuántas veces pasó](biblioteca/README.md#cita-el-documento-correcto).
+- Si `biblioteca` se cae, Alba dice que no pudo abrir los documentos y lo demás sigue.
 - Las reglas de severidad, los plazos para decidir, los pesos por tipo de obra y el 2 % de tolerancia son supuestos del equipo.
 
 ## De dónde viene la idea

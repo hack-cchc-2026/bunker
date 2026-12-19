@@ -76,6 +76,10 @@ class Oficina(unittest.TestCase):
                 self.contado("Una pregunta a Alba")
                 self.assertEqual(set(self.estados().values()), {"quieto"})
                 expect(relato).to_contain_text("No consultó a ninguno de los cinco agentes")
+                self.b.decir("¿Dónde dice el contrato que son 30 días?")
+                self.contado("Una pregunta a Alba")
+                expect(relato).to_contain_text(re.compile("Alba abrió los documentos de la obra.*citó el documento", re.S))
+                self.assertEqual(set(self.estados().values()), {"quieto"})
                 self.assertLessEqual(self.pg.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
                 if ancho > 980:  # el nombre de cada puesto se lee entero y ninguno tapa a otro
                     self.assertEqual(self.tapadas(), [])

@@ -9,7 +9,7 @@ const NOMBRE = {caja: 'Caja', financiamiento: 'Financiamiento', contratos: 'Cont
   orquestador: 'Orquestador', supervisor: 'Supervisor', notificaciones: 'Notificaciones', alba: 'Alba', gerente: 'Gerente general'};
 const CINCO = ['caja', 'financiamiento', 'contratos', 'materiales', 'planificacion'];
 const TEMA = {financiamiento: 'cómo financiarse', obra: 'cómo van las obras', detalle: 'un problema de la obra', cosa: 'un problema de la obra', explicar: 'por qué pasa', macro: 'el informe de la Cámara', borradores: 'los borradores',
-  esperar: 'dejarlo para después', aprobar: 'aprobar', rechazar: 'rechazar', saludo: 'un saludo', sin_dato: 'un dato que Bunker no tiene', seguimiento: 'sigue lo anterior', decision: 'responde a lo que Alba preguntó'};
+  esperar: 'dejarlo para después', aprobar: 'aprobar', rechazar: 'rechazar', saludo: 'un saludo', sin_dato: 'un dato que Bunker no tiene', seguimiento: 'sigue lo anterior', decision: 'responde a lo que Alba preguntó', respaldo: 'de qué documento sale'};
 const REPOSO = id => id === 'gerente' ? 'Espera el aviso de Alba' : 'Descansando';   // el gerente es la persona que decide, no un agente
 const COLOR = {trabaja: '#ffd24a', hecho: '#5fe3bf', duda: '#ffd24a', falla: '#ff4d2e'};
 const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -138,7 +138,7 @@ async function correo(h) {
 /** Alba va a buscar lo que necesita. Cada visita es una consulta que hizo de verdad; una pregunta solo ocupa al agente consultado. */
 async function consultar(h, guarda) {
   const compara = h.ev.filter(e => e.que === 'comparo');
-  for (const c of h.ev.filter(e => ['consulto', 'decidio'].includes(e.que))) {
+  for (const c of h.ev.filter(e => ['consulto', 'correos', 'decidio'].includes(e.que))) {
     const mal = c.estado === 'falla';
     if (c.quien === 'notificaciones') {
       const antes = etiquetas.notificaciones, era = [antes.dataset.estado, antes.children[1].textContent], decide = c.que === 'decidio';
@@ -149,6 +149,13 @@ async function consultar(h, guarda) {
       else if (guarda && era[0] !== 'quieto') terminar('notificaciones', ...era); else terminar('notificaciones', 'hecho', 'Mostró la bandeja');
       if (decide) paso(c.estado === 'ok' ? 'La decisión del gerente quedó registrada. Nada se envía y nada se paga.' : 'La decisión no quedó registrada.', {ms: c.ms, tono: c.estado});
       else paso(mal ? 'Alba no pudo leer la bandeja de avisos.' : 'Alba leyó la bandeja de avisos.', {ms: c.ms, tono: c.estado});
+    } else if (c.quien === 'biblioteca') {   // los documentos se leen en el puesto de Alba: la biblioteca no es un agente
+      await escena.volver('alba'); trabajar('alba', 'Abre los documentos', 'lee'); await espera(1200);
+      paso(mal ? 'Alba no pudo abrir los documentos de la obra.' : c.estado === 'duda' ? 'Alba buscó documentos de la obra y no hay.' : 'Alba abrió los documentos de la obra.', {ms: c.ms, tono: c.estado});
+    } else if (c.quien === 'buzon' && c.que === 'correos') {
+      await escena.volver('alba'); trabajar('alba', 'Lee los correos', 'lee'); await escena.volar('buzon', 'alba');
+      if (mal) terminar('buzon', 'falla', 'No respondió'); else terminar('buzon', 'hecho', 'Mostró los correos');
+      paso(mal ? 'Alba no pudo leer los correos que llegaron.' : 'Alba leyó los correos que llegaron.', {ms: c.ms, tono: c.estado});
     } else if (c.quien === 'buzon') {
       poner('alba', 'trabaja', 'Revisa el plazo vigente'); await escena.volver('alba'); await escena.volar('alba', 'buzon');
       if (mal) terminar('buzon', 'falla', 'No respondió'); else { trabajar('buzon', 'Da el plazo vigente'); await espera(700); terminar('buzon', 'hecho', 'Dio el plazo vigente'); await escena.volar('buzon', 'alba'); }
@@ -179,19 +186,19 @@ async function saludo(h) {
 }
 
 async function pregunta(h) {
-  const {como, tema} = de(h, 'entendio').datos, {borradores, pide_confirmar: confirma} = h.fin.datos, consultados = [...new Set(h.ev.filter(e => e.que === 'comparo').map(e => e.quien))];
+  const {como, tema, ia_en_documentos: busco} = de(h, 'entendio').datos, {borradores, pide_confirmar: confirma} = h.fin.datos, consultados = [...new Set(h.ev.filter(e => e.que === 'comparo').map(e => e.quien))];
   poner('gerente', 'trabaja', 'Le escribe a Alba'); gesto('gerente', 'teclea'); paso('El gerente le escribió a Alba.'); await espera(600); await escena.volar('gerente', 'alba', {dura: .6});
   terminar('gerente', 'hecho', 'Espera la respuesta'); trabajar('alba', 'Lee el mensaje', 'lee'); await espera(800);
   const regla = {reglas: 'con reglas', ia_local: 'con la IA local', ia: 'con IA'}[como];
   poner('alba', 'trabaja', regla ? `Lo entendió ${regla}` : 'No lo entendió');
-  paso(regla ? `Alba lo entendió ${regla}. Tema: ${TEMA[tema] ?? tema}.${como === 'reglas' ? ' No usó IA.' : ' Las reglas no bastaban; la IA solo eligió el tema.'}`
-    : `Alba no lo entendió${como === 'nadie_ni_ia' ? ': ni las reglas ni la IA encontraron un tema' : ' con sus reglas'}.`, {tono: regla ? 'ok' : 'duda'});
+  paso(regla ? `Alba lo entendió ${regla}. Tema: ${TEMA[tema] ?? tema}.${busco ? ' Buscó en los documentos con ayuda de la IA.' : como === 'reglas' ? ' No usó IA.' : ''}${como !== 'reglas' && tema !== 'respaldo' ? ' Las reglas no bastaban; la IA solo eligió el tema.' : ''}`
+    : `Alba no lo entendió${como === 'nadie_ni_ia' ? ': ni las reglas ni la IA encontraron un tema' : ' con sus reglas'}.${busco ? ' También buscó en los documentos con ayuda de la IA.' : ''}`, {tono: regla ? 'ok' : 'duda'});
   await espera(1100);
   await consultar(h, false);
   poner('alba', 'trabaja', 'Responde'); await escena.ir('alba', 'gerente'); etiquetas.alba.classList.remove('anda');
   terminar('gerente', confirma ? 'duda' : 'hecho', borradores ? `${cuantos(borradores, 'borrador', 'borradores')} para revisar` : confirma ? 'Decide' : 'Tiene la respuesta');
   poner('alba', 'hecho', borradores ? `Dejó ${cuantos(borradores, 'borrador', 'borradores')}` : confirma ? 'Pide confirmar' : 'Respondió');
-  paso(borradores ? `Alba dejó ${cuantos(borradores, 'borrador', 'borradores')} para copiar. Nada se envía.` : confirma ? 'Alba pidió confirmar antes de registrar. Todavía no se decide nada.' : 'Alba le respondió al gerente.');
+  paso(borradores ? `Alba dejó ${cuantos(borradores, 'borrador', 'borradores')} para copiar. Nada se envía.` : confirma ? 'Alba pidió confirmar antes de registrar. Todavía no se decide nada.' : h.fin.datos.tarjeta === 'respaldo' ? 'Alba le respondió al gerente y citó el documento.' : 'Alba le respondió al gerente.');
   if (!consultados.length) paso('No consultó a ninguno de los cinco agentes.', {tono: 'nota'});
   await espera(1600); await escena.volver('alba');
 }

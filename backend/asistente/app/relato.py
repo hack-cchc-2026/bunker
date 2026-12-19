@@ -4,7 +4,8 @@ import re
 from bunker_shared.registro import evento
 
 DICE = {("notificaciones", "consulto"): "Leyó la bandeja de avisos", ("notificaciones", "decidio"): "Registró la decisión",
-        ("buzon", "consulto"): "Miró el plazo de pago vigente", ("orquestador", "consulto"): "Pidió la comparación de salidas"}
+        ("buzon", "consulto"): "Miró el plazo de pago vigente", ("buzon", "correos"): "Leyó los correos que llegaron", ("biblioteca", "consulto"): "Abrió los documentos de la obra",
+        ("orquestador", "consulto"): "Pidió la comparación de salidas"}
 
 
 def _consultas(consultas):
@@ -20,7 +21,7 @@ def _consultas(consultas):
 def de_respuesta(paso, mensaje, consultas, inicio):
     tarjeta = mensaje["tarjeta"] or {}
     tipo, datos = tarjeta.get("tipo"), tarjeta.get("datos")
-    return [evento("alba", "entendio", como=paso["como"], tema=paso["tema"]), *_consultas(consultas),
+    return [evento("alba", "entendio", como=paso["como"], tema=paso["tema"], ia_en_documentos=paso.get("ia_en_documentos", False)), *_consultas(consultas),
             evento("alba", "fin", inicio=inicio, tarjeta=tipo, borradores=len(datos) if tipo == "borradores" else 0,
                    pide_confirmar=tipo == "aviso" and bool(datos.get("confirmar")))]
 

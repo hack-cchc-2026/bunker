@@ -17,6 +17,7 @@ from . import relato
 from .conversar import Asistente
 from .dominio import GERENTE
 from .memoria import Memoria
+from .papeles import Papeles
 
 app = crear("asistente")
 registro.activar(app)
@@ -24,17 +25,17 @@ memoria = Memoria(os.environ.get("BUNKER_CONVERSACION", ":memory:"))
 INFORME = json.loads((Path(__file__).resolve().parents[3] / "datos" / "macro-cchc.json").read_text(encoding="utf-8"))
 
 
-class Vecinos:
-    """Pregunta con la misma llave de la empresa que le escribió: no tiene una propia que abra más puertas."""
+class Vecinos(Papeles):
+    """Pregunta con la misma llave de la empresa que le escribió. Para los documentos usa una llave aparte por empresa, que solo lee y solo sirve en la biblioteca."""
 
-    def __init__(self, llave):
-        self.llave = llave
+    def __init__(self, llave, tenant):
+        self.llave, self.tenant = llave, tenant
         self.consultas = []  # a quién le preguntó y cómo le fue, para el registro
 
-    def _llamar(self, quien, que, *pedido, **mas):
+    def _llamar(self, quien, que, *pedido, llave=None, **mas):
         c = {"quien": quien, "que": que, "estado": "falla", "inicio": time.time()}
         try:
-            r = llamar(*pedido, llave=self.llave, **mas)
+            r = llamar(*pedido, llave=llave or self.llave, **mas)
             c["estado"] = "ok"
             return r
         except FallaVecino as e:
@@ -71,7 +72,7 @@ class Mensaje(Base):
 @app.get("/v1/conversacion")
 def conversacion(tenant: str = Depends(empresa), x_bunker_llave: str = Header()):
     with memoria.turno(tenant):
-        inicio, alba = time.time(), Asistente(memoria, tenant, Vecinos(x_bunker_llave), INFORME)
+        inicio, alba = time.time(), Asistente(memoria, tenant, Vecinos(x_bunker_llave, tenant), INFORME)
         alba.ponerse_al_dia()
         if alba.dijo:  # la pantalla pregunta cada pocos segundos: solo se anota si habló
             registro.anotar(tenant, lambda: relato.de_saludo(alba.dijo, alba.v.consultas, inicio))
@@ -81,7 +82,7 @@ def conversacion(tenant: str = Depends(empresa), x_bunker_llave: str = Header())
 @app.post("/v1/mensajes")
 def mensaje(m: Mensaje, tenant: str = Depends(empresa), x_bunker_llave: str = Header()):
     with memoria.turno(tenant):
-        inicio, alba = time.time(), Asistente(memoria, tenant, Vecinos(x_bunker_llave), INFORME)
+        inicio, alba = time.time(), Asistente(memoria, tenant, Vecinos(x_bunker_llave, tenant), INFORME)
         registro.anotar(tenant, lambda: [evento("alba", "recibio")])
         r = alba.responder(m.texto, m.visto)
         registro.anotar(tenant, lambda: relato.de_respuesta(alba.paso, r, alba.v.consultas, inicio))

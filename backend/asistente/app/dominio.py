@@ -184,8 +184,19 @@ def una_obra(o, avisos):
     return texto, {"tipo": "semaforo", "datos": [o]}, suyos[0] if suyos else None
 
 
-def detalle(que, clave, avisos, obra=None):
-    """Los avisos de un solo tema. Un aviso aprobado sigue contando: el problema no se ha ido."""
+def una_obra_y_la_peor(o, peor, avisos):
+    """La obra de la que se venía hablando y, aparte, la que está en rojo."""
+    texto, tarjeta, _ = una_obra(o, avisos)
+    if peor["color"] == "rojo":
+        texto += f" Aparte, {peor['nombre']} está en rojo: {_minuscula(_hablado(_punto(peor['razon'])))}"
+    return texto, tarjeta
+
+
+def detalle(que, clave, avisos, obra=None, aqui=None):
+    """Los avisos de un solo tema. Un aviso aprobado sigue contando: el problema no se ha ido.
+    Sin nombrar obra van todos, cada uno con la suya: primero los de `aqui`, la obra de la que se venía hablando. Si ahí no hay, lo dice."""
+    if aqui:
+        avisos = sorted(avisos, key=lambda a: a["obra_id"] != aqui["obra_id"])
     avisos = [a for a in avisos if obra is None or a["obra_id"] == obra["obra_id"]]
     if que == "decisiones":
         suyos = [a for a in avisos if puede_decidir(a)]
@@ -195,15 +206,25 @@ def detalle(que, clave, avisos, obra=None):
     if not suyos:
         return f"No tengo {'decisiones para ti' if que == 'decisiones' else 'avisos de ' + que}{' en ' + obra['nombre'] if obra else ''}. Solo veo lo que está cargado y revisado.", None, None
     obras, a = list(dict.fromkeys(a["obra"] for a in suyos)), suyos[0]
+    if aqui and a["obra_id"] != aqui["obra_id"]:
+        inicio = f"En {aqui['nombre']} no tengo {'decisiones para ti' if que == 'decisiones' else 'avisos de ' + que}. {inicio}"
     partes = [f"En {o}: " + " ".join(_hablado(_punto(x["titulo"])) for x in suyos if x["obra"] == o) for o in obras]
     return inicio + " ".join(partes) + f" {'Partiría por la primera' if len(suyos) > 1 else 'Qué hacer'}: {_minuscula(_hablado(_punto(a['texto'])))}", tarjeta_aviso(a), a
 
 
-def solo_la_caja(f, obra):
-    """Hasta cuándo aguanta y cuánto falta, sin la comparación completa."""
+def falta_en_otra(avisos, obra_id):
+    """La obra a la que le falta caja, si no es esta. Sale de su aviso; vacío si no hay."""
+    a = next((a for a in avisos if a["clave"].startswith("caja/") and a["estado"] != "resuelto"), None)
+    if a is None or any(x["obra_id"] == obra_id and x["clave"].startswith("caja/") and x["estado"] != "resuelto" for x in avisos):
+        return ""  # la tiene esta misma, o ninguna
+    return f"La que tiene el problema es {a['obra']}: {_hablado(_punto(_minuscula(a['titulo'].split(': ', 1)[-1])))}"
+
+
+def solo_la_caja(f, obra, aparte=""):
+    """Hasta cuándo aguanta y cuánto falta, sin la comparación completa. `aparte`: lo que pasa en otra obra."""
     falta = -f["opciones"][0]["caja_minima_clp"]
     if len(f["opciones"]) == 1:
-        return f"En {obra} la plata alcanza. {aguanta(f)}", {"tipo": "financiamiento", "datos": f}
+        return f"En {obra} {'no veo falta de caja' if aparte else 'la plata alcanza'}. {aguanta(f)} {aparte}".strip(), {"tipo": "financiamiento", "datos": f}
     return " ".join([f"En {obra} la plata no alcanza.", aguanta(f), f"En el peor mes faltarían {en_palabras(falta)}." if falta > 0 else "Quedarías bajo tu mínimo de caja.", "¿Vemos las salidas?"]), \
         {"tipo": "financiamiento", "datos": f}
 
