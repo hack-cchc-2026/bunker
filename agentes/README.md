@@ -73,7 +73,7 @@ En el ejemplo inventado, faltan $10 millones para los sueldos del 29 de enero. S
 | `GET /estado` | Si se piden llaves |
 | `GET /vigia/grafo`, `GET /consejero/grafo` | Diagramas generados desde el código |
 
-**Permisos:** son los mismos de la API (`api/permisos.py`, guía en `api/README.md`). Sin `BUNKER_LLAVES`, modo demostración: no se piden llaves y `persona` viene en el pedido. Con ella, cada llamada lleva `X-Bunker-Llave` y la persona sale de la llave:
+**Permisos:** son los mismos de la API (`api/permisos.py`, guía en `api/README.md`). Con `BUNKER_LOGIN=1` manda la sesión: cada persona alcanza solo las obras de su empresa, y sin sesión responde 401. Sin `BUNKER_LOGIN` ni `BUNKER_LLAVES`, modo demostración: no se piden llaves y `persona` viene en el pedido. Con `BUNKER_LLAVES`, cada llamada lleva `X-Bunker-Llave` y la persona sale de la llave:
 - `ve`: leer los avisos de sus proyectos. Si un consejo o un cobro incluye un contratista que la llave no alcanza, su caja y su nombre llegan vacíos, y el aviso dice «impacto en el contratista desconocido».
 - `propone`: además, pedir una revisión o un consejo. Para incluir un contratista, la llave también debe alcanzar ese proyecto.
 - `aprueba`: además, decidir avisos y anotar la respuesta de la contraparte.
@@ -88,7 +88,7 @@ uvicorn servidor:app --port 19007
 python -m unittest          # necesita Postgres; borra sus obras de prueba
 python evaluar.py           # mide a la IA: llama al modelo de verdad
 ```
-Variables: `BUNKER_DB`, `BUNKER_LLM_URL`, `BUNKER_LLM_MODELO`, `BUNKER_LLM_LLAVE`, `BUNKER_LLAVES`, `BUNKER_DOS_PERSONAS`. Por defecto usa un modelo local con Ollama.
+Variables: `BUNKER_DB`, `BUNKER_LLM_URL`, `BUNKER_LLM_MODELO`, `BUNKER_LLM_LLAVE`, `BUNKER_LOGIN`, `BUNKER_LLAVES`, `BUNKER_DOS_PERSONAS`. Por defecto usa un modelo local con Ollama.
 
 Archivos: `acciones.py` (opciones y regla, sin IA), `combinar.py` (combina medidas, sin conectar todavía), `consejero.py` y `vigia.py` (grafos), `cobros.py` (detecta atrasos), `correo.py` (lee el correo), `redactor.py` (IA y controles), `memoria.py` y `servidor.py`.
 
@@ -117,5 +117,5 @@ Son pocos casos y ninguno es un correo real: sirve para encontrar fallas, no par
 - Si la inmobiliaria cambia el plazo otra vez, se cuenta el atraso completo desde los cobros originales. Si entre medio se cerró un mes o cambió la caja, se cuenta desde la caja vigente, y con medios meses el resultado es aproximado.
 - Solo hay un consejo vivo por obra: si una persona pide otro, reemplaza al anterior, aunque esperara respuesta. Con llaves, reemplazar uno ya aprobado exige el rol `aprueba`. Un atraso detectado solo nunca anula un acuerdo ya aprobado: queda anotado y se consulta cuando respondan.
 - Ollama saca el modelo de la memoria tras unos 5 minutos sin uso. Al abrir una obra con un cobro sin fecha de pago, se carga de nuevo en segundo plano (`redactor.despertar`). La lectura del correo espera 15 segundos; si no alcanza, la persona escribe los días.
-- Sin llaves activas, `persona` no se verifica.
+- Sin login ni llaves, `persona` no se verifica.
 - Recargar una obra con `api/datos.py` borra sus avisos.

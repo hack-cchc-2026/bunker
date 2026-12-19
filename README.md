@@ -25,6 +25,8 @@ Un edificio **inventado** de 80 departamentos, visto por la constructora que lo 
 5. **Decide el gerente de finanzas.** Aprueba, corrige o rechaza. Si aprueba, queda un mensaje listo, que envía él.
 6. **Llega la respuesta.** Si la inmobiliaria acepta, cambia la proyección. Si no, Bunker propone la línea de crédito.
 
+Con la segunda empresa inventada se ve que la respuesta depende de cada obra. Si pagan a 60 días, a Constructora Rocanorte le faltan $67 millones en el peor mes; a Constructora Montelar le quedan $21 millones. Cifras y personas: [dos empresas](docs/dos-empresas.md).
+
 La idea de fondo: una constructora puede salvar su caja quebrando a su contratista. Bunker muestra ese costo antes de decidir.
 
 ![Caja de la constructora con y sin el acuerdo](docs/img/caja-con-y-sin-bunker.png)
@@ -32,6 +34,7 @@ La idea de fondo: una constructora puede salvar su caja quebrando a su contratis
 ## Quién hace qué
 - **El código calcula.** Las cifras salen de reglas que se pueden revisar y repetir, nunca de la IA.
 - **La IA lee el correo y redacta.** Es un modelo abierto que corre en un servidor propio. Es opcional: sin él, los textos salen de plantillas y los días se escriben a mano.
+- **Alba conversa por voz.** Consulta la obra con el permiso de la persona que entró y dice las cifras del motor. Es opcional y usa un servicio externo, ElevenLabs: [qué sale del servidor](docs/arquitectura.md#qué-sale-del-servidor).
 - **La persona decide.** Bunker no envía, no paga y no firma.
 
 ## Las cinco preguntas del desafío
@@ -51,14 +54,16 @@ Si solo quieres ver el cálculo, basta Python, sin instalar nada más:
 python3 modelo/edificio.py
 ```
 
+Parte en modo demostración, sin clave. Para entrar con correo y clave, y que cada empresa vea solo sus obras, sigue [estos pasos](docs/instalacion.md#opcional-entrar-con-correo-y-clave).
+
 ## Mapa de carpetas
 | Carpeta | Qué hay |
 |---|---|
-| [`api/`](api/README.md) | Cálculo de la caja, cierre de mes, permisos, registro de acciones y tablas |
+| [`api/`](api/README.md) | Cálculo de la caja, cierre de mes, ingreso con clave, empresas, permisos, registro de acciones y tablas |
 | [`motor/`](motor/README.md) | Riesgos que mueven la caja: cuándo falta, cuánto y por qué |
 | [`agentes/`](agentes/README.md) | **Vigía** avisa si faltará caja. **Consejero** compara opciones y sigue el caso hasta la respuesta |
 | [`pantalla/`](pantalla/README.md) | Lo que ve y decide la persona |
-| [`alba/`](alba/README.md) | Entrega la pantalla y la voz de **Alba**, que explica el caso y mueve la pantalla mientras la persona habla. No aprueba ni rechaza |
+| [`alba/`](alba/README.md) | Entrega la pantalla, reenvía los pedidos a la API y a los agentes, y da la voz a **Alba**, que conversa sobre la obra y mueve la pantalla. No aprueba ni rechaza |
 | [`modelo/`](modelo/README.md) | El edificio inventado: sus parámetros y la caja de cada empresa |
 | [`riesgo/`](docs/gestor-de-riesgo.md) | Revisión de datos de economía y de obra. Funciona aparte: todavía no alimenta a los agentes |
 | `datos/` | La obra de la demo y las variables que mueven la caja |
@@ -75,7 +80,8 @@ python3 modelo/edificio.py
 - **Las obras de la demo son inventadas.** Las cifras de mercado llevan enlace a su fuente.
 - **Hay supuestos sin validar con mentores:** la tasa de la línea de crédito, el alza de los materiales y nuestra lectura de la ley de pago a 30 días.
 - El correo se pega en la pantalla. Falta conectar una casilla, el banco y el sistema contable.
-- Los permisos con llave existen, pero parten apagados, y la pantalla todavía no los usa.
+- El ingreso con correo y clave parte apagado: se activa al instalar. No hay recuperación de clave ni segundo factor, y la conexión va sin cifrar si no se agrega HTTPS.
+- La conversación por voz necesita el ingreso con clave y una cuenta de ElevenLabs. Sin ella, Alba sigue por texto y botones.
 - No se ha probado en una empresa real.
 
 ## Pruebas

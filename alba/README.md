@@ -57,7 +57,7 @@ Botón «Conversar con Alba», solo con login. Un agente de ElevenLabs escucha y
 ## Micrófono
 Chrome reconoce la voz con un servicio de Google: el audio sale del computador. Además exige HTTPS o `localhost`. Desde otro computador, abre un túnel y entra por http://localhost:19008/mando.html:
 ```
-ssh -N -L 19008:SERVIDOR:19008 -L 19005:SERVIDOR:19005 -L 19007:SERVIDOR:19007 USUARIO@SERVIDOR
+ssh -N -L 19008:SERVIDOR:19008 USUARIO@SERVIDOR
 ```
 Siempre se puede escribir en vez de hablar.
 

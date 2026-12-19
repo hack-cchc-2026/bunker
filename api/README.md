@@ -3,7 +3,7 @@
 Un motor común para inmobiliaria, constructora o contratista: partidas por mes, con lo original, lo proyectado y lo real.
 Todo se escribió durante el evento. **Los datos de ejemplo son inventados**; la obra oficial es la de T3.
 
-- Cómo levantarla: [docs/instalacion.md](../docs/instalacion.md). Queda en http://127.0.0.1:19005 y se prueba desde el navegador en `/docs`.
+- Cómo levantarla: [docs/instalacion.md](../docs/instalacion.md). Queda en http://127.0.0.1:19005 y se prueba desde el navegador en `/docs` (con el ingreso con clave activo, esa página no está).
 - Proyectos de ejemplo: `edificio-inmobiliaria` y `edificio-constructora`, el mismo edificio visto por cada una.
 
 | Consulta | Entrega |
