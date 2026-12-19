@@ -37,6 +37,7 @@ SIN_DATO = (
     (r".*\b(que|cual) (banco|factoring)\b", "cotizaciones de bancos ni de empresas de factoring: uso tasas supuestas. Si tienes una oferta, dime su tasa mensual y la pruebo"),
     (r".*\b(precio|vale|cuesta|costo)\b.*\b(cemento|hormigon|fierro|acero|cobre)\b", "el precio de cada material. De la Cámara solo tengo el alza general"),
     (r".*(\ba ganar\b|\bcuanto gan(o|amos)\b|\bganancias?\b|\butilidad|\bmargen)", "el margen de tus obras: aquí solo veo la caja. Que la plata alcance no significa que la obra gane"),
+    (r".*(\b(el|un|los|mi|del) seguros?\b|\bpolizas?\b)", "los seguros de tus obras"),
     (r".*\baccident", "los accidentes de tus obras"))
 # De qué avisos habla una pregunta puntual -> cómo parte la clave de esos avisos.
 DETALLE = (

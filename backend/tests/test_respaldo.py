@@ -285,11 +285,11 @@ class ConModelo(unittest.TestCase):
 
     def test_cuando_no_lo_sabe_lo_dice(self):
         """La frase no existe, el dato no está, la pregunta es de otra obra, y el modelo no responde."""
-        no_sabe = r"No encontré eso|No lo pude confirmar|No lo encontré|No tengo Bodegas Sur|Eso no lo sé"
+        no_sabe = r"No encontré eso|No lo pude confirmar|No lo encontré|No tengo Bodegas Sur|No tengo los seguros"
         inventa = lambda ss: {"seccion": 1, "frase": "El seguro de la obra cubre hasta $900.000.000."}
         del_t3 = lambda ss: {"seccion": 1, "frase": "El mandante pide cambiar el color de la fachada."}
-        for caso, elegir, *frases in (("la frase no existe", inventa, "¿Qué dice el contrato sobre el seguro?", "¿Cuánto cubre el seguro?"),
-                                      ("el dato no está", lambda ss: {"seccion": None, "frase": None}, "¿Qué dice el contrato sobre el seguro?", "¿Cuánto cubre el seguro?"),
+        for caso, elegir, *frases in (("la frase no existe", inventa, "¿Qué dice el contrato sobre el seguro?", "¿Cuánto cubre el seguro de la obra?"),
+                                      ("el dato no está", lambda ss: {"seccion": None, "frase": None}, "¿Qué dice el contrato sobre el seguro?", "¿Cuánto cubre el seguro de la obra?"),
                                       ("otra obra", del_t3, "¿Qué dice el acta del Edificio Norte sobre la fachada?", "¿Qué dice el acta del Mall Poniente sobre la fachada?", "¿Qué dice el acta de Bodegas Sur sobre la fachada?")):
             for m in self.con(elegir, *frases):
                 self.assertRegex(m["texto"], no_sabe, caso)
@@ -298,7 +298,7 @@ class ConModelo(unittest.TestCase):
         for apagado in ({"BUNKER_LLM_URL": ""}, {"BUNKER_LLM_URL": "http://127.0.0.1:9/v1"}):
             with patch.dict("os.environ", apagado), Backend(demo=True) as b:
                 preparar(b)
-                for frase in ("¿Qué dice el contrato sobre el seguro?", "¿Cuánto cubre el seguro?", self.PREGUNTA):
+                for frase in ("¿Qué dice el contrato sobre el seguro?", "¿Cuánto cubre el seguro de la obra?", self.PREGUNTA):
                     m = b.decir(frase)
                     self.assertRegex(m["texto"], no_sabe)
                     self.assertNotIn("“", m["texto"])
