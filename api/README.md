@@ -98,6 +98,11 @@ Desde la pantalla: `fetch(url, {headers: {'content-type': 'application/json', 'X
 - Tras aprobar, la API llama al Vigía con la llave de quien aprobó. Así no existe una llave maestra entre servicios.
 - El código está en `permisos.py` y lo usan los dos servicios.
 
+**Dos personas, si la empresa lo pide.** Con llaves y `BUNKER_DOS_PERSONAS=1` en los dos servicios, nadie aprueba lo suyo: responde 403 y queda en el registro.
+- En un cierre, lo suyo es lo que propuso. En un consejo, el que pidió, o el que se abrió al anotar un cobro o un correo. Sigue siendo suyo si la contraparte no acepta y el agente propone otra opción.
+- Rechazar lo propio siempre se puede. Lo que el agente detectó solo lo aprueba cualquiera con ese rol.
+- Parte apagado: en una empresa chica puede haber una sola persona que aprueba. No rige sin llaves, porque ahí el nombre no se verifica.
+
 ## Registro de acciones
 La tabla `bunker.acciones` guarda quién, qué, sobre qué proyecto, cuándo y el resultado: `hecho`, `fallido` (se permitió, pero no resultó) o `negado`. `verificada` dice si la persona salió de una llave.
 
@@ -126,7 +131,7 @@ Por qué así: una sola llamada, sin cola ni tabla nueva. La API no carga LangGr
 - `valor_hoy` de los supuestos es una copia del 18-12-2026, todavía no se actualiza sola.
 - Actualizar un supuesto aún no recalcula las partidas.
 - Las llaves no vencen y no hay límite de intentos. Viajan por HTTP, sin cifrar: fuera del mismo computador hace falta una red privada cifrada o HTTPS.
-- Quien aprueba también puede proponer, así que puede aprobar su propia propuesta. El registro lo muestra.
+- Quien aprueba también puede proponer. Sin `BUNKER_DOS_PERSONAS` puede aprobar lo suyo, y el registro lo muestra. Con ella, una persona con dos llaves a nombres distintos igual podría: hay que entregar una por persona.
 
 ## Para el equipo
 - Pruebas: `cd api && python -m unittest` (necesita Postgres; borra su proyecto de prueba). `test_punta_a_punta.py` levanta el servicio de agentes en 127.0.0.1:19108, sin modelo, y lo apaga. Las pruebas dejan filas `prueba-...` en el registro de acciones, porque no se pueden borrar: usa una base aparte con `BUNKER_DB`

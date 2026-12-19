@@ -53,7 +53,7 @@ def anotar(proyecto, id, monto, presentado, pago_anunciado=None, pagado=None, co
                     (proyecto, id, monto, presentado, pago_anunciado, pagado, contratista, compra_partida, cita))
 
 
-def revisar(grafo, proyecto, hoy=None):
+def revisar(grafo, proyecto, hoy=None, pedido_por=None):
     """Busca el peor atraso nuevo de la obra y pide un consejo. Un atraso ya consultado no se repite."""
     hoy = hoy or date.today()
     with datos.conectar() as con:
@@ -79,7 +79,7 @@ def revisar(grafo, proyecto, hoy=None):
         else:
             r = consejero.aconsejar(grafo, proyecto, min(dias, 365), contratista=c["contratista"],
                                     parametros={"compra_partida": c["compra_partida"]} if c["compra_partida"] else {},
-                                    origen=_origen(c, hoy, dias, vigente))
+                                    origen=_origen(c, hoy, dias, vigente), pedido_por=pedido_por)
         if r["resultado"] == "espera_respuesta":
             # Hay un acuerdo aprobado sin respuesta: se deja constancia y se vuelve a mirar cuando respondan.
             return {**r, "cobro": c["id"], "dias_pago": dias}

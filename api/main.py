@@ -213,7 +213,8 @@ def decidir_cierre(aviso: int, d: Decision, pedido: Pedido, q: Quien = Depends(q
     `vigia` dice si el Vigía alcanzó a revisar la obra con la proyección nueva (null al rechazar).
     """
     q = q.firma(d.persona)
-    with permisos.accion(q, "aprueba", permisos.proyecto_de(aviso)) as detalle:
+    autor = None if d.estado == "rechazado" else permisos.autor_de(aviso)  # retirar lo propio siempre se puede
+    with permisos.accion(q, "aprueba", permisos.proyecto_de(aviso), autor) as detalle:
         r = responder(aprobacion.decidir, aviso, d.estado, q.persona or "", d.motivo, d.decisiones)
         detalle.append(f"cierre {aviso}: {d.estado}")
     # La dirección sale de la conexión, no del encabezado Host: ese lo escribe quien llama.

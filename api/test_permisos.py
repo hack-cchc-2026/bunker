@@ -108,6 +108,31 @@ class TestLlaves(Base):
         self.assertEqual([(x["persona"], x["verificada"], x["resultado"]) for x in f], [("Ana", True, "hecho"), ("Ana", True, "fallido")])
         self.assertIn("aprobado", f[0]["detalle"])
 
+    def test_nadie_aprueba_su_propia_propuesta_si_la_empresa_lo_pide(self):
+        beto = permisos.crear("Beto", "aprueba", [A])
+        proponer = lambda: self.pedir(f"/proyectos/{A}/cierre", CIERRE, self.aprueba).json()["id"]
+        decidir = lambda id, llave, **c: self.pedir(f"/cierres/{id}/decidir", {"estado": "aprobado", **c}, llave)
+        with patch.dict(os.environ, {"BUNKER_DOS_PERSONAS": "1"}):
+            self.assertIn("Nadie aprueba", self.api.get("/estado").json()["mensaje"])
+            id = proponer()
+            for c in ({"persona": "Beto"}, {"estado": "editado", "decisiones": {"obra": "quitar"}}):
+                r = decidir(id, self.aprueba, **c)
+                self.assertEqual((r.status_code, "otra persona" in r.json()["detail"]), (403, True), r.text)
+            self.assertEqual(self.filas()[-1]["resultado"], "negado")
+            self.assertEqual(self.pedir(f"/proyectos/{A}", llave=self.ve).json()["mes_actual"], 0)
+            self.assertEqual(decidir(id, self.aprueba, estado="rechazado", motivo="Me equivoqué").status_code, 200)
+            with self.assertLogs(level="WARNING"):  # sin Vigía en esta prueba
+                self.assertEqual(decidir(proponer(), beto).json()["decidido_por"], "Beto")
+
+    def test_si_no_lo_pide_puede_aprobar_lo_suyo_y_queda_escrito(self):
+        for valor in ("", "0"):
+            with patch.dict(os.environ, {"BUNKER_DOS_PERSONAS": valor}):
+                self.assertFalse(permisos.dos_personas())
+        a = self.pedir(f"/proyectos/{A}/cierre", CIERRE, self.aprueba).json()
+        with self.assertLogs(level="WARNING"):
+            r = self.pedir(f"/cierres/{a['id']}/decidir", {"estado": "aprobado"}, self.aprueba).json()
+        self.assertEqual((r["propuesta"]["propuesto_por"], r["decidido_por"]), ("Ana", "Ana"))
+
     def test_solo_sus_proyectos(self):
         for ruta in ("", "/caja", "/alertas", "/cierres", "/escenarios", "/ventas/precios"):
             self.assertEqual(self.pedir(f"/proyectos/{B}{ruta}", llave=self.aprueba).status_code, 403, ruta)
