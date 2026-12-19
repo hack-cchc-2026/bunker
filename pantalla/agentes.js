@@ -9,7 +9,7 @@ const NOMBRE = {caja: 'Caja', financiamiento: 'Financiamiento', contratos: 'Cont
   orquestador: 'Orquestador', supervisor: 'Supervisor', notificaciones: 'Notificaciones', alba: 'Alba', gerente: 'Gerente general'};
 const CINCO = ['caja', 'financiamiento', 'contratos', 'materiales', 'planificacion'];
 const TEMA = {financiamiento: 'cómo financiarse', obra: 'cómo van las obras', detalle: 'un problema de la obra', cosa: 'un problema de la obra', explicar: 'por qué pasa', macro: 'el informe de la Cámara', borradores: 'los borradores',
-  esperar: 'dejarlo para después', aprobar: 'aprobar', rechazar: 'rechazar', saludo: 'un saludo', sin_dato: 'un dato que Bunker no tiene', seguimiento: 'sigue lo anterior', decision: 'responde a lo que Alba preguntó', respaldo: 'de qué documento sale'};
+  esperar: 'dejarlo para después', aprobar: 'aprobar', rechazar: 'rechazar', saludo: 'un saludo', sin_dato: 'un dato que Bunker no tiene', seguimiento: 'sigue lo anterior', decision: 'responde a lo que Alba preguntó', respaldo: 'de qué documento sale', simulacion: 'una simulación en 3D'};
 const REPOSO = id => id === 'gerente' ? 'Espera el aviso de Alba' : 'Descansando';   // el gerente es la persona que decide, no un agente
 const COLOR = {trabaja: '#ffd24a', hecho: '#5fe3bf', duda: '#ffd24a', falla: '#ff4d2e'};
 const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -198,7 +198,7 @@ async function pregunta(h) {
   poner('alba', 'trabaja', 'Responde'); await escena.ir('alba', 'gerente'); etiquetas.alba.classList.remove('anda');
   terminar('gerente', confirma ? 'duda' : 'hecho', borradores ? `${cuantos(borradores, 'borrador', 'borradores')} para revisar` : confirma ? 'Decide' : 'Tiene la respuesta');
   poner('alba', 'hecho', borradores ? `Dejó ${cuantos(borradores, 'borrador', 'borradores')}` : confirma ? 'Pide confirmar' : 'Respondió');
-  paso(borradores ? `Alba dejó ${cuantos(borradores, 'borrador', 'borradores')} para copiar. Nada se envía.` : confirma ? 'Alba pidió confirmar antes de registrar. Todavía no se decide nada.' : h.fin.datos.tarjeta === 'respaldo' ? 'Alba le respondió al gerente y citó el documento.' : 'Alba le respondió al gerente.');
+  paso(borradores ? `Alba dejó ${cuantos(borradores, 'borrador', 'borradores')} para copiar. Nada se envía.` : confirma ? 'Alba pidió confirmar antes de registrar. Todavía no se decide nada.' : h.fin.datos.tarjeta === 'respaldo' ? 'Alba le respondió al gerente y citó el documento.' : h.fin.datos.tarjeta === 'simulacion' ? 'Alba le dejó al gerente una simulación con datos inventados. Se abre desde su vista.' : 'Alba le respondió al gerente.');
   if (!consultados.length) paso('No consultó a ninguno de los cinco agentes.', {tono: 'nota'});
   await espera(1600); await escena.volver('alba');
 }

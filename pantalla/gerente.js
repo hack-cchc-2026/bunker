@@ -11,6 +11,8 @@ const punto = s => !s || /[.!?]$/.test(s) ? s : `${s}.`;
 const hora = t => new Date(t).toLocaleTimeString('es-CL', {hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Santiago'});
 const LUZ = {rojo: 'En rojo', amarillo: 'Con atención', sin_revisar: 'Sin revisar', verde: 'En orden'};
 const PREGUNTAS = ['¿Hago factoring o pongo caja propia?', '¿Y si me pagan a 60 días?', '¿Cómo van mis obras?', '¿Qué dice la Cámara?'];
+// Obras inventadas para probar con un clic: Alba contesta con el botón del 3D.
+const SIMULAR = ['Simula un edificio de 20 pisos a 90 días', 'Simula 40 casas', '¿Y si fuera un hospital?'];
 
 function titular(xs) {
   const n = c => xs.filter(o => o.color === c).length;
@@ -25,12 +27,13 @@ const fila = o => `<li data-luz="${esc(o.color)}" data-obra="${esc(o.obra_id)}">
   <p>${enMillones(punto(o.razon))}</p>${o.escalados ? `<small>${o.escalados === 1 ? 'Un aviso subió' : `${o.escalados} avisos subieron`} a ti porque nadie decidió a tiempo.</small>` : ''}
   ${cambios[o.obra_id] ? `<small class="antes">${cambios[o.obra_id]}</small>` : ''}</li>`;
 const contadas = {};   // obra → la decisión que ya se mostró: un cambio posterior se cuenta como cambio
+const deAlba = m => m.de === 'asistente' && m.tarjeta?.tipo !== 'simulacion';   // abrir una simulación no corta lo que se estaba decidiendo
 // obra → cuándo quedó registrada la aprobación: es la hora del mensaje con los borradores que sigue a la confirmación.
 function decisiones() {
   const r = {};
   let obra = null;
   for (const m of vistos) {
-    if (m.de !== 'asistente') continue;
+    if (!deAlba(m)) continue;
     if (m.tarjeta?.tipo === 'borradores' && obra) r[obra] = m.cuando;
     obra = m.tarjeta?.tipo === 'aviso' && m.tarjeta.datos.confirmar === 'aprobado' ? m.tarjeta.datos.obra_id : null;
   }
@@ -161,7 +164,7 @@ const DECIDIDO = 'rescate&decidido=1';
 function cabecera3d() {
   let aviso = null, aprobado = null;
   vistos.forEach((m, i) => {
-    if (m.de !== 'asistente') return;
+    if (!deAlba(m)) return;
     const t = m.tarjeta, suya = t?.datos?.obra_id === EN_3D.obra_id;
     if (t?.tipo === 'borradores' && aviso) aprobado = aviso;
     else if (t?.tipo === 'financiamiento' && suya && vistos[i - 1]?.de !== 'gerente') aprobado = null;
@@ -179,7 +182,7 @@ function al3d(xs, i, sola) {
     return aviso && tasas(f) === tasas(aviso) ? ver3d('Ver qué pasa si no decido', 'sin-actuar', f.dias_avisados) : '';
   }
   if (t?.tipo === 'borradores') {
-    const a = xs.slice(0, i).findLast(m => m.de === 'asistente')?.tarjeta;
+    const a = xs.slice(0, i).findLast(deAlba)?.tarjeta;
     return a?.tipo === 'aviso' && a.datos.obra_id === EN_3D.obra_id ? ver3d('Ver cómo sigue la obra', DECIDIDO, calculoDe(a.datos)?.f.dias_avisados) : '';
   }
   return '';
@@ -218,12 +221,14 @@ async function copiar(boton) {
   dice.textContent = listo ? `Copiado. ${cuerpo.querySelector('mark') ? 'Completa lo marcado antes de mandarlo.' : 'Pégalo en tu correo.'}` : 'No se pudo copiar. El texto quedó seleccionado: cópialo tú.';
   clearTimeout(boton.espera); boton.espera = setTimeout(() => { dice.textContent = ''; }, 6000);
 }
-const DIBUJO = {financiamiento, aviso, macro, borradores};   // el semáforo no se repite: está siempre a la vista
+// Una simulación con datos inventados, que no es una de sus obras. La frase solo viaja en la dirección: la lee la página del 3D.
+const simulacion = ({frase}, ultima) => `<a class="boton${ultima ? ' ver3d' : ''}" href="obra3d.html?describe=${esc(encodeURIComponent(frase ?? ''))}">Ver la simulación en 3D</a>`;
+const DIBUJO = {financiamiento, aviso, macro, borradores, simulacion};   // el semáforo no se repite: está siempre a la vista
 function tarjeta(t, ultima, sola, en3d) {
   if (!t || !DIBUJO[t.tipo]) return '';
   if (sola && ultima && t.tipo === 'financiamiento') return `<div class="tarjeta t-financiamiento">${primerAviso(t.datos, en3d)}</div>`;
   const cuerpo = DIBUJO[t.tipo](t.datos, ultima, en3d);
-  return ultima ? `<div class="tarjeta t-${t.tipo}">${cuerpo}</div>` : `<details class="tarjeta t-${t.tipo}"><summary>${t.tipo === 'borradores' ? 'Ver los borradores. No se han enviado' : 'Ver el detalle'}</summary>${cuerpo}</details>`;
+  return ultima ? `<div class="tarjeta t-${t.tipo}">${cuerpo}</div>` : `<details class="tarjeta t-${t.tipo}"><summary>${t.tipo === 'borradores' ? 'Ver los borradores. No se han enviado' : t.tipo === 'simulacion' ? 'Ver la simulación' : 'Ver el detalle'}</summary>${cuerpo}</details>`;
 }
 // La primera frase es la respuesta; el resto la explica.
 function frases(texto) {
@@ -283,8 +288,9 @@ function pintar(xs, pendiente) {
   if (primera || pregunto || sigue) mostrarUltimo(primera);
   else if (xs.at(-1)?.de === 'asistente' && !aLaVista()) $('#nuevo').hidden = false;   // no se mueve a quien está leyendo: se le avisa
 }
+const ofrecerSimular = () => { $('#simular').hidden = Boolean(vistos.findLast(deAlba)?.tarjeta?.datos?.confirmar); };   // si hay un «¿Confirmas?», primero se decide
 async function ponerseAlDia(pedido, t) {
-  try { const xs = await pedido; if (t !== turno || ocupada) return; vistos = xs; pintar(vistos); cabecera3d(); $('#aviso').textContent = ''; }
+  try { const xs = await pedido; if (t !== turno || ocupada) return; vistos = xs; pintar(vistos); cabecera3d(); ofrecerSimular(); $('#aviso').textContent = ''; }
   catch {
     if (t !== turno || ocupada) return;
     if (vistos.length) $('#aviso').textContent = 'Se perdió la conexión. Lo que ves puede estar atrasado.';
@@ -320,7 +326,11 @@ const crecer = () => { const t = $('#texto'); t.style.height = 'auto'; t.style.h
 const esperar = () => { $('#aviso').textContent = $('#texto').value.trim() ? 'Espera a que Alba termine: tu mensaje sigue aquí.' : 'Espera a que Alba termine.'; };   // se borra cuando contesta
 const mandar = () => { const t = $('#texto').value; if (!t.trim()) return; if (ocupada) return esperar(); $('#texto').value = ''; crecer(); enviar(t); };
 
-$('#sugerencias').innerHTML = PREGUNTAS.map(p => `<button type="button" data-decir="${p}">${p}</button>`).join('');
+const rapidas = xs => xs.map(p => `<button type="button" data-decir="${p}">${p}</button>`).join('');
+$('#sugerencias').innerHTML = rapidas(PREGUNTAS);
+$('#simular').insertAdjacentHTML('beforeend', rapidas(SIMULAR));
+const angosta = matchMedia('(max-width:980px)'), acomodar = () => $(angosta.matches ? '#sugerencias' : '.lado').append($('#simular'));   // en el celular van en la misma fila que las preguntas: no empujan la conversación
+angosta.onchange = acomodar; acomodar();
 $('#escribir').onsubmit = e => { e.preventDefault(); mandar(); };
 $('#texto').oninput = crecer;
 $('#texto').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); mandar(); } };
@@ -335,7 +345,7 @@ document.onclick = e => {
   if ('copiar' in b.dataset) return copiar(b);
   if (b.dataset.decir) { if (ocupada) esperar(); else enviar(b.dataset.decir); $('#texto').focus({preventScroll: true}); } else alDia();
 };
-if (!enVivo) { $('.ejemplo').textContent = 'Conversación grabada'; for (const x of document.querySelectorAll('#escribir button,#escribir textarea')) x.disabled = true; }
+if (!enVivo) { $('.ejemplo').textContent = 'Conversación grabada'; for (const x of document.querySelectorAll('#escribir button,#escribir textarea,#simular button')) x.disabled = true; }
 let vuelta = Promise.resolve();   // de a una: una respuesta atrasada no puede devolver la pantalla a lo de antes
 async function refrescar(primera) {
   if (!primera) await revisarCorreo();
