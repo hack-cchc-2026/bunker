@@ -131,7 +131,7 @@ class Pantalla(ConServicios):
         origen, cita = ORIGEN.split(" Su correo dice: «")
         self.ve(pg.locator(".leido"), cita.rstrip("». "), origen)
         self.ve(pg.locator("aside"), "Acordar un calendario de pago con la inmobiliaria", "Pago a 45 días como máximo. Sin costo financiero.", "−$315 M", "$190 M")
-        self.ve(pg.locator("#veredicto"), "Tu caja no baja de $190 millones y tu contratista tampoco queda en rojo.")
+        self.ve(pg.locator("#veredicto"), "A fin de mes, tu caja no baja de $190 millones y tu contratista tampoco queda en rojo.")
         fijas = {"GRIS": ("Pago a 30 días", A_30), "ROJO": ("Pago a 75 días, sin actuar", A_75)}
         electrico = {"GRIS": ("Como estaba", [47, 36, 25, 21, 21, 25, 32, 45, 55])}
         self.curvas(pg, "La caja de tu empresa", **fijas, VERDE=("Con esta opción", A_45))
@@ -145,7 +145,7 @@ class Pantalla(ConServicios):
         # «Miren los dos gráficos. La constructora se salva. Pero el contratista eléctrico queda sin caja en enero.»
         self.curvas(pg, "La caja de tu empresa", **fijas, VERDE=("Con esta opción", TRASPASO))
         self.curvas(pg, "La caja de tu contratista", **electrico, VERDE=("Con esta opción", ELECTRICO_TRASPASO))
-        self.ve(pg.locator("#veredicto"), "Tu caja no baja de $60 millones, pero tu contratista queda sin caja en enero de 2027.")
+        self.ve(pg.locator("#veredicto"), "A fin de mes, tu caja no baja de $60 millones, pero tu contratista queda sin caja en enero de 2027.")
         self.foto(pg, "3-traspaso")
         pg.check("input[value=compra]")  # aquí la curva de la empresa sí baja de cero
         self.ve(pg.locator("#veredicto"), "Tu empresa queda sin caja en diciembre de 2026")
