@@ -167,7 +167,7 @@ function cabecera3d() {
     else if (t?.tipo === 'financiamiento' && suya && vistos[i - 1]?.de !== 'gerente') aprobado = null;
     aviso = t?.tipo === 'aviso' && suya && t.datos.confirmar === 'aprobado' ? t.datos : null;
   });
-  $('body>header a').href = aprobado && ruta3d(DECIDIDO, calculoDe(aprobado)?.f.dias_avisados) || 'obra3d.html';
+  $('body>header a').href = aprobado && ruta3d(DECIDIDO, calculoDe(aprobado)?.f.dias_avisados) || 'obra3d.html?proyecto=t3';
 }
 const tasas = f => (f.supuestos ?? []).filter(s => s.includes('%')).join('|');
 // Un enlace por mensaje, y solo en el último. Obra y plazo salen de las tarjetas, nunca del texto.
