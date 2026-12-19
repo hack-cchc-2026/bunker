@@ -100,6 +100,7 @@ Medido el 18-12-2026 con `evaluar.py`, sobre casos inventados por nosotros: 4 me
 | Primera, 16 | 15 | Adivinaba el cobro si había dos pendientes |
 | Segunda, 6 | 4 | Leía mal «no alcanzamos a pagar el…» y los pagos en partes |
 | Tercera, 7 | 7 | – |
+| Cuarta, 12 | No quedó anotado | Los cuatro errores que encontró el equipo, y correos parecidos |
 
 Son pocos casos y ninguno es un correo real: sirve para encontrar fallas, no para prometer un porcentaje.
 

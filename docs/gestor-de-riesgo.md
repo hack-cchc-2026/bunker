@@ -10,13 +10,15 @@ python3 -m unittest
 ```
 
 ## Qué hace cada uno
-| Vigilante | Mira | Corre |
+| Vigilante | Mira | Cada cuánto debería correr |
 |---|---|---|
 | **Macro** | Dólar, cobre, petróleo, inflación, tasa del Banco Central, tasa hipotecaria, sismos | Todos los días, 7:00 |
 | **Micro** | Precio del cable, hormigón y terminaciones, sueldos, financiamiento del banco, stock de viviendas | Cada semana y al llegar una cotización |
 | **Local** | Días de pago, atraso de obra, ventas, desistimientos, sobrecosto, error de la proyección, cotizaciones | Todos los días y al cargar un dato |
 
 Los tres entregan la misma señal: valor, calidad del dato, nivel, efecto en cada actor, acción y quién decide. Está pensada para el Vigía, que avisa, y el Consejero, que compara opciones. **Todavía no está conectada a ellos.** Hoy son reglas revisables, no un modelo de lenguaje.
+
+**Hoy ninguno corre solo:** hay que ejecutar el comando de arriba.
 
 ## Cómo se fija el nivel
 El límite no está en la variable, sino en la caja. La **holgura** es el peor saldo del año si todo sigue como hoy.
@@ -50,16 +52,15 @@ La inflación, la tasa del Banco Central, el petróleo y los sueldos no dejan a 
 ## Fuentes
 | Dato | Fuente | Segunda fuente | ¿Automático? |
 |---|---|---|---|
-| Dólar, inflación | Cuadros web del Banco Central | mindicador.cl (la inflación, por la UF) | Sí |
+| Dólar, cobre, tasa del Banco Central, inflación | Cuadros web del Banco Central | mindicador.cl (la inflación, por la UF) | Sí |
 | Tasa hipotecaria, petróleo, sueldos | Cuadros web del Banco Central | No | Sí |
-| Cobre, tasa del Banco Central | mindicador.cl | No | Sí |
 | Sismos | USGS | No | Sí |
 | Cable, hormigón, terminaciones | Cotización del proveedor; referencia, índice de la CChC a junio de 2026 | No | No |
 | Stock de viviendas | CChC | No | No |
 | Datos de la obra | La empresa | No | No |
 
 - Los cuadros del Banco Central no son una API: si cambia la página, la lectura falla, se avisa y se usa el último valor. En producción conviene su API, que es gratis y pide registro.
-- mindicador.cl copia al Banco Central: la segunda lectura detecta errores de copia, no errores de origen.
+- mindicador.cl copia al Banco Central: la segunda lectura detecta errores de copia, no errores de origen. El detalle de cada dato está en [fuentes](fuentes-macro.md).
 - No encontramos un índice chileno de precios de cables.
 
 ## Los supuestos del edificio contra fuentes públicas

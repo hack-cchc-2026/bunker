@@ -117,7 +117,9 @@ def documento():
         "## Impacto: cómo decirlo", "",
         f"- **Sí:** «En este edificio, el acuerdo evita que falten {m(-tarde['saldo_peor'])} y evita pagar {m(o['linea']['costo'])} por una línea de crédito».",
         f"- **No:** «Bunker ahorra {m(-tarde['saldo_peor'])}». Es plata que falta en un mes, no una pérdida: la caja final es la misma con el acuerdo.",
-        "- **No:** sumar las dos cifras. Son dos salidas al mismo problema.", "",
+        "- **No:** sumar las dos cifras. Son dos salidas al mismo problema.",
+        "- **No:** mezclar estas cifras con las del cobrador, el lector de contratos, la proyección económica o el cálculo de un piloto. "
+        "Son ejemplos aparte y [no están conectados a la demo](arquitectura.md#qué-está-conectado-y-qué-es-solo-código).", "",
         "## ¿Y si un supuesto está mal?", "",
         "Cambiamos un supuesto a la vez, con pago a 75 días.", "",
         "| Supuesto | Peor caja de la constructora | Aguanta hasta |", "|---|---|---|",
