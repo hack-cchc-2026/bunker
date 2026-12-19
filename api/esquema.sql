@@ -55,3 +55,25 @@ do $$ begin
       for each statement execute function bunker.solo_agregar();
   end if;
 end $$;
+
+-- Empresas, personas y sesiones. Solo se usan con BUNKER_LOGIN=1 (api/sesiones.py). De la clave y del token se guarda el hash.
+create table if not exists bunker.empresas (
+  id text primary key check (id ~ '^[a-z0-9]+(-[a-z0-9]+)*$'), nombre text not null);
+create table if not exists bunker.usuarios (
+  correo text primary key check (correo = lower(correo)), persona text not null,
+  rol text not null check (rol in ('ve','propone','aprueba')),
+  empresa text not null references bunker.empresas, clave text not null);
+create unique index if not exists usuarios_persona on bunker.usuarios (empresa, lower(persona)); -- el nombre firma las acciones
+create table if not exists bunker.sesiones (
+  token text primary key, correo text not null references bunker.usuarios on delete cascade,
+  creada timestamptz not null default now(), vence timestamptz not null);
+create table if not exists bunker.intentos (correo text not null, cuando timestamptz not null default now());
+-- Solo si faltan: alterar bloquea la tabla aunque la columna ya exista.
+do $$ begin
+  if not exists (select from pg_attribute where attrelid = 'bunker.proyectos'::regclass and attname = 'empresa') then
+    alter table bunker.proyectos add column empresa text references bunker.empresas;
+  end if;
+  if not exists (select from pg_attribute where attrelid = 'bunker.acciones'::regclass and attname = 'empresa') then
+    alter table bunker.acciones add column empresa text;  -- de quién hizo la acción; sin referencia, para que nada la borre
+  end if;
+end $$;
