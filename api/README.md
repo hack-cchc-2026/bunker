@@ -85,7 +85,9 @@ Si falta el dato real de una partida con monto en el mes, es un error: no se tom
 - Solo mira lo que la obra trae entre sus supuestos. Una obra cargada desde Excel parte sin ellos.
 - **La UF no se actualiza por aquí:** la proyección ya supone cuánto subirá, y se contaría dos veces.
 - Cuánto pesa cada variable en cada costo es un supuesto nuestro, por validar con mentores.
-- El Vigía todavía no usa estas lecturas: sus avisos siguen con `valor_hoy`. Alguien tiene que pedir la revisión.
+- Si se aprueba un valor nuevo, un consejo calculado antes ya no se puede aprobar: hay que pedir otro.
+- **Nadie lo corre todos los días.** El Vigía no usa estas lecturas: sus avisos siguen con `valor_hoy`. Alguien tiene que pedir la revisión.
+- Para conectarlo falta que la revisión de las 7:00 llame a `proponer` cuando el cambio importe en la caja, que el aviso se pueda aprobar en la pantalla y decidir desde qué monto avisar.
 
 ## Permisos
 **Por defecto no se piden llaves** (modo demostración): `persona` viene en el pedido y no se verifica. Lo dicen `GET /estado` y el registro de arranque.

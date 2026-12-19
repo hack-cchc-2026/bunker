@@ -11,7 +11,7 @@ Una constructora paga sueldos y materiales cada mes, pero cobra después. Si qui
 Un edificio **inventado** de 80 departamentos, visto por la constructora que lo construye.
 
 1. **Todo en calma.** La inmobiliaria paga a 30 días y la caja nunca baja de $419 millones.
-2. **Llega un correo.** La inmobiliaria avisa que pagará a 75 días. Bunker lee la fecha y cita la frase.
+2. **Llega un correo.** La inmobiliaria avisa que pagará a 75 días el estado de pago 10 y los que siguen. Bunker lee la fecha y cita la frase.
 3. **Bunker avisa.** No habrá caja desde enero de 2027. En marzo faltarán **$315 millones**.
 4. **Compara cuatro salidas** y muestra su efecto en la constructora y en su contratista eléctrico.
 
