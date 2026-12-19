@@ -187,11 +187,12 @@ class Obra(unittest.TestCase):
 
     def test_si_ya_aprobo_parte_con_lo_que_evito(self):
         self.abrir("?momento=rescate&decidido=1&segundo=1")
-        self.assertEqual((self.texto("#frase"), self.estado()["t"]), ("Esto es lo que evitaste", self.estado()["parada"]))
+        self.assertEqual((self.texto("#frase"), self.estado()["t"]), ("Esto es lo que puedes evitar", self.estado()["parada"]))
         self.assertFalse(self.pg.locator("#rescatar").is_visible())
         self.assertNotIn(SIN_DECIDIR, self.texto("main"))
         self.abrir("?momento=rescate&decidido=1&segundo=4.5")
-        self.assertEqual(self.texto("#frase"), VUELTA)
+        self.assertEqual(self.texto("#frase"), "Volvamos al 19 de diciembre: así sigue la obra con tu decisión")
+        self.assertEqual(self.revisar(1366), ([], []))
         self.abrir("?momento=rescate&decidido=1")  # sigue solo
         self.assertTrue(self.estado()["seq"])
         self.pg.keyboard.press("f")
@@ -224,6 +225,10 @@ class Obra(unittest.TestCase):
                     self.assertEqual(self.texto(".con em"), f"{cuesta} de financiamiento y {multa} de multas")
                     self.assertEqual("llega al tope" in self.texto(".sin span"), dias == 90)
                     self.assertEqual(self.revisar(ancho), ([], []))
+                    queda = next(x["rescate"]["linea_disponible_clp"] for x in d["dias"] if x["fecha"] == d["fechas"]["entrega_rescate"])
+                    self.assertEqual(self.texto("#linea"), f"Quedan ${round(queda / 1e6)} millones de línea sin usar")
+                    letra = self.pg.locator("#letra").bounding_box()
+                    self.assertLessEqual(letra["y"] + letra["height"], alto)  # la línea de las UF se ve entera sin bajar
                     self.foto(f"{dias}-rescate-{ancho}")
                     self.assertEqual(self.fallas, [])
 
@@ -392,6 +397,17 @@ class Obra(unittest.TestCase):
         expect(self.pg.locator("#plano")).to_be_visible()
         self.assertGreater(self.pg.locator("#plano rect").count(), DATOS["pisos"] * 3)
         self.foto("sin-3d-1920")
+
+    def test_si_no_se_usa_la_linea_no_se_nombra(self):
+        d = json.loads(json.dumps(DATOS))
+        for x in d["dias"]:
+            x["rescate"]["linea_disponible_clp"] = min(x["rescate"]["linea_disponible_clp"], 1) * 200_000_000
+        pg = self.navegador.new_page()
+        self.addCleanup(pg.close)
+        pg.route("**/obra3d-datos.json", lambda r: r.fulfill(json=d))
+        pg.goto(self.url + "?momento=rescate&3d=no")
+        expect(pg.locator("#frase")).to_have_text(DECIDIO)
+        expect(pg.locator("#linea")).to_be_hidden()
 
     def test_todo_texto_ajeno_se_muestra_como_texto(self):
         malo = "<img src=x onerror=alert(1)>"

@@ -11,7 +11,7 @@ const LENTO = matchMedia('(prefers-reduced-motion: reduce)'), ANGOSTO = matchMed
 const OTROS_PLAZOS = ['60', '90']; // cada uno es un archivo aparte
 
 async function iniciar() {
-  const p = new URLSearchParams(location.search), pedido = p.get('dias'), D = await (await fetch(`obra3d-datos${OTROS_PLAZOS.includes(pedido) ? `-${pedido}` : ''}.json`)).json(), R = D.rescate;
+  const p = new URLSearchParams(location.search), pedido = p.get('dias'), decidido = p.get('momento') === 'rescate' && p.get('decidido') === '1', D = await (await fetch(`obra3d-datos${OTROS_PLAZOS.includes(pedido) ? `-${pedido}` : ''}.json`)).json(), R = D.rescate;
   const F = Object.fromEntries(Object.entries(D.fechas).map(([k, f]) => [k, dia(f)])), dias = D.dias.map(x => ({...x, t: dia(x.fecha)}));
   const t0 = dias[0].t, t1 = dias.at(-1).t, lleno = Math.max(...dias.flatMap(x => [x.sin_actuar.caja_clp, x.rescate.caja_clp])), cuantosPisos = t => t.pisos[1] - t.pisos[0] + 1, pisosTotal = D.tareas.reduce((s, t) => s + cuantosPisos(t), 0);
 
@@ -37,6 +37,7 @@ async function iniciar() {
   const enPesos = uf => Math.round(uf * D.uf_clp / 1e6), multaSin = Math.max(...dias.map(x => x.sin_actuar.multa_uf)), cuesta = Math.round(R.costo_clp / 1e6), multaCon = enPesos(R.multa_sin_uf), pide = D.multa.uf_dia ? Math.round((R.multa_sin_uf - R.multa_con_uf) / D.multa.uf_dia) : 0;
 
   // ---- Lo fijo ----------------------------------------------------------------------------------------------------------------
+  const libres = dias.map(x => x.rescate.linea_disponible_clp).filter(x => x > 0), usaLinea = libres.length > 0 && Math.min(...libres) < Math.max(...libres); // si nunca se usa, no se nombra
   const peorMes = Math.max(...dias.map(x => x.sin_actuar.caja_falta_clp)), millones = x => (x / 1e6).toLocaleString('es-CL', {maximumFractionDigits: 1});
   $('#obra').textContent = D.obra; $('#rotulo').textContent = D.rotulo;
   if (pedido !== null) { const hay = pedido === String(D.pago.avisado_dias); $('#pregunta').hidden = false; $('#pregunta').textContent = hay ? `Simulación: ¿y si pagan a ${D.pago.avisado_dias} días?` : `No hay simulación para ese plazo. Esta es a ${D.pago.avisado_dias} días`; }
@@ -47,7 +48,7 @@ async function iniciar() {
   $('.sin b').textContent = `$${num.format(enPesos(multaSin))}`; if (multaSin >= D.multa.tope_uf) $('.sin span').textContent = 'millones en multas: llega al tope'; $('.con b').textContent = `$${num.format(cuesta + multaCon)}`; $('.con em').textContent = `${num.format(cuesta)} de financiamiento y ${num.format(multaCon)} de multas`;
   $('#letra').textContent = `Multas: ${num.format(multaSin)} UF contra ${num.format(R.multa_sin_uf)} UF. Proyectado, por confirmar.`; $('#condicion').textContent = `Si aceptan ${pide} días más, la multa baja a $${num.format(enPesos(R.multa_con_uf))} millones`;
   const escribir = (t, largo) => { const f = new Date(t * DIA); if (largo) return f.toLocaleDateString('es-CL', {day: 'numeric', month: 'long', timeZone: 'UTC'}); return `${f.getUTCDate()} ${MESES[f.getUTCMonth()]} ${f.getUTCFullYear()}`; };
-  const BIEN = 'La obra avanza', CAMBIO = `Pagará a ${D.pago.avisado_dias} días, no a ${D.pago.pactado_dias}`, FRENO = 'Sin decidir, la obra se frena', RITMO = 'La obra retoma su ritmo', VUELTA = `Volvamos al ${escribir(F.aviso, true)}: esto pasa si decides ese día`, EVITASTE = 'Esto es lo que evitaste', SIGUE = 'Decidió a tiempo: la obra sigue', FIN = 'Decidió a tiempo: la obra se terminó';
+  const BIEN = 'La obra avanza', CAMBIO = `Pagará a ${D.pago.avisado_dias} días, no a ${D.pago.pactado_dias}`, FRENO = 'Sin decidir, la obra se frena', RITMO = 'La obra retoma su ritmo', VUELTA = `Volvamos al ${escribir(F.aviso, true)}: ${decidido ? 'así sigue la obra con tu decisión' : 'esto pasa si decides ese día'}`, EVITAR = 'Esto es lo que puedes evitar', SIGUE = 'Decidió a tiempo: la obra sigue', FIN = 'Decidió a tiempo: la obra se terminó';
 
   // ---- Carta Gantt --------------------------------------------------------------------------------------------------------------
   // Cerrada: una barra por partida y la ruta crítica en una línea. Abierta: una barra por tarea del programa.
@@ -77,9 +78,9 @@ async function iniciar() {
     const t = Math.round(S.t * 8) / 8; V = vista({...S, t}); const listo = V.tr > .9995, nivel = V.general, senal = listo ? 'Terminada' : nivel ? ['', 'Atrasada', 'Con multas'][nivel] : V.atraso < 1 ? 'Al día' : 'En marcha';
     document.body.dataset.nivel = nivel; const cuerpo = document.body.classList; cuerpo.toggle('espera', !seq && !S.r); cuerpo.toggle('corriendo', !pausa); cuerpo.toggle('cerrado', S.cuentas > 0); pon($('#senal'), senal);
     pon($('.del-plan b'), `${Math.round(V.tp * 100)} %`); pon($('.del-real b'), `${Math.round(V.tr * 100)} %`);
-    const vacia = V.caja < 5e5, linea = V.linea >= 5e5; $('#caja').classList.toggle('falta', vacia && !linea); pon($('#caja b'), `$${num.format(Math.max(0, V.caja) / 1e6)}`); // si ni frenando la obra alcanza, en caja hay $0 y los supuestos dicen cuánto falta
+    const vacia = V.caja < 5e5, linea = usaLinea && V.linea >= 5e5; $('#caja').classList.toggle('falta', vacia && !linea); pon($('#caja b'), `$${num.format(Math.max(0, V.caja) / 1e6)}`); // si ni frenando la obra alcanza, en caja hay $0 y los supuestos dicen cuánto falta
    
-    const pide = !linea && V.tarde && S.r < .5; $('#linea').hidden = !linea && !pide; $('#linea').classList.toggle('pide', pide); pon($('#linea'), linea ? `Más $${num.format(V.linea / 1e6)} millones de línea del banco` : pide ? `En el peor mes faltan $${millones(peorMes)} millones` : '');
+    const pide = !linea && V.tarde && S.r < .5; $('#linea').hidden = !linea && !pide; $('#linea').classList.toggle('pide', pide); pon($('#linea'), linea ? `Quedan $${num.format(V.linea / 1e6)} millones de línea sin usar` : pide ? `En el peor mes faltan $${millones(peorMes)} millones` : '');
     $('#pago').classList.toggle('no', V.tarde); pon($('#pago'), V.tarde ? `Pagará a ${D.pago.avisado_dias} días` : `Paga a ${D.pago.pactado_dias} días`); $('#banco').style.opacity = S.r;
     $('#atraso').hidden = S.cuentas > 0; pon($('#atraso b'), num.format(V.atraso)); pon($('#atraso span'), V.atraso === 1 ? 'día de atraso' : 'días de atraso');
     $('#cuentas').hidden = !S.cuentas; $('.con').classList.toggle('ya', S.cuentas > 1); $('#letra').hidden = S.cuentas < 2; $('#condicion').hidden = !S.cond;
@@ -108,7 +109,7 @@ async function iniciar() {
     S.vuelve = true; S.mensaje = s >= 1.5 && s < 7.2; S.frase = s < 2.8 ? VUELTA : s < 7 ? RITMO : FIN; S.carta = s > 8.9; S.trabaja = s > 2.8 && s < 7; S.frente = 1;
   }});
   // Cuando ya se aprobó en la demo: primero lo que habría pasado, y sigue solo con el rescate.
-  const ANTES = 2.5, evitado = {dura: ANTES + 10, en(s) { rescatar(parada).en(Math.max(0, s - ANTES)); if (s < ANTES) S.frase = EVITASTE; }};
+  const ANTES = 2.5, evitado = {dura: ANTES + 10, en(s) { rescatar(parada).en(Math.max(0, s - ANTES)); if (s < ANTES) S.frase = EVITAR; }};
   function correr(x) { seq = x; seg = 0; pausa = false; S.foco = null; x.en(0); if (LENTO.matches) saltar(); sucio = true; }
   function saltar() { if (seq) { seq.en(seq.dura); seq = null; pausa = true; S.trabaja = false; } sucio = true; }
   // Si alguien toma el control en medio de una secuencia, queda en uno de los dos futuros, no a medio camino.
@@ -198,7 +199,7 @@ async function iniciar() {
   // ---- Partida: ?momento=inicio (o nada) reproduce; sin-actuar y rescate llegan directo a la imagen final.
   // Con &segundo=7 queda detenida en ese segundo de la secuencia: sirve para ensayar y para las fotos. ----------------------------------------------
   const momento = p.get('momento');
-  correr(ABRIR); if (momento === 'sin-actuar' || momento === 'rescate') saltar(); const decidido = momento === 'rescate' && p.get('decidido') === '1'; if (decidido) correr(evitado); else if (momento === 'rescate') { rescate(); saltar(); }
+  correr(ABRIR); if (momento === 'sin-actuar' || momento === 'rescate') saltar(); if (decidido) correr(evitado); else if (momento === 'rescate') { rescate(); saltar(); }
   if (p.has('segundo')) { correr(decidido ? evitado : momento === 'rescate' ? rescatar(parada) : ABRIR); if (seq) { seg = limite(Number(p.get('segundo')) || 0, 0, seq.dura); seq.en(seg); pausa = true; } } pintar();
   if (p.get('3d') !== 'no') try {
     const {crear} = await import('./obra3d-escena.js'), E = crear($('#lienzo'), D), medir = () => { E.medir($('#hueco')); sucio = true; }; medir(); new ResizeObserver(medir).observe($('#hueco')); addEventListener('resize', medir); escena = E; $('#plano').style.display = 'none';
