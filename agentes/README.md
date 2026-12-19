@@ -50,7 +50,15 @@ comparar → redactar → proponer → [decide el gerente] → [responde la cont
 | `GET /avisos?proyecto=&estado=` | Bandeja. La comparación completa viene en `propuesta` |
 | `POST /avisos/{id}/decidir` | `aprobado`, `editado` (otra `opcion` u otro `mensaje`) o `rechazado` (con `motivo`) |
 | `POST /avisos/{id}/respuesta` | `{"acepta": true, "persona": "..."}` |
+| `GET /estado` | Si se piden llaves |
 | `GET /vigia/grafo`, `GET /consejero/grafo` | Diagramas generados desde el código |
+
+**Permisos:** son los mismos de la API (`api/permisos.py`, guía en `api/README.md`). Sin `BUNKER_LLAVES`, modo demostración: no se piden llaves y `persona` viene en el pedido. Con ella, cada llamada lleva `X-Bunker-Llave` y la persona sale de la llave:
+- `ve`: leer los avisos de sus proyectos.
+- `propone`: además, pedir una revisión o un consejo. Para incluir un contratista, la llave también debe alcanzar ese proyecto.
+- `aprueba`: además, decidir avisos y anotar la respuesta de la contraparte.
+
+Cada acción e intento negado queda en `bunker.acciones`. La revisión diaria corre `vigia.py` directo, sin pasar por la API, y no necesita llave.
 
 ## Uso
 ```
@@ -59,7 +67,7 @@ python vigia.py [proyecto]
 uvicorn servidor:app --port 19007
 python -m unittest          # necesita Postgres; borra sus obras de prueba
 ```
-Variables: `BUNKER_DB`, `BUNKER_LLM_URL`, `BUNKER_LLM_MODELO`, `BUNKER_LLM_LLAVE`. Por defecto usa un modelo local con Ollama.
+Variables: `BUNKER_DB`, `BUNKER_LLM_URL`, `BUNKER_LLM_MODELO`, `BUNKER_LLM_LLAVE`, `BUNKER_LLAVES`. Por defecto usa un modelo local con Ollama.
 
 Archivos: `acciones.py` (opciones y regla, sin IA), `consejero.py` y `vigia.py` (grafos), `redactor.py` (IA y controles), `memoria.py` y `servidor.py`.
 
@@ -70,5 +78,5 @@ Archivos: `acciones.py` (opciones y regla, sin IA), `consejero.py` y `vigia.py` 
 - La línea supone que el banco la aprueba. El monto que se pide incluye girar para pagar intereses: a 75 días son $323 millones, para un déficit de $315 millones.
 - Si la inmobiliaria cambia el plazo otra vez, se cuenta el atraso completo desde los cobros originales. Si entre medio se cerró un mes o cambió la caja, se cuenta desde la caja vigente, y con medios meses el resultado es aproximado.
 - Solo hay un consejo vivo por obra: pedir otro reemplaza al anterior, aunque esperara respuesta.
-- `persona` no se verifica: los permisos son T25.
+- Sin llaves activas, `persona` no se verifica.
 - Recargar una obra con `api/datos.py` borra sus avisos.

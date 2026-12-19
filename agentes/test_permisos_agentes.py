@@ -1,0 +1,113 @@
+"""Permisos del servicio de agentes. Necesita Postgres; usa obras INVENTADAS que borra. No llama al modelo."""
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from fastapi.testclient import TestClient
+
+import servidor  # primero: agrega api/ a la ruta
+import datos
+import permisos
+import redactor
+from test_consejero import C, K, constructora, contratista
+
+CONSULTA = {"dias_pago": 60, "dias_pactados": 30}
+
+
+class TestPermisos(unittest.TestCase):
+    def setUp(self):
+        carpeta = tempfile.TemporaryDirectory()
+        self.addCleanup(carpeta.cleanup)
+        for p in (patch.dict(os.environ, {"BUNKER_LLAVES": str(Path(carpeta.name) / "llaves.json")}),
+                  patch.object(redactor, "pedir", side_effect=TimeoutError("sin modelo"))):
+            p.start()
+            self.addCleanup(p.stop)
+        self.ve, self.propone, self.aprueba, self.ajena = (
+            permisos.crear(*x) for x in (("Vera", "ve", [C]), ("Pía", "propone", [C]), ("Ana", "aprueba", [C, K]), ("Luz", "aprueba", [K])))
+        with datos.conectar() as con:
+            datos.cargar(con, [constructora(), contratista()])
+            self.desde = con.execute("select coalesce(max(id), 0) as n from bunker.acciones").fetchone()["n"]
+        self.addCleanup(self.limpiar)
+        ctx = TestClient(servidor.app)
+        self.api = ctx.__enter__()
+        self.addCleanup(ctx.__exit__, None, None, None)
+
+    def limpiar(self):
+        with datos.conectar() as con:
+            con.execute("delete from bunker.proyectos where id = any(%s)", ([C, K],))
+            for id in (C, K):
+                datos.olvidar(con, id)
+
+    def post(self, ruta, cuerpo=None, llave=None):
+        return self.api.post(ruta, json=cuerpo, headers={permisos.ENCABEZADO: llave} if llave else {})
+
+    def registro(self):
+        with datos.conectar() as con:
+            return [(f["accion"], f["persona"], f["resultado"]) for f in con.execute(
+                "select * from bunker.acciones where id > %s order by id", (self.desde,))]
+
+    def test_sin_llave_no_entra(self):
+        for ruta in (f"/proyectos/{C}/vigia", f"/proyectos/{C}/consejero", "/avisos/1/decidir", "/avisos/1/respuesta"):
+            self.assertEqual(self.post(ruta).status_code, 401, ruta)
+        self.assertEqual(self.api.get("/avisos").status_code, 401)
+        self.assertEqual(self.api.get("/estado").json()["permisos"], "activos")
+        self.assertEqual(self.registro(), [(a, None, "negado") for a in
+                                           ("revisar_vigia", "pedir_consejo", "decidir_aviso", "anotar_respuesta", "avisos")])
+
+    def test_caso_completo_del_consejero(self):
+        ruta = f"/proyectos/{C}/consejero"
+        self.assertEqual(self.post(ruta, CONSULTA, self.ve).status_code, 403)
+        self.assertEqual(self.post(ruta, CONSULTA, self.ajena).status_code, 403)
+        self.assertEqual(self.post(ruta, {**CONSULTA, "contratista": K}, self.propone).status_code, 403)  # no puede ver esa caja
+        id = self.post(ruta, CONSULTA, self.propone).json()["aviso"]
+        decidir, anotar = (f"/avisos/{id}/decidir", {"estado": "aprobado", "persona": "Otra"}), (f"/avisos/{id}/respuesta", {"acepta": True})
+        for llave in (self.ve, self.propone, self.ajena):
+            self.assertEqual(self.post(*decidir, llave).status_code, 403)
+        self.assertEqual(self.post(*decidir, self.aprueba).status_code, 200)
+        for llave in (self.ve, self.propone, self.ajena):
+            self.assertEqual(self.post(*anotar, llave).status_code, 403)
+        self.assertEqual(self.post(*anotar, self.aprueba).json()["resultado"], "aplicado")
+        self.assertEqual(self.post(*anotar, self.aprueba).status_code, 409)
+        a, = [x for x in self.api.get("/avisos", headers={permisos.ENCABEZADO: self.ve}).json() if x["id"] == id]
+        self.assertEqual((a["decidido_por"], a["propuesta"]["respuesta"]["persona"]), ("Ana", "Ana"))
+        self.assertEqual([r for r in self.registro() if r[2] != "negado"],
+                         [("pedir_consejo", "Pía", "hecho"), ("decidir_aviso", "Ana", "hecho"),
+                          ("anotar_respuesta", "Ana", "hecho"), ("anotar_respuesta", "Ana", "fallido")])
+
+    def test_avisos_del_vigia(self):
+        with datos.conectar() as con:
+            con.execute("update bunker.proyectos set caja_inicial = -100 where id = %s", (C,))
+        self.assertEqual(self.post(f"/proyectos/{C}/vigia", llave=self.ve).status_code, 403)
+        id = self.post(f"/proyectos/{C}/vigia", llave=self.propone).json()["aviso"]
+        ruta, cuerpo = f"/avisos/{id}/decidir", {"estado": "aprobado"}
+        self.assertEqual(self.post(ruta, cuerpo, self.propone).status_code, 403)
+        self.assertEqual(self.post(ruta, cuerpo, self.aprueba).json()["resultado"], "aprobado")
+        self.assertEqual(self.post("/avisos/999999999/decidir", cuerpo, self.aprueba).status_code, 404)
+
+    def test_cada_uno_ve_sus_avisos(self):
+        self.post(f"/proyectos/{C}/consejero", CONSULTA, self.propone)
+        h = {permisos.ENCABEZADO: self.ajena}
+        self.assertEqual(self.api.get("/avisos", headers=h).json(), [])
+        self.assertEqual(self.api.get(f"/avisos?proyecto={C}", headers=h).status_code, 403)
+
+    def test_demostracion_pide_el_nombre_en_el_pedido(self):
+        del os.environ["BUNKER_LLAVES"]
+        id = self.post(f"/proyectos/{C}/consejero", CONSULTA).json()["aviso"]
+        self.assertEqual(self.post(f"/avisos/{id}/decidir", {"estado": "aprobado"}).status_code, 422)
+        self.assertEqual(self.post(f"/avisos/{id}/decidir", {"estado": "aprobado", "persona": "Ana"}).status_code, 200)
+        self.assertEqual(self.post(f"/avisos/{id}/respuesta", {"acepta": True}).status_code, 422)
+
+    def test_el_vigia_diario_no_necesita_llave(self):
+        for env in (os.environ, {**os.environ, "BUNKER_LLAVES": "/no/existe"}):
+            r = subprocess.run([sys.executable, "vigia.py", C], cwd=Path(servidor.__file__).parent, capture_output=True, text=True,
+                               env={**env, "BUNKER_LLM_URL": "http://127.0.0.1:9/v1"})
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertIn("sin_novedad", r.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()
