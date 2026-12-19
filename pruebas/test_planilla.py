@@ -154,6 +154,17 @@ class Planilla(unittest.TestCase):
         self.firmar("si")
         self.ve("h1", "Acuerdo aplicado a la caja")
 
+    def test_la_decision_completa_se_ve_sin_bajar(self):
+        self.pg.set_viewport_size({"width": 1440, "height": 900})
+        self.p.correo()
+        self.pg.reload()
+        self.ve(".portada", "marzo de 2027 te faltan $315 millones", "14 de febrero", "enero de 2027", "Acordar un calendario de pago", "$190 M", "Sin costo financiero", "Gerente de finanzas", "Aprobar no envía nada")
+        fondo = "e => e.getBoundingClientRect().bottom"
+        self.assertLess(self.pg.locator("#revisar").evaluate(fondo), 900)
+        self.pg.click("#revisar")
+        expect(self.pg.locator("input[name=opcion]:checked")).to_be_focused()
+        expect(self.pg.locator(".opciones")).to_be_in_viewport()
+
     def test_en_el_celular_las_dos_tablas_muestran_los_mismos_meses(self):
         self.pg.set_viewport_size({"width": 390, "height": 844})
         self.p.dias_a_mano(self.pg)

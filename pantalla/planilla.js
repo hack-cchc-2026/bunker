@@ -123,6 +123,13 @@ const pasos = n => `<ol class="pasos" aria-label="Avance del caso">${PASOS.map((
 const portada = (clase, paso, titulo, bajada, prueba = '') => `<section class="portada ${clase}"><div class="obra"><span>${esc(obra.nombre)}</span>${paso == null ? '' : pasos(paso)}</div><h1>${titulo}</h1><p class="bajada">${bajada}</p>${prueba}</section>`;
 const cifra = n => `<span class="cifra">${millones(n)}</span>`;
 
+// La decisión completa a la primera mirada: qué conviene, cuánto queda, cuánto cuesta, quién decide y qué sigue. El detalle está más abajo.
+function salida(p) {
+  const o = p.opciones.find(x => x.id === p.recomendada), c = o?.constructora, dato = (t, v) => `<div><dt>${t}</dt><dd>${v}</dd></div>`;
+  return `<div class="salida"><dl>${o ? dato('Bunker recomienda', `${esc(o.nombre)}<small>${detalle(o)}</small>`) + dato('Tu peor mes, si aceptan', `${plata(c.saldo_peor)}<small>${esc(c.mes_peor)}</small>`) + dato('Costo', o.costo > .5 ? plata(o.costo) : o.costo < -.5 ? `Ahorra ${plata(-o.costo)}` : 'Sin costo financiero') : dato('Bunker no recomienda ninguna', 'Ninguna opción alcanza por sí sola')}${dato('Decide', 'Gerente de finanzas')}</dl>
+    <div class="sigue"><button type="button" class="pri" id="revisar">Revisar y decidir</button><small>Aprobar no envía nada ni cambia la caja.</small></div></div>`;
+}
+
 function pintar() {
   // Una propuesta reemplazada ya terminó: se muestra la caja de hoy.
   const p = aviso?.propuesta.seguimiento === 'reemplazado' ? null : aviso?.propuesta, main = $('#consejo');
@@ -143,7 +150,7 @@ function pintar() {
     main.innerHTML = (listo ? portada(o?.constructora.sin_caja ? 'alerta' : 'calma', 4, o?.constructora.sin_caja ? `Acuerdo aplicado, pero te faltan ${cifra(o.constructora.saldo_peor)}` : 'Acuerdo aplicado a la caja',
           `${esc(o?.nombre)}. Lo aprobó <b>${esc(aviso.decidido_por)}</b>. La respuesta la anotó <b>${esc(p.respuesta?.persona)}</b>.`)
       : fija ? portada('espera', 2, `Falta la respuesta ${`de ${DESTINO[p.opcion]}`.replace('de el ', 'del ')}`, `Aprobó <b>${esc(aviso.decidido_por)}</b>. La caja no cambia hasta que anotes qué respondieron.`)
-      : portada('alerta', 1, `En ${esc(s.mes_peor)} te faltan ${cifra(s.saldo_peor)}`, `${p.ronda ? 'No aceptaron la propuesta anterior; esta es la siguiente. ' : ''}${plazo} Tu caja queda en rojo desde ${esc(s.sin_caja)}.`, evidencia(p.origen)))
+      : portada('alerta', 1, `En ${esc(s.mes_peor)} te faltan ${cifra(s.saldo_peor)}`, `${p.ronda ? 'No aceptaron la propuesta anterior; esta es la siguiente. ' : ''}${plazo} Tu caja queda en rojo desde ${esc(s.sin_caja)}.`, evidencia(p.origen) + salida(p)))
       + (fija && !listo ? formRespuesta(p) : '')
       + `<div id="curvas">${curvas(p)}</div><div id="veredicto" aria-live="polite">${veredicto(p)}</div>${lista(p, fija)}`
       + (listo ? formEvento('¿Volvió a cambiar el plazo?', 'Calcular de nuevo') : fija ? '' : `<div id="accion">${formDecision(p)}</div>`)
@@ -218,6 +225,7 @@ $('#consejo').onchange = ev => {
 };
 $('#consejo').onclick = async ev => {
   if (ev.target.id === 'ejemplo') { $('#texto').value = EJEMPLO; $('#texto').setCustomValidity(''); return $('#texto').focus(); }
+  if (ev.target.id === 'revisar') { $('.opciones').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'}); return ($('.opciones input:checked') ?? $('.opciones input')).focus({preventScroll: true}); }
   if (ev.target.id !== 'copiar') return;
   // Sin https el navegador no da acceso al portapapeles: se deja el texto seleccionado.
   try { await navigator.clipboard.writeText(aviso.propuesta.mensaje); ev.target.textContent = 'Copiado'; }

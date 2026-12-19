@@ -62,3 +62,7 @@ body>footer{padding:0 36px 18px;background:none}
 @media(max-width:700px){.grafico{position:relative}.empresa .cab h2 small::after{content:"Desliza →";display:block}.fila>:first-child{align-self:stretch;display:grid;align-content:center}.contratista .cab>:first-child{display:block}.opcion{column-gap:10px}.opcion .num b{font-size:15px}}
 /* Que se vean todos los enlaces, en dos filas */
 @media(max-width:820px){nav[aria-label=Vistas]{flex-wrap:wrap;overflow:visible}}
+/* La decisión a la primera mirada, dentro de la portada */
+.salida{margin-top:10px;padding-top:14px;border-top:1px solid rgb(255 255 255/.28);display:flex;flex-wrap:wrap;gap:14px 32px;align-items:center}.salida dl{flex:1 1 620px;display:grid;grid-template-columns:1.9fr 1.1fr 1fr 1fr;gap:12px 24px;margin:0}
+.salida dt{font-size:14px;color:#d6e2f2}.salida dd{margin:2px 0 0;font-weight:600;font-size:18px;line-height:1.25;color:#fff}.salida dd small{display:block;font-weight:400;font-size:14px}.salida .sigue{display:grid;gap:6px;justify-items:start}.salida .sigue small{font-size:14px}.opciones{scroll-margin-top:16px}
+@media(max-width:700px){.salida dl{grid-template-columns:1fr 1fr;flex-basis:100%}.salida dl>:first-child{grid-column:1/-1}.salida .sigue,.salida .pri{width:100%}}
