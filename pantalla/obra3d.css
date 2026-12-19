@@ -18,7 +18,8 @@ html{font-size:min(.5208333vw,.9259259vh)}
 
 /* La caja */
 #plata{left:0;top:9rem;width:64rem;height:72rem;pointer-events:none}#flujo{position:absolute;inset:0;width:100%;height:100%}
-#quien{position:absolute;left:24.5rem;top:2.6rem;font-weight:600;color:#fff;line-height:1.2}#pago{display:block;font-style:normal;color:var(--verde)}#pago.no{color:#ff8a75}
+#quien{position:absolute;left:20rem;top:2.6rem;font-weight:600;color:#fff;line-height:1.2}#pago{display:block;font-style:normal;color:var(--verde)}#pago.no{color:#ff8a75}#pago.lento{color:var(--ambar)}
+#banco{position:absolute;left:32.4rem;top:13.6rem;font-size:2.4rem;font-weight:600;color:#b5dcff;opacity:0;white-space:nowrap}
 .cifra-grande{color:#fff}.cifra-grande b{font:700 11.6rem/.92 BC;font-variant-numeric:tabular-nums;letter-spacing:-.01em}.cifra-grande small{display:block;font-size:2.8rem;color:#c4d6d0;font-weight:600}.cifra-grande span{font:700 3.6rem/1 BC;margin-left:.8rem}
 #caja{position:absolute;left:6rem;top:54rem;white-space:nowrap}.falta{color:#ff6a57}.falta small{color:#ff9d8f}
 
@@ -37,6 +38,7 @@ html{font-size:min(.5208333vw,.9259259vh)}
 #multas.corre #multa{color:var(--rojo);text-shadow:0 0 5rem rgb(255 68 51/.5)}#multas.corre #multa small{color:#ffb5aa}
 #multas.baja #multa{color:#fff;text-shadow:none}
 #condicion{font-weight:600;font-size:3rem;line-height:1.15;color:#fff;border-left:.5rem solid var(--verde);padding-left:1.4rem;margin:.6rem 0 1.4rem}
+#condicion small{display:block;font-size:2.4rem;font-weight:400;color:#c4d6d0;margin-top:.5rem}#tarifa{font-size:2.4rem;color:#a9c0b9}#multas:not(.corre) #tarifa{visibility:hidden}
 #atraso{font-size:3rem;color:#c4d6d0;margin-top:.8rem}#atraso b{font:700 5rem/1 BC;color:#fff}
 #rescatar{font:700 4.4rem/1 BC;width:100%;min-height:10rem;margin-top:3.4rem;background:var(--or)}#rescatar:hover{background:#ff8f52}
 .espera #rescatar{animation:llama 1.8s ease-in-out infinite alternate}@keyframes llama{to{box-shadow:0 0 6rem rgb(255 111 31/.75)}}
@@ -57,7 +59,7 @@ html{font-size:min(.5208333vw,.9259259vh)}
 #nombres{position:absolute;left:6rem;top:4.4rem;bottom:1.4rem;width:20rem;display:grid;font-size:2.4rem;font-weight:600;color:#fff;align-items:center}
 #cancha{position:absolute;left:27rem;right:6rem;top:0;bottom:1.4rem;touch-action:pan-y;cursor:ew-resize;user-select:none;-webkit-user-select:none}
 #meses{height:4.4rem;position:relative}#meses span{position:absolute;top:.7rem;font-size:2.4rem;color:#a9c0b9;white-space:nowrap;padding-left:.8rem}#meses span::before{content:"";position:absolute;left:0;top:0;height:19rem;border-left:.1rem solid #24423b}
-#filas{position:absolute;inset:4.4rem 0 0;display:grid}.fila{position:relative}.fila+.fila{border-top:.1rem solid #1b332e}
+#filas{position:absolute;inset:4.4rem 0 0;display:grid}.fila{position:relative}.primera:not(:first-child){border-top:.1rem solid #2c4b44}.apagada{opacity:.22!important}
 .fila>*{position:absolute}.b-plan{top:14%;height:30%;border:.2rem solid var(--plan);opacity:.75;background:rgb(207 228 255/.08)}.critica.b-plan{border-width:.4rem;opacity:1}
 .b-plan.critica::after{content:"";position:absolute;right:-.9rem;top:50%;width:1.5rem;height:1.5rem;background:#fff;transform:translateY(-50%) rotate(45deg)}
 .b-real{top:52%;height:36%;background:var(--c)}.b-cola{top:52%;height:36%;background:repeating-linear-gradient(-45deg,var(--c) 0 .3rem,transparent .3rem 1.1rem);border:.2rem solid var(--c);border-left:0;transition:opacity .6s}
@@ -85,6 +87,7 @@ dialog h2{font:700 4.4rem/1.1 BC;margin-bottom:1.6rem}dialog ul{padding-left:1.1
 #ver-carta{padding:10px;margin-top:10px;gap:5px}#ver-carta strong{font-size:18px}#hoja{height:24px;background-size:auto}
 #mensaje{order:0;position:absolute!important;left:14px;right:14px;top:250px;width:auto;padding:18px;z-index:2}#mensaje h2{font-size:28px}#mensaje p{font-size:18px;margin:8px 0}#mensaje b{font-size:24px}
 #mandos{order:4;padding:12px 14px 0}#mandos button{flex:1}#claves{order:5;padding:12px 14px;font-size:15px;gap:16px}
+#banco{left:145px;top:54px;font-size:14px}#condicion small,#tarifa{font-size:15px}
 #gantt{order:6;height:280px;width:100%}#nombres{left:14px;top:40px;width:88px;font-size:15px;line-height:1.1}#cancha{left:104px;right:16px}#meses{height:40px}#meses span{font-size:15px;top:9px;padding-left:4px}#meses span::before{height:240px}#filas{inset:40px 0 0}#fecha{width:44px;margin-left:-22px}#fecha output{font-size:18px;line-height:30px;padding:0 10px;top:4px}
 .obra3d dialog{padding:20px;font-size:17px;width:calc(100vw - 20px);max-width:none}dialog h2{font-size:25px}.sello-borrador{font-size:19px}#texto-carta{padding:14px}#falla{font-size:20px}}
 @media(prefers-reduced-motion:reduce){.obra3d *,.obra3d *::before{animation:none!important;transition:none!important}}
