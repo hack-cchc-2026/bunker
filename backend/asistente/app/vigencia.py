@@ -9,8 +9,9 @@ from zoneinfo import ZoneInfo
 
 from . import dominio
 
-# Días que dura cada tema. SUPUESTO POR VALIDAR con cada empresa: nadie del equipo los comprobó todavía.
-VENCE = {"materiales": 7, "planificacion": 14, "caja": 30, "financiamiento": 30, "contratos": 30}
+# Días que dura cada tema. PROPUESTOS POR EL EQUIPO, POR VALIDAR CON CADA EMPRESA.
+# Un contrato no está: no vence por antigüedad, vale hasta que se modifique o termine.
+VENCE = {"materiales": 7, "planificacion": 7, "caja": 1, "financiamiento": 7}
 NOMBRE = {"planificacion": "planificación"}
 MAXIMO = 3  # para que se pueda escuchar
 

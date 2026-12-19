@@ -48,12 +48,12 @@ class DatosViejos(unittest.TestCase):
             b.revisar()
             normales = [b.decir(p)["texto"] for p in self.PREGUNTAS]
             self.assertTrue(all("Ojo: los datos" not in t for t in normales))
-        with ConFechas({"materiales": 70, "planificacion": 10}) as b:
+        with ConFechas({"materiales": 70, "planificacion": 5, "contratos": 400}) as b:
             b.revisar()
             material, factoring, retencion = (b.decir(p)["texto"] for p in self.PREGUNTAS)
             self.assertEqual(material, f"{normales[0]} Ojo: los datos de materiales de Edificio T3 son del {b.dia('materiales')}, hace 70 días. Confírmalos antes de decidir.")
-            self.assertEqual([factoring, retencion], normales[1:])  # usan otros temas
-            self.assertNotIn("planificación", b.decir("¿Cómo va el Edificio T3?")["texto"])  # 10 días: todavía no vence
+            self.assertEqual([factoring, retencion], normales[1:])  # usan otros temas, y un contrato no vence por antiguo
+            self.assertNotIn("planificación", b.decir("¿Cómo va el Edificio T3?")["texto"])  # 5 días: todavía no vence
             fila = next(o for o in b.semaforo() if o["obra_id"] == "edificio")
             self.assertEqual(set(fila["datos_por_tema"]), set(TEMAS))
 

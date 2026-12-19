@@ -30,14 +30,19 @@ Si la respuesta usa un tema con datos vencidos, Alba lo agrega: «Ojo: los datos
 | Tema | Vence a los |
 |---|---|
 | Materiales | 7 días |
-| Planificación | 14 días |
-| Caja, financiamiento y contratos | 30 días |
+| Planificación | 7 días |
+| Financiamiento | 7 días |
+| Caja | 1 día |
+| Contratos | No vencen por antigüedad: valen hasta que se modifiquen o terminen |
 
-**Son supuestos por validar**: cada empresa actualiza a su ritmo. `BUNKER_DATOS_VIGENTES_DIAS` pone un solo plazo para todos; `levantar.py` lo usa para que los ejemplos, que tienen fecha fija, no envejezcan.
+**Son plazos propuestos por el equipo, por validar con cada empresa.** Se cuentan en días de calendario: la caja de ayer no se advierte; la de anteayer, sí. `BUNKER_DATOS_VIGENTES_DIAS` pone un solo plazo para todos; `levantar.py` lo usa para que los ejemplos, que tienen fecha fija, no envejezcan.
 
 - **Que no avise no prueba que el dato esté vigente.** La fecha es la de la última entrega del tema. Un correo de pago renueva la de los temas con pago aunque el resto de ese tema siga igual.
 - La fecha es la de la última revisión de la obra. Si llegaron datos después, la advertencia sigue hasta que se revise de nuevo.
 - No cubre los documentos que cita Alba, los borradores ni las cifras de la Cámara, que muestran su propia fecha o se confirman aparte.
+- No revisa si un contrato se modificó o terminó.
+
+**Siguiente paso, sin construir:** cuando un dato vence, actualizarlo si el cliente lo entrega o simular qué pasa si cambió. Hoy Alba solo advierte.
 
 ## Uso
 Con la llave de la empresa en `X-Bunker-Llave`:
