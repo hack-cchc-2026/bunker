@@ -3,7 +3,7 @@
   leer -> (sin novedad: fin) -> explicar -> avisar -> (ya avisado: fin) -> esperar -> registrar
 
 Las cifras salen de api/cierre.py. La IA solo redacta la causa. No envía, no paga y no cambia la proyección.
-  python vigia.py [proyecto ...]     revisa esos proyectos, o todos
+  python vigia.py [proyecto ...]     revisa la caja y los cobros de esos proyectos, o de todos
 """
 import sys
 import uuid
@@ -210,15 +210,18 @@ def decidir(grafo, aviso, estado, persona, motivo=None):
 
 
 if __name__ == "__main__":
+    import cobros
+    import consejero
     import memoria
     with memoria.abrir() as m:
-        grafo = construir(m)
+        grafo, grafo_consejero = construir(m), consejero.construir(m)
         with datos.conectar() as con:
             ids = sys.argv[1:] or [f["id"] for f in con.execute("select id from bunker.proyectos order by id")]
         fallas = 0
         for i in ids:
             try:
                 print(revisar(grafo, i))
+                print(cobros.revisar(grafo_consejero, i))
             except Exception as err:  # una obra con error no detiene la revisión de las demás
                 fallas += 1
                 print(f"ERROR {i}: {err}", file=sys.stderr)

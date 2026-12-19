@@ -9,7 +9,9 @@ leer → explicar → avisar → [decide una persona] → registrar
 Revisa todas las obras cada día a las 7:00, o cuando se le pide. Si un aviso no cambió, no lo repite; si cambiaron las cifras, lo actualiza. Cuando la API aprueba un cierre de mes, el Vigía vuelve a revisar esa obra; si ya no falta caja, el aviso pendiente se cierra solo, con su motivo.
 
 ## Consejero: compara opciones y sigue el caso
-Parte cuando la inmobiliaria avisa que pagará más tarde.
+Parte solo, cuando detecta que un estado de pago se atrasará. También se le puede pedir.
+
+**Cómo lo detecta** (`cobros.py`, sin IA): la inmobiliaria anunció una fecha más tardía que el plazo vigente, o el plazo venció y el cobro sigue sin pagarse. Lo revisa al anotar un cobro y cada día a las 7:00, después del Vigía. Redondea el atraso hacia arriba, de 15 en 15 días, y no repite uno que ya consultó.
 ```
 comparar → redactar → proponer → [decide el gerente] → [responde la contraparte] → aplicar
    ↑                                                             │
@@ -47,6 +49,8 @@ comparar → redactar → proponer → [decide el gerente] → [responde la cont
 |---|---|
 | `POST /proyectos/{id}/vigia` | Revisar la obra ahora |
 | `POST /proyectos/{id}/consejero` | Pedir un consejo: `{"dias_pago": 75, "contratista": "...", "compra_partida": "..."}` |
+| `POST /proyectos/{id}/cobros` | Anotar un estado de pago; si hay atraso y falta caja, el consejo sale solo |
+| `GET /proyectos/{id}/cobros` | Ver los estados de pago |
 | `GET /avisos?proyecto=&estado=` | Bandeja. La comparación completa viene en `propuesta` |
 | `POST /avisos/{id}/decidir` | `aprobado`, `editado` (otra `opcion` u otro `mensaje`) o `rechazado` (con `motivo`) |
 | `POST /avisos/{id}/respuesta` | `{"acepta": true, "persona": "..."}` |
@@ -61,10 +65,12 @@ python -m unittest          # necesita Postgres; borra sus obras de prueba
 ```
 Variables: `BUNKER_DB`, `BUNKER_LLM_URL`, `BUNKER_LLM_MODELO`, `BUNKER_LLM_LLAVE`. Por defecto usa un modelo local con Ollama.
 
-Archivos: `acciones.py` (opciones y regla, sin IA), `consejero.py` y `vigia.py` (grafos), `redactor.py` (IA y controles), `memoria.py` y `servidor.py`.
+Archivos: `acciones.py` (opciones y regla, sin IA), `consejero.py` y `vigia.py` (grafos), `cobros.py` (detecta atrasos), `redactor.py` (IA y controles), `memoria.py` y `servidor.py`.
 
 ## Límites
-- El plazo nuevo se carga a mano: el Vigía todavía no detecta solo un pago atrasado.
+- Los cobros se anotan a mano o por la API. Todavía no hay conexión con el correo, el banco ni el ERP.
+- Sin fecha anunciada, el atraso se estima con los días que ya pasaron: es un mínimo y crece con el tiempo.
+- Se supone que los pagos siguientes tardarán lo mismo que el cobro atrasado.
 - La tasa de la línea (1,5 % mensual) y el alza de las compras (7,7 % anual) son supuestos por validar con mentores.
 - El Consejero trabaja solo para la constructora, con un contratista a la vez, y no combina opciones.
 - La línea supone que el banco la aprueba. El monto que se pide incluye girar para pagar intereses: a 75 días son $323 millones, para un déficit de $315 millones.
