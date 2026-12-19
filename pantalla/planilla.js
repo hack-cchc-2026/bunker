@@ -227,7 +227,8 @@ $('#consejo').onsubmit = ev => {
     const dias = Number($('#dias').value);
     return hacer(b, 'Calculando y redactando…', async () => {
       const compra = obra.partidas.some(x => x.id === COMPRA) ? COMPRA : null;
-      const r = await pedir(`${AGENTES}/proyectos/${encodeURIComponent(OBRA)}/consejero`, {dias_pago: dias, contratista: obra.contratista, compra_partida: compra});
+      const r = await pedir(`${AGENTES}/proyectos/${encodeURIComponent(OBRA)}/consejero`, {dias_pago: dias, contratista: obra.contratista, compra_partida: compra,
+        visto: aviso ? `${aviso.id} ${aviso.propuesta.seguimiento}` : ''});   // si el caso ya cambió, el agente responde 409
       if (r.resultado === 'sin_problema') throw final(`Con pago a ${dias} días la caja igual alcanza. No hay nada que decidir.`);
     });
   }

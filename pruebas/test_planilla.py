@@ -102,6 +102,38 @@ class Planilla(unittest.TestCase):
         self.assertIn("planilla.html", self.pg.url)
         self.ve("h1", "Falta la respuesta de la inmobiliaria")
 
+    def test_si_la_caja_cambio_no_deja_aprobar(self):
+        self.p.dias_a_mano(self.pg)
+        expect(self.pg.locator("#decidir")).to_be_visible()
+        self.p.cerrar_mes()
+        self.firmar("aprobar")   # la pestaña aún no sabe que la caja cambió
+        expect(self.pg.locator("#error")).to_be_visible()
+        expect(self.pg.locator("button[value=aprobar]")).to_be_disabled()
+        expect(self.pg.locator("#responder")).to_have_count(0)
+
+    def test_despues_de_rechazar_se_calcula_de_nuevo(self):
+        self.p.dias_a_mano(self.pg)
+        self.pg.fill("#motivo", "Prefiero negociar")
+        self.firmar("rechazar")
+        expect(self.pg.locator("#decidir")).to_have_count(0)
+        self.p.dias_a_mano(self.pg)
+        expect(self.pg.locator("#decidir")).to_be_visible()
+
+    def test_una_pestana_vieja_no_anula_el_acuerdo(self):
+        self.p.dias_a_mano(self.pg)
+        expect(self.pg.locator("#decidir")).to_be_visible()
+        otra = self.p.abrir()   # la otra pantalla, sobre el mismo caso
+        expect(otra.locator("#decidir")).to_be_visible()
+        otra.fill("#persona", "Gerencia")
+        otra.click("button[value=aprobar]")
+        expect(otra.locator("#responder")).to_be_visible()
+        self.pg.click("summary:has-text('Calcular de nuevo')")
+        self.pg.fill("#dias", "40")
+        self.pg.click("#evento button")
+        self.ve("#error", "Otra persona ya decidió o cambió este caso")
+        self.firmar("si")
+        self.ve("h1", "Acuerdo aplicado a la caja")
+
 
 if __name__ == "__main__":
     unittest.main()
