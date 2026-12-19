@@ -203,6 +203,19 @@ class TestRecibir(unittest.TestCase):
             self.assertEqual(self.recibir("Pagaremos el 24 de diciembre.", "24 de diciembre")["resultado"], "sin_problema")
             self.assertEqual(self.aviso(a)["propuesta"]["seguimiento"], "reemplazado")
 
+    def test_el_primer_correo_corrige_los_dias_escritos_a_mano(self):
+        C = test_consejero.C
+        for texto, frase, esperado, dias in (("Pagaremos el 30 de enero.", "30 de enero", "pendiente", 60),
+                                             ("Pagaremos el 5 de enero.", "5 de enero", "sin_problema", 45)):
+            with self.subTest(frase):
+                with datos.conectar() as con:
+                    con.execute("delete from bunker.cobros where proyecto = %s", (C,))
+                cobros.anotar(C, "EP 2", 120, P, contratista=test_consejero.K)
+                a = consejero.aconsejar(self.grafo, C, 90, contratista=test_consejero.K)["aviso"]
+                r = self.recibir(texto, frase)
+                self.assertEqual((r["resultado"], r["dias_pago"]), (esperado, dias))
+                self.assertEqual(self.aviso(a)["propuesta"]["seguimiento"], "reemplazado")
+
     def test_un_correo_no_anula_lo_que_aprueban_al_mismo_tiempo(self):
         cobros.anotar(test_consejero.C, "EP 2", 120, P, contratista=test_consejero.K)
         a = self.recibir("Pagaremos el 30 de enero.", "30 de enero")["aviso"]
