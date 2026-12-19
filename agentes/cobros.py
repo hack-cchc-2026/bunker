@@ -5,7 +5,7 @@ Un cobro es un estado de pago presentado. Hay dos señales, y ninguna usa IA:
   - el plazo vigente venció y el cobro sigue sin pagarse.
 Se revisa al anotar un cobro y todos los días, después del Vigía.
 """
-from datetime import date
+from datetime import date, timedelta
 
 import acciones
 import consejero
@@ -20,7 +20,7 @@ def dias_de(cobro, hoy):
     return -(-dias // acciones.PASO_DIAS) * acciones.PASO_DIAS
 
 
-def _origen(c, hoy, dias, vigente):
+def _origen(p, c, hoy, dias, vigente):
     f = lambda d: d.strftime("%d-%m-%Y")
     if c["pago_anunciado"] and c["pago_anunciado"] >= hoy:
         senal = f"La inmobiliaria anunció que lo pagará el {f(c['pago_anunciado'])}"
@@ -28,7 +28,11 @@ def _origen(c, hoy, dias, vigente):
             senal += f". Su correo dice: «{c['cita'].rstrip('.')}»"
     else:
         senal = f"Al {f(hoy)} sigue sin pagarse"
-    return {"cobro": c["id"], "dias": dias, "detectado": hoy.isoformat(), "cita": c["cita"],
+    # El consejo supone que los pagos que vienen se atrasan igual. Aquí va la otra cuenta: que se atrase solo este.
+    vence, llega = c["presentado"] + timedelta(vigente), c["presentado"] + timedelta(dias)
+    if c["pago_anunciado"] and c["pago_anunciado"] >= hoy:
+        llega = c["pago_anunciado"]
+    return {"solo": acciones.solo_un_cobro(p, float(c["monto"]), vence, llega), "cobro": c["id"], "dias": dias, "detectado": hoy.isoformat(), "cita": c["cita"],
             "texto": f"{c['id']}, presentado el {f(c['presentado'])} a {vigente} días. {senal}."}
 
 
@@ -79,7 +83,7 @@ def revisar(grafo, proyecto, hoy=None, pedido_por=None):
         else:
             r = consejero.aconsejar(grafo, proyecto, min(dias, 365), contratista=c["contratista"],
                                     parametros={"compra_partida": c["compra_partida"]} if c["compra_partida"] else {},
-                                    origen=_origen(c, hoy, dias, vigente), pedido_por=pedido_por)
+                                    origen=_origen(p, c, hoy, dias, vigente), pedido_por=pedido_por)
         if r["resultado"] == "espera_respuesta":
             # Hay un acuerdo aprobado sin respuesta: se deja constancia y se vuelve a mirar cuando respondan.
             return {**r, "cobro": c["id"], "dias_pago": dias}
@@ -117,7 +121,7 @@ def mejorar(grafo, proyecto, cobro, hoy, pedido_por=None):
         else:
             r = {**consejero.aconsejar(grafo, proyecto, min(dias, 365), contratista=c["contratista"],
                                        parametros={"compra_partida": c["compra_partida"]} if c["compra_partida"] else {},
-                                       origen=_origen(c, hoy, dias, vigente), pedido_por=pedido_por), "dias_pago": dias}
+                                       origen=_origen(p, c, hoy, dias, vigente), pedido_por=pedido_por), "dias_pago": dias}
         # Desde la fecha nueva se cuenta otra vez: si después vuelve a atrasarse, avisa.
         con.execute("update bunker.cobros set dias_consultados = %s where proyecto = %s and id = %s and dias_consultados > %s",
                     (dias_de(filas[cobro], hoy), proyecto, cobro, dias_de(filas[cobro], hoy)))

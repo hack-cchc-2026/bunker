@@ -130,6 +130,7 @@ class Pantalla(ConServicios):
         self.ve(pg.locator(".bajada"), "La inmobiliaria avisó que pagará a 75 días en vez de 30. Tu caja queda en rojo desde enero de 2027.")
         origen, cita = ORIGEN.split(" Su correo dice: «")
         self.ve(pg.locator(".leido"), cita.rstrip("». "), origen)
+        self.ve(pg.locator(".leido"), "los pagos que vienen se atrasan igual. Si se atrasa solo este, en el peor mes quedan $2 millones")
         self.ve(pg.locator("aside"), "Acordar un calendario de pago con la inmobiliaria", "Pago a 45 días como máximo. Sin costo financiero.", "−$315 M", "$190 M")
         self.ve(pg.locator("#veredicto"), "A fin de mes, tu caja no baja de $190 millones y tu contratista tampoco queda en rojo.")
         fijas = {"GRIS": ("Pago a 30 días", A_30), "ROJO": ("Pago a 75 días, sin actuar", A_75)}

@@ -103,7 +103,12 @@ const YA_NO = 'La caja cambió después de esta propuesta, así que ya no se pue
 // Lo que leyó el agente en el correo, o el cobro que detectó solo: es la prueba de la alerta.
 function evidencia(o) {
   if (!o?.texto) return '';
-  return `<div class="leido">${o.cita ? `<small>Lo que leí en el correo</small><q>${esc(o.cita)}</q>` : '<small>Lo que detecté</small>'}<p>${esc(o.cita ? `${o.texto.split('. Su correo dice:')[0]}.` : o.texto)}</p></div>`;
+  return `<div class="leido">${o.cita ? `<small>Lo que leí en el correo</small><q>${esc(o.cita)}</q>` : '<small>Lo que detecté</small>'}<p>${esc(o.cita ? `${o.texto.split('. Su correo dice:')[0]}.` : o.texto)}</p>${alcance(o.solo)}</div>`;
+}
+// El correo habla de un cobro y la cuenta supone que los siguientes se atrasan igual: se dice, con las dos cifras.
+function alcance(solo) {
+  if (!solo) return '';
+  return `<p>Calculé que los pagos que vienen se atrasan igual. Si se atrasa solo este, en el peor mes ${solo.sin_caja ? 'faltan' : 'quedan'} ${millones(Math.abs(solo.saldo_peor))}.</p>`;
 }
 
 function lista(p, fija) {
