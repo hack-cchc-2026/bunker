@@ -133,17 +133,44 @@ El repo trae el comando, no el reloj. En Linux, agrega esta línea con `crontab 
 ```
 Revisa todas las obras a las 7:00, hora de tu computador. Para correrla ahora: `cd agentes && python vigia.py`.
 
-## Opcional: pedir una llave a cada persona
-Por defecto cualquiera que llegue a los puertos puede ver y decidir. Para una demo en tu computador está bien; con datos reales, no.
+## Opcional: entrar con correo y clave
+Por defecto cualquiera que llegue a los puertos puede ver y decidir. Para una demo en tu computador está bien; con datos reales, no. Con esta opción cada persona entra con su clave y ve solo las obras de su empresa.
 
-Los permisos se explican en [api/README.md](../api/README.md#permisos). Define `BUNKER_LLAVES` igual en las terminales 1 y 2. **La pantalla todavía no envía la llave:** si los activas, deja de funcionar y hay que usar las consultas directas.
+**1. Carga dos empresas inventadas.** Apaga los tres programas y abre una terminal nueva en la carpeta `bunker`. Usa una base aparte:
+```bash
+source .venv/bin/activate
+createdb bunker_empresas
+export BUNKER_DB="dbname=bunker_empresas" BUNKER_USUARIOS="$HOME/bunker-usuarios.json"
+cd api && python empresas_demo.py && cd ..
+```
+Las claves se crean al azar y quedan en el archivo de `BUNKER_USUARIOS`, que solo tú puedes leer. Déjalo fuera del repo. Quién es cada persona y qué cifras deben salir está en [dos empresas](dos-empresas.md).
+
+**2. Enciende los tres programas** como en el paso 5, en terminales nuevas abiertas en la carpeta `bunker`, con dos cambios: `BUNKER_DB="dbname=bunker_empresas"` en las terminales 1 y 2, y `export BUNKER_LOGIN=1` **en las tres**.
+
+**3. Abre http://127.0.0.1:19006/mando.html.** Te lleva a la pantalla de entrada. Usa un correo y una clave del archivo. Con `ana@rocanorte.example` ves el Edificio T3; con `pedro@montelar.example`, el Edificio Arrayán.
+
+Para tus propias empresas y personas: `cd api && python sesiones.py` muestra los comandos. Cómo se protege y qué le falta: [api/README.md](../api/README.md#entrar-con-correo-y-clave-y-empresas).
+
+## Opcional: conversar con Alba por voz
+Necesita la opción anterior y una cuenta de ElevenLabs, que cobra por minuto. **El audio y las respuestas, con montos, salen a ese servicio:** [detalle](arquitectura.md#qué-sale-del-servidor).
+
+1. Guarda tu llave fuera del repo, en `~/.config/hack/elevenlabs.env`, con permisos 600: `ELEVENLABS_API_KEY=...`
+2. Crea el agente una vez, desde la carpeta `bunker`: `python alba/agente_voz.py`. Con `--revisar` muestra lo que enviaría, sin enviarlo.
+3. Reinicia la terminal 3. Al entrar aparece «Conversar con Alba».
+
+El micrófono necesita `localhost` o HTTPS.
+
+## Opcional: pedir una llave a cada persona
+Es para usar las consultas directas, sin pantalla. Con `BUNKER_LOGIN=1` no rige.
+
+Los permisos se explican en [api/README.md](../api/README.md#permisos). Define `BUNKER_LLAVES` igual en las terminales 1 y 2. **La pantalla no envía la llave:** si las activas, deja de funcionar. Para usar la pantalla con personas identificadas, entra con correo y clave.
 
 ## Correr las pruebas
 Usa una base aparte, porque las pruebas escriben en ella. Si falta `BUNKER_DB` o está vacía, las pruebas que requieren Postgres se omiten (`skipped`). Si ya está definida, verifica que apunte a la base de pruebas antes de correrlas.
 ```bash
 createdb bunker_pruebas
 export BUNKER_DB="dbname=bunker_pruebas"
-for carpeta in api motor agentes modelo riesgo; do (cd $carpeta && python -m unittest); done
+for carpeta in api motor agentes modelo riesgo alba; do (cd $carpeta && python -m unittest); done
 ```
 Cada carpeta termina en `OK`. No llaman a la inteligencia artificial.
 
@@ -159,9 +186,10 @@ Necesita Chrome y los programas `initdb` y `pg_ctl` de PostgreSQL. Si falta algo
 |---|---|
 | `database "..." does not exist` | Falta `createdb`, o definir `BUNKER_DB` en esa terminal |
 | `connection refused` o `No such file or directory` al conectar | PostgreSQL está apagado |
-| `address already in use` | Otro programa usa el puerto. Ciérralo: la pantalla siempre busca 19005 y 19007 |
+| `address already in use` | Otro programa usa el puerto. Ciérralo, o cambia el puerto y dilo en la terminal 3 con `BUNKER_CAJA_URL` y `BUNKER_AGENTES_URL`. Si mueves los agentes, cambia también `BUNKER_AGENTES_URL` en la terminal 1 |
 | «No hay conexión con Bunker» en la pantalla | Revisa las terminales 1 y 2 |
+| La pantalla no pide clave, o vuelve a pedirla siempre | `BUNKER_LOGIN=1` tiene que estar en las tres terminales |
 | «No pude leer el correo en este momento» | No hay modelo conectado. Escribe los días a mano |
 | Al cerrar un mes: «el Vigía no confirmó la revisión» | El cierre quedó guardado. Revisa la terminal 2 y `BUNKER_AGENTES_URL` |
 
-**Para usarlo desde otro computador de tu red**, agrega `--host` con la IP del equipo en las tres terminales y ponla en `BUNKER_AGENTES_URL`. La página y los programas deben estar en la misma dirección. Va sin cifrar: no lo publiques en internet.
+**Para usarlo desde otro computador de tu red**, agrega `--host` con la IP del equipo **solo en la terminal 3**. Las otras dos quedan en 127.0.0.1: la pantalla les habla a través de ella. Activa antes el ingreso con clave. Va sin cifrar: no lo publiques en internet.

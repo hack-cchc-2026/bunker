@@ -3,7 +3,7 @@
 Un motor común para inmobiliaria, constructora o contratista: partidas por mes, con lo original, lo proyectado y lo real.
 Todo se escribió durante el evento. **Los datos de ejemplo son inventados**; la obra oficial es la de T3.
 
-- Cómo levantarla: [docs/instalacion.md](../docs/instalacion.md). Queda en http://127.0.0.1:19005 y se prueba desde el navegador en `/docs`.
+- Cómo levantarla: [docs/instalacion.md](../docs/instalacion.md). Queda en http://127.0.0.1:19005 y se prueba desde el navegador en `/docs` (con el ingreso con clave activo, esa página no está).
 - Proyectos de ejemplo: `edificio-inmobiliaria` y `edificio-constructora`, el mismo edificio visto por cada una.
 
 | Consulta | Entrega |
@@ -30,7 +30,7 @@ Todo se escribió durante el evento. **Los datos de ejemplo son inventados**; la
 | `POST /planillas/revisar` | Qué entendió, qué celda corregir y cómo queda la caja. El archivo va como cuerpo. **No guarda** |
 | `POST /planillas?persona=` | Crea la obra. 422 con los errores, 409 si ya existe |
 | `GET /acciones?proyecto=&resultado=&limite=` | Registro de acciones, de la más nueva a la más antigua |
-| `GET /estado` | Si se piden llaves: `demostracion`, `activos` o `error`. No necesita llave |
+| `GET /estado` | Cómo se entra: `demostracion`, `login`, `activos` (llaves) o `error`. No necesita llave ni sesión |
 
 Las rutas de ventas son solo para proyectos de inmobiliaria (si no, 422) y no guardan nada. Cada respuesta trae sus supuestos o reglas.
 
@@ -140,13 +140,13 @@ Desde la pantalla: `fetch(url, {headers: {'content-type': 'application/json', 'X
 - Tras aprobar, la API llama al Vigía con la llave de quien aprobó. Así no existe una llave maestra entre servicios.
 - El código está en `permisos.py` y lo usan los dos servicios.
 
-**Dos personas, si la empresa lo pide.** Con llaves y `BUNKER_DOS_PERSONAS=1` en los dos servicios, nadie aprueba lo suyo: responde 403 y queda en el registro.
+**Dos personas, si la empresa lo pide.** Con login o llaves y `BUNKER_DOS_PERSONAS=1` en los dos servicios, nadie aprueba lo suyo: responde 403 y queda en el registro.
 - En un cierre, lo suyo es lo que propuso. En un consejo, el que pidió, o el que se abrió al anotar un cobro o un correo. Sigue siendo suyo si la contraparte no acepta y el agente propone otra opción.
 - Rechazar lo propio siempre se puede. Lo que el agente detectó solo lo aprueba cualquiera con ese rol.
-- Parte apagado: en una empresa chica puede haber una sola persona que aprueba. No rige sin llaves, porque ahí el nombre no se verifica.
+- Parte apagado: en una empresa chica puede haber una sola persona que aprueba. No rige en modo demostración, porque ahí el nombre no se verifica.
 
 ## Registro de acciones
-La tabla `bunker.acciones` guarda quién, qué, sobre qué proyecto, cuándo y el resultado: `hecho`, `fallido` (se permitió, pero no resultó) o `negado`. `verificada` dice si la persona salió de una llave.
+La tabla `bunker.acciones` guarda quién, qué, sobre qué proyecto, cuándo y el resultado: `hecho`, `fallido` (se permitió, pero no resultó) o `negado`. `verificada` dice si la persona salió de una llave o de una sesión.
 
 - Anota lo que cambia el estado y todo intento negado. No anota las consultas permitidas.
 - Tampoco anota un pedido con llave válida y formato inválido (un texto donde va un monto, por ejemplo): responde 422 antes de intentar la acción. Si lo que falla es una regla, sí queda como `fallido`.
