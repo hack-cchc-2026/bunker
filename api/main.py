@@ -14,6 +14,7 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from psycopg import DataError
 from pydantic import BaseModel, Field, FiniteFloat
 
 import aprobacion
@@ -49,6 +50,13 @@ def datos_invalidos(_, e):
     """El 422 de siempre. El error repite lo recibido, y un NaN no se puede escribir en JSON: va como texto."""
     detalle = json.loads(json.dumps(jsonable_encoder(e.errors())), parse_constant=str)
     return JSONResponse({"detail": detalle}, 422)
+
+
+@app.exception_handler(DataError)
+def datos_que_la_base_no_acepta(_, e):
+    """Por ejemplo, un carácter nulo o un número fuera de rango."""
+    logging.warning("La base rechazó un dato: %s", e)
+    return JSONResponse({"detail": "El pedido trae un dato que la base no acepta"}, 422)
 
 
 class Cierre(BaseModel):
@@ -121,9 +129,10 @@ app.get("/estado")(permisos.estado)
 
 
 @app.get("/acciones")
-def acciones(proyecto: str | None = None, limite: int = Query(default=100, ge=1, le=1000), q: Quien = Depends(quien)):
+def acciones(proyecto: str | None = None, resultado: Literal["hecho", "negado", "fallido"] | None = None,
+             limite: int = Query(default=100, ge=1, le=1000), q: Quien = Depends(quien)):
     """Registro de acciones, de la más nueva a la más antigua: quién, qué, sobre qué proyecto, cuándo y resultado."""
-    return permisos.acciones(q, proyecto, limite)
+    return permisos.acciones(q, proyecto, limite, resultado)
 
 
 @app.get("/proyectos")

@@ -22,7 +22,7 @@ Todo se escribió durante el evento. **Los datos de ejemplo son inventados**; la
 | `GET /proyectos/{id}/ventas/precios` | Tabla: tres precios abajo, el actual y tres arriba |
 | `GET /proyectos/{id}/ventas/necesaria?baja_precio_pct=5` | Cuánto más rápido hay que vender para que la rebaja convenga |
 | `GET /proyectos/{id}/ventas/semaforo?umbral_tir=12` | Verde, amarillo o rojo, con sus motivos |
-| `GET /acciones?proyecto=&limite=` | Registro de acciones, de la más nueva a la más antigua |
+| `GET /acciones?proyecto=&resultado=&limite=` | Registro de acciones, de la más nueva a la más antigua |
 | `GET /estado` | Si se piden llaves: `demostracion`, `activos` o `error`. No necesita llave |
 
 Las rutas de ventas son solo para proyectos de inmobiliaria (si no, 422) y no guardan nada. Cada respuesta trae sus supuestos o reglas.
@@ -78,7 +78,8 @@ Desde la pantalla: `fetch(url, {headers: {'content-type': 'application/json', 'X
 - El comando muestra la llave una sola vez; el archivo guarda solo su hash. Repetirlo para la misma persona reemplaza su llave. Para quitarla, borra su entrada. Rige al instante, sin reiniciar.
 - La persona que queda registrada sale de la llave. Si el pedido trae `persona`, se ignora.
 - Responde 401 sin llave o con una que no existe, y 403 si el rol o el proyecto no alcanzan.
-- **Falla cerrado:** si la variable está definida y el archivo falta o está malo, todo responde 503.
+- **Falla cerrado:** si la variable está definida y el archivo falta o está malo, todo responde 503, salvo `GET /estado`.
+- No piden llave `GET /estado` ni la documentación (`/docs`, `/redoc` y `/openapi.json`): muestran el código, no datos.
 - Tras aprobar, la API llama al Vigía con la llave de quien aprobó. Así no existe una llave maestra entre servicios.
 - El código está en `permisos.py` y lo usan los dos servicios.
 
@@ -86,6 +87,8 @@ Desde la pantalla: `fetch(url, {headers: {'content-type': 'application/json', 'X
 La tabla `bunker.acciones` guarda quién, qué, sobre qué proyecto, cuándo y el resultado: `hecho`, `fallido` (se permitió, pero no resultó) o `negado`. `verificada` dice si la persona salió de una llave.
 
 - Anota lo que cambia el estado y todo intento negado. No anota las consultas permitidas.
+- Tampoco anota un pedido con llave válida y formato inválido (un texto donde va un monto, por ejemplo): responde 422 antes de intentar la acción. Si lo que falla es una regla, sí queda como `fallido`.
+- Un pedido sin llave, o con una que no existe, queda sin proyecto y con la ruta en el detalle: así no tapa las acciones de una obra. `?resultado=hecho` las separa en la vista de quien alcanza todos los proyectos.
 - Solo se agrega: la base rechaza cambiar, borrar o vaciar. Protege de errores, no de quien administra la base.
 - Recargar una obra o reiniciar la demo no lo borra.
 - Se escribe después de la acción. Si esa escritura falla, la acción vale y la fila queda en el registro del servicio.

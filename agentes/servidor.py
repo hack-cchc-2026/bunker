@@ -95,14 +95,25 @@ def aconsejar(id: Proyecto, c: Consulta, q: Quien = Depends(quien)):
     return r
 
 
+def _sin_caja_ajena(q, a):
+    """Un consejo guarda la caja del contratista, que es otra obra: se quita si la llave no la alcanza."""
+    p, visibles = a["propuesta"] or {}, q.visibles()
+    if visibles is None or not p.get("contratista") or p["contratista"] in visibles:
+        return a
+    tapar = lambda motivos: ["hay un motivo del contratista que tu llave no permite ver" if "contratista" in m else m for m in motivos]
+    opciones = [{**o, "contratista": None, "por_que_no": tapar(o["por_que_no"])} for o in p["opciones"]]
+    return {**a, "propuesta": {**p, "contratista": None, "contratista_hoy": None, "huella": [p["huella"][0], None], "opciones": opciones}}
+
+
 @app.get("/avisos")
 def avisos(proyecto: Filtro = None, estado: Filtro = None, q: Quien = Depends(quien)):
     q.exigir("ve", proyecto)
     with datos.conectar() as con:
-        return con.execute("select * from bunker.avisos where (%(p)s::text is null or proyecto = %(p)s) "
-                           "and (%(e)s::text is null or estado = %(e)s) "
-                           "and (%(v)s::text[] is null or proyecto = any(%(v)s)) order by id desc limit 100",
-                           {"p": proyecto, "e": estado, "v": q.visibles()}).fetchall()
+        filas = con.execute("select * from bunker.avisos where (%(p)s::text is null or proyecto = %(p)s) "
+                            "and (%(e)s::text is null or estado = %(e)s) "
+                            "and (%(v)s::text[] is null or proyecto = any(%(v)s)) order by id desc limit 100",
+                            {"p": proyecto, "e": estado, "v": q.visibles()}).fetchall()
+    return [_sin_caja_ajena(q, a) for a in filas]
 
 
 @app.post("/avisos/{id}/decidir", name="decidir_aviso")
@@ -128,12 +139,12 @@ def respuesta(id: Aviso, r: Respuesta, q: Quien = Depends(quien)):
         return responder(consejero.responder, app.state.consejero, id, r.acepta, q.persona or "", r.motivo)
 
 
-@app.get("/vigia/grafo")
+@app.get("/vigia/grafo", dependencies=[Depends(quien)])
 def diagrama():
     """Diagrama del grafo en Mermaid, generado desde el código."""
     return {"mermaid": app.state.vigia.get_graph().draw_mermaid()}
 
 
-@app.get("/consejero/grafo")
+@app.get("/consejero/grafo", dependencies=[Depends(quien)])
 def diagrama_consejero():
     return {"mermaid": app.state.consejero.get_graph().draw_mermaid()}
