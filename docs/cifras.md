@@ -69,6 +69,7 @@ En 2 casos no aguantaría 45 días: sin anticipo (39 días); gastos generales de
 | Entero, dos meses después | −$67 millones |
 
 - El edificio no trae el día de cada pago, así que no sabemos cuál de los casos ocurriría.
+- La pantalla lo advierte junto a la opción elegida, con la cifra de cada obra.
 - Por eso conviene acordar la fecha de cada pago, y no solo un número de días.
 - La cuenta mensual tampoco muestra si falta caja unos días dentro de un mismo mes.
 

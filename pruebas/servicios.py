@@ -30,7 +30,7 @@ OBRA, ELECTRICO = "edificio-t3-constructora", "edificio-t3-contratista"
 AVISO = ("Si la inmobiliaria paga Edificio T3 a 75 días en vez de 30, falta caja desde enero de 2027. El peor mes es marzo de 2027, "
          "con $315 millones menos de lo necesario. ")
 AVISO_1 = (AVISO + "Recomiendo: acordar un calendario de pago con la inmobiliaria, a 45 días como máximo. "
-           "La caja no baja de $190 millones. No tiene costo financiero.")
+           "A fin de mes, la caja no baja de $190 millones. Hay que fijar la fecha de cada pago. No tiene costo financiero.")
 AVISO_2 = ("No aceptaron: acordar un calendario de pago con la inmobiliaria. " + AVISO +
            "Recomiendo: usar una línea de crédito. La caja llega justo a cero. Cuesta $15 millones.")
 MENSAJE_INMOBILIARIA = ("Nos informaron que los estados de pago de Edificio T3 se pagarán a 75 días. Para mantener el ritmo de la obra, "

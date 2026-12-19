@@ -160,6 +160,16 @@ def a_plazo(p, evento, dias):
     return atrasar_cobros(p, semanas_de(dias, evento.get("dias_base", evento["dias_pactados"])))
 
 
+def si_llega_entero(p, evento, dias):
+    """Un plazo con medio mes se reparte entre dos meses, pero un pago real llega entero: la caja si todos llegan en el segundo."""
+    base = evento.get("dias_base", evento["dias_pactados"])
+    if (dias - base) % 30 == 0:
+        return None
+    tope = base + 30 * math.ceil((dias - base) / 30)
+    r = resumen(a_plazo(p, evento, tope))
+    return {k: r[k] for k in ("saldo_peor", "mes_peor", "sin_caja")}
+
+
 def construir(id, p, evento, contratista=None, parametros=None):
     """Proyecto con el atraso y la opción aplicada, caja del contratista y datos de la opción.
 
@@ -237,7 +247,8 @@ def comparar(p, evento, contratista=None, parametros=None, descartadas=()):
         opciones.append({"id": id, "nombre": NOMBRES[id], "datos": datos, "constructora": caja, "contratista": caja_otro,
                          "costo": round(tarde["saldo_final"] - caja["saldo_final"], 1),
                          "sirve": not motivos, "por_que_no": motivos,
-                         "ilegal": exceso_de_tasa(par["tasa_linea_mensual_pct"], datos.get("monto", 0), _uf(p)), "nota": NOTAS.get(id)})
+                         "ilegal": exceso_de_tasa(par["tasa_linea_mensual_pct"], datos.get("monto", 0), _uf(p)), "nota": NOTAS.get(id),
+                         "entero": si_llega_entero(p, evento, datos["dias_pago"]) if id == "calendario" else None})
     sirven = sorted((o for o in opciones if o["sirve"]), key=lambda o: (o["costo"], -o["constructora"]["saldo_peor"]))
     return {"evento": evento, "antes": resumen(a_plazo(p, evento, evento["dias_pactados"])), "sin_actuar": tarde, "contratista_hoy": contratista_hoy,
             "opciones": opciones, "recomendada": sirven[0]["id"] if sirven else None}

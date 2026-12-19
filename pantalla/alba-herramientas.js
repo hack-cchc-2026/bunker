@@ -1,12 +1,12 @@
 // Lo que Alba puede consultar mientras conversa. Corre en el navegador con la sesión de la persona: el permiso lo pone el servidor.
 // Devuelve textos cortos con las cifras de las API ya redondeadas. Aquí no se calcula la caja, y no hay forma de aprobar, enviar ni pagar.
 // Sin red ni pantalla propias: se prueba con `node --test alba/*.test.mjs`.
+import {AVISO_MENSUAL} from './salvedades.js';
 export const SIN_ACCESO = 'No tienes acceso a esa obra.';
 export const SIN_LECTURA = 'No pude leer la obra. Inténtalo de nuevo.';
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const VISTAS = {caja: 'aviso', opciones: 'opciones', contratista: 'contratista', decision: 'decision'};
 const ABIERTOS = ['espera_decision', 'espera_respuesta'], COMPRA = 'materiales__terminaciones_out';
-const AVISO_MENSUAL = 'Son saldos de fin de mes: hay que fijar la fecha de cada pago.';
 
 const corto = (t, n = 90) => String(t ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 const plano = t => corto(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
