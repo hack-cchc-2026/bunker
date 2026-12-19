@@ -86,6 +86,39 @@ class Frases(unittest.TestCase):
             self.hablar("Sí, confirmo")
             self.assertEqual(self.decidido(), [(CAJA, "aprobado")], casi)
 
+    def test_el_primer_aviso_parte_por_la_cifra(self):
+        for avisos, dice in ((self.v.lista[:1], ""), ([aviso()], ""), ([aviso(), aviso("materiales/x", subio=True)], "Te toca una decisión. ")):
+            self.m, self.v.lista = Memoria(), avisos
+            Asistente(self.m, "e", self.v, INFORME).ponerse_al_dia()
+            self.assertEqual(self.m.mensajes("e")[0]["texto"], "Te van a faltar $314,9 millones en Edificio T3. Tu caja aguanta que te paguen hasta a 56 días y el pago viene a 75. " + dice + "¿Vemos las salidas?")
+
+    def test_la_confirmacion_dice_a_que_se_dice_si(self):
+        self.v.lista[3] |= {"texto": "Si no aceptan un calendario de pago, combinar la línea del banco y factoring, cediendo 2 estados de pago. Cuesta $39.381.782 en 10 meses. Pedir la cotización por escrito antes de decidir",
+                            "respaldo": "Calza con: Correo de la inmobiliaria del 19-12-2026 (inventado)"}
+        self.assertEqual(self.hablar("¿Factoring o caja propia?", "Apruébalo"),
+                         "Combinar la línea del banco y factoring en Edificio T3: $39,4 millones, solo si no aceptan un calendario de pago. Se basa en el correo del 19-12-2026, que nadie ha confirmado: si dices sí, también confirmas ese dato. "
+                         "Lo registro a tu nombre y te dejo los borradores. No envío ni pago nada. ¿Confirmas?")
+        self.v.lista[3]["texto"] += ". Al final de esos meses todavía se deben $48.300.000 al banco"
+        self.assertIn("calendario de pago. Al final de esos meses todavía se deben $48,3 millones al banco. Se basa", self.hablar("¿Factoring o caja propia?", "Apruébalo"))
+        self.assertIn("Lo que probamos con el pago a 60 días no cambia el aviso.", self.hablar("¿Y si me pagan a 60 días?", "Apruébalo"))
+        self.assertIn("en Edificio T3. Buscar entrega urgente. Lo registro a tu nombre. No envío", self.hablar("Apruebo la silicona"))
+
+    def test_si_se_basa_en_un_correo_lo_dice_una_vez(self):
+        correo = "correo de la inmobiliaria del 19-12-2026"
+        for a in self.v.lista[:1] + self.v.lista[3:4]:
+            a["respaldo"] = "Calza con: Correo de la inmobiliaria del 19-12-2026 (inventado), Cotización de factoring del 18-12-2026 (inventada)"
+        self.assertIn("Se basa en el correo del 19-12-2026, que nadie ha confirmado: si dices sí, también confirmas ese dato.", self.hablar("¿Factoring o caja propia?", "Apruébalo"))
+        self.hablar("No")
+        self.assertNotIn("confirmas ese dato", self.hablar("Rechazo la silicona", "ya la compré"))
+        self.hablar("No")
+        self.assertIn("nadie ha confirmado", self.hablar("¿Factoring o caja propia?", "Apruébalo"))  # el «no» no lo confirmó
+        self.hablar("Sí")
+        self.assertEqual(self.v.decisiones[0]["motivo"], f"Confirma el dato del {correo}")
+        self.assertNotIn("nadie ha confirmado", self.hablar("¿Cómo van mis obras?", "Apruebo"))  # ya lo confirmó
+        self.v.lista[0]["datos_al"] = "2026-12-19T18:00:00-03:00"  # llegó otro el mismo día
+        self.assertIn("nadie ha confirmado", self.hablar("¿Cómo van mis obras?", "Apruebo"))
+        self.assertNotIn("correo", self.hablar("¿Cuánto me retuvieron de más?", "Apruébalo"))
+
     def test_lo_que_no_se_entiende_suelta_la_decision_y_lo_dice(self):
         for frase in ("mmm", "👍", "sí a todo", "quizás", "sí, pero mejor espera"):
             self.empezar()
@@ -157,7 +190,7 @@ class Frases(unittest.TestCase):
 
     def test_dos_cosas_en_una_frase(self):
         for frase, responde, falta in (("¿cuánto subieron los materiales y cómo va el Edificio Norte?", "5 %", "cómo van las obras"), ("¿cómo va el Edificio Norte y el Edificio T3?", "en verde", "Edificio T3"),
-                                       ("¿cuánto me retuvieron y hago factoring?", "56 días", "retenciones"), ("¿me conviene factoring en el Edificio Norte o en el T3?", "no conviene", "Edificio T3")):
+                                       ("¿cuánto me retuvieron y hago factoring?", "combina la línea", "retenciones"), ("¿me conviene factoring en el Edificio Norte o en el T3?", "no conviene", "Edificio T3")):
             r = self.hablar(frase)
             self.assertIn(f"me falta contestarte sobre {falta}.", r, frase)
             self.assertIn(responde, r, frase)

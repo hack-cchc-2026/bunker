@@ -6,7 +6,7 @@ Alba, la asistente del gerente general. Una sola conversación que sigue donde q
 - **Hasta dónde llega:** explica, compara y registra una decisión confirmada. No calcula, no envía y no paga.
 - **Temas:** sus obras, cómo financiarse (con otro plazo o tasa si lo piden) y el informe de la CChC (`datos/macro-cchc.json`).
 - **Lo que no tiene, lo dice:** margen, dólar, quiebras, días que demoran en pagar las inmobiliarias y cotizaciones de bancos. No contesta con otra cifra parecida.
-- **Para ensayar:** [20 preguntas con su respuesta](../../docs/preguntas-gerente.md), con prueba automática.
+- **Para ensayar:** [21 preguntas con su respuesta](../../docs/preguntas-gerente.md), con prueba automática.
 
 ## Uso
 Con la llave de la empresa en `X-Bunker-Llave`:
