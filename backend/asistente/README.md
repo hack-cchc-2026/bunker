@@ -46,6 +46,7 @@ Con la llave de la empresa en `X-Bunker-Llave`:
 
 ## Límites
 - Reconoce una obra ajena si la nombran con su tipo («Bodegas Sur», «Torre Azul») o con «la obra…». «Los materiales de Los Aromos», sin más, no lo nota.
+- No entiende apodos ni comunas («la del Sur», «Ñuñoa») ni variantes como «t-5». Hay que decir el nombre de la obra.
 - Quien tiene la llave de la empresa habla como gerente general. Falta unirlo con las cuentas.
 - Entiende frases con reglas: solo cambia el plazo de cobro y las tasas, y si duda pregunta. Siempre dice qué supuesto usó, para que un malentendido se note.
 - La conversación vive en memoria, salvo que se indique un archivo en `BUNKER_CONVERSACION`.
