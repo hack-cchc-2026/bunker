@@ -61,7 +61,7 @@ class Vista(unittest.TestCase):
         self.decir("¿Y si me pagan a 60 días?")
         self.ultimo("Cambia la recomendación")
         self.decir("apruébalo")
-        self.ultimo("Lo que probamos con el pago a 60 días no cambia el aviso", "¿Confirmas?")
+        self.ultimo("lo que probamos con el pago a 60 días no cambia el aviso", "¿confirmas?")
         pendiente = lambda: next(a for a in self.b.avisos() if a["clave"].startswith("financiamiento/") and a["obra_id"] == OBRA)
         self.assertEqual(pendiente()["estado"], "por_decidir")
         self.pg.get_by_role("button", name="Sí, registrar").click()
@@ -237,7 +237,7 @@ class Vista(unittest.TestCase):
                 if ancho == 1920:  # en el proyector se ven todas las salidas sin bajar
                     expect(self.pg.locator(".t-financiamiento tbody tr").last).to_be_in_viewport(ratio=1)
                 self.decir("apruébalo")  # «Sí» y «No» van lado a lado: el «No» nunca queda escondido
-                self.ultimo("¿Confirmas?")
+                self.ultimo("¿confirmas?")
                 self.pg.wait_for_timeout(900)  # termina de deslizarse
                 self.assertEqual(self.pg.evaluate("new Set([...document.querySelectorAll('.decision button')].map(b => b.getBoundingClientRect().top)).size"), 1)
                 expect(self.pg.get_by_role("button", name="Sí, registrar")).to_be_in_viewport(ratio=1)

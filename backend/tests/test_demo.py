@@ -57,6 +57,11 @@ class Demo(unittest.TestCase):
             self.assertIn("Calza con: Correo de la inmobiliaria", despues["caja/falta"]["respaldo"])
             self.assertIn("$314.900.000", next(o for o in b.semaforo() if o["obra_id"] == OBRA)["razon"])
             self.assertIn("Te van a faltar $314,9 millones en Edificio T3", b.conversacion()[-1]["texto"])
+            m = b.decir("Apruébalo")  # la falta de caja le toca a finanzas; las salidas, al gerente, y todavía no las ve
+            self.assertTrue(m["texto"].startswith("Primero mira qué aprobarías."), m["texto"])
+            self.assertEqual(m["tarjeta"]["tipo"], "financiamiento")
+            self.assertIn("le toca a otra persona: gerente de finanzas", b.decir("Apruebo la falta de caja")["texto"])
+            self.assertEqual(self.abiertos(b), despues)
             self.assertEqual(self.por_la_puerta(b, "GET", "/v1/correos").json(), b.correos())
 
             self.assertFalse(b.correo("Pagaremos 45 días más tarde.")["leido"])
@@ -98,7 +103,7 @@ class Demo(unittest.TestCase):
                 b.revisar()
                 b.correo("Pagaremos a 75 días.")
                 b.decir("¿factoring o caja propia?")
-                self.assertIn("¿Confirmas?", b.decir("aprueba el factoring")["texto"])
+                self.assertEqual(b.decir("aprueba el factoring")["tarjeta"]["datos"]["confirmar"], "aprobado")
                 b.apagar(caido)
                 b.correo("Pagaremos a 120 días.")
                 self.assertEqual(b.decir("sí")["texto"], dice)  # llegó entre la pregunta y el «sí»

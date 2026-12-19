@@ -44,6 +44,16 @@ def corrida(p: str = Depends(permiso), x_bunker_llave: str | None = Header(defau
     return c
 
 
+@app.get("/v1/corrida")
+def de_quien(_=Depends(solo("biblioteca")), p: str = Depends(permiso)):
+    """Para que la biblioteca sepa a quién atiende. Solo dice de quién es el permiso: con su llave, la biblioteca no lee ningún tema."""
+    try:
+        c = corridas.de(p)
+    except PermisoInvalido as e:
+        raise HTTPException(401, str(e)) from None
+    return {"tenant_id": c.tenant_id, "obra_id": c.obra_id, "run_id": c.run_id, "agente": c.agente}
+
+
 @app.post("/v1/corridas", status_code=201)
 def abrir(pedido: Pedido, _=Depends(solo("orquestador"))):
     try:

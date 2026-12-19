@@ -8,6 +8,7 @@
 - `POST /v1/avisos-de-pago`: solo el buzón. Cambia los días y la fecha del aviso en caja y financiamiento de esa obra, con su respaldo, en un solo paso: los dos dicen siempre lo mismo. Lo pactado y el tema contratos no cambian. Vive en memoria: los archivos no se tocan y al reiniciar se pierde.
 - `GET /v1/avisos-de-pago`: solo el buzón. El plazo que vale ahora y cuándo cambió.
 - `GET /v1/obras`: el orquestador y el buzón.
+- `GET /v1/corrida`: solo la biblioteca, con su llave y el permiso que le muestran. Devuelve empresa, obra, agente y corrida; ningún dato.
 - `DELETE /v1/corridas/{run_id}`: el permiso deja de servir al instante.
 
 ## Empresas de ejemplo, todas inventadas

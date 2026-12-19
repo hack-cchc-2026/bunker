@@ -24,7 +24,7 @@ class Lectura(unittest.TestCase):
                 ("Pagaremos el Edificio T3 a 75 días.", 75), ("Pagaremos los estados de pago del Edificio T3 a 75 días corridos, no a 30.", 75), ("Pagaremos a 75 días el Edificio T3.", 75),
                 ("Los estados de pago de la obra se pagarán a 75 días.", 75), ("El pago será a 75 días.", 75), ("El plazo de pago será de 90 días.", 90), ("El plazo de pago pasa de 30 a 75 días.", 75),
                 ("Los pagos pasarán de treinta días a ciento veinte días.", 120), ("El plazo de pago se extiende a 75 días. Si tienen dudas, escríbannos.", 75),
-                ("Pagaremos a 75 días y no a 30.", 75), ("Pagaremos a 75 días en vez de 30 días.", 75), ("Hola:\n\nLes aviso que desde enero pagaremos a 75 días.\n\nSaludos cordiales", 75)):
+                ("Pagaremos a 75 días y no a 30.", 75), ("Pagaremos a 75 días en vez de 30 días.", 75), ("Hola:\n\nLes aviso que desde este mes pagaremos a 75 días.\n\nSaludos cordiales", 75)):
             self.assertEqual(self.leer(texto), (dias, f"Pagarán a {dias} días"), texto)
 
     def test_el_correo_de_ejemplo(self):

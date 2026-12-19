@@ -1,4 +1,5 @@
 """Frases de gerente que hacían contestar con otra obra, otro tema u otro supuesto, o aprobar un aviso que no se nombró."""
+import re
 import unittest
 
 from app import entender
@@ -16,13 +17,14 @@ RETENCION, SILICONA, MULTA = "contratos/ep-10/retencion", "materiales/silicona/q
 
 class Tres(Vecinos):
     """Tres obras, y anota para cuál se pidió cada cálculo."""
+    supuestos = ()
 
     def semaforo(self):
         return OBRAS
 
     def financiamiento(self, obra, cambios):
         self.obras = [*getattr(self, "obras", []), obra]
-        return super().financiamiento(obra, {"dias_avisados": 30, **cambios} if obra != "edificio" else cambios)
+        return {**super().financiamiento(obra, {"dias_avisados": 30, **cambios} if obra != "edificio" else cambios), "supuestos": self.supuestos}
 
 
 class Frases(unittest.TestCase):
@@ -54,7 +56,7 @@ class Frases(unittest.TestCase):
                               (("¿Qué decisiones tengo que tomar?", "Aprueba lo de la retención"), RETENCION), (("Apruebo el factoring",), FACTORING), (("¿Cómo va el Edificio Norte?", "¿Cómo va el T3?", "Apruébalo"), CAJA),
                               (("¿Cómo van mis obras?", "¿Ya está aprobado?", "Apruébalo"), CAJA)):
             self.empezar()
-            self.assertIn("¿Confirmas?", self.hablar(*frases), frases)
+            self.assertIn("¿confirmas?", self.hablar(*frases), frases)
             self.hablar("Sí")
             self.assertEqual(self.decidido(), [(clave, "aprobado")], frases)
 
@@ -92,22 +94,57 @@ class Frases(unittest.TestCase):
             Asistente(self.m, "e", self.v, INFORME).ponerse_al_dia()
             self.assertEqual(self.m.mensajes("e")[0]["texto"], "Te van a faltar $314,9 millones en Edificio T3. Tu caja aguanta que te paguen hasta a 56 días y el pago viene a 75. " + dice + "¿Vemos las salidas?")
 
+    def test_aprobar_antes_de_ver_las_salidas_las_muestra_primero(self):
+        finanzas = aviso(titulo="Faltará caja")  # todavía no sube al gerente
+        salida = self.v.lista[3]
+        for caja in (finanzas, aviso(subio=True)):
+            for frase in ("Apruébalo", "Sí, apruébalo", "Ok, hazlo", "Confirmo", "Sí, confirmo", "Dale", "Sí"):
+                self.empezar()
+                self.v.lista = [caja, salida]
+                Asistente(self.m, "e", self.v, INFORME).ponerse_al_dia()
+                r = self.hablar(frase)
+                self.assertEqual(r.startswith("Primero mira qué aprobarías. "), frase not in ("Dale", "Sí"), (frase, r))  # esas dos contestan «¿Vemos las salidas?»
+                self.assertIn("combina la línea del banco y factoring", r, frase)
+                self.hablar("Sí")
+                self.assertEqual(self.decidido(), [], frase)
+                self.assertIn("¿confirmas?", self.hablar("Apruébalo"), frase)
+                self.assertEqual(self.decidido(), [], frase)
+                self.hablar("Sí")
+                self.assertEqual(self.decidido(), [(FACTORING, "aprobado")], frase)
+        for antes in ((), ("¿Cómo van mis obras?",)):
+            for frase in ("Apruebo la falta de caja", "Aprueba el aviso de caja", "Apruebo que faltará caja"):
+                self.empezar()
+                self.v.lista = [finanzas, salida]
+                Asistente(self.m, "e", self.v, INFORME).ponerse_al_dia()
+                self.assertIn("le toca a otra persona", self.hablar(*antes, frase), (antes, frase))
+        self.assertIn("Primero mira", self.hablar("¿Cómo van mis obras?", "Apruébalo"))
+        self.v.lista = [finanzas]  # sin una decisión suya, se dice de quién es
+        self.assertIn("le toca a otra persona", self.hablar("¿Cómo van mis obras?", "Apruébalo"))
+
     def test_la_confirmacion_dice_a_que_se_dice_si(self):
-        self.v.lista[3] |= {"texto": "Si no aceptan un calendario de pago, combinar la línea del banco y factoring, cediendo 2 estados de pago. Cuesta $39.381.782 en 10 meses. Pedir la cotización por escrito antes de decidir",
-                            "respaldo": "Calza con: Correo de la inmobiliaria del 19-12-2026 (inventado)"}
-        self.assertEqual(self.hablar("¿Factoring o caja propia?", "Apruébalo"),
-                         "Combinar la línea del banco y factoring en Edificio T3: $39,4 millones, solo si no aceptan un calendario de pago. Se basa en el correo del 19-12-2026, que nadie ha confirmado: si dices sí, también confirmas ese dato. "
-                         "Lo registro a tu nombre y te dejo los borradores. No envío ni pago nada. ¿Confirmas?")
-        self.v.lista[3]["texto"] += ". Al final de esos meses todavía se deben $48.300.000 al banco"
-        self.assertIn("calendario de pago. Al final de esos meses todavía se deben $48,3 millones al banco. Se basa", self.hablar("¿Factoring o caja propia?", "Apruébalo"))
-        self.assertIn("Lo que probamos con el pago a 60 días no cambia el aviso.", self.hablar("¿Y si me pagan a 60 días?", "Apruébalo"))
-        self.assertIn("en Edificio T3. Buscar entrega urgente. Lo registro a tu nombre. No envío", self.hablar("Apruebo la silicona"))
+        salida = self.v.lista[3]
+        salida |= {"texto": "Si no aceptan un calendario de pago, combinar la línea del banco y factoring, cediendo 2 estados de pago. Cuesta $39.381.782 en 10 meses. Pedir la cotización por escrito antes de decidir",
+                   "respaldo": "Calza con: Correo de la inmobiliaria del 19-12-2026 (inventado)"}
+        contrato = "No he visto el contrato de la línea: confirma con el banco que ceder facturas no la suspende. "
+        pedir = lambda *antes: self.hablar(*(antes or ("¿Factoring o caja propia?",)), "Apruébalo")
+        frases = lambda t: len(re.split(r"(?<=[.?]) ", t))
+        self.assertNotIn("contrato", pedir())  # sin el supuesto en el cálculo, no se dice
+        self.v.supuestos = ["Falta leer el contrato de la línea: podría limitar la cesión de facturas"]
+        self.assertEqual(pedir(), "Combinar la línea del banco y factoring en Edificio T3: $39,4 millones, solo si no aceptan un calendario de pago. " + contrato +
+                         "Si dices sí, también confirmas el correo del 19-12-2026, que nadie ha confirmado. Lo registro a tu nombre y te dejo los borradores, sin enviar ni pagar nada: ¿confirmas?")
+        salida["texto"] += ". Al final de esos meses todavía se deben $48.300.000 al banco"
+        r = pedir("¿Y si me pagan a 60 días?")
+        self.assertIn("calendario de pago; al final todavía se deben $48,3 millones al banco; lo que probamos con el pago a 60 días no cambia el aviso. " + contrato, r)
+        self.assertEqual(frases(r), 4)
+        salida["texto"] = "Si no aceptan un calendario de pago, usar la línea del banco. Cuesta $2.000.000 en 10 meses. Pedir la cotización por escrito antes de decidir"
+        self.assertNotIn("contrato", pedir())
+        self.assertIn("en Edificio T3. Buscar entrega urgente. Lo registro a tu nombre, sin enviar", self.hablar("Apruebo la silicona"))
 
     def test_si_se_basa_en_un_correo_lo_dice_una_vez(self):
         correo = "correo de la inmobiliaria del 19-12-2026"
         for a in self.v.lista[:1] + self.v.lista[3:4]:
             a["respaldo"] = "Calza con: Correo de la inmobiliaria del 19-12-2026 (inventado), Cotización de factoring del 18-12-2026 (inventada)"
-        self.assertIn("Se basa en el correo del 19-12-2026, que nadie ha confirmado: si dices sí, también confirmas ese dato.", self.hablar("¿Factoring o caja propia?", "Apruébalo"))
+        self.assertIn("también confirmas el correo del 19-12-2026, que nadie ha confirmado.", self.hablar("¿Factoring o caja propia?", "Apruébalo"))
         self.hablar("No")
         self.assertNotIn("confirmas ese dato", self.hablar("Rechazo la silicona", "ya la compré"))
         self.hablar("No")
