@@ -39,7 +39,7 @@ function planilla(id, titulo, filas, eje = []) {
   const v = filas.map(f => serie(f[1])), todos = [...v.flat(), ...eje.flatMap(serie), 0], tope = Math.max(...todos) * 1.04, g = G[id] = {tope, alto: (tope - Math.min(...todos) * 1.04) || 1};
   const dibuja = filas.map((f, k) => [f[2], v[k]]).filter(f => f[0] !== 'antes' || filas.length === 1);
   return `<section class="grafico ${id}" data-g="${id}"><div class="fila cab"><h2>${titulo}${id === 'empresa' ? '<small>millones, a fin de mes</small>' : ''}</h2>${Array.from({length: MESES}, (_, i) => `<span>${mes(obra.mes_actual + i)}${i ? '' : '<small>cerrado</small>'}</span>`).join('')}</div>
-    <div class="fila barras" aria-hidden="true"><span></span>${Array.from({length: MESES}, (_, i) => `<span><i class="cero" style="top:${100 * g.tope / g.alto}%"></i>${dibuja.map(([c, w]) => `<i class="b ${c}${w[i] < 0 ? ' neg' : ''}" style="${barra(w[i], g)}"></i>`).join('')}</span>`).join('')}</div>
+    <div class="fila barras" aria-hidden="true"><span>${dibuja.length > 1 ? '<small class="clave"><i class="si"></i>Con la opción</small><small class="clave"><i class="no"></i>Sin hacer nada</small>' : ''}</span>${Array.from({length: MESES}, (_, i) => `<span><i class="cero" style="top:${100 * g.tope / g.alto}%"></i>${dibuja.map(([c, w]) => `<i class="b ${c}${w[i] < 0 ? ' neg' : ''}" style="${barra(w[i], g)}"></i>`).join('')}</span>`).join('')}</div>
     ${filas.map((f, k) => `<div class="fila ${f[2]}"><b>${esc(f[0])}</b>${v[k].map(celda).join('')}</div>`).join('')}</section>`;
 }
 // Al elegir otra opción cambian las barras y su fila. Las demás filas quedan quietas.
@@ -173,8 +173,11 @@ function registro() {
       else espera(p.seguimiento === 'no_aceptado' ? 'Pedir la propuesta que sigue' : 'Anotar qué respondieron');
     }
   }
-  $('#hizo ol').innerHTML = l.map(([q, t, c]) => `<li class="${c ?? ''}"><b>${esc(q)}</b>${esc(t)}</li>`).join(''); alFinal();
+  $('#hizo ol').innerHTML = l.map(([q, t, c]) => `<li class="${c ?? ''}"><b>${esc(q)}</b>${esc(t)}</li>`).join(''); alFinal(); alPeor();
 }
+// En el celular no caben los 9 meses: parte mostrando el peor, que es el que importa.
+const alPeor = () => document.querySelectorAll('.grafico').forEach(g => { const c = g.querySelector('.sin .peor') ?? g.querySelector('.peor'), b = g.querySelector('.cab h2').offsetWidth;
+  if (c) g.scrollLeft = c.offsetLeft - b - (g.clientWidth - b - c.offsetWidth) / 2; });
 const alFinal = () => { const h = $('#hizo'); h.scrollTop = h.scrollHeight; };   // lo pendiente queda siempre a la vista
 new ResizeObserver(alFinal).observe($('#hizo'));
 function ahora(texto) { const v = $('#hizo .ahora'); if (!texto) return v?.remove(); if (!v) $('#hizo ol').insertAdjacentHTML('beforeend', `<li class="ahora"><b>Bunker</b>${esc(texto)}</li>`); }
@@ -195,7 +198,10 @@ async function hacer(boton, texto, accion) {
 }
 // Enter no decide: el navegador usaría el primer botón, que es aprobar.
 $('#consejo').onkeydown = ev => { if (ev.key === 'Enter' && ev.target.matches('#decidir input, #responder input')) ev.preventDefault(); };
-$('#consejo').oninput = ev => { if (ev.target.id === 'mensaje') corregido = ev.target.value; };
+// El navegador avisa en su propio idioma: aquí siempre en español y junto al campo.
+$('#consejo').addEventListener('invalid', ev => { const v = ev.target.validity;
+  ev.target.setCustomValidity(v.valueMissing ? 'Completa este campo.' : v.rangeUnderflow || v.rangeOverflow || v.stepMismatch || v.badInput ? 'Escribe un número entero entre 1 y 365.' : ''); }, true);
+$('#consejo').oninput = ev => { ev.target.setCustomValidity?.(''); if (ev.target.id === 'mensaje') corregido = ev.target.value; };
 $('#consejo').onchange = ev => {
   if (ev.target.name !== 'opcion') return;
   const habia = elegida; elegida = ev.target.value;
@@ -206,7 +212,7 @@ $('#consejo').onchange = ev => {
   $('#persona').value = nombre; $('#motivo').value = motivo;
 };
 $('#consejo').onclick = async ev => {
-  if (ev.target.id === 'ejemplo') { $('#texto').value = EJEMPLO; return $('#texto').focus(); }
+  if (ev.target.id === 'ejemplo') { $('#texto').value = EJEMPLO; $('#texto').setCustomValidity(''); return $('#texto').focus(); }
   if (ev.target.id !== 'copiar') return;
   // Sin https el navegador no da acceso al portapapeles: se deja el texto seleccionado.
   try { await navigator.clipboard.writeText(aviso.propuesta.mensaje); ev.target.textContent = 'Copiado'; }
@@ -232,7 +238,7 @@ $('#consejo').onsubmit = ev => {
       if (r.resultado === 'sin_problema') throw final(`Con pago a ${dias} días la caja igual alcanza. No hay nada que decidir.`);
     });
   }
-  if (!persona) return falla(new Error('Escribe tu nombre.'));
+  if (!persona) { falla(new Error('Escribe tu nombre.')); return $('#persona').focus(); }
   if (ev.target.id === 'responder') return hacer(b, 'Guardando…', () => pedir(`${AGENTES}/avisos/${aviso.id}/respuesta`, {acepta: b.value === 'si', persona}));
   const motivo = $('#motivo').value.trim() || null;
   if (b.value === 'rechazar') {
@@ -245,7 +251,7 @@ $('#consejo').onsubmit = ev => {
   return hacer(b, 'Guardando…', () => pedir(`${AGENTES}/avisos/${aviso.id}/decidir`, {estado: Object.keys(cambios).length ? 'editado' : 'aprobado', persona, motivo, ...cambios}));
 };
 
-function falla(e) { $('#error').hidden = false; $('#error').textContent = e.message === 'Failed to fetch' ? 'No hay conexión con Bunker. Revisa los puertos 19005 y 19007 y recarga.' : e.message; scrollTo(0, 0); }
+function falla(e) { $('#error').hidden = false; $('#error').textContent = e.message === 'Failed to fetch' ? 'No hay conexión con Bunker. Revisa la red y vuelve a intentarlo.' : e.message; scrollTo(0, 0); }
 const estadoDe = a => a && `${a.id} ${a.propuesta.seguimiento} ${cajaCambio(a)}`;
 async function cargar(soloSiCambio) {
   const id = encodeURIComponent(OBRA), previo = obra && estadoDe(aviso);
@@ -263,6 +269,6 @@ async function cargar(soloSiCambio) {
   pintar();
   if (escrito) [$('#persona').value, $('#motivo').value] = escrito;
 }
-cargar().catch(e => { $('#consejo').innerHTML = ''; falla(e); });
+cargar().catch(e => { falla(e); $('#consejo').innerHTML = `<section class="portada espera"><h1>No pude cargar la obra</h1><p class="bajada">Esto no cambia lo que ya guardaste.</p></section><section class="panel"><button class="pri solo" onclick="location.reload()">Volver a intentar</button></section>`; });
 // Al pasar de una pantalla a la otra se sigue en la misma obra
 document.querySelectorAll('nav a[href="mando.html"]').forEach(a => { a.href += location.search; });
