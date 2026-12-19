@@ -22,6 +22,9 @@ Todo se escribió durante el evento. **Los datos de ejemplo son inventados**; la
 | `GET /proyectos/{id}/ventas/precios` | Tabla: tres precios abajo, el actual y tres arriba |
 | `GET /proyectos/{id}/ventas/necesaria?baja_precio_pct=5` | Cuánto más rápido hay que vender para que la rebaja convenga |
 | `GET /proyectos/{id}/ventas/semaforo?umbral_tir=12` | Verde, amarillo o rojo, con sus motivos |
+| `GET /proyectos/{id}/mercado` | Dólar, cobre y tasa: valor de la planificación y de hoy, con fuente y fecha, y la caja antes y después. **No guarda** |
+| `POST /proyectos/{id}/mercado` | Igual, pero lo deja **pendiente** de aprobación. `variables` elige cuáles |
+| `POST /mercado/{aviso}/decidir` | Aprueba o rechaza. Solo al aprobar cambian los supuestos y la caja |
 | `GET /planillas/plantilla` | Plantilla de Excel para cargar una obra |
 | `GET /proyectos/{id}/planilla` | La obra en ese mismo formato |
 | `POST /planillas/revisar` | Qué entendió, qué celda corregir y cómo queda la caja. El archivo va como cuerpo. **No guarda** |
@@ -72,6 +75,18 @@ Si falta el dato real de una partida con monto en el mes, es un error: no se tom
 - Si la proyección cambió después de proponer, responde 409 y hay que proponer de nuevo: nadie aprueba cifras que no vio.
 - Una propuesta nueva reemplaza a la pendiente. La planilla original se conserva siempre.
 
+## Dólar, cobre y tasa al día
+`mercado.py` lee el Banco Central y mindicador.cl, revisa cada dato con `riesgo/curar.py`, calcula el efecto con `motor/macro.py` y **propone**. La caja cambia solo si una persona aprueba.
+
+- **Un dato dudoso no mueve nada**, ni pidiéndolo por su nombre: fuera de rango, con un salto anormal, distinto en la segunda fuente, con más de 4 días o sin respuesta. La respuesta trae el motivo.
+- Solo el dólar tiene segunda fuente. El cobre y la tasa se revisan por rango, fecha y salto.
+- Lo aprobado queda como nuevo supuesto: repetirlo no suma la misma alza dos veces. Los meses cerrados y la planilla original no cambian.
+- Si la caja cambió después de proponer, responde 409.
+- Solo mira lo que la obra trae entre sus supuestos. Una obra cargada desde Excel parte sin ellos.
+- **La UF no se actualiza por aquí:** la proyección ya supone cuánto subirá, y se contaría dos veces.
+- Cuánto pesa cada variable en cada costo es un supuesto nuestro, por validar con mentores.
+- El Vigía todavía no usa estas lecturas: sus avisos siguen con `valor_hoy`. Alguien tiene que pedir la revisión.
+
 ## Permisos
 **Por defecto no se piden llaves** (modo demostración): `persona` viene en el pedido y no se verifica. Lo dicen `GET /estado` y el registro de arranque.
 
@@ -80,8 +95,8 @@ Para activarlos, define `BUNKER_LLAVES` con la ruta de un archivo **fuera del re
 | Rol | Puede |
 |---|---|
 | `ve` | Consultar y simular en sus proyectos, y leer su registro de acciones |
-| `propone` | Además: proponer un cierre, pedir un consejo y pedir una revisión del Vigía |
-| `aprueba` | Además: decidir cierres y avisos, y anotar la respuesta de la contraparte, que cambia la caja |
+| `propone` | Además: proponer un cierre o una actualización de mercado, pedir un consejo y pedir una revisión del Vigía |
+| `aprueba` | Además: decidir cierres, actualizaciones de mercado y avisos, y anotar la respuesta de la contraparte, que cambia la caja |
 
 ```bash
 export BUNKER_LLAVES=~/.bunker-llaves.json
@@ -128,8 +143,7 @@ Por qué así: una sola llamada, sin cola ni tabla nueva. La API no carga LangGr
 - Montos en millones de pesos, sin IVA ni conversión de UF.
 - TIR sin crédito ni aportes de socios, pero con gastos financieros. Con más de un cambio de signo (por ejemplo, IVA al final) se calcula si lo acumulado pasa de negativo a positivo una sola vez (criterio de Norstrom). Si no, es `null`: no existe o no se puede asegurar que sea única.
 - En la constructora la TIR sale muy alta porque casi no invierte capital propio: mirar caja y ROI.
-- `valor_hoy` de los supuestos es una copia del 18-12-2026, todavía no se actualiza sola.
-- Actualizar un supuesto aún no recalcula las partidas.
+- `valor_hoy` de los supuestos es una copia del 18-12-2026. Solo cambia al aprobar una actualización de mercado, que aún no tiene pantalla.
 - Las llaves no vencen y no hay límite de intentos. Viajan por HTTP, sin cifrar: fuera del mismo computador hace falta una red privada cifrada o HTTPS.
 - Quien aprueba también puede proponer. Sin `BUNKER_DOS_PERSONAS` puede aprobar lo suyo, y el registro lo muestra. Con ella, una persona con dos llaves a nombres distintos igual podría: hay que entregar una por persona.
 
