@@ -70,16 +70,16 @@ def pago_entero(meses):
 
 
 def un_cobro():
-    """Peor caja si se atrasa solo el estado de pago 10 y los demás llegan a tiempo."""
+    """Peor caja si se atrasa solo el estado de pago 10 y los demás llegan a tiempo.
+
+    Llega entero el 14 de febrero, la fecha del correo: no se reparte entre dos meses, como sí se hace al atrasar todos los cobros.
+    """
     p = obras()["constructora"]
     tarde = acciones.a_plazo(p, EVENTO, EVENTO["dias_pago"])
     i = p["mes_actual"] + 1  # el cobro que llegaba el próximo mes
     cobro = next(x for x in p["partidas"] if x["id"] == "estados_de_pago_in")["flujo"]
-    monto, corrida = cobro[i]["proyectado"], (EVENTO["dias_pago"] - EVENTO["dias_pactados"]) / 30
-    enteros, parte = int(corrida), corrida % 1
+    cobro[i + 2]["proyectado"] += cobro[i]["proyectado"]  # de diciembre a febrero
     cobro[i]["proyectado"] = 0
-    for mes, peso in ((i + enteros, 1 - parte), (i + enteros + 1, parte)):
-        cobro[mes]["proyectado"] += monto * peso
     r = acciones.resumen(p)
     assert r["meses"][i - 1]["saldo"] == acciones.resumen(tarde)["meses"][i - 1]["saldo"]  # el primer mes coincide
     return r

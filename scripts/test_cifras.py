@@ -29,7 +29,8 @@ class Cifras(unittest.TestCase):
     def test_un_solo_cobro_atrasado_no_deja_sin_caja(self):
         r = cifras.un_cobro()
         self.assertIsNone(r["sin_caja"])
-        self.assertAlmostEqual(r["saldo_peor"], 10.1, delta=0.1)  # 448,9 de diciembre menos los 438,9 del cobro
+        self.assertEqual(r["mes_peor"], "enero de 2027")
+        self.assertAlmostEqual(r["saldo_peor"], 2.0, delta=0.1)  # 440,9 de enero menos los 438,9 del cobro, que llega en febrero
 
     def test_la_tasa_maxima_depende_del_monto(self):
         self.assertAlmostEqual(cifras.acciones.tasa_maxima(320), 0.8375)  # unas 7.700 UF
