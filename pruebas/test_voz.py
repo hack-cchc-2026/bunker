@@ -120,6 +120,7 @@ class Voz(UnOrigen):
             self.assertIn(cifra, atraso + opciones)
         self.assertEqual(self.errores, [])
         expect(pg.locator("h1")).to_contain_text("te faltan $315 millones")  # la pantalla muestra lo mismo que dice Alba
+        expect(pg.locator(".bajada")).to_contain_text("Si la inmobiliaria paga a 75 días")  # preguntó: nadie ha avisado nada
         if CAPTURAS:
             pg.screenshot(path=f"{CAPTURAS}/voz-conversando.png")
         self.saldo(self.api(pg, f"/api/caja/proyectos/{OBRA}/caja"), 419)  # preguntar no cambia la caja oficial

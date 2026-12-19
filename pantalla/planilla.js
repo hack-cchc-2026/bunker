@@ -142,10 +142,12 @@ function pintar() {
     const fija = p.seguimiento !== 'espera_decision', listo = p.seguimiento === 'aplicado', s = p.sin_actuar, o = opcion(p);
     const recalcula = !fija || cajaCambio(aviso) || p.seguimiento === 'no_aceptado';
     const plazo = p.origen && !p.origen.cita && !/anunció/.test(p.origen.texto) ? `El pago se atrasó. Calculé con ${p.evento.dias_pago} días en vez de ${p.evento.dias_pactados}.` : `La inmobiliaria avisó que pagará a ${p.evento.dias_pago} días en vez de ${p.evento.dias_pactados}.`;
+    // Sin correo ni cobro atrasado nadie ha avisado nada: puede ser solo una pregunta.
+    const rojo = p.origen ? `${plazo} Tu caja queda` : `Si la inmobiliaria paga a ${p.evento.dias_pago} días en vez de ${p.evento.dias_pactados}, tu caja queda`;
     main.innerHTML = (listo ? portada(o?.constructora.sin_caja ? 'alerta' : 'calma', 4, o?.constructora.sin_caja ? `Acuerdo aplicado, pero te faltan ${cifra(o.constructora.saldo_peor)}` : 'Acuerdo aplicado a la caja',
           `${esc(o?.nombre)}. Lo aprobó <b>${esc(aviso.decidido_por)}</b>. La respuesta la anotó <b>${esc(p.respuesta?.persona)}</b>.`)
       : fija ? portada('espera', 2, `Falta la respuesta ${`de ${DESTINO[p.opcion]}`.replace('de el ', 'del ')}`, `Aprobó <b>${esc(aviso.decidido_por)}</b>. La caja no cambia hasta que anotes qué respondieron.`)
-      : portada('alerta', 1, `En ${esc(s.mes_peor)} te faltan ${cifra(s.saldo_peor)}`, `${p.ronda ? 'No aceptaron la propuesta anterior; esta es la siguiente. ' : ''}${plazo} Tu caja queda en rojo desde ${esc(s.sin_caja)}.`, evidencia(p.origen) + salida(p)))
+      : portada('alerta', 1, `En ${esc(s.mes_peor)} te faltan ${cifra(s.saldo_peor)}`, `${p.ronda ? 'No aceptaron la propuesta anterior; esta es la siguiente. ' : ''}${rojo} en rojo desde ${esc(s.sin_caja)}.`, evidencia(p.origen) + salida(p)))
       + (fija && !listo ? formRespuesta(p) : '')
       + `<div id="curvas">${curvas(p)}</div><div id="veredicto" aria-live="polite">${veredicto(p)}</div>${lista(p, fija)}`
       + (listo ? formEvento('¿Volvió a cambiar el plazo?', 'Calcular de nuevo') : fija ? '' : `<div id="accion">${formDecision(p)}</div>`)
