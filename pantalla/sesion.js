@@ -6,8 +6,9 @@ const nada = () => new Promise(() => {});   // la página se está yendo: lo que
 
 // Nada de la empresa anterior queda en este navegador.
 function olvidar() { for (const x of ['localStorage', 'sessionStorage']) try { window[x].clear(); } catch {} }
+const tapar = () => { document.documentElement.style.visibility = 'hidden'; };   // nada a la vista mientras cambia la página
 function aEntrar(motivo) {
-  olvidar(); document.body.replaceChildren();
+  olvidar(); tapar();
   location.replace(`entrar.html?volver=${encodeURIComponent(pagina)}${motivo ? `&motivo=${motivo}` : ''}`);
   return nada();
 }
@@ -86,7 +87,7 @@ if (sesion) {
   document.addEventListener('visibilitychange', async () => {
     if (document.hidden) return;
     const s = await leerSesion().catch(() => undefined);
-    if (s === false) aEntrar('vencida'); else if (s !== undefined && quien(s) !== quien(sesion)) { olvidar(); document.body.replaceChildren(); location.replace('mando.html'); }
+    if (s === false) aEntrar('vencida'); else if (s !== undefined && quien(s) !== quien(sesion)) { olvidar(); tapar(); location.replace('mando.html'); }
   });
 }
 addEventListener('bunker:vencida', () => { if (sesion) aEntrar('vencida'); });
