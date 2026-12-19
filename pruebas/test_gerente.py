@@ -252,11 +252,10 @@ class Vista(unittest.TestCase):
         self.assertEqual(self.fallas, [])
 
     def test_si_compara_otro_plazo_el_3d_se_abre_con_ese_plazo(self):
-        js, puerta = ((RAIZ / r).read_text(encoding="utf-8") for r in ("pantalla/gerente.js", "backend/puerta/app/main.py"))
-        for d in json.loads(re.search(r"plazos: (\[[\d, ]+\])", js)[1]):  # cada plazo ofrecido tiene su simulación, y la puerta la entrega
+        js = (RAIZ / "pantalla/gerente.js").read_text(encoding="utf-8")
+        for d in json.loads(re.search(r"plazos: (\[[\d, ]+\])", js)[1]):  # cada plazo ofrecido tiene su simulación; que la puerta la entregue se prueba en backend/puerta
             archivo = "obra3d-datos.json" if d == 75 else f"obra3d-datos-{d}.json"
             self.assertEqual(json.loads((RAIZ / "pantalla" / archivo).read_text(encoding="utf-8"))["pago"]["avisado_dias"], d)
-            self.assertIn(f'"{archivo}"', puerta)
         base = GRABADO["todos"]["mensajes"]
         for ancho, alto in ((1920, 1080), (390, 844)):
             self.abrir(ancho, alto)
