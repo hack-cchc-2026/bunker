@@ -5,11 +5,16 @@
 <p id="error" role="alert" hidden></p>
 <main id="aviso" hidden></main>
 <main id="decision" hidden>
-  <section id="resumen"><h1 id="titular"></h1><p id="bajada"></p><div id="cifras"></div></section>
+  <section id="resumen"><h1 id="titular"></h1><div id="luz"></div><p id="bajada"></p><div id="cifras"></div></section>
   <section id="grafico"><h2>Caja al cierre de cada mes</h2><div id="svg"></div>
     <details><summary>Ver como tabla</summary><div id="tabla"></div></details></section>
   <section id="tarjetas" aria-label="Decisiones"></section>
+  <form id="guardar"><h2>Guardar el cierre</h2>
+    <label for="persona">Tu nombre</label><input id="persona" required maxlength="80" autocomplete="name">
+    <label for="motivo">Comentario (opcional)</label><input id="motivo" maxlength="300">
+    <p id="falta"></p><button class="pri">Guardar el cierre</button></form>
   <section id="registro"><h2>Registro</h2><ol></ol></section>
 </main>
-<footer>Bosquejo con datos inventados, en millones de pesos. Nada se envía ni se guarda todavía.</footer>
+<main id="cerrado" hidden></main>
+<footer>Datos inventados, en millones de pesos. No se envía ningún mensaje.</footer>
 <script type="module" src="app.js"></script></body></html>
