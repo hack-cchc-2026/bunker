@@ -1,6 +1,6 @@
 """Lectura del correo con el modelo simulado: aquí se prueba lo que el código acepta y rechaza."""
 import unittest
-from datetime import date
+from datetime import date, timedelta
 from unittest.mock import patch
 
 import test_consejero
@@ -236,6 +236,30 @@ class TestRecibir(unittest.TestCase):
             with datos.conectar() as con:
                 u = con.execute("select id, propuesta->>'seguimiento' as paso from bunker.avisos where proyecto = %s order by id desc limit 1", (C,)).fetchone()
             self.assertEqual((u["id"], u["paso"]), (a, "cerrado" if rechazar else "espera_decision"))
+
+    def test_una_pregunta_no_reemplaza_un_acuerdo_que_espera_respuesta(self):
+        C = test_consejero.C
+        cobros.anotar(C, "EP 2", 120, P, contratista=test_consejero.K)
+        a = self.recibir("Pagaremos el 1 de marzo.", "1 de marzo")["aviso"]
+        consejero.decidir(self.grafo, a, "aprobado", "Ana")
+        self.assertEqual(self.aviso(a)["propuesta"]["seguimiento"], "espera_respuesta")
+        self.assertEqual(consejero.aconsejar(self.grafo, C, 60, contratista=test_consejero.K)["resultado"], "solo_pregunta")
+        self.assertEqual(self.aviso(a)["propuesta"]["seguimiento"], "espera_respuesta")
+
+    def test_una_pregunta_no_rebaja_un_atraso_que_se_detecto_solo(self):
+        C = test_consejero.C
+        cobros.anotar(C, "EP 2", 120, P, contratista=test_consejero.K)
+        a = cobros.revisar(self.grafo, C, P + timedelta(80))["aviso"]  # sin correo: se detecta por los días que pasaron
+        self.assertEqual(consejero.aconsejar(self.grafo, C, 60, contratista=test_consejero.K)["resultado"], "solo_pregunta")
+        self.assertEqual(self.aviso(a)["propuesta"]["seguimiento"], "espera_decision")
+
+    def test_un_atraso_de_mas_de_un_ano_se_puede_recalcular(self):
+        C = test_consejero.C
+        cobros.anotar(C, "EP 2", 120, P, P + timedelta(400), contratista=test_consejero.K)
+        a = cobros.revisar(self.grafo, C, P)["aviso"]
+        r = consejero.aconsejar(self.grafo, C, 365, contratista=test_consejero.K)
+        self.assertNotEqual(r["resultado"], "solo_pregunta")
+        self.assertNotEqual(r["aviso"], a)
 
     def test_despues_de_un_acuerdo_aplicado_un_atraso_nuevo_avisa(self):
         C = test_consejero.C
