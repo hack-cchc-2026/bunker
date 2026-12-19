@@ -257,6 +257,24 @@ class Pantalla(ConServicios):
         expect(pg.locator("button[value=no]")).to_be_enabled()
         expect(pg.locator("#evento button")).to_be_visible()
 
+    def test_una_pestana_vieja_no_anula_el_acuerdo(self):
+        pg = self.abrir()
+        self.dias_a_mano(pg)
+        expect(pg.locator("#decidir")).to_be_visible()
+        otra = self.abrir()
+        expect(otra.locator("#decidir")).to_be_visible()
+        pg.fill("#persona", "Gerencia")
+        pg.click("button[value=aprobar]")
+        expect(pg.locator("#responder")).to_be_visible()
+        otra.click("text=Calcular de nuevo >> nth=0")
+        otra.fill("#dias", "40")
+        otra.click("#evento button")
+        self.ve(otra.locator("#error"), "Otra persona ya decidió o cambió este caso")
+        expect(otra.locator("#responder")).to_be_visible()
+        pg.fill("#persona", "Gerencia")
+        pg.click("button[value=si]")
+        self.ve(pg.locator("h1"), "Acuerdo aplicado")
+
     def test_un_no_aceptaron_a_medias_se_puede_reintentar(self):
         pg = self.abrir()
         self.dias_a_mano(pg)

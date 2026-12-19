@@ -43,6 +43,29 @@ NOTAS = {
 }
 
 
+# Interés máximo convencional, pesos no reajustables, 90 días o más. Cambia cada mes: hay que actualizarlo.
+# Bajo 200 UF rigen otros topes, más altos: ahí no se revisa.
+TASA_LEGAL = {"desde_uf": 200, "corte_uf": 5000, "anual_sobre": 10.05, "anual_bajo": 30.03, "uf": 41574.08, "fecha": "15-12-2026",
+              "fuente": "CMF, Diario Oficial, CVE 2918444",
+              "enlace": "https://www.diariooficial.interior.gob.cl/publicaciones/2026/12/15/44624/01/2918444.pdf"}
+
+
+def tasa_maxima(monto, uf=None):
+    """Tasa mensual más alta que permite la ley para una deuda de `monto` millones de pesos."""
+    grande = monto * 1e6 / (uf or TASA_LEGAL["uf"]) > TASA_LEGAL["corte_uf"]
+    return TASA_LEGAL["anual_sobre" if grande else "anual_bajo"] / 12
+
+
+def exceso_de_tasa(tasa_pct, monto, uf=None):
+    """Por qué no se puede usar esa tasa, o None si está dentro del máximo legal."""
+    maxima = tasa_maxima(monto, uf)
+    if monto * 1e6 <= TASA_LEGAL["desde_uf"] * (uf or TASA_LEGAL["uf"]) or tasa_pct <= maxima:
+        return None
+    coma = lambda n: f"{n:.4f}".rstrip("0").rstrip(".").replace(".", ",")
+    return (f"una tasa de {coma(tasa_pct)} % mensual supera el máximo legal para ese monto: {coma(maxima * 12)} % anual, "
+            f"o {coma(maxima)} % mensual ({TASA_LEGAL['fuente']}, {TASA_LEGAL['fecha']})")
+
+
 def correr(p, tipos, semanas):
     """Mueve hacia adelante las partidas futuras de esos tipos, con la misma regla de 4 semanas por mes del motor."""
     nuevo, hoy = copy.deepcopy(p), p["mes_actual"]
@@ -104,7 +127,8 @@ def comprar_antes(p, partida, alza_anual_pct, meses):
     return nuevo, x["nombre"], round(total, 1), round(ahorro, 1)
 
 
-def _caja(p):
+def resumen(p):
+    """Resumen de la caja de un proyecto: peor mes, desde cuándo falta y saldo final."""
     i = cierre.indicadores(p)
     return {"saldo_peor": i["saldo_peor"], "mes_peor": fecha(p, i["mes_peor"]),
             "sin_caja": i["mes_sin_caja"] and fecha(p, i["mes_sin_caja"]), "saldo_final": i["saldo_final"],
@@ -153,6 +177,30 @@ def construir(id, p, evento, contratista=None, parametros=None):
     return nuevo, contratista, datos
 
 
+def _uf(p):
+    return next((s.get("valor_hoy") or s["valor"] for s in p["supuestos"] if s["id"] == "uf"), None)
+
+
+def por_que_no(p, caja, caja_otro, contratista_hoy, datos, tasa_pct):
+    """Motivos para no recomendar una opción, o una combinación. Lista vacía si sirve."""
+    motivos = []
+    if caja["sin_caja"]:
+        motivos.append(f"la constructora queda sin caja en {caja['sin_caja']}")
+    if caja_otro and caja_otro["sin_caja"]:
+        if not contratista_hoy["sin_caja"]:
+            motivos.append(f"el contratista queda sin caja en {caja_otro['sin_caja']}")
+        elif caja_otro["saldo_peor"] < contratista_hoy["saldo_peor"]:
+            motivos.append("el contratista ya está sin caja y queda peor")
+    if datos.get("semanas") and not caja_otro:
+        motivos.append("no hay datos del contratista para saber si resiste")
+    exceso = exceso_de_tasa(tasa_pct, datos.get("monto", 0), _uf(p))
+    if exceso:
+        motivos.append(exceso)
+    if datos.get("deuda_final"):
+        motivos.append("la línea no se alcanza a pagar dentro de la obra")
+    return motivos
+
+
 def comparar(p, evento, contratista=None, parametros=None, descartadas=()):
     if p["rol"] != "constructora":
         raise ValueError("Por ahora el Consejero trabaja para la constructora")
@@ -162,29 +210,19 @@ def comparar(p, evento, contratista=None, parametros=None, descartadas=()):
         if x:
             exigir_futuro(x)
     par = {**PARAMETROS, **(parametros or {})}
-    tarde = _caja(a_plazo(p, evento, evento["dias_pago"]))
-    contratista_hoy = contratista and _caja(contratista)
+    tarde = resumen(a_plazo(p, evento, evento["dias_pago"]))
+    contratista_hoy = contratista and resumen(contratista)
     opciones = []
     for id in NOMBRES:
         if id in descartadas or (id == "compra" and not par["compra_partida"]):
             continue
         nuevo, otro, datos = construir(id, p, evento, contratista, par)
-        caja, caja_otro = _caja(nuevo), otro and _caja(otro)
-        motivos = []
-        if caja["sin_caja"]:
-            motivos.append(f"la constructora queda sin caja en {caja['sin_caja']}")
-        if caja_otro and caja_otro["sin_caja"]:
-            if not contratista_hoy["sin_caja"]:
-                motivos.append(f"el contratista queda sin caja en {caja_otro['sin_caja']}")
-            elif caja_otro["saldo_peor"] < contratista_hoy["saldo_peor"]:
-                motivos.append("el contratista ya está sin caja y queda peor")
-        if id == "traspaso" and not contratista:
-            motivos.append("no hay datos del contratista para saber si resiste")
-        if datos.get("deuda_final"):
-            motivos.append("la línea no se alcanza a pagar dentro de la obra")
+        caja, caja_otro = resumen(nuevo), otro and resumen(otro)
+        motivos = por_que_no(p, caja, caja_otro, contratista_hoy, datos, par["tasa_linea_mensual_pct"])
         opciones.append({"id": id, "nombre": NOMBRES[id], "datos": datos, "constructora": caja, "contratista": caja_otro,
                          "costo": round(tarde["saldo_final"] - caja["saldo_final"], 1),
-                         "sirve": not motivos, "por_que_no": motivos, "nota": NOTAS.get(id)})
+                         "sirve": not motivos, "por_que_no": motivos,
+                         "ilegal": exceso_de_tasa(par["tasa_linea_mensual_pct"], datos.get("monto", 0), _uf(p)), "nota": NOTAS.get(id)})
     sirven = sorted((o for o in opciones if o["sirve"]), key=lambda o: (o["costo"], -o["constructora"]["saldo_peor"]))
-    return {"evento": evento, "antes": _caja(a_plazo(p, evento, evento["dias_pactados"])), "sin_actuar": tarde, "contratista_hoy": contratista_hoy,
+    return {"evento": evento, "antes": resumen(a_plazo(p, evento, evento["dias_pactados"])), "sin_actuar": tarde, "contratista_hoy": contratista_hoy,
             "opciones": opciones, "recomendada": sirven[0]["id"] if sirven else None}
