@@ -6,6 +6,7 @@ Se arma leyendo los archivos: no guarda nada propio.
 import hashlib
 import json
 import re
+import unicodedata
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -20,7 +21,12 @@ CONTRATOS = {"contrato": "el contrato de la obra", "contrato_linea": "el contrat
 # Se lee completo antes de recomendar, aunque la sección tenga otro tema. Lista fija: no depende de una búsqueda.
 LECTURA_COMPLETA = {"caja": tuple(CONTRATOS), "financiamiento": tuple(CONTRATOS), "contratos": ("contrato",)}
 NOMBRE = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
-ANEXO = re.compile(r"\banexo\s+(?:n[°º.]*\s*)?(\d{1,2})\b", re.I)
+NUMERO = r"\d{1,2}(?!\w|[.,]\d)"
+ANEXO = re.compile(r"(?<!\w)anexos?\b")
+CITADO = re.compile(rf"[\s:#(-]*(?:(?:numeros?|num|nros?|nos?|n)[\s.o°:#]*)?({NUMERO})")
+OTRO_MAS = re.compile(rf"\s*(?:,\s*y|,|/|-|y|e|o|u|al?|hasta)\s*({NUMERO})")
+SIN_RESOLVER = re.compile(r"\s*(?:,|/|-|y|e|o|u|al?|hasta)\s*(?:\d|[a-z]\b|[ivx]+\b)")  # «1 y A», «1 al 3», «1 y II»
+SIN_IDENTIFICAR = "Hay un anexo citado que no se pudo identificar"
 
 
 class NoExiste(LookupError):
@@ -80,6 +86,26 @@ def leer(archivo, empresa, obra):
                       temas, tuple(r.strip() for m in mas for r in m.removeprefix("reemplaza ").split(",")), texto.strip())
 
 
+def anexos_citados(texto, es_anexo=False):
+    """(números, si quedó alguno sin identificar). Ante la duda, queda sin identificar."""
+    plano = "".join(x for x in unicodedata.normalize("NFKD", texto.lower()) if not unicodedata.combining(x))
+    if es_anexo:
+        plano = re.sub(r"\b(?:este|presente)\s+anexo\b", "", plano)  # habla de sí mismo
+    numeros, dudoso = set(), False
+    for m in ANEXO.finditer(plano):
+        varios, c = m.group() == "anexos", CITADO.match(plano, m.end())
+        if not c:
+            dudoso = True
+            continue
+        numeros.add(int(c[1]))
+        fin = c.end()
+        while varios and (otro := OTRO_MAS.match(plano, fin)) and not re.search(r"-|a|hasta", plano[fin:otro.start(1)]):
+            numeros.add(int(otro[1]))
+            fin = otro.end()
+        dudoso |= bool(SIN_RESOLVER.match(plano, fin))
+    return numeros, dudoso
+
+
 class Catalogo:
     def __init__(self, carpeta):
         self._obras = {}
@@ -124,18 +150,25 @@ class Catalogo:
     def estado(self, s, hoy):
         if self.reemplazo(s, hoy):
             return "reemplazada"
+        if any(not x.temas and x.fecha <= hoy for x in self._nuevas.get((s.empresa, s.obra, s.ref), ())):
+            return "por confirmar"  # un documento sin clasificar dice que la reemplaza
         return "vencida" if s.vence and s.vence < hoy else "futura" if s.fecha > hoy else "vigente"
 
     def faltan_anexos(self, a):
-        """Anexos citados en la obra, o saltados en la numeración, que no están cargados y clasificados."""
-        por_anexo, citados = {}, set()
+        """Anexos citados, saltados en la numeración, sin número o sin tema. Ante la duda, falta."""
+        por_anexo, citados, dudoso, sin_numero = {}, set(), False, False
         for s in self.de_la_obra(a):
-            if s.anexo:
+            if s.tipo == "anexo":
                 por_anexo.setdefault(s.anexo, []).append(bool(s.temas))
-            if s.temas:
-                citados |= {int(n) for n in ANEXO.findall(s.texto)}
-        citados |= set(range(1, max(por_anexo, default=0) + 1))
-        return sorted(n for n in citados if not all(por_anexo.get(n, [False])))
+                sin_numero |= not s.anexo
+            numeros, duda = anexos_citados(s.texto if s.tipo == "anexo" else f"{s.titulo}. {s.texto}", s.tipo == "anexo")
+            if s.tipo in ("contrato_linea", "contrato_factoring"):  # sus anexos son otros: aquí solo se siguen los de la obra
+                dudoso |= bool(numeros) or duda
+            else:
+                citados, dudoso = citados | numeros, dudoso or duda
+        citados |= set(range(1, max((n for n in por_anexo if n), default=0) + 1))
+        faltan = [f"Falta el Anexo {n}" for n in sorted(citados) if not all(por_anexo.get(n, [False]))]
+        return faltan + ["Hay un anexo cargado sin número"] * sin_numero + [SIN_IDENTIFICAR] * dudoso
 
     def ficha(self, s, hoy, a, texto=True):
         f = {"documento": s.documento, "seccion": s.nombre, "titulo": s.titulo, "tipo": s.tipo, "dice": DICE[s.tipo], "pagina": s.pagina,
@@ -150,19 +183,19 @@ class Catalogo:
         """Lo suyo, y cuánto hay en su obra que no ve. Del resto, solo el número: una persona decide si hay que rotular mejor."""
         obra, mias = self.de_la_obra(a), self.mias(a)
         sin_clasificar = sum(not s.temas for s in obra)
-        return {"faltan": [f"Falta el Anexo {n}" for n in self.faltan_anexos(a)], "sin_clasificar": sin_clasificar,
+        return {"faltan": self.faltan_anexos(a), "sin_clasificar": sin_clasificar,
                 "en_otro_tema": len(obra) - len(mias) - sin_clasificar, "secciones": [self.ficha(s, hoy, a, texto=False) for s in mias]}
 
     def abrir(self, a, documento, seccion, hoy):
         for s in self.mias(a):
             if (s.documento, s.nombre) == (documento, seccion):
-                return self.ficha(s, hoy, a)
+                return self.ficha(s, hoy, a) | {"faltan": self.faltan_anexos(a)}
         raise NoExiste("No existe esa sección")
 
     def citada(self, a, documento, seccion, huella, hoy):
         for s in self.de_la_obra(a):
             if s.temas and (s.documento, s.nombre, s.huella) == (documento, seccion, huella):
-                return self.ficha(s, hoy, a)
+                return self.ficha(s, hoy, a) | {"faltan": self.faltan_anexos(a)}
         raise NoExiste("No existe esa sección")
 
     def lectura_completa(self, a, hoy):
@@ -171,6 +204,6 @@ class Catalogo:
         secciones = [s for s in obra if s.temas and (s.tipo in pedidos or (s.tipo == "anexo" and "contrato" in pedidos))]
         faltan = [f"Falta {CONTRATOS[t]}" for t in pedidos if not any(s.tipo == t for s in secciones)]
         faltan += [f"Falta clasificar una parte de {CONTRATOS[t]}" for t in pedidos if any(s.tipo == t and not s.temas for s in obra)]
-        faltan += [f"Falta el Anexo {n}" for n in (self.faltan_anexos(a) if "contrato" in pedidos else ())]
+        faltan += self.faltan_anexos(a) if "contrato" in pedidos else []
         dueno = Ambito(a.empresa, a.obra, "contratos")  # estos contratos se ven enteros: también su cadena de reemplazos
         return {"estado": "incompleto" if faltan else "completo", "faltan": faltan, "secciones": [self.ficha(s, hoy, dueno) for s in secciones]}

@@ -30,6 +30,9 @@ class Indice:
         self._db.executemany("INSERT INTO t(rowid, titulo, texto) VALUES (?, ?, ?)",
                              ((i, " ".join(palabras(s.titulo)), " ".join(palabras(s.texto))) for i, s in enumerate(self.secciones)))
 
+    def __del__(self):
+        self._db.close()
+
     def buscar(self, pregunta, permitida=lambda s: True, k=MAXIMO):
         """Primero se decide qué se puede mirar; después se busca solo ahí."""
         ids = {i for i, s in enumerate(self.secciones) if permitida(s)}
@@ -68,6 +71,6 @@ class Buscador:
         if indice and indice.buscar(pregunta, lambda s: s.temas and a.agente not in s.temas and c.estado(s, hoy) == "vigente", 1):
             avisos.append("Hay documentos de otro tema de esta obra que podrían importar: los revisa una persona")
         if (not vigentes or any(s.tipo in ("contrato", "anexo") or "anexo" in s.texto.lower() for s in vigentes)) and (n := c.faltan_anexos(a)):
-            avisos.append("Incompleto: falta " + ", ".join(f"el Anexo {x}" for x in n))
+            avisos.append("Incompleto: " + "; ".join(n))
         return {"estado": "con_respaldo" if vigentes else "no_confirmado", "citas": [c.ficha(s, hoy, a) for s in vigentes],
                 "avisos": list(dict.fromkeys(avisos)), "mensaje": None if vigentes else "No lo pude confirmar en los documentos. Lo revisa una persona"}

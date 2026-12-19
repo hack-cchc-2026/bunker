@@ -50,7 +50,7 @@ class Formas:
         return [self.por_ref[a.empresa, a.obra, f"{f['documento']}#{f['seccion']}"] for f in fichas if f["estado"] == "vigente"]
 
     def leer_obra(self, a, _):
-        return [s for s in self.c.de_la_obra(a) if s.temas and self.c.estado(s, HOY) == "vigente"], [f"Falta el Anexo {n}" for n in self.c.faltan_anexos(a)]
+        return [s for s in self.c.de_la_obra(a) if s.temas and self.c.estado(s, HOY) == "vigente"], self.c.faltan_anexos(a)
 
     def leer_tema(self, a, _):
         mias, completa = self.c.listar(a, HOY), self.c.lectura_completa(a, HOY)

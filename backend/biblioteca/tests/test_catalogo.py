@@ -132,6 +132,47 @@ class LecturaCompleta(ConDocumentos):
         self.assertEqual(faltan(a=anexo(1, "contratos")), [])
 
 
+    def contrato(self, frase="A 30 días.", **mas):
+        return self.catalogo(contrato=("contrato", "fecha: 2026-03-02", f"## pago | p. 1 | contratos, financiamiento\n{frase}"), **mas)
+
+    def faltan(self, c):
+        r = c.lectura_completa(Ambito("empresa", "obra", "contratos"), HOY)
+        self.assertEqual(r["estado"], "incompleto" if r["faltan"] else "completo")
+        return r["faltan"]
+
+    def test_un_anexo_citado_de_cualquier_forma_se_cuenta(self):
+        for frase, numeros in (("Ver Anexo No. 1.", [1]), ("Ver Anexo número 1", [1]), ("Ver ANEXO N° 1.", [1]), ("Ver anexo Nº1", [1]), ("Ver anexo N.º 2", [2]), ("Ver Anexos 1 y 2.", [1, 2]),
+                               ("Ver anexos 1, 2 y 3", [1, 2, 3]), ("Ver Anexo\n1.", [1]), ("Ver Anexo (1)", [1]), ("Ver Anexo 1 y la carta.", [1])):
+            self.assertEqual(self.faltan(self.contrato(frase)), [f"Falta el Anexo {n}" for n in numeros], frase)
+
+    def test_un_anexo_que_no_se_identifica_deja_incompleto(self):
+        duda = "Hay un anexo citado que no se pudo identificar"
+        for frase in ("Ver Anexo A.", "Ver Anexo I.", "Ver Anexo II", "Ver los anexos.", "Ver el anexo firmado", "Ver Anexo uno", "Ver Anexos 1 al 3", "Ver Anexos 1-3", "Ver Anexos 1 y A", "Ver Anexo 1 y II", "Ver Anexo 1.2",
+                      "Ver Anexo 12B", "Ver Anexo 100"):
+            self.assertIn(duda, self.faltan(self.contrato(frase)), frase)
+        self.assertEqual(self.faltan(self.contrato("Se anexará una foto. Anexado ayer.")), [])
+        uno = ("anexo", "anexo: 1\nfecha: 2026-04-01", "## x | p. 1 | contratos\nEste anexo no cambia el pago.")
+        self.assertEqual(self.faltan(self.contrato("Ver Anexo 1.", uno=uno)), [])
+        linea = ("contrato_linea", "fecha: 2026-04-01", "## x | p. 1 | contratos\nVer Anexo 1.")  # el del banco, no el de la obra
+        self.assertEqual(self.faltan(self.contrato(uno=uno, linea=linea)), [duda])
+
+    def test_un_anexo_sin_numero_o_sin_tema_que_reemplaza_deja_incompleto(self):
+        cambia = lambda cabeza, tema: ("anexo", f"{cabeza}fecha: 2026-04-01", f"## pago | p. 1 | {tema} | reemplaza contrato#pago\nA 45 días.")
+        for anexo, dice in ((cambia("", "contratos"), "Hay un anexo cargado sin número"), (cambia("", ""), "Hay un anexo cargado sin número"), (cambia("anexo: 1\n", ""), "Falta el Anexo 1")):
+            self.assertIn(dice, self.faltan(self.contrato(nuevo=anexo)))
+
+    def test_abrir_avisa_lo_mismo_que_la_lectura(self):
+        c = self.contrato(nuevo=("anexo", "anexo: 1\nfecha: 2026-04-01", "## pago | p. 1 | | reemplaza contrato#pago\nA 45 días."))
+        for agente in ("contratos", "financiamiento"):
+            a = Ambito("empresa", "obra", agente)
+            s, leida = c.abrir(a, "contrato", "pago", HOY), c.lectura_completa(a, HOY)
+            self.assertEqual((s["estado"], s["faltan"]), ("por confirmar", ["Falta el Anexo 1"]))
+            self.assertEqual(leida["secciones"][0]["estado"], "por confirmar")
+            self.assertTrue(set(s["faltan"]) <= set(leida["faltan"]))
+            self.assertEqual(c.listar(a, HOY)["secciones"][0]["estado"], "por confirmar")
+        self.assertEqual(c.abrir(a, "contrato", "pago", date(2026, 3, 31))["estado"], "vigente")  # todavía no existía
+
+
 class Textos(ConDocumentos):
     def test_una_orden_en_un_correo_es_solo_texto(self):
         antes = [self.c.listar(Ambito(*T3, a), HOY) for a in sorted(TEMAS)]

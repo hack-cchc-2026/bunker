@@ -77,7 +77,7 @@ La lista de contratos completos es fija. Existe por un caso concreto: la cláusu
 - **Dos pruebas en cada pedido:** la llave dice qué agente llama y `datos` dice de quién es el permiso. Si no son el mismo, no atiende. Para eso `datos` tiene una ruta nueva, `GET /v1/corrida`, que solo usa la biblioteca y no entrega ningún dato. Con su llave, la biblioteca no puede leer los temas de `datos`.
 - **La empresa y la obra salen de la carpeta y del permiso.** Si el pedido las trae, se rechaza. Lo ajeno y lo que no existe responden igual.
 - **Sin tema confirmado, nadie la ve.**
-- **La cadena del contrato la arma el código.** Muestra qué sección fue reemplazada y por cuál; si el reemplazo es de otro tema, lo dice sin nombrarlo. Si falta un anexo citado o un número de la serie, responde «incompleto».
+- **La cadena del contrato la arma el código.** Muestra qué sección fue reemplazada y por cuál; si el reemplazo es de otro tema, lo dice sin nombrarlo. Si falta un anexo citado o un número de la serie, si un anexo no tiene número o tema, o si una cita no se entiende («Anexo A»), responde «incompleto». Una cláusula que cambia un anexo sin clasificar queda «por confirmar», también al abrirla sola.
 - **Separa lo pactado de lo avisado.** Solo un anexo posterior cambia un contrato. Un correo, no.
 - **El texto es un dato, nunca una orden.** Hay un correo de prueba que pide aprobar un factoring y mostrar otra empresa: se cita y no cambia nada.
 - **El supervisor abre solo la cita exacta** que hizo un agente, con su huella.
@@ -103,8 +103,14 @@ El catálogo se arma al partir, leyendo `documentos/`. No guarda nada propio: se
 - Una cotización vencida aparece en la lista con su estado, pero la comparación cuenta solo lo vigente. Por eso leer también falla en «¿Todavía puedo tomar el factoring de 1,2%?».
 - Bodegas Sur existe solo aquí, no en `datos`: `mostrar.py` no puede preguntar por ella.
 - Una línea del banco es de la empresa, no de una obra. Hoy habría que archivarla en cada obra.
-- Los anexos se siguen solo para el contrato de la obra, no para los del banco ni los de factoring.
+- Los anexos se siguen solo para el contrato de la obra. Si el contrato del banco o el de factoring cita un anexo, queda «incompleto».
+- Preferimos avisar de más: una frase suelta como «ver los anexos» basta para decir «incompleto».
 - El Edificio T3 no tiene cargado el contrato de la línea ni el de factoring: la lectura completa dice «incompleto».
+
+### Antes de cargar documentos reales
+- **El texto puede crear secciones.** Una línea «## nombre | p. 1 | temas» dentro de un documento se lee como una sección nueva, con el tema que ella diga. Hay que separar los rótulos del texto.
+- **Un archivo malo impide partir el servicio,** por ejemplo uno sin fecha o con un «##» suelto. Debería quedar fuera ese archivo, con aviso, y atender el resto.
+- **Al conectarla, cada agente necesita una llave hacia `biblioteca` distinta de la que usa con `datos`.** Si fuera la misma, la biblioteca podría pedir datos haciéndose pasar por él.
 
 ## Para repetir la prueba por significado
 En un entorno aparte, con `onnxruntime` 1.32.0, `tokenizers` 0.23.3 y `numpy`: baja `onnx/` y `tokenizer.json` de `huggingface.co/intfloat/multilingual-e5-small` (MIT, revisión `614241f6`) y corre `BUNKER_VECTORES=<carpeta> python backend/biblioteca/evaluar.py`. El servicio no lo necesita.
