@@ -65,10 +65,11 @@ def crear_tablas(con):
 def cargar(con, proyectos):
     crear_tablas(con)
     for p in proyectos:
-        con.execute("delete from bunker.proyectos where id = %s", (p["id"],))
+        antes = con.execute("delete from bunker.proyectos where id = %s returning empresa", (p["id"],)).fetchone()
         olvidar(con, p["id"])
-        con.execute("insert into bunker.proyectos (id, nombre, rol, mes_inicio, mes_actual, caja_inicial, nota) "
-                    "values (%(id)s, %(nombre)s, %(rol)s, %(mes_inicio)s, %(mes_actual)s, %(caja_inicial)s, %(nota)s)", p)
+        con.execute("insert into bunker.proyectos (id, nombre, rol, mes_inicio, mes_actual, caja_inicial, nota, empresa) "
+                    "values (%(id)s, %(nombre)s, %(rol)s, %(mes_inicio)s, %(mes_actual)s, %(caja_inicial)s, %(nota)s, %(empresa)s)",
+                    {**p, "empresa": p.get("empresa") or (antes and antes["empresa"])})  # recargar una obra no la cambia de dueño
         for x in p["partidas"]:
             con.execute("insert into bunker.partidas values (%s, %s, %s, %s, %s)",
                         (p["id"], x["id"], x["nombre"], x["sentido"], x["tipo"]))
