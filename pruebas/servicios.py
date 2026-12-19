@@ -32,11 +32,11 @@ AVISO = ("Si la inmobiliaria paga Edificio T3 a 75 días en vez de 30, falta caj
 AVISO_1 = (AVISO + "Recomiendo: acordar un calendario de pago con la inmobiliaria, a 45 días como máximo. "
            "La caja no baja de $190 millones. No tiene costo financiero.")
 AVISO_2 = ("No aceptaron: acordar un calendario de pago con la inmobiliaria. " + AVISO +
-           "Recomiendo: usar una línea de crédito. La caja llega justo a cero. Cuesta $29 millones.")
+           "Recomiendo: usar una línea de crédito. La caja llega justo a cero. Cuesta $15 millones.")
 MENSAJE_INMOBILIARIA = ("Nos informaron que los estados de pago de Edificio T3 se pagarán a 75 días. Para mantener el ritmo de la obra, "
                         "les proponemos un calendario con pago a 45 días como máximo desde que presentamos cada estado de pago: hasta 15 para aprobarlo y 30 desde que reciben la factura. ¿Podemos coordinar una reunión para revisarlo?")
-# 323 y no 315: la línea también cubre los intereses de los primeros meses.
-MENSAJE_BANCO = ("Necesitamos evaluar una línea de crédito de hasta 323 millones de pesos para el capital de trabajo de Edificio T3. "
+# 319 y no 315: la línea también cubre los intereses de los primeros meses.
+MENSAJE_BANCO = ("Necesitamos evaluar una línea de crédito de hasta 319 millones de pesos para el capital de trabajo de Edificio T3. "
                  "¿Qué condiciones y antecedentes necesitan para revisarla?")
 
 

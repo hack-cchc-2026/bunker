@@ -18,7 +18,7 @@ Un edificio **inventado** de 80 departamentos, visto por la constructora que lo 
 | Opción | Peor saldo de la constructora | Peor saldo del contratista | Costo |
 |---|---|---|---|
 | **Acordar un pago a 45 días: la recomendada** | $190 millones | $21 millones | $0 |
-| Usar una línea de crédito: plan B | $0, justo | $21 millones | $29 millones |
+| Usar una línea de crédito: plan B | $0, justo | $21 millones | $15 millones |
 | Pagar 4 semanas más tarde al contratista | $60 millones | **Le faltan $36 millones** | $0 |
 | Comprar terminaciones por anticipado | **Le faltan $474 millones** | $21 millones | Ahorra $4 millones |
 

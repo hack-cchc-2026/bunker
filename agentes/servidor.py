@@ -51,7 +51,7 @@ class Consulta(BaseModel):
     compra_partida: Texto | None = Field(default=None, description="Gasto que se podría comprar por anticipado")
     compra_alza_anual_pct: float = Field(default=7.7, ge=0, le=200)
     compra_meses: int = Field(default=3, ge=1, le=12)
-    tasa_linea_mensual_pct: float = Field(default=1.5, ge=0, le=20)
+    tasa_linea_mensual_pct: float = Field(default=0.8, ge=0, le=20)
 
 
 class Respuesta(BaseModel):
