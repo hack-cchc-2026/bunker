@@ -131,6 +131,7 @@ Son pocos casos y ninguno es un correo real: sirve para encontrar fallas, no par
 No envía, no paga y no firma: decide una persona. Si el cliente no contesta en 2 días (supuesto), pasa a otra salida.
 
 ```
+python cobrador.py ejemplos/cartola --ejemplo --ensayo-desde 2027-01-28   # empresa y cartola inventadas
 python cobrador.py CARPETA              # una revisión, con la fecha de hoy
 python cobrador.py CARPETA --cada 300   # queda mirando, cada 300 segundos
 BUNKER_DB=... python -m unittest test_cobrador   # usar una base de prueba
@@ -153,9 +154,11 @@ Límites: la cartola llega como archivo, no desde un banco. Las promesas y las d
 ```
 python contrato.py ejemplos/contrato-ejemplo.pdf    # pide tesseract con español, poppler-utils y el modelo local
 python ejemplos/crear_contrato.py                   # vuelve a crear el contrato inventado
-python -m unittest test_contrato                    # no usa el modelo
+python -m unittest test_contrato                    # no usa el modelo; sin esos programas, se salta la lectura del escaneo
 ```
 
 **Sin RAG, a propósito:** las condiciones que mueven la caja son pocas y conocidas, y se lee el contrato completo. Buscar por semejanza podría saltarse un anexo. RAG serviría para preguntas abiertas sobre muchos contratos.
+
+El contrato del ejemplo es solo de prueba: cambia el plazo a 60 días a propósito, para ver si lo detecta. No es el de la demo, que parte de 30 días pactados.
 
 Límites: probado con un solo contrato inventado y de letra clara. No lee manuscritos ni tablas, y una frase cortada entre dos páginas queda como no encontrada. «No la encontré» no significa que el contrato no lo diga.

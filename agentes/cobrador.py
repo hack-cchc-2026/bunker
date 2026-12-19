@@ -223,9 +223,13 @@ if __name__ == "__main__":
     p.add_argument("carpeta")
     p.add_argument("--cada", type=float, help="segundos entre vueltas")
     p.add_argument("--ensayo-desde", type=date.fromisoformat, help="solo para ensayar: parte ese día y cada vuelta es un día más")
+    p.add_argument("--ejemplo", action="store_true", help="crea, si falta, la empresa inventada electrica-ejemplo")
     o = p.parse_args()
     with datos.conectar() as con:
         preparar(con)
+        if o.ejemplo and not con.execute(f"select 1 from {B}.empresas where id = 'electrica-ejemplo'").fetchone():
+            cargar(con, "electrica-ejemplo", cobranza.EJEMPLO)
+            prometer(con, "electrica-ejemplo", "Factura 101", "2027-01-28", "Dueño", cobranza._dia(cobranza.EJEMPLO_HOY))
     hoy, bien = o.ensayo_desde or date.today(), vuelta(o.carpeta, o.ensayo_desde or date.today())
     while o.cada:
         time.sleep(o.cada)

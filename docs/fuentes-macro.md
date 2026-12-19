@@ -45,7 +45,7 @@ El rango bajo y alto deja afuera el 10 % de los errores más grandes hacia cada 
 ## Qué falta
 1. **Usar la API oficial del Banco Central.** Es gratis, pero pide una cuenta y una clave que dura un año. Hoy leemos sus páginas públicas: si cambian, la lectura falla, se usa el respaldo o el último dato válido, y se avisa. [Cómo pedirla](https://si3.bcentral.cl/estadisticas/Principal1/Web_Services/acceso_api.html).
 2. **Precio real de materiales.** Es lo que más pesa en una obra y hoy depende de cotizaciones. Los pesos de cada dato en el costo son supuestos por validar.
-3. **Que la revisión diaria lea estas fuentes.** Está escrito en la rama `benjamin/riesgos-externos`, sin activar.
+3. **Que la revisión diaria lea estas fuentes.** Hoy alguien tiene que pedir la revisión.
 4. **Sueldos de la construcción.** Usamos el índice de toda la economía.
 
 **Uso permitido:** el Banco Central deja reproducir y adaptar sus datos si se lo menciona como dueño. [Condiciones](https://si3.bcentral.cl/estadisticas/Principal1/Web_Services/terminos_condiciones.html).

@@ -20,6 +20,7 @@ B87 = "m2;2027-01-25;TRANSF Constructora B factura 87;9000000\n"
 ABONO = "m3;2027-01-28;TRANSF Constructora A Factura 101 abono;6000000\n"
 
 
+@unittest.skipUnless(datos.DSN.strip(), "Define BUNKER_DB con una base de pruebas separada")
 class Cobrador(unittest.TestCase):
     def setUp(self):
         self.con = datos.conectar()
@@ -140,6 +141,7 @@ class Cobrador(unittest.TestCase):
         self.assertEqual(k.leer(self.con, ID + "-2")[0]["caja"], 14_000_000)
 
 
+@unittest.skipUnless(datos.DSN.strip(), "Define BUNKER_DB con una base de pruebas separada")
 class ConReloj(unittest.TestCase):
     """El proceso real: nadie lo llama. Se deja la cartola en la carpeta y él la encuentra."""
     def test_lo_hace_solo(self):
