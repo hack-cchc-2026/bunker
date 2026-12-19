@@ -56,6 +56,20 @@ Cambiamos un supuesto a la vez, con pago a 75 días.
 **Falta caja en los 9 casos.** El monto va de $110 millones a $622 millones: lo firme es el problema, no la cifra exacta.
 En 2 casos no aguantaría 45 días: sin anticipo (39 días); gastos generales de 14 % del contrato (41 días). Ahí el agente tendría que proponer un plazo más corto.
 
+## El límite de los 45 días
+
+**No decir «con el acuerdo la caja nunca baja de $190 millones».** La cuenta es mensual y reparte un pago a 45 días por mitades entre dos meses. Un pago real llega entero:
+
+| Cada pago llega | Peor caja de la constructora |
+|---|---|
+| Mitad un mes después y mitad dos meses después (así calcula la demo) | $190 millones |
+| Entero, un mes después | $419 millones |
+| Entero, dos meses después | −$67 millones |
+
+- El edificio no trae el día de cada pago, así que no sabemos cuál de los casos ocurriría.
+- Por eso conviene acordar la fecha de cada pago, y no solo un número de días.
+- La cuenta mensual tampoco muestra si falta caja unos días dentro de un mismo mes.
+
 ## La línea de crédito según la tasa
 
 | Tasa mensual | Costo | ¿Se puede cobrar por ese monto? |
