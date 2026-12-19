@@ -38,7 +38,7 @@ class Puerta(unittest.TestCase):
         self.vecino.assert_not_called()
 
     def test_no_pasa_ningun_otro_pedido(self):
-        for metodo, ruta in (("POST", "/v1/avisos/decision"), ("POST", "/v1/revisar"), ("GET", "/v1/avisos"), ("POST", "/v1/correos"), ("POST", "/v1/ejemplo/correo")):
+        for metodo, ruta in (("POST", "/v1/avisos/decision"), ("POST", "/v1/revisar"), ("GET", "/v1/avisos"), ("POST", "/v1/correos"), ("POST", "/v1/ejemplo/correo"), ("GET", "/v1/ejemplo/correo")):
             self.assertIn(self.web.request(metodo, ruta, headers=PROPIA).status_code, (404, 405))
         self.assertEqual(self.web.post("/v1/mensajes", headers=PROPIA, json={"texto": "hola", "empresa": "otra"}).status_code, 422)
         self.assertEqual(self.web.post("/v1/mensajes", headers=PROPIA, json={"texto": "  "}).status_code, 422)
@@ -47,11 +47,13 @@ class Puerta(unittest.TestCase):
     def test_el_correo_de_ejemplo_existe_solo_en_la_demo_y_su_texto_es_fijo(self):
         with mock.patch.dict(os.environ, {"BUNKER_DEMO": "1"}):
             self.assertEqual(self.web.post("/v1/ejemplo/correo").status_code, 403)
+            self.assertEqual(self.web.get("/v1/ejemplo/correo").status_code, 403)
+            self.assertEqual(self.web.get("/v1/ejemplo/correo", headers=PROPIA).json(), {"ofrece": True})
             self.vecino.assert_not_called()
             self.assertEqual(self.web.post("/v1/ejemplo/correo", headers=PROPIA, json={"texto": "otro"}).status_code, 201)
         self.assertEqual(self.vecino.call_args.args[:2], ("POST", "http://buzon/v1/correos"))
         self.assertEqual(self.vecino.call_args.kwargs["llave"], LLAVE)
-        self.assertIn("inventado", self.vecino.call_args.kwargs["cuerpo"]["texto"])
+        self.assertIn("inventado", self.vecino.call_args.kwargs["cuerpo"]["de"])
 
     def test_un_vecino_caido_no_cuenta_detalles(self):
         self.vecino.side_effect = FallaVecino("asistente", "respondió 500")

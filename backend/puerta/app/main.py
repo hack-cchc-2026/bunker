@@ -74,6 +74,12 @@ def solo_demo():
         raise HTTPException(404, "No existe")
 
 
+@app.get("/v1/ejemplo/correo", dependencies=[Depends(solo_demo), Depends(misma_pagina)])
+def hay_correo_de_ejemplo():
+    """La pantalla pregunta si muestra el botón. No hace llegar nada."""
+    return {"ofrece": True}
+
+
 @app.post("/v1/ejemplo/correo", status_code=201, dependencies=[Depends(solo_demo), Depends(misma_pagina)])
 def correo_de_ejemplo():
     """Hace llegar el correo inventado, como si lo mandara la inmobiliaria. El texto es fijo: el navegador no lo elige."""

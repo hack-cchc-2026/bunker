@@ -2,5 +2,5 @@
   "obra_id": "edificio",
   "de": "Pagos de la inmobiliaria (ejemplo inventado)",
   "asunto": "Edificio T3: cambio en el plazo de pago",
-  "texto": "Estimados:\n\nDesde este mes, el plazo de pago de los estados de pago del Edificio T3 pasa de 30 a 75 días corridos. Esto incluye los que ya están presentados.\n\nSaludos,\nÁrea de pagos\n\n(Correo inventado para la demostración)"
+  "texto": "Estimados:\n\nDesde este mes pagaremos los estados de pago del Edificio T3 a 75 días corridos, no a 30. Incluye los ya presentados.\n\nSaludos."
 }
