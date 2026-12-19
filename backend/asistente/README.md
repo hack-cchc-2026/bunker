@@ -20,6 +20,7 @@ Con la llave de la empresa en `X-Bunker-Llave`:
 | `financiamiento` | Lo que entrega `GET /v1/financiamiento` del orquestador, con `supuestos` |
 | `semaforo` | Lo que entrega `GET /v1/semaforo` de notificaciones: una fila por obra, la peor primero |
 | `aviso` | Un aviso, con `puedes_decidir`. Si trae `confirmar`, la pantalla muestra «Sí» y «No», que se mandan como texto |
+| `borradores` | `[{para, asunto, texto}]`, al confirmar cómo financiar una obra. Correos para copiar: nada se envía |
 | `macro` | `cifras`, `informes` con página y enlace, y `nota` |
 
 ## Cómo está hecho
@@ -28,6 +29,7 @@ Con la llave de la empresa en `X-Bunker-Llave`:
    Una pregunta nueva que no nombra obra va a la que está peor; «¿y si…?» sigue en la misma.
 3. **No tiene llave propia.** Usa la de la empresa que pregunta: no puede ver ni decidir más que ella.
 4. **Una decisión son dos pasos.** Solo sobre avisos que le tocan al gerente. «Sí, pero…» no cuenta como sí, y cambiar de tema la suelta. «Sí, rechazo» no confirma una aprobación, y el motivo de un rechazo se repite antes de registrarlo. Si el aviso cambió, no se registra.
+5. **Aprobar una salida deja el trabajo hecho.** Prepara los correos a la inmobiliaria, al factoring y al banco, según lo aprobado y con el cálculo pedido de nuevo. Si cambió o falla, la decisión queda y lo dice. Lo que no sabe va entre corchetes.
 
 ## Límites
 - Quien tiene la llave de la empresa habla como gerente general. Falta unirlo con las cuentas.

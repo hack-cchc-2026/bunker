@@ -21,8 +21,15 @@ def plata(x):
     return f"${num(x)} millones"
 
 
+def en_la_tabla(tarjeta):
+    """Los montos que la pantalla dibuja en la tabla de financiamiento, escritos como en la conversación."""
+    for o in tarjeta["datos"]["opciones"]:
+        yield from (plata(o["costo_clp"] / 1e6), plata(-o["caja_minima_clp"] / 1e6))
+        yield from (plata(int(x.replace(".", "")) / 1e6) for x in re.findall(r"\$([\d.]*\d)", o.get("por_que_no") or ""))
+
+
 def esperadas():
-    """(pregunta, cifras, conclusión, lo que no debe decir). Las cifras también tienen que estar en el documento."""
+    """(pregunta, cifras, conclusión, lo que no debe decir, cifras que van en la tabla y no en el texto). Las cifras también tienen que estar en el documento."""
     hoy, banco2, a60, norte = cuenta.Caja("edificio"), cuenta.Caja("edificio", tasa_linea=2), cuenta.Caja("edificio", dias=60), cuenta.Caja("edificio-norte")
     s, s2, s60 = hoy.salidas(), banco2.salidas(), a60.salidas()
     falta, dias = plata(hoy.falta()), [f"{hoy.aguanta()} días", str(hoy.dias)]
@@ -32,6 +39,7 @@ def esperadas():
     total_2027 = [n.replace(".", ",") + " %" for n in re.search(r"([\d.]+) / ([\d.]+)$", cita["inversion_total"]).groups()]
     vivienda_2027 = "+" + cita["inversion_vivienda_privada"].split()[-1].replace(".", ",") + " %"
     assert min(s, key=lambda k: s[k] if k in ("linea", "factoring", "mixta") else 9e9) == "mixta" and "linea" not in s
+    assert s["debe_al_final"] == s60["debe_al_final"] == 0  # el documento dice que queda pagado
     assert s60["linea"] < s60["factoring"] and norte.salidas() == {"caja_propia": 0}
     return [
         ("¿Cómo van mis obras?", [falta], ["Edificio T3 está en rojo", "Mall Poniente está en amarillo", "Edificio Norte está en verde", "partir por Edificio T3"], []),
@@ -42,10 +50,11 @@ def esperadas():
         ("¿Estamos perdiendo material?", [f"{num(m2)} m²", plata(perdido)], ["Porcelanato", "Antes de reponer"], ["Silicona"]),
         ("¿Cuánta plata me va a faltar?", [falta], ["la plata no alcanza"], ["cupo"]),
         ("¿Cuántos días aguanta mi caja si no me pagan?", dias, ["no alcanza"], ["cupo"]),
-        ("No me pagan: ¿hago factoring o pongo caja propia?", [plata(s["mixta"]), plata(s["factoring"]), plata(s["pide_al_banco"]), plata(hoy.cupo), plata(s["debe_al_final"]), f"{s['facturas']} estados de pago"],
-         ["lo más barato que alcanza es combinar la línea del banco y factoring", "Usar la línea del banco no alcanza", "Las tasas son un supuesto"], []),
-        ("¿Y si el banco me cobra 2 %?", [plata(s2["mixta"]), plata(s["mixta"])], ["al 2 % mensual", "combinar la línea del banco y factoring"], ["Cambia la recomendación"]),
-        ("¿Qué pasa si me pagan a 60 días?", [plata(s60["linea"]), plata(a60.falta())], ["lo más barato que alcanza es usar la línea del banco", "Cambia la recomendación"], ["2 %"]),
+        ("No me pagan: ¿hago factoring o pongo caja propia?", [*dias, plata(s["mixta"]), f"{s['facturas']} estados de pago", "10 meses"],
+         ["Primero pide un calendario de pago", "lo más barato que alcanza es combinar la línea del banco y factoring", "tasas supuestas", "hay que devolver el adelanto"], ["cupo", "todavía le deberías"],
+         [falta, plata(s["factoring"]), plata(s["pide_al_banco"]), plata(hoy.cupo)]),
+        ("¿Y si el banco me cobra 2 %?", [plata(s2["mixta"]), plata(s["mixta"])], ["al 2 % mensual", "combinar la línea del banco y factoring", "tasas supuestas", "hay que devolver el adelanto"], ["Cambia la recomendación"]),
+        ("¿Qué pasa si me pagan a 60 días?", [plata(s60["linea"])], ["lo más barato que alcanza es usar la línea del banco", "Cambia la recomendación", "tasas supuestas"], ["2 %", "todavía le deberías", "devolver el adelanto"], [plata(a60.falta())]),
         ("¿Me conviene hacer factoring en el Edificio Norte?", [f"{norte.dias} días"], ["no conviene", "tu caja aguanta"], ["T3"]),
         ("¿Qué dice la Cámara del alza de los materiales?", [porcentaje("materiales_vs_uf"), "4 %", "1 punto"], ["Nuestra lectura", "no cambia sola la caja"], []),
         ("¿Cuánto han subido los sueldos en la construcción?", [porcentaje("sueldos_reales")], ["por sobre la inflación"], []),
@@ -74,8 +83,11 @@ class Preguntas(unittest.TestCase):
         cls.b.conversacion()
         cls.esperadas = esperadas()
 
-    def comprobar(self, pregunta, cifras, conclusion, no_dice):
-        texto = self.b.decir(pregunta)["texto"]
+    def comprobar(self, pregunta, cifras, conclusion, no_dice, tabla=()):
+        m = self.b.decir(pregunta)
+        texto = m["texto"]
+        if tabla:
+            self.assertLessEqual(set(tabla), set(en_la_tabla(m["tarjeta"])), pregunta)
         for x in (*cifras, *conclusion):
             self.assertIn(x, texto, pregunta)
         for x in no_dice:
@@ -108,12 +120,36 @@ class Preguntas(unittest.TestCase):
                 else:
                     self.assertIn(dict(SIN_DATO)[pregunta], self.b.decir(pregunta)["texto"])
 
+    def test_a_105_dias_avisa_que_queda_debiendo(self):
+        s = cuenta.Caja("edificio", dias=105).salidas()
+        self.assertGreater(s["debe_al_final"], 0)
+        self.comprobar("¿Qué pasa si me pagan a 105 días?", [plata(s["mixta"]), f"{s['facturas']} estados de pago", f"le deberías {plata(s['debe_al_final'])} al banco"], [], [])
+
     def test_el_documento_dice_las_mismas_cifras(self):
         tabla = {c[1].strip(): c[2] for linea in DOC.splitlines() if re.match(r"\| \d+ \|", linea) for c in [linea.strip("|").split("|")]}
         self.assertEqual(list(tabla), [f[0] for f in self.esperadas] + [p for p, _ in SIN_DATO])
-        for pregunta, cifras, *_ in self.esperadas:
-            for x in cifras:
+        for pregunta, cifras, _, _, *en_tabla in self.esperadas:
+            for x in (*cifras, *(en_tabla[0] if en_tabla else ())):
                 self.assertIn(x, tabla[pregunta], pregunta)
+
+
+class Aprobar(unittest.TestCase):
+    def test_aprobar_la_salida_deja_los_borradores(self):
+        """Con su propio backend: registrar una decisión cambiaría las respuestas de las otras pruebas."""
+        hoy = cuenta.Caja("edificio")
+        with Backend() as b:
+            b.revisar()
+            b.decir("No me pagan: ¿hago factoring o pongo caja propia?")
+            b.decir("¿Y si me pagan a 60 días?")
+            self.assertIn("calendario de pago", b.decir("apruébalo")["texto"])
+            m = b.decir("sí")
+            self.assertEqual((m["tarjeta"] or {}).get("tipo"), "borradores", m["texto"])
+            self.assertEqual([x["para"] for x in m["tarjeta"]["datos"]], ["Inmobiliaria", "Empresa de factoring", "Banco"])
+            cliente, factoring, _ = (x["texto"] for x in m["tarjeta"]["datos"])
+            self.assertIn(f"a {hoy.pactados} días. Nos avisaron que los harán a {hoy.dias} días", cliente)  # lo avisado, no los 60 que probó
+            self.assertEqual(factoring.count("se presentará en"), hoy.salidas()["facturas"])
+            self.assertEqual([a["clave"] for a in b.avisos() if a["estado"] == "aprobado"], ["financiamiento/pago/salida"])
+            self.assertEqual(b.decir("muéstrame los borradores")["tarjeta"], m["tarjeta"])
 
 
 if __name__ == "__main__":
