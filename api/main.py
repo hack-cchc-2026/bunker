@@ -64,6 +64,10 @@ class Cierre(BaseModel):
     decisiones: dict[str, str] = Field(default={}, description="Regla elegida por la persona, por partida")
 
 
+class CierreDelMes(Cierre):
+    mes: int = Field(ge=1, description="Mes que se está cerrando. Si no es el que sigue, responde 409")
+
+
 class Variable(BaseModel):
     supuesto: float = Field(ge=0, le=100_000, description="Con qué valor se evaluó")
     actual: float = Field(ge=0, le=100_000, description="Cómo está hoy")
@@ -187,10 +191,10 @@ def simular_cierre(id: str, datos_mes: Cierre):
 
 
 @app.post("/proyectos/{id}/cierre", status_code=201)
-def proponer_cierre(id: str, datos_mes: Cierre, q: Quien = Depends(quien)):
+def proponer_cierre(id: str, datos_mes: CierreDelMes, q: Quien = Depends(quien)):
     """Deja el cierre pendiente. La proyección no cambia hasta que una persona decide."""
     with permisos.accion(q, "propone", id) as detalle:
-        a = responder(aprobacion.proponer, id, datos_mes.reales, datos_mes.decisiones, q.persona)
+        a = responder(aprobacion.proponer, id, datos_mes.reales, datos_mes.decisiones, q.persona, datos_mes.mes)
         detalle.append(f"cierre {a['id']}")
     return a
 

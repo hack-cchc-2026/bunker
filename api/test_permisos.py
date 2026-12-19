@@ -19,7 +19,7 @@ import main
 import permisos
 
 A, B = "prueba-permisos-a", "prueba-permisos-b"
-CIERRE = {"reales": {"obra": 100, "ventas": 50}}
+CIERRE = {"mes": 1, "reales": {"obra": 100, "ventas": 50}}
 
 
 def obra(id, rol="constructora"):
