@@ -290,7 +290,7 @@ class Conversar(unittest.TestCase):
         self.assertEqual(self.m.mensajes("otra"), [])
 
 
-CEDER = [{"partida": "ep", "nombre": "Estado de pago", "mes": "2027-01-01", "monto_clp": 214_936_000, "adelanto_clp": 193_442_400}]
+CEDER = [{"partida": "ep", "nombre": "Estado de pago", "mes": "2027-01-01", "monto_clp": 214_936_000, "adelanto_clp": 193_442_400, "presentacion": "2026-12-01", "presentada": False}]
 
 
 class Borradores(unittest.TestCase):
@@ -326,7 +326,7 @@ class Borradores(unittest.TestCase):
         cliente, factoring, banco = (b["texto"] for b in r["tarjeta"]["datos"])
         for x in ("a 30 días", "a 75 días", "45 días después", "calendario de pago"):
             self.assertIn(x, cliente)
-        for x in ("$214.936.000", "enero de 2027", "tasa", "comisión", "adelantan", "con responsabilidad", "todavía no decidimos"):
+        for x in ("$214.936.000", "enero de 2027", "se presentará en diciembre de 2026", "todavía no existen", "reservar estas condiciones hasta diciembre", "$193.442.400", "tasa", "comisión", "adelantan", "con responsabilidad", "todavía no decidimos"):
             self.assertIn(x, factoring)
         for x in ("$125.000.000", "cupo", "tasa"):
             self.assertIn(x, banco)
@@ -348,7 +348,7 @@ class Borradores(unittest.TestCase):
     def test_sin_el_detalle_de_facturas_no_lo_inventa(self):
         del self.f["opciones"][2]["ceder"]
         texto = self.aprobar()["tarjeta"]["datos"][1]["texto"]
-        self.assertIn("[número, monto y fecha de cada factura]", texto)
+        self.assertIn("[monto y mes de presentación de cada uno]", texto)
         self.assertNotIn("$", texto)
 
     def test_no_usa_el_supuesto_que_probo(self):
@@ -370,6 +370,15 @@ class Borradores(unittest.TestCase):
         self.v.financiamiento = lambda *_: {"opciones": [{}, {}]}  # respuesta rara
         self.assertIn("No pude preparar", self.decir("muéstrame los borradores")["texto"])
         self.v.financiamiento = bueno
+    def test_una_factura_ya_presentada_se_distingue(self):
+        ya = {**CEDER[0], "mes": "2026-12-01", "presentacion": "2026-11-01", "presentada": True}
+        for ceder, si, no in (([ya], "se presentó en noviembre de 2026", "no existen"), ([ya, *CEDER], "Las que faltan por presentar todavía no existen", "Las facturas todavía no existen"),
+                              ([CEDER[0], {**CEDER[0], "partida": "otra", "nombre": "Estado de pago del anexo"}], "Estado de pago del anexo, $214.936.000", "se presentó")):
+            self.f["opciones"][2]["ceder"] = ceder
+            texto = self.aprobar()["tarjeta"]["datos"][1]["texto"]
+            self.assertIn(si, texto)
+            self.assertNotIn(no, texto)
+
         self.assertEqual(len(self.decir("muéstrame los borradores")["tarjeta"]["datos"]), 3)
         self.assertEqual(len(self.v.decisiones), 1)
 

@@ -45,25 +45,39 @@ def _inmobiliaria(obra, f):
                    "¿Nos pueden responder a más tardar el [fecha]? Si prefieren, lo vemos en una reunión. Mientras no acordemos otra cosa por escrito, para nosotros sigue vigente el plazo pactado.")
 
 
-def _factura(x):
-    cuando = f"cobro previsto en {mes(x['mes'])}"
-    if "presentada" in x:
-        cuando += ", ya presentada" if x["presentada"] else ", todavía sin presentar"
-    return f"- {x['nombre']}: {pesos(x['monto_clp'])}, {cuando}. Factura N.º [número]"
+def _factura(x, con_nombre):
+    """Una línea. El plan dice cuándo se presenta: una factura futura no se ofrece como si ya existiera."""
+    if x.get("presentacion"):
+        cuando = f"{'se presentó' if x.get('presentada') else 'se presentará'} en {mes(x['presentacion'])}; pago pactado para {mes(x['mes'])}"
+    else:
+        cuando = f"pago pactado para {mes(x['mes'])}"
+    return f"- {x['nombre'] + ', ' if con_nombre else ''}{pesos(x['monto_clp'])}: {cuando}."
 
 
 def _factoring(obra, f, mejor):
-    facturas = mejor.get("ceder")
-    detalle = ("\n".join(["Facturas por cotizar:", *map(_factura, facturas)]) + "\n\nLos montos y los meses salen de nuestro plan de la obra. Valen los de cada factura." if facturas
-               else "Facturas por cotizar:\n- [número, monto y fecha de cada factura]")
+    facturas = mejor.get("ceder") or []
+    futuras = [x for x in facturas if x.get("presentacion") and not x.get("presentada")]
+    todas, que, adelanto = len(futuras) == len(facturas), f"estados de pago de {obra}", ""
+    if facturas:
+        varias = len({x["partida"] for x in facturas}) > 1
+        detalle = "\n".join(["Los estados de pago son:", *(_factura(x, varias) for x in facturas)]) + "\n\nLos montos y los meses salen de nuestro plan de la obra."
+        adelanto = f" Estimamos un adelanto de {pesos(sum(x['adelanto_clp'] for x in facturas))} en total."
+        if futuras:
+            detalle += f" {'Las facturas' if todas else 'Las que faltan por presentar'} todavía no existen."
+            que += " que todavía no presentamos" if todas else ""
+    else:
+        detalle = "Los estados de pago son:\n- [monto y mes de presentación de cada uno]"
+    vigencia = f"Si pueden reservar estas condiciones hasta {mes(max(x['presentacion'] for x in futuras))}, cuando se presenta el último." if futuras else "Hasta qué fecha valen estas condiciones."
+    preguntas = ["Qué tasa mensual cobran.", "Qué comisión y otros gastos cobran.", f"Qué porcentaje adelantan y en cuántos días lo depositan.{adelanto}",
+                 "Si es con responsabilidad: si la inmobiliaria no paga, ¿tendríamos que devolver el adelanto?", vigencia]
     return _correo("Empresa de factoring", f"{obra}: cotización de factoring",
-                   f"Estamos evaluando ceder facturas de {obra} y queremos una cotización por escrito. Es solo una consulta: todavía no decidimos cederlas.",
+                   f"Queremos conocer por escrito sus condiciones para financiar {que}. Es solo una consulta: todavía no decidimos hacerlo.",
                    f"Quien paga: [nombre de la inmobiliaria]\nPlazo de pago que avisó: {f['dias_avisados']} días", detalle,
-                   "Por favor, indiquen:\n1. Qué tasa mensual cobran.\n2. Qué comisión y otros gastos cobran.\n3. Qué porcentaje de cada factura adelantan y en cuántos días lo depositan.\n"
-                   "4. Si es con responsabilidad: si la inmobiliaria no paga, ¿tendríamos que devolver el adelanto?\n5. Hasta qué fecha vale la cotización.")
+                   "Por favor, indiquen:\n" + "\n".join(f"{n}. {x}" for n, x in enumerate(preguntas, 1)))
 
 
 def _banco(obra, mejor):
+    """La deuda más alta del cálculo. En la mezcla, `recibe_clp` suma también el factoring."""
     monto = mejor["deuda_clp"] if mejor["id"] == "mixta" else mejor["recibe_clp"]
     return _correo("Banco", f"{obra}: cupo y tasa de la línea de crédito",
                    f"Estamos evaluando usar nuestra línea de crédito N.º [número de la línea] en {obra}, por hasta {pesos(monto)}. Es solo una consulta: todavía no pedimos girar.",
