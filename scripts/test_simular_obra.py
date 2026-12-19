@@ -235,6 +235,21 @@ class Simulacion(unittest.TestCase):
         claves = dict((k, int(n)) for n, k in re.findall(r"(\d+): '([\w-]+)'", codigo))
         self.assertEqual(claves, {k: proyectos_3d.proyecto(k)["pisos"] for k in (*proyectos_3d.PROYECTOS, *proyectos_3d.CLAVES)})  # sin el T3: es una obra del gerente
 
+    def test_nunca_se_piden_cero_dias_ni_se_comparan_dos_multas_iguales(self):
+        todas = [(p.name, d) for p in (s.RAIZ / "pantalla").glob("obra3d-datos*.json") for x in [json.loads(p.read_text(encoding="utf-8"))] for d in (x.values() if "grilla" in p.name else [x])]
+        self.assertEqual(len(todas), 9 + 3 * len(proyectos_3d.CLAVES))
+        for nombre, d in todas:
+            with self.subTest(archivo=nombre, dias=d["pago"]["avisado_dias"]):
+                r, dicho = d["rescate"], json.dumps({k: d[k] for k in ("textos", "rescate", "carta", "supuestos")}, ensure_ascii=False)
+                self.assertNotRegex(dicho, r"\b0 (días|más)|\b1 días")
+                self.assertEqual(d["rotulo"], "Simulación con datos inventados")
+                if d["carta"]:
+                    self.assertGreater(r["multa_sin_uf"], r["multa_con_uf"])
+                else:
+                    self.assertEqual(r["condicion"], "No hace falta pedir más plazo.")
+                    if not d["alcanza"]:
+                        self.assertEqual(r["multa_sin_uf"], r["multa_con_uf"])
+
     def test_en_las_casas_con_pago_a_60_dias_la_caja_alcanza(self):
         self.assertEqual([json.loads(s.archivo(d, "casas").read_text(encoding="utf-8"))["alcanza"] for d in s.PLAZOS], [True, False, False])
 
