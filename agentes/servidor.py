@@ -99,7 +99,7 @@ def aconsejar(id: Proyecto, c: Consulta, q: Quien = Depends(quien)):
         acordado = con.execute("select 1 from bunker.avisos where proyecto = %s and propuesta->>'agente' = 'consejero' "
                                "and propuesta->>'seguimiento' = 'espera_respuesta'", (id,)).fetchone()
     with permisos.accion(q, "aprueba" if acordado else "propone", id) as detalle:
-        r = responder(consejero.aconsejar, app.state.consejero, id, **fijos, parametros=d)
+        r = responder(consejero.aconsejar, app.state.consejero, id, **fijos, parametros=d, pedido_por=q.persona)
         detalle.append(f"aviso {r['aviso']}: {r['resultado']}")
     return r
 
@@ -132,7 +132,8 @@ def decidir(id: Aviso, d: Decision, q: Quien = Depends(quien)):
         a = con.execute("select proyecto, propuesta->>'agente' as agente from bunker.avisos where id = %s", (id,)).fetchone()
     q = q.firma(d.persona)
     persona = q.persona or ""
-    with permisos.accion(q, "aprueba", a and a["proyecto"]) as detalle:
+    autor = None if d.estado == "rechazado" else permisos.autor_de(id)  # rechazar lo que uno pidió siempre se puede
+    with permisos.accion(q, "aprueba", a and a["proyecto"], autor) as detalle:
         detalle.append(f"aviso {id}: {d.estado}")
         if a and a["agente"] == "consejero":
             return responder(consejero.decidir, app.state.consejero, id, d.estado, persona, d.motivo, d.opcion, d.mensaje)
@@ -176,7 +177,7 @@ def anotar_cobro(id: Proyecto, c: Cobro, q: Quien = Depends(quien)):
     with permisos.accion(q, "propone", id) as detalle:
         detalle.append(f"cobro {c.id}")
         responder(cobros.anotar, id, c.id, **c.model_dump(exclude={"id"}))
-        r = responder(cobros.revisar, app.state.consejero, id)
+        r = responder(cobros.revisar, app.state.consejero, id, pedido_por=q.persona)
         detalle.append(r["resultado"])
     return r
 
@@ -189,7 +190,7 @@ class Correo(BaseModel):
 def recibir_correo(id: Proyecto, c: Correo, q: Quien = Depends(quien)):
     """Lee el correo de la inmobiliaria y anota la fecha de pago. Si no está clara, responde 422 y no anota nada."""
     with permisos.accion(q, "propone", id) as detalle:
-        r = responder(correo.recibir, app.state.consejero, id, c.texto)
+        r = responder(correo.recibir, app.state.consejero, id, c.texto, pedido_por=q.persona)
         detalle += [f"cobro {r['cobro']}", f"anunciado para el {r['pago_anunciado']}", r["resultado"]]
         return r
 

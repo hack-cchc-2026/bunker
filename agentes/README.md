@@ -65,7 +65,7 @@ comparar → redactar → proponer → [decide el gerente] → [responde la cont
 - `propone`: además, pedir una revisión o un consejo. Para incluir un contratista, la llave también debe alcanzar ese proyecto.
 - `aprueba`: además, decidir avisos y anotar la respuesta de la contraparte.
 
-Cada acción e intento negado queda en `bunker.acciones`. La revisión diaria corre `vigia.py` directo, sin pasar por la API, y no necesita llave.
+Cada acción e intento negado queda en `bunker.acciones`. Con `BUNKER_DOS_PERSONAS=1`, quien pidió un consejo o anotó el cobro que lo abrió no puede aprobarlo. La revisión diaria corre `vigia.py` directo, sin pasar por la API, y no necesita llave.
 
 ## Uso
 ```
@@ -75,7 +75,7 @@ uvicorn servidor:app --port 19007
 python -m unittest          # necesita Postgres; borra sus obras de prueba
 python evaluar.py           # mide a la IA: llama al modelo de verdad
 ```
-Variables: `BUNKER_DB`, `BUNKER_LLM_URL`, `BUNKER_LLM_MODELO`, `BUNKER_LLM_LLAVE`, `BUNKER_LLAVES`. Por defecto usa un modelo local con Ollama.
+Variables: `BUNKER_DB`, `BUNKER_LLM_URL`, `BUNKER_LLM_MODELO`, `BUNKER_LLM_LLAVE`, `BUNKER_LLAVES`, `BUNKER_DOS_PERSONAS`. Por defecto usa un modelo local con Ollama.
 
 Archivos: `acciones.py` (opciones y regla, sin IA), `combinar.py` (combina medidas, sin conectar todavía), `consejero.py` y `vigia.py` (grafos), `cobros.py` (detecta atrasos), `correo.py` (lee el correo), `redactor.py` (IA y controles), `memoria.py` y `servidor.py`.
 

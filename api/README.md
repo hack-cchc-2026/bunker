@@ -22,6 +22,10 @@ Todo se escribió durante el evento. **Los datos de ejemplo son inventados**; la
 | `GET /proyectos/{id}/ventas/precios` | Tabla: tres precios abajo, el actual y tres arriba |
 | `GET /proyectos/{id}/ventas/necesaria?baja_precio_pct=5` | Cuánto más rápido hay que vender para que la rebaja convenga |
 | `GET /proyectos/{id}/ventas/semaforo?umbral_tir=12` | Verde, amarillo o rojo, con sus motivos |
+| `GET /planillas/plantilla` | Plantilla de Excel para cargar una obra |
+| `GET /proyectos/{id}/planilla` | La obra en ese mismo formato |
+| `POST /planillas/revisar` | Qué entendió, qué celda corregir y cómo queda la caja. El archivo va como cuerpo. **No guarda** |
+| `POST /planillas?persona=` | Crea la obra. 422 con los errores, 409 si ya existe |
 | `GET /acciones?proyecto=&resultado=&limite=` | Registro de acciones, de la más nueva a la más antigua |
 | `GET /estado` | Si se piden llaves: `demostracion`, `activos` o `error`. No necesita llave |
 
@@ -38,6 +42,17 @@ curl -X POST http://127.0.0.1:19005/proyectos/edificio-constructora/diagnostico 
   -d '{"variables":{"pago_atrasado":{"supuesto":28,"actual":56},"alza_costos":{"supuesto":100,"actual":108}}}'
 ```
 Variables del diagnóstico: los `id` de `motor/riesgos.json`. Un valor que no se puede calcular responde 422.
+
+## Cargar una obra desde Excel
+`planilla.py`, sin IA. Tres hojas: «Obra», «Proyectado» y «Real».
+- Una celda vacía es un error con su hoja y su celda, nunca un cero. Con un solo error no se crea nada.
+- Solo crea: no reemplaza una obra que existe. Con llaves activas, exige rol `aprueba` y acceso a todas las obras (`*`).
+- La obra parte sin supuestos de mercado ni cobros anotados. Solo lee `.xlsx`, hasta 2 MB, 300 partidas y 120 meses.
+
+```bash
+curl -o obra.xlsx http://127.0.0.1:19005/planillas/plantilla
+curl --data-binary @obra.xlsx http://127.0.0.1:19005/planillas/revisar
+```
 
 ## Reglas del cierre
 Si falta el dato real de una partida con monto en el mes, es un error: no se toma como cero.
@@ -83,6 +98,11 @@ Desde la pantalla: `fetch(url, {headers: {'content-type': 'application/json', 'X
 - Tras aprobar, la API llama al Vigía con la llave de quien aprobó. Así no existe una llave maestra entre servicios.
 - El código está en `permisos.py` y lo usan los dos servicios.
 
+**Dos personas, si la empresa lo pide.** Con llaves y `BUNKER_DOS_PERSONAS=1` en los dos servicios, nadie aprueba lo suyo: responde 403 y queda en el registro.
+- En un cierre, lo suyo es lo que propuso. En un consejo, el que pidió, o el que se abrió al anotar un cobro o un correo. Sigue siendo suyo si la contraparte no acepta y el agente propone otra opción.
+- Rechazar lo propio siempre se puede. Lo que el agente detectó solo lo aprueba cualquiera con ese rol.
+- Parte apagado: en una empresa chica puede haber una sola persona que aprueba. No rige sin llaves, porque ahí el nombre no se verifica.
+
 ## Registro de acciones
 La tabla `bunker.acciones` guarda quién, qué, sobre qué proyecto, cuándo y el resultado: `hecho`, `fallido` (se permitió, pero no resultó) o `negado`. `verificada` dice si la persona salió de una llave.
 
@@ -111,7 +131,7 @@ Por qué así: una sola llamada, sin cola ni tabla nueva. La API no carga LangGr
 - `valor_hoy` de los supuestos es una copia del 18-12-2026, todavía no se actualiza sola.
 - Actualizar un supuesto aún no recalcula las partidas.
 - Las llaves no vencen y no hay límite de intentos. Viajan por HTTP, sin cifrar: fuera del mismo computador hace falta una red privada cifrada o HTTPS.
-- Quien aprueba también puede proponer, así que puede aprobar su propia propuesta. El registro lo muestra.
+- Quien aprueba también puede proponer. Sin `BUNKER_DOS_PERSONAS` puede aprobar lo suyo, y el registro lo muestra. Con ella, una persona con dos llaves a nombres distintos igual podría: hay que entregar una por persona.
 
 ## Para el equipo
 - Pruebas: `cd api && python -m unittest` (necesita Postgres; borra su proyecto de prueba). `test_punta_a_punta.py` levanta el servicio de agentes en 127.0.0.1:19108, sin modelo, y lo apaga. Las pruebas dejan filas `prueba-...` en el registro de acciones, porque no se pueden borrar: usa una base aparte con `BUNKER_DB`

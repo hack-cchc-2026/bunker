@@ -46,6 +46,7 @@ class Estado(TypedDict, total=False):
     hilo: str
     evento: dict        # dias_pactados, dias_pago, dias_base
     origen: dict        # el cobro atrasado que lo activó; None si lo pidió una persona
+    pedido_por: str | None  # quién pidió el consejo o anotó el cobro, si entró con llave
     contratista: str | None
     parametros: dict
     descartadas: list   # opciones que la contraparte no aceptó
@@ -201,7 +202,7 @@ def proponer(e: Estado):
         propuesta = {"agente": "consejero", "hilo": e["hilo"], "ronda": ronda, "opcion": e["opcion"],
                      "contratista": e.get("contratista"), "parametros": e["parametros"], "mensaje": e["mensaje"],
                      "redactado_por": e["redactado_por"], "huella": e["huella"], "seguimiento": "espera_decision",
-                     "origen": e.get("origen"), **e["comparacion"]}
+                     "origen": e.get("origen"), "pedido_por": e.get("pedido_por"), **e["comparacion"]}
         a = con.execute("insert into bunker.avisos (proyecto, tipo, mensaje, propuesta) values (%s, 'consejo', %s, %s) "
                         "returning id", (e["proyecto"], " ".join(filter(None, ((e.get("origen") or {}).get("texto"), resumen(e, obra)))), Jsonb(propuesta))).fetchone()
     return {"aviso": a["id"]}
@@ -299,7 +300,8 @@ def construir(memoria):
 
 
 # --- Uso desde la API ---
-def aconsejar(grafo, proyecto, dias_pago, dias_pactados=None, contratista=None, parametros=None, origen=None, visto=None):
+def aconsejar(grafo, proyecto, dias_pago, dias_pactados=None, contratista=None, parametros=None, origen=None, visto=None,
+              pedido_por=None):
     """`origen` viene solo si lo activó un cobro atrasado. En ese caso no puede anular lo que ya aprobó una persona.
 
     `visto` es el caso que la persona tiene en pantalla: así una pestaña vieja no anula un acuerdo que no muestra.
@@ -321,7 +323,7 @@ def aconsejar(grafo, proyecto, dias_pago, dias_pactados=None, contratista=None, 
         vigente = next((s["valor"] for s in p["supuestos"] if s["id"] == "dias_pago"), 30)
         hilo = f"consejero:{proyecto}:{uuid.uuid4()}"
         e = grafo.invoke({"proyecto": proyecto, "hilo": hilo, "contratista": contratista, "parametros": parametros or {},
-                          "origen": origen, "descartadas": [], "evento": {"dias_pago": dias_pago, "dias_pactados": int(dias_pactados or vigente)}},
+                          "origen": origen, "pedido_por": pedido_por, "descartadas": [], "evento": {"dias_pago": dias_pago, "dias_pactados": int(dias_pactados or vigente)}},
                          {"configurable": {"thread_id": hilo}})
         if e["resultado"] == "sin_problema":
             _cerrar_vigentes(con, proyecto)  # con el plazo nuevo, lo que se había propuesto ya no hace falta
