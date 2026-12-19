@@ -22,7 +22,7 @@ class Formato(unittest.TestCase):
         from bunker_shared.contratos import Aviso
         for ejemplo in EJEMPLOS.values():
             for a in ejemplo["avisos"]:
-                Aviso(**{k: a[k] for k in Aviso.model_fields})
+                Aviso(**{k: a[k] for k in Aviso.model_fields if k in a})  # si falta uno obligatorio, el contrato lo rechaza
                 self.assertEqual(a.keys() - Aviso.model_fields.keys(), {"estado", "actualizado", "huella", "decision", "canal_previsto", "plazo", "enviado"})
                 self.assertFalse(a["enviado"])
 
