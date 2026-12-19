@@ -112,3 +112,11 @@ test('acuerdo, atraso y por qué', () => {
     assert.deepEqual(G.entender(f), {accion: 'atraso', dias: n}, f);
   for (const f of ['por qué 45 días', 'por qué recomiendas 45 días', 'por qué no 60 días']) assert.equal(G.entender(f).accion, 'recomendada', f);
 });
+
+test('preguntas de un jurado que no pueden fallar', () => {
+  for (const [f, n] of [['a 75 días en los próximos tres meses', 75], ['en dos meses más nos pagan a setenta y cinco días', 75], ['a 60 días en vez de un mes', 60], ['en ciento veinte días', 120]]) assert.equal(G.diasEn(f), n, f);
+  for (const [f, a, d] of [['Alba la inmobiliaria paga a 90 días', 'atraso', 90], ['Alba la línea de crédito cuánto cuesta', 'linea'], ['Alba la caja cómo está', 'estado'], ['Alba una pregunta qué pasa si nos pagan a 90 días', 'atraso', 90],
+    ['Alba cuánta caja queda en seis meses', 'estado'], ['Alba y si rompen el acuerdo y se demoran 90 días', 'atraso', 90]]) {
+    const o = G.entender(G.paraAlba(f) ?? ''); assert.equal(o?.accion, a, f); if (d) assert.equal(o.dias, d, f);
+  }
+});
