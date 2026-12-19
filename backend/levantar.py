@@ -43,7 +43,8 @@ class Backend:
 
     def __init__(self, sin=(), empresas=None, silencio=True, pantalla=("127.0.0.1", 0), demo=False):
         catalogo = json.loads((AQUI / "orquestador" / "agentes.json").read_text(encoding="utf-8"))
-        self.carpetas = {"datos": "datos", "supervisor": "supervisor", "notificaciones": "notificaciones", "orquestador": "orquestador", "asistente": "asistente", "buzon": "buzon", "puerta": "puerta"}
+        self.carpetas = {"datos": "datos", "supervisor": "supervisor", "notificaciones": "notificaciones", "orquestador": "orquestador", "asistente": "asistente", "buzon": "buzon", "puerta": "puerta",
+                         "biblioteca": "biblioteca"}
         self.carpetas |= {a["nombre"]: f"agente-{a['nombre']}" for a in catalogo}
         self.carpetas = {n: c for n, c in self.carpetas.items() if n not in sin and (AQUI / c / "app" / "main.py").exists()}
         self._puertos = {n: _reservar(pantalla) if n == "puerta" else _reservar() for n in self.carpetas}
@@ -54,6 +55,7 @@ class Backend:
         self._empresa = {e: secrets.token_urlsafe(32) for e in empresas}
         # Con estas llaves `datos` sabe quién llama. Cada uno conoce solo la suya.
         self._hacia_datos = {n: secrets.token_urlsafe(32) for n in self.carpetas if n in ("buzon", "supervisor") or self.carpetas[n].startswith("agente-")}
+        self._lectura = {e: secrets.token_urlsafe(32) for e in empresas}  # de Alba hacia la biblioteca: solo lee documentos de esa empresa
         self._demo = demo
         self._salida = subprocess.DEVNULL if silencio else None
         self._procesos = {}
@@ -70,7 +72,7 @@ class Backend:
             e["BUNKER_LLAVES"] = f"orquestador:{self._servicio[nombre]}"
         if nombre == "datos":
             e["BUNKER_LLAVES"] += "".join(f",{n}:{s}" for n, s in self._hacia_datos.items())
-        if nombre not in ("datos", "notificaciones", "asistente", "puerta"):
+        if nombre not in ("datos", "notificaciones", "asistente", "puerta", "biblioteca"):
             e["BUNKER_DATOS_URL"] = self.urls["datos"]
         if nombre in self._hacia_datos:
             e["BUNKER_DATOS_LLAVE"] = self._hacia_datos[nombre]
@@ -78,13 +80,19 @@ class Backend:
             e["BUNKER_LLAVES_EMPRESA"] = ",".join(f"{t}:{s}" for t, s in self._empresa.items())
         if nombre == "orquestador":
             for n in self.carpetas:
-                if n not in ("orquestador", "asistente", "puerta", "buzon"):
+                if n not in ("orquestador", "asistente", "puerta", "buzon", "biblioteca"):
                     e[f"BUNKER_{n.upper()}_URL"], e[f"BUNKER_{n.upper()}_LLAVE"] = self.urls[n], self._servicio[n]
         if nombre == "asistente":  # sin llaves de servicio: usa la de la empresa que le pregunta
             e["BUNKER_ORQUESTADOR_URL"], e["BUNKER_NOTIFICACIONES_URL"] = self.urls["orquestador"], self.urls["notificaciones"]
             if "buzon" in self.urls:
                 e["BUNKER_BUZON_URL"] = self.urls["buzon"]
             e |= {k: v for k, v in os.environ.items() if k.startswith("BUNKER_LLM_")}
+            if "biblioteca" in self.urls:
+                e["BUNKER_BIBLIOTECA_URL"] = self.urls["biblioteca"]
+                e["BUNKER_BIBLIOTECA_LLAVES"] = ",".join(f"{t}:{s}" for t, s in self._lectura.items())
+        if nombre == "biblioteca":  # los agentes todavía no la usan: solo conoce las llaves de lectura, que no sirven en otro servicio
+            e["BUNKER_LLAVES_LECTURA"] = ",".join(f"{t}:{s}" for t, s in self._lectura.items())
+            del e["BUNKER_LLAVES"]
         if nombre == "buzon":
             e["BUNKER_ORQUESTADOR_URL"], e["BUNKER_INVENTADO"] = self.urls["orquestador"], "1"
         if nombre == "puerta":  # atiende a una sola empresa: la de ejemplo
@@ -104,7 +112,12 @@ class Backend:
                     cwd=AQUI / carpeta, env=self._entorno(n), stdout=self._salida, stderr=self._salida, pass_fds=[puerto.fileno()])
                 puerto.close()  # desde aquí es solo del servicio
             for n in self.carpetas:
-                self._esperar(n)
+                try:
+                    self._esperar(n)
+                except RuntimeError as falla:
+                    if n != "biblioteca":
+                        raise
+                    print(f"Ojo: {falla}. Alba sigue sin mostrar documentos.", file=sys.stderr)
         except BaseException:
             self.__exit__()
             raise

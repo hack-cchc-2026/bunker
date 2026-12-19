@@ -4,7 +4,7 @@ import re
 from bunker_shared.cliente import FallaVecino
 from bunker_shared.contratos import en_palabras
 
-from . import borradores, dominio, entender
+from . import borradores, dominio, entender, modelo, respaldo
 
 AYUDA = "Puedo contarte cómo van tus obras, comparar factoring, banco y caja propia, o decirte qué dice el último informe de la Cámara. ¿Qué vemos?"
 
@@ -52,7 +52,7 @@ class Asistente:
             pendientes = dominio.abiertos(avisos)
             otras = dominio.te_tocan(pendientes) if any(dominio.puede_decidir(x) and x is not a for x in pendientes) else []
             texto = " ".join([f"Te van a faltar {en_palabras(falta)} en {a['obra']}.", aguanta, *otras, "¿Vemos las salidas?"])
-        self.e |= {"ultimo": [a["obra_id"], a["clave"]], "cambios": {}, "pendiente": None, "ofrece": "financiamiento" if tarjeta["tipo"] == "financiamiento" else "explicar"}
+        self.e |= {"ultimo": [a["obra_id"], a["clave"]], "cambios": {}, "pendiente": None, "ofrece": "financiamiento" if tarjeta["tipo"] == "financiamiento" else "explicar", "fuente": None}
         self._decir(texto, tarjeta)
 
     def _avisos(self):
@@ -82,7 +82,12 @@ class Asistente:
             return r
         elif entender.es_si(texto) and not entender.es_orden(texto):
             return "No hay nada esperando tu confirmación.", None
-        tema = entender.tema_de(texto)
+        tema = entender.por_reglas(texto)
+        if (tema in (None, "explicar") or (tema == "obra" and respaldo.solo_en_documentos(texto))) and entender.es_pregunta(texto) and (r := self._en_un_documento(texto)):
+            return r
+        tema = tema or entender.tema_de(texto)
+        if tema == "respaldo":
+            return self._respaldo(texto, abierta=entender.por_reglas(texto) is None)
         if tema not in ("sin_dato", "esperar", "saludo", "borradores") and entender.obras_dichas(texto):
             semaforo = self.v.semaforo()
             if desconocida := entender.obras_de(texto, semaforo)[1]:
@@ -121,7 +126,37 @@ class Asistente:
         self.otras = suyas[1:]
         return (suyas[0] if suyas else None), desconocida
 
+    def _respaldo(self, texto, abierta=False):
+        """El documento y la frase de donde sale algo. No registra nada."""
+        semaforo = self.v.semaforo()
+        una, desconocida = self._obra(texto, semaforo)
+        if desconocida or not semaforo:
+            return self._no_esta(desconocida, semaforo) if desconocida else "Todavía no tengo una revisión de tus obras.", None
+        obra = una or next((o for o in semaforo if self.e["ultimo"] and o["obra_id"] == self.e["ultimo"][0]), semaforo[0])
+        r = respaldo.Respaldo(self).responder(texto, obra, dominio.con_nombre(self.v.avisos(), semaforo), self.e.get("fuente"), abierta)
+        if una and (not self.e["ultimo"] or self.e["ultimo"][0] != una["obra_id"]):
+            self.e |= {"ultimo": [una["obra_id"], ""], "cambios": {}, "fuente": ["obra", texto]}  # nombró otra: desde aquí se habla de esa
+        return r
+
+    def _en_un_documento(self, texto):
+        """Una pregunta que las reglas no entienden, o un «¿por qué…?» sobre algo más que el último aviso, puede estar escrita en un documento. None si no se encontró: sigue como siempre."""
+        if respaldo.solo_en_documentos(texto):
+            if entender.cosas_de(texto, self.v.avisos()):
+                return None  # ya tiene un aviso que lo contesta, con su página
+        else:
+            a = self._ultimo(self._avisos())
+            if not modelo.hay() or not respaldo.habla_de_otra_cosa(texto, a):
+                return None
+        antes = dict(self.e)
+        r = self._respaldo(texto, abierta=True)
+        if r[1] is None:
+            self.e = antes
+            return None
+        return r
+
     def _tema(self, tema, texto, sigue=False):
+        if tema in ("financiamiento", "macro", "sin_dato", "obra", "detalle", "cosa"):
+            self.e["fuente"] = [tema, texto]  # por si después pregunta de dónde salió
         if tema in ("aprobar", "rechazar"):
             return self._pedir_decision(tema, texto)
         if tema == "borradores":
@@ -180,6 +215,7 @@ class Asistente:
         return next((o for o in semaforo if self.e["ultimo"] and o["obra_id"] == self.e["ultimo"][0]), None)
 
     def _financiamiento(self, texto, sigue=False):
+        self.e["fuente"] = ["financiamiento", texto]
         t = entender.normal(texto)
         nuevos, duda = entender.supuestos(t)
         entero = entender.pago_entero(t)
@@ -338,7 +374,7 @@ class Asistente:
             self.e["pendiente"] = None
             return "Listo, no decidí nada. El aviso sigue pendiente.", None
         if pide_motivo:
-            if entender.es_pregunta(texto) or self._cambia_de_obra(texto, p) or entender.pide_aprobar(texto) or (entender.tema_de(texto) == "aprobar" and entender.es_orden(texto)):  # cambió de idea o preguntó otra cosa: no es un motivo
+            if entender.es_pregunta(texto) or entender.por_reglas(texto) == "respaldo" or self._cambia_de_obra(texto, p) or entender.pide_aprobar(texto) or (entender.tema_de(texto) == "aprobar" and entender.es_orden(texto)):  # cambió de idea o preguntó otra cosa: no es un motivo
                 self.e["pendiente"] = None
                 return None
             if entender.es_si(texto):
