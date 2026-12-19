@@ -12,7 +12,8 @@ import datos
 def abrir():
     with datos.conectar() as con:
         con.execute("create schema if not exists bunker_grafo")
-    with ConnectionPool(datos.DSN, min_size=1, max_size=5, kwargs={
+    # check: si Postgres se reinició, cambia la conexión cortada antes de entregarla.
+    with ConnectionPool(datos.DSN, min_size=1, max_size=5, check=ConnectionPool.check_connection, kwargs={
             "autocommit": True, "prepare_threshold": 0, "row_factory": dict_row,
             "options": "-c search_path=bunker_grafo"}) as pool:
         m = PostgresSaver(pool)
