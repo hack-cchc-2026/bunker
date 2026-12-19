@@ -328,23 +328,25 @@ class Oficina(unittest.TestCase):
         for ancho, alto in ((1920, 1080), (1366, 768), (390, 844)):
             with self.subTest(ancho=ancho):
                 self.abrir(ancho, alto)
-                sim = self.pg.locator("#simulacion")
+                sim, obra = self.pg.locator("#simulacion"), self.pg.locator("#ver-obra")
+                expect(obra).to_have_attribute("href", "obra3d.html?proyecto=t3")
                 if ancho == 1920:
-                    self.assertEqual((sim.inner_text(), sim.get_attribute("href")), ("Simulación 3D", "obra3d.html?proyecto=t3"))
+                    expect(sim).to_be_hidden()
                     self.b.decir("simula un edificio de 10 pisos")
-                expect(sim).to_have_text("Simulación lista", timeout=10000)
+                expect(sim).to_be_visible(timeout=10000)
                 destino = sim.get_attribute("href")
                 self.assertTrue(destino.startswith("obra3d.html?describe=simula%20un%20edificio"), destino)
                 self.assertLess(sim.evaluate("e => parseFloat(getComputedStyle(e).animationIterationCount)"), 4)  # un pulso breve
-                lugar = sim.bounding_box()
+                lugar = obra.bounding_box()
+                expect(obra).to_have_attribute("href", "obra3d.html?proyecto=t3")  # pedir una simulación no la cambia
                 if ancho == 390:  # al bajar, el encabezado sigue a la vista
                     self.pg.evaluate("scrollTo(0, 900)")
                     expect(self.pg.locator(".ejemplo")).to_be_in_viewport()
                 self.pg.locator(".entrada").click()
                 expect(self.pg.locator("#hilo .alba").first).to_be_visible(timeout=15000)
-                expect(sim).to_have_text("Simulación lista")
+                expect(sim).to_be_visible()
                 self.assertEqual(sim.get_attribute("href"), destino)
-                self.assertEqual([round(lugar[k]) for k in "xy"], [round(sim.bounding_box()[k]) for k in "xy"])  # siempre en el mismo lugar
+                self.assertEqual([round(lugar[k]) for k in "xy"], [round(obra.bounding_box()[k]) for k in "xy"])  # siempre en el mismo lugar
                 self.assertLessEqual(self.pg.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
                 self.pg.get_by_role("link", name="Ver a los agentes en vivo").click()
                 expect(self.pg.locator("#titulo")).to_have_text("Una pregunta a Alba", timeout=15000)  # se ve lo último sin pedirlo
@@ -358,6 +360,20 @@ class Oficina(unittest.TestCase):
                 expect(self.pg.locator("body[data-lista=si]")).to_have_count(1, timeout=15000)
                 self.sala("economia")  # vuelve a la sala donde estaba
                 self.assertEqual(self.fallas, [])
+
+    def test_aprobar_y_simular_se_ve_tambien_en_la_oficina(self):
+        self.levantar()
+        self.b.correo("Pagaremos a 75 días.")
+        for frase in ("¿Hago factoring o pongo caja propia?", "apruébalo", "sí", "simula 24 casas"):
+            self.b.decir(frase)
+        self.abrir(reduced_motion="reduce")
+        for sala in ("obra", "economia"):
+            expect(self.pg.locator("#simulacion")).to_have_attribute("href", "obra3d.html?describe=simula%2024%20casas", timeout=10000)
+            expect(self.pg.locator("#simulacion")).to_have_css("animation-name", "none")
+            expect(self.pg.locator("#ver-obra")).to_have_attribute("href", "obra3d.html?momento=rescate&decidido=1")
+            if sala == "obra":
+                self.pg.locator("#sala-obra .puerta").click()
+                self.sala("economia")
 
     def test_sin_datos_de_ejemplo_no_se_ofrece_el_correo(self):
         self.levantar(demo=False)

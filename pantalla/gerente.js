@@ -1,5 +1,5 @@
 // La vista del gerente general: cómo está cada obra y una conversación con Alba, que habla primero cuando hay algo grave.
-import {alIr3d, mostrarSimulacion, ultimaSimulacion} from './simulacion.js';
+import {alIr3d, calculoEn, DECIDIDO, EN_3D, enlacesAl3d, ruta3d} from './simulacion.js';
 import {obras, mensajes, decir, correos, ofreceCorreo, hacerLlegar, enVivo} from './gerente-datos.js';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
@@ -142,37 +142,13 @@ function salidas(f) {
       <td>${o.alcanza ? `${caja(o.caja_minima_clp)}<small>${o.deuda_final_clp ? `Alcanza. Al mes ${f.horizonte_meses} aún debes ${millones(o.deuda_final_clp)}` : o.deuda_final_clp === 0 ? `Alcanza. En ${f.horizonte_meses} meses queda pagado el banco` : 'Alcanza'}</small>` : `${o.caja_minima_clp < 0 ? millones(o.caja_minima_clp) : ''}<small>${o.por_que_no ? enMillones(punto(o.por_que_no)) : 'No alcanza'}</small>`}</td></tr>`).join('')}</tbody></table>
     ${f.supuestos?.length ? `<details class="letra" open><summary>Supuestos usados</summary><ul>${f.supuestos.map(s => `<li>${junto(punto(s))}</li>`).join('')}</ul></details>` : ''}`;
 }
-// El cálculo que calza con lo que se aprueba: una prueba con otros días no sirve.
-function calculoDe(a) {
-  if (a.confirmar !== 'aprobado') return null;
-  const texto = String(a.texto ?? ''), pesos = n => `$${String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '.')}`;
-  for (const m of [...vistos].reverse()) {
-    const f = m.tarjeta?.tipo === 'financiamiento' && m.tarjeta.datos.obra_id === a.obra_id ? m.tarjeta.datos : null, o = f?.opciones.find(x => x.id === f.recomendada);
-    if (o && texto.toLowerCase().includes(o.nombre.toLowerCase()) && (!o.costo_clp || texto.includes(pesos(o.costo_clp)))) return {f, o};
-  }
-  return null;
-}
+const calculoDe = a => calculoEn(vistos, a);
 function seAprueba(a) {
   const o = calculoDe(a)?.o;
   return o ? `${esc(o.nombre)}${o.costo_clp ? ` por ${millones(o.costo_clp)}` : ''}` : '';
 }
-// La obra en 3D: solo hay simulación de esta obra y con estos plazos. Cada plazo nuevo necesita su archivo en pantalla/ y en la puerta.
-const EN_3D = {obra_id: 'edificio', base: 75, plazos: [60, 75, 90]};
-const ruta3d = (momento, dias) => EN_3D.plazos.includes(dias) ? `obra3d.html?${dias === EN_3D.base ? '' : `dias=${dias}&`}momento=${momento}` : '';
 const ver3d = (texto, momento, dias) => { const a = ruta3d(momento, dias); return a && `<a class="boton ver3d" href="${esc(a)}">${texto}</a>`; };
-const DECIDIDO = 'rescate&decidido=1';
-// El enlace fijo de la cabecera: si ya se aprobó cómo cubrir la caja, abre la obra rescatada. Un aviso nuevo de Alba lo vuelve a dejar por decidir.
-function cabecera3d() {
-  let aviso = null, aprobado = null;
-  vistos.forEach((m, i) => {
-    if (!deAlba(m)) return;
-    const t = m.tarjeta, suya = t?.datos?.obra_id === EN_3D.obra_id;
-    if (t?.tipo === 'borradores' && aviso) aprobado = aviso;
-    else if (t?.tipo === 'financiamiento' && suya && vistos[i - 1]?.de !== 'gerente') aprobado = null;
-    aviso = t?.tipo === 'aviso' && suya && t.datos.confirmar === 'aprobado' ? t.datos : null;
-  });
-  mostrarSimulacion($('#simulacion'), ultimaSimulacion(vistos), aprobado && ruta3d(DECIDIDO, calculoDe(aprobado)?.f.dias_avisados) || undefined);
-}
+function cabecera3d() { enlacesAl3d(vistos); }
 const tasas = f => (f.supuestos ?? []).filter(s => s.includes('%')).join('|');
 // Un enlace por mensaje, y solo en el último. Obra y plazo salen de las tarjetas, nunca del texto.
 function al3d(xs, i, sola) {

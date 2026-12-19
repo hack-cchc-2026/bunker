@@ -1,7 +1,7 @@
 // Qué hicieron los agentes, contado con los eventos que anotaron los servicios (GET /v1/eventos). No decide nada.
 // Solo pide dos cosas, y con un clic: las preguntas rápidas. Usan las mismas rutas que la vista del gerente.
 // Regla: cada movimiento sale de un evento. Si un evento no está, ese paso no se muestra.
-import {alIr3d, mostrarSimulacion, ultimaSimulacion} from './simulacion.js';
+import {alIr3d, enlacesAl3d} from './simulacion.js';
 import {DESPIERTOS, ECONOMIA, OBRA, oficina} from './agentes-oficina.js';
 const $ = s => document.querySelector(s);
 const junto = t => String(t ?? '').replace(/−\$/g, '−\u2060$').replace(/(\d) (millones|días|s)\b/g, '$1\u00a0$2');   // una cifra no se corta entre dos líneas
@@ -361,7 +361,7 @@ const ofrecer = () => pedir('ejemplo/correo').then(() => { $('[data-rapida=corre
 
 // ---- Mirar: una lectura por segundo.
 const PIDE_VER = new URLSearchParams(location.search).get('ver') === 'ultima';
-let conexion = 'Conectando…', tono = '', simulada = null;
+let conexion = 'Conectando…', tono = '', enlazada = null;
 function ahora() {
   const a = $('#ahora'), abierta = [...abiertas.values()].find(x => Date.now() - x.desde < 100_000);
   [a.textContent, a.dataset.tono] = conexion ? [conexion, tono] : tocando ? ['Mostrando lo que pasó', 'trabaja'] : abierta ? [abierta.tipo === 'pregunta' ? 'Alba está respondiendo ahora' : 'Los agentes están trabajando ahora', 'trabaja'] : ['En vivo: esperando', 'vivo'];
@@ -379,8 +379,9 @@ async function mirar() {
     historias = armar(eventos);
     if (historias.some(h => h.obra && !obras[h.obra])) try { obras = Object.fromEntries((await pedir('semaforo')).map(o => [o.obra_id, o.nombre])); } catch { /* sin el nombre, el relato se entiende igual */ }
     const listas = historias.filter(h => h.fin);
-    const s = listas.findLast(h => h.fin.datos?.tarjeta === 'simulacion');
-    if (s && s.id !== simulada) pedir('conversacion', {espera: 45_000}).then(({mensajes}) => { simulada = s.id; mostrarSimulacion($('#simulacion'), ultimaSimulacion(mensajes)); }, () => {});   // el registro no trae la frase: se lee de la conversación
+    // Los enlaces al 3D dependen de la conversación, que el registro no trae. Se lee solo si Alba dejó una simulación o unos borradores, y una vez por historia.
+    const u = listas.some(h => ['simulacion', 'borradores'].includes(h.fin.datos?.tarjeta)) && listas.findLast(h => ['pregunta', 'saludo'].includes(h.tipo));
+    if (u && u.id !== enlazada) pedir('conversacion', {espera: 45_000}).then(({mensajes}) => { enlazada = u.id; enlacesAl3d(mensajes); }, () => {});
     // El último correo de 75 días y, si Alba habló justo después, su aviso.
     const c = listas.findLastIndex(h => h.tipo === 'correo' && /\b75 días/.test(de(h, 'leyo')?.resumen));
     if (c >= 0) delCorreo = listas.slice(c, c + 2).filter((h, n) => !n || sigue(h, listas[c]));

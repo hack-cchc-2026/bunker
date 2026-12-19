@@ -313,7 +313,7 @@ class Vista(unittest.TestCase):
                 self.puerta_fija(hilo)
                 self.ir()
                 expect(self.pg.locator("#hilo .alba")).to_have_count(sum(m["de"] == "asistente" for m in hilo))
-                enlace = self.pg.locator("#simulacion")
+                enlace = self.pg.locator("#ver-obra")
                 expect(enlace).to_have_attribute("href", destino)
                 mide = enlace.evaluate("e => [getComputedStyle(e).color, Math.round(e.getBoundingClientRect().left), Math.round(e.getBoundingClientRect().top)]")
                 self.assertEqual(mide, aspecto := aspecto or mide)  # cambia adónde lleva, no cómo se ve
@@ -411,7 +411,31 @@ class Vista(unittest.TestCase):
         expect(self.pg.locator("#hilo .ver3d")).to_have_text("Ver la simulación en 3D")
         expect(self.pg.get_by_role("button", name="Sí, registrar")).to_have_count(0)
         expect(self.pg.locator("#simular")).to_be_visible()
+        expect(self.pg.locator("#ver-obra")).to_have_attribute("href", "obra3d.html?proyecto=t3")
         expect(self.pg.locator("#simulacion")).to_have_attribute("href", "obra3d.html?describe=simula%2024%20casas")
+
+    def test_aprobar_y_despues_simular_no_cambia_la_obra_en_3d(self):
+        simula = [{"id": 901, "de": "gerente", "texto": "simula 24 casas", "cuando": "2026-12-19T23:00:00+00:00", "tarjeta": None},
+                  {"id": 902, "de": "asistente", "texto": "Te abro una simulación.", "cuando": "2026-12-19T23:00:01+00:00", "tarjeta": {"tipo": "simulacion", "datos": {"frase": "simula 24 casas"}}}]
+        aprobado = [*GRABADO["todos"]["mensajes"], *GRABADO["borradores"]["mas"]]
+        obra, lista = "#ver-obra", "#simulacion"
+        for ancho, alto in ((1920, 1080), (1366, 768), (390, 844)):
+            with self.subTest(ancho=ancho):
+                self.abrir(ancho, alto)
+                self.puerta_fija(aprobado, GRABADO["borradores"]["obras"])
+                self.ir()
+                expect(self.pg.locator(obra)).to_have_attribute("href", "obra3d.html?momento=rescate&decidido=1")
+                expect(self.pg.locator(lista)).to_be_hidden()  # sin una simulación pedida, no aparece
+                antes = self.pg.locator(obra).bounding_box()
+                self.pg.unroute_all()
+                self.puerta_fija([*aprobado, *simula], GRABADO["borradores"]["obras"])
+                self.ir()
+                expect(self.pg.locator(lista)).to_be_visible()
+                expect(self.pg.locator(lista)).to_have_attribute("href", "obra3d.html?describe=simula%2024%20casas")
+                expect(self.pg.locator(obra)).to_have_attribute("href", "obra3d.html?momento=rescate&decidido=1")
+                self.assertEqual(self.pg.locator(obra).bounding_box(), antes)  # ni se mueve ni cambia adónde lleva
+                self.assertLessEqual(self.pg.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
+                self.assertEqual(self.fallas, [])
 
     def test_al_volver_del_3d_la_conversacion_sigue_donde_estaba(self):
         for ancho, alto in ((1366, 768), (390, 844)):
