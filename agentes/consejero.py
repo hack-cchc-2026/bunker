@@ -67,6 +67,12 @@ def _leer(con, id):
     return p
 
 
+def _huella(p):
+    """Lo que hace válida una propuesta: los saldos de cada mes. TIR y ROI no cambian el consejo."""
+    i = cierre.indicadores(p)
+    return _plano({"mes_actual": p["mes_actual"], "meses": i["meses"]})
+
+
 def _plata(n):
     return f"${abs(n):,.0f}".replace(",", ".") + " millones"
 
@@ -109,7 +115,7 @@ def comparar(e: Estado):
         otro = _leer(con, e["contratista"]) if e.get("contratista") else None
     c = acciones.comparar(p, e["evento"], otro, e["parametros"], e["descartadas"])
     r = "sin_problema" if not c["sin_actuar"]["sin_caja"] else "pendiente" if c["recomendada"] else "sin_opciones"
-    return {"comparacion": _plano(c), "huella": _plano(cierre.indicadores(p)), "opcion": c["recomendada"], "resultado": r}
+    return {"comparacion": _plano(c), "huella": _huella(p), "opcion": c["recomendada"], "resultado": r}
 
 
 def redactar(e: Estado):
@@ -187,7 +193,7 @@ def _aplicar(con, e):
     """Guarda la proyección con el plazo nuevo y la opción. `original` y lo ya cerrado no se tocan."""
     con.execute("select 1 from bunker.proyectos where id = %s for update", (e["proyecto"],))
     p = _leer(con, e["proyecto"])
-    if _plano(cierre.indicadores(p)) != e["huella"]:
+    if _huella(p) != e["huella"]:
         raise Conflicto("La caja cambió después de esta propuesta. Pide un consejo nuevo")
     nuevo, _, d = acciones.construir(e["opcion"], p, e["evento"], None, e["parametros"])
     con.execute("update bunker.flujo set proyectado = 0 where proyecto = %s and mes > %s", (p["id"], p["mes_actual"]))
@@ -240,7 +246,7 @@ def _retomar(grafo, aviso, seguimiento, valor, exige_vigente):
         pr = a["propuesta"]
         if a["estado"] == "rechazado" or pr["seguimiento"] != seguimiento:
             raise Conflicto(f"El consejo {aviso} no está esperando eso: {a['estado']}, {pr['seguimiento']}")
-        if exige_vigente and _plano(cierre.indicadores(_leer(con, a["proyecto"]))) != pr["huella"]:
+        if exige_vigente and _huella(_leer(con, a["proyecto"])) != pr["huella"]:
             raise Conflicto("La caja cambió después de esta propuesta. Pide un consejo nuevo")
         if valor.get("opcion") and valor["opcion"] not in {o["id"] for o in pr["opciones"]}:
             raise ValueError(f"La opción {valor['opcion']!r} no está en esta propuesta")
