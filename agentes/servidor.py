@@ -86,9 +86,10 @@ def aconsejar(id: Proyecto, c: Consulta):
 @app.get("/avisos")
 def avisos(proyecto: Filtro = None, estado: Filtro = None):
     with datos.conectar() as con:
-        return con.execute("select * from bunker.avisos where (%(p)s::text is null or proyecto = %(p)s) "
+        filas = con.execute("select * from bunker.avisos where (%(p)s::text is null or proyecto = %(p)s) "
                            "and (%(e)s::text is null or estado = %(e)s) order by id desc limit 100",
                            {"p": proyecto, "e": estado}).fetchall()
+        return [{**a, "vigente": consejero.vigente(con, a)} for a in filas]
 
 
 @app.post("/avisos/{id}/decidir")
