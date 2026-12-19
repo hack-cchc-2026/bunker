@@ -1,4 +1,16 @@
-# Aviso y pantalla de decisión (T6 y T16)
+# Pantallas de Bunker (T6, T11 y T16)
+
+## Atraso de pago: `consejo.html` (T11, la demo)
+La inmobiliaria avisa que pagará más tarde. La pantalla compara las opciones del Consejero y muestra su efecto en la caja de la constructora **y** del contratista.
+
+1. La persona escribe el nuevo plazo y el Consejero compara (`POST :19007/proyectos/{id}/consejero`).
+2. Elige una opción, corrige el mensaje si quiere y aprueba, o rechaza con motivo. Aprobar no envía nada ni cambia la proyección.
+3. Envía el mensaje por su cuenta y anota la respuesta. Si aceptaron, cambia la proyección; si no, el Consejero propone otra opción.
+
+Usa `edificio-t3-constructora`; con `?obra=<id>` usa otra. Busca al contratista con el mismo nombre terminado en `-contratista`. Todas las cifras salen de las API, puertos 19005 y 19007 de la misma máquina que sirve la página.
+Decidir gasta el aviso de la demo **para todo el equipo**: para ensayar, usa una copia de la obra.
+
+## Cierre de mes: `index.html` (T6 y T16)
 
 El aviso que recibe el gerente y la pantalla donde aprueba, edita o rechaza.
 Las cifras de caja salen de la API de T5 (puerto 19005). El cierre de diciembre es inventado y está en `app.js`.

@@ -119,8 +119,8 @@ function pintarGrafico() {
     ${[-50, 0, 50, 100, 150].map(v => `<line x1="${iz}" x2="${A - de}" y1="${y(v)}" y2="${y(v)}" stroke="${v ? '#dfe5de' : '#14211f'}" stroke-width="${v ? 1 : 1.5}"/><text class="eje" x="${iz - 8}" y="${y(v) + 5}" text-anchor="end">${v < 0 ? '−' : ''}$${Math.abs(v)}</text>`).join('')}
     ${filas.map((f, i) => `<text class="eje" x="${x(i)}" y="${H - 6}" text-anchor="middle">${nombreMes(f.mes)}</text>`).join('')}
     <line id="guia" y1="${ar}" y2="${H - ab}" stroke="#4a5955" hidden/>
-    <path d="${linea('sin')}" fill="none" stroke="#c2410c" stroke-width="2" stroke-dasharray="6 4"/>${puntos('sin', '#c2410c')}
     <path d="${linea('con')}" fill="none" stroke="#008066" stroke-width="3"/>${puntos('con', '#008066')}
+    <path d="${linea('sin')}" fill="none" stroke="#c2410c" stroke-width="2" stroke-dasharray="6 4"/>${puntos('sin', '#c2410c')}
     <g transform="translate(${iz} ${H + 18})"><path d="M0-5h26" stroke="#008066" stroke-width="3"/><text x="34">Con tus decisiones</text><path d="M200-5h26" stroke="#c2410c" stroke-width="2" stroke-dasharray="6 4"/><text x="234">Si nadie actúa</text></g></svg><div id="tip" hidden></div>`;
   const svg = $('#svg svg'), tip = $('#tip'), guia = $('#guia');
   svg.onpointermove = ev => {
@@ -183,7 +183,7 @@ $('#guardar').onsubmit = async ev => {
   if (quedan()) return;
   const b = $('#guardar button'), reglas = decisiones(), persona = $('#persona').value.trim(), nota = $('#motivo').value.trim();
   const propuestas = Object.fromEntries(Object.entries(PROPUESTAS).map(([id, p]) => [id, p.regla]));
-  const distintas = Object.fromEntries(Object.entries(reglas).filter(([id, regla]) => regla !== propuestas[id]));
+  const distintas = Object.fromEntries(Object.entries(reglas).filter(([id, regla]) => regla !== propuestas[id] || estado[id].fase === 'rechazada'));
   const rechazadas = Object.keys(estado).filter(id => estado[id].fase === 'rechazada').map(id => cambio(id).nombre);
   const motivo = [rechazadas.length && `Propuestas rechazadas: ${rechazadas.join(', ')}.`, nota].filter(Boolean).join(' ');
   const editado = Object.keys(distintas).length > 0;
