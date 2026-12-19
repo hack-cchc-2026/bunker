@@ -146,8 +146,8 @@ async function economia(c) {
   poner('alba', 'trabaja', 'Pide la TPM'); trabajar('economia', 'Busca la TPM', 'lee'); await espera(500);
   if (!hayTpm(c)) { terminar('economia', 'falla', 'Sin el dato'); paso('Economía no entregó la TPM.', {ms: c.ms, tono: 'falla'}); await espera(600); return; }
   monitor(c.datos); gesto('economia', 'muestra');
-  poner('economia', 'trabaja', antes == null ? `TPM: ${pct(hoy)}` : `TPM: ${pct(antes)} → ${pct(hoy)}`, {texto: [ejemplo && 'Ejemplo inventado', dia && `Al ${dia}`].filter(Boolean).join(' · ') || 'Información pública', duda: ejemplo});
-  paso(`Economía mostró la TPM: ${antes == null ? pct(hoy) : `de ${pct(antes)} a ${pct(hoy)}`}${dia ? `, al ${dia}` : ''}. ${ejemplo ? 'El alza es un ejemplo inventado.' : 'Es información pública, igual para todas las empresas.'}`, {ms: c.ms, tono: c.estado});
+  poner('economia', 'trabaja', antes == null ? `TPM: ${pct(hoy)}` : `TPM: ${pct(antes)} → ${pct(hoy)}`, {texto: [ejemplo && 'Ejemplo inventado', dia && `Desde el ${dia}`].filter(Boolean).join(' · ') || 'Información pública', duda: ejemplo});
+  paso(`Economía mostró la TPM: ${antes == null ? pct(hoy) : `de ${pct(antes)} a ${pct(hoy)}`}${dia ? `, desde el ${dia}` : ''}. ${ejemplo ? 'El alza es un ejemplo inventado.' : 'Es información pública cargada a mano, igual para todas las empresas.'}`, {ms: c.ms, tono: c.estado});
   await espera(1500);
 }
 
@@ -191,7 +191,7 @@ async function consultar(h, guarda) {
       if (guarda && era[0] !== 'quieto' && f.estado === 'ok') terminar('financiamiento', ...era); else terminar('financiamiento', f.estado === 'ok' ? 'hecho' : f.estado, f.resumen);
       if (f.estado !== 'falla') await escena.volar('financiamiento', 'orquestador');
       if (guarda && jefe[0] !== 'quieto') terminar('orquestador', ...jefe); else terminar('orquestador', 'hecho', 'Pasó la respuesta');
-      paso(f.estado === 'falla' ? 'El agente de financiamiento no respondió.' : `El agente de financiamiento ${tpm ? 'recalculó la línea del banco con esa TPM' : 'comparó las salidas'}. ${punto(f.resumen)}`, {ms: f.ms, tono: f.estado}); await espera(600);
+      paso(f.estado === 'falla' ? 'El agente de financiamiento no respondió.' : `El agente de financiamiento ${tpm ? 'recalculó, suponiendo que el banco traspasa ese cambio a la línea' : 'comparó las salidas'}. ${punto(f.resumen)}`, {ms: f.ms, tono: f.estado}); await espera(600);
     }
   }
 }
