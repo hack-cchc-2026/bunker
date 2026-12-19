@@ -175,9 +175,11 @@ function registro() {
   }
   $('#hizo ol').innerHTML = l.map(([q, t, c]) => `<li class="${c ?? ''}"><b>${esc(q)}</b>${esc(t)}</li>`).join(''); alFinal(); alPeor();
 }
-// En el celular no caben los 9 meses: parte mostrando el peor, que es el que importa.
-const alPeor = () => document.querySelectorAll('.grafico').forEach(g => { const c = g.querySelector('.sin .peor') ?? g.querySelector('.peor'), b = g.querySelector('.cab h2').offsetWidth;
-  if (c) g.scrollLeft = c.offsetLeft - b - (g.clientWidth - b - c.offsetWidth) / 2; });
+// En el celular no caben los 9 meses: parte mostrando el peor de tu caja. Las dos tablas comparten los meses de arriba, así que se mueven juntas.
+const juntas = x => document.querySelectorAll('.grafico').forEach(g => { if (Math.abs(g.scrollLeft - x) > 1) g.scrollLeft = x; });
+const alPeor = () => { const g = $('.grafico.empresa'), c = g && (g.querySelector('.sin .peor') ?? g.querySelector('.peor')); if (!c) return;
+  const b = g.querySelector('.cab h2').offsetWidth; juntas(c.offsetLeft - b - (g.clientWidth - b - c.offsetWidth) / 2); };
+$('#consejo').addEventListener('scroll', ev => { if (ev.target.matches?.('.grafico')) juntas(ev.target.scrollLeft); }, true);
 const alFinal = () => { const h = $('#hizo'); h.scrollTop = h.scrollHeight; };   // lo pendiente queda siempre a la vista
 new ResizeObserver(alFinal).observe($('#hizo'));
 function ahora(texto) { const v = $('#hizo .ahora'); if (!texto) return v?.remove(); if (!v) $('#hizo ol').insertAdjacentHTML('beforeend', `<li class="ahora"><b>Bunker</b>${esc(texto)}</li>`); }
@@ -206,7 +208,7 @@ $('#consejo').onchange = ev => {
   if (ev.target.name !== 'opcion') return;
   const habia = elegida; elegida = ev.target.value;
   const nombre = $('#persona').value, motivo = $('#motivo').value, p = aviso.propuesta, o = opcion(p);
-  if (!habia || (o.contratista && !document.querySelector('.contratista .con'))) $('#curvas').innerHTML = curvas(p);   // aún no existía la fila que cambia
+  if (!habia || (o.contratista && !document.querySelector('.contratista .con'))) { $('#curvas').innerHTML = curvas(p); alPeor(); }   // aún no existía la fila que cambia
   else { mover('empresa', o.constructora.meses); if (o.contratista) mover('contratista', o.contratista.meses); }
   $('#veredicto').innerHTML = veredicto(p); $('#accion').innerHTML = formDecision(p);
   $('#persona').value = nombre; $('#motivo').value = motivo;

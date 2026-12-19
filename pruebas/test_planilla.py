@@ -134,6 +134,19 @@ class Planilla(unittest.TestCase):
         self.firmar("si")
         self.ve("h1", "Acuerdo aplicado a la caja")
 
+    def test_en_el_celular_las_dos_tablas_muestran_los_mismos_meses(self):
+        self.pg.set_viewport_size({"width": 390, "height": 844})
+        self.p.dias_a_mano(self.pg)
+        expect(self.pg.locator("#decidir")).to_be_visible()
+        lugar = "[...document.querySelectorAll('.grafico')].map(g => Math.round(g.scrollLeft))"
+        a, b = self.pg.evaluate(lugar)
+        self.assertGreater(a, 0)   # parte en el peor mes, no en noviembre
+        self.assertEqual(a, b)
+        for tabla, x in (("contratista", 40), ("empresa", 200)):   # al mover una, la otra la sigue
+            self.pg.evaluate(f"document.querySelector('.grafico.{tabla}').scrollLeft = {x}")
+            self.pg.wait_for_function(f"{lugar}.every(v => v === {x})")
+        self.assertLessEqual(self.pg.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
+
 
 if __name__ == "__main__":
     unittest.main()
