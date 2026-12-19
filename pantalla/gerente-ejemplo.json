@@ -45,7 +45,7 @@
       "dias_pactados": 30,
       "dias_avisados": 75,
       "equilibrio_dias": 56,
-      "horizonte_meses": 6,
+      "horizonte_meses": 10,
       "opciones": [
        {
         "id": "caja_propia",
@@ -58,9 +58,9 @@
        {
         "id": "linea",
         "nombre": "Usar la línea del banco",
-        "costo_clp": 9434804,
+        "costo_clp": 14949361,
         "recibe_clp": 319428110,
-        "deuda_final_clp": 289944804,
+        "deuda_final_clp": 0,
         "caja_minima_clp": 0,
         "alcanza": false,
         "por_que_no": "Se necesitan $319.428.110 y el cupo es de $200.000.000"
@@ -68,33 +68,33 @@
        {
         "id": "factoring",
         "nombre": "Hacer factoring",
-        "caja_minima_clp": 97200000,
+        "caja_minima_clp": 7500000,
         "alcanza": true,
-        "costo_clp": 53462797,
-        "recibe_clp": 1309293000,
-        "facturas": 3
+        "costo_clp": 56891205,
+        "recibe_clp": 1393254000,
+        "facturas": 4
        },
        {
         "id": "mixta",
         "nombre": "Combinar la línea del banco y factoring",
-        "deuda_clp": 108025728,
-        "deuda_final_clp": 104125648,
+        "deuda_clp": 169743580,
+        "deuda_final_clp": 0,
         "caja_minima_clp": 0,
         "alcanza": true,
-        "costo_clp": 35736649,
-        "recibe_clp": 962044728,
+        "costo_clp": 39381782,
+        "recibe_clp": 1063650580,
         "facturas": 2
        }
       ],
       "recomendada": "mixta",
-      "tasa_equilibrio_pct": 4.31,
-      "por_que": "La caja propia aguanta hasta 56 días y avisan 75. Combinar la línea del banco y factoring cuesta $35.736.649 y alcanza; usar la línea del banco no alcanza: se necesitan $319.428.110 y el cupo es de $200.000.000; hacer factoring cuesta $53.462.797.",
+      "tasa_equilibrio_pct": 2.8,
+      "por_que": "La caja propia aguanta hasta 56 días y avisan 75. Combinar la línea del banco y factoring cuesta $39.381.782 y alcanza; usar la línea del banco no alcanza: se necesitan $319.428.110 y el cupo es de $200.000.000; hacer factoring cuesta $56.891.205.",
       "con_responsabilidad": true,
       "supuestos": [
        "Factoring: adelanta 90 % de cada factura, cobra 1,5 % mensual y 0,3 % de comisión",
        "Factoring con responsabilidad: si el cliente no paga, hay que devolver el adelanto",
        "Línea del banco: 0,8 % mensual, con cupo de $200.000.000",
-       "Todos los estados de pago llegan a 75 días. Se comparan 6 meses",
+       "Todos los estados de pago llegan a 75 días. Se comparan 10 meses",
        "Poner caja propia no incluye lo que esa plata rendiría en otra parte"
       ]
      }
@@ -110,7 +110,7 @@
    {
     "id": 3,
     "de": "asistente",
-    "texto": "En Edificio T3, lo más barato que alcanza es combinar la línea del banco y factoring, cediendo 2 estados de pago: cuesta $35,7 millones en 6 meses. Tu caja aguanta que te paguen hasta a 56 días, y el pago viene a 75. En el peor mes faltarían $314,9 millones. Al cerrar esos 6 meses todavía le deberías $104,1 millones al banco. Usar la línea del banco no alcanza: se necesitan $319,4 millones y el cupo es de $200 millones. Hacer factoring costaría $53,5 millones. Ojo: si el cliente no paga, hay que devolver el adelanto. Antes intenta acordar un calendario de pago, que no cuesta. Las tasas son un supuesto, no una cotización.",
+    "texto": "En Edificio T3, lo más barato que alcanza es combinar la línea del banco y factoring, cediendo 2 estados de pago: cuesta $39,4 millones en 10 meses. Tu caja aguanta que te paguen hasta a 56 días, y el pago viene a 75. En el peor mes faltarían $314,9 millones. Usar la línea del banco no alcanza: se necesitan $319,4 millones y el cupo es de $200 millones. Hacer factoring costaría $56,9 millones. Ojo: si el cliente no paga, hay que devolver el adelanto. Antes intenta acordar un calendario de pago, que no cuesta. Las tasas son un supuesto, no una cotización.",
     "cuando": "2026-12-19T16:58:21.416080+00:00",
     "tarjeta": {
      "tipo": "financiamiento",
@@ -119,7 +119,7 @@
       "dias_pactados": 30,
       "dias_avisados": 75,
       "equilibrio_dias": 56,
-      "horizonte_meses": 6,
+      "horizonte_meses": 10,
       "opciones": [
        {
         "id": "caja_propia",
@@ -132,9 +132,9 @@
        {
         "id": "linea",
         "nombre": "Usar la línea del banco",
-        "costo_clp": 9434804,
+        "costo_clp": 14949361,
         "recibe_clp": 319428110,
-        "deuda_final_clp": 289944804,
+        "deuda_final_clp": 0,
         "caja_minima_clp": 0,
         "alcanza": false,
         "por_que_no": "Se necesitan $319.428.110 y el cupo es de $200.000.000"
@@ -142,33 +142,33 @@
        {
         "id": "factoring",
         "nombre": "Hacer factoring",
-        "caja_minima_clp": 97200000,
+        "caja_minima_clp": 7500000,
         "alcanza": true,
-        "costo_clp": 53462797,
-        "recibe_clp": 1309293000,
-        "facturas": 3
+        "costo_clp": 56891205,
+        "recibe_clp": 1393254000,
+        "facturas": 4
        },
        {
         "id": "mixta",
         "nombre": "Combinar la línea del banco y factoring",
-        "deuda_clp": 108025728,
-        "deuda_final_clp": 104125648,
+        "deuda_clp": 169743580,
+        "deuda_final_clp": 0,
         "caja_minima_clp": 0,
         "alcanza": true,
-        "costo_clp": 35736649,
-        "recibe_clp": 962044728,
+        "costo_clp": 39381782,
+        "recibe_clp": 1063650580,
         "facturas": 2
        }
       ],
       "recomendada": "mixta",
-      "tasa_equilibrio_pct": 4.31,
-      "por_que": "La caja propia aguanta hasta 56 días y avisan 75. Combinar la línea del banco y factoring cuesta $35.736.649 y alcanza; usar la línea del banco no alcanza: se necesitan $319.428.110 y el cupo es de $200.000.000; hacer factoring cuesta $53.462.797.",
+      "tasa_equilibrio_pct": 2.8,
+      "por_que": "La caja propia aguanta hasta 56 días y avisan 75. Combinar la línea del banco y factoring cuesta $39.381.782 y alcanza; usar la línea del banco no alcanza: se necesitan $319.428.110 y el cupo es de $200.000.000; hacer factoring cuesta $56.891.205.",
       "con_responsabilidad": true,
       "supuestos": [
        "Factoring: adelanta 90 % de cada factura, cobra 1,5 % mensual y 0,3 % de comisión",
        "Factoring con responsabilidad: si el cliente no paga, hay que devolver el adelanto",
        "Línea del banco: 0,8 % mensual, con cupo de $200.000.000",
-       "Todos los estados de pago llegan a 75 días. Se comparan 6 meses",
+       "Todos los estados de pago llegan a 75 días. Se comparan 10 meses",
        "Poner caja propia no incluye lo que esa plata rendiría en otra parte"
       ]
      }
