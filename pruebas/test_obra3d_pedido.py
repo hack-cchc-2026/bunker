@@ -24,7 +24,7 @@ def cerca(que):
     return f"Te muestro {que}, lo más parecido que tengo calculado."
 
 
-NO_HAY = "No reconocí una obra en la frase. Te muestro el Edificio T3. Prueba con «edificio de 10 pisos, me pagan a 90 días» o «24 casas a 60 días»."
+NO_HAY = "No tengo un modelo de eso. Te muestro un edificio de 10 pisos. Prueba con «edificio de 10 pisos, me pagan a 90 días» o «24 casas a 60 días»."
 CORTO = "Con ese pago no alcanzo a mostrarte el atraso; te muestro 60."
 FRASES = [  # frase, obra, plazo, todo lo que avisa
     ("edificio de 10 pisos, me pagan a 90 días", "edificio-10", 90, ""),
@@ -35,7 +35,7 @@ FRASES = [  # frase, obra, plazo, todo lo que avisa
     ("¿Y si son dieciocho casas a 60 días?", "casas-18", 60, ""),
     ("me pagan a 90 días un edificio de 8 pisos", "edificio-8", 90, ""),
     ("edificio de 10, 60 días", "edificio-10", 60, ""),
-    ("edificio de 14 pisos, 60 dias", "t3", 60, ""),
+    ("edificio de 14 pisos, 60 dias", "edificio-12", 60, "Te muestro 12 pisos, lo más parecido que tengo calculado."),
     ("torre de veinte pisos a 60 días", "edificio-20", 60, ""),
     ("20 pisos y 2 subterráneos", "edificio-20", 75, SIN_PLAZO),
     ("2 subterráneos y 20 pisos", "edificio-20", 75, SIN_PLAZO),
@@ -80,8 +80,9 @@ FRASES = [  # frase, obra, plazo, todo lo que avisa
     ("edificio de 10 pisos a 45 días", "edificio-10", 60, CORTO),
     ("edificio de 10 pisos a 46 días", "edificio-10", 60, "Te muestro pago a 60 días, lo más parecido a 46."),
     ("edificio de 8 pisos al contado", "edificio-8", 60, CORTO),
-    *((x, "t3", 75, NO_HAY) for x in ("hola", "", "   ", "constructor", "<b>hola</b>", "¿?", "x" * 500)),
-    ("me pagan a 90 días", "t3", 90, NO_HAY),
+    *((x, "edificio-10", 75, NO_HAY) for x in ("hola", "", "   ", "constructor", "<b>hola</b>", "¿?", "x" * 500)),
+    ("me pagan a 90 días", "edificio-10", 90, NO_HAY),
+    ("una mansión, 60 días", "casas", 60, "No dijiste cuántas casas: te muestro 24."),
 ]
 
 

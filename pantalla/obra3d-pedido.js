@@ -3,9 +3,9 @@
 export const PLAZOS = ['60', '75', '90'];
 export const LARGO = 160; // letras de la frase, en el campo y en el enlace ?describe=
 const PLAZO_SI_FALTA = 75, PLAZO_CORTO = 45; // con 45 días o menos no se alcanza a ver el atraso
-/** Las obras calculadas, por tipo y tamaño. `siFalta`: el tamaño cuando no lo dicen. */
+/** Las obras calculadas, por tipo y tamaño. `siFalta`: el tamaño cuando no lo dicen. El T3 no está: es una obra del gerente y quien describe pide un ejemplo. */
 export const GRILLA = {
-  edificio: {unidad: 'pisos', siFalta: 10, obras: {4: 'edificio-4', 6: 'seis-pisos', 8: 'edificio-8', 10: 'edificio-10', 12: 'edificio-12', 14: 't3', 18: 'edificio-18', 20: 'edificio-20', 24: 'edificio-24'}},
+  edificio: {unidad: 'pisos', siFalta: 10, obras: {4: 'edificio-4', 6: 'seis-pisos', 8: 'edificio-8', 10: 'edificio-10', 12: 'edificio-12', 18: 'edificio-18', 20: 'edificio-20', 24: 'edificio-24'}},
   casas: {unidad: 'casas', siFalta: 24, obras: {6: 'casas-6', 12: 'casas-12', 18: 'casas-18', 24: 'casas', 36: 'casas-36', 48: 'casas-48', 60: 'casas-60'}},
 };
 /** Solo las de la grilla: las otras ya están en el selector. */
@@ -16,7 +16,7 @@ const NUMEROS = {...Object.fromEntries(UNIDADES.map((x, i) => [x, i])), uno: 1, 
 // Lo que no tiene modelo propio. El valor es cómo se nombra en el aviso.
 const COMO_EDIFICIO = {hospital: 'hospital', hospitales: 'hospital', clinica: 'clínica', consultorio: 'consultorio', cesfam: 'consultorio', colegio: 'colegio', escuela: 'escuela', liceo: 'liceo', jardin: 'jardín infantil', universidad: 'universidad', hotel: 'hotel', hostal: 'hostal', mall: 'mall', 'centro comercial': 'centro comercial', supermercado: 'supermercado', locales: 'locales comerciales', 'local comercial': 'local comercial', iglesia: 'iglesia', gimnasio: 'gimnasio', estadio: 'estadio', carcel: 'cárcel', comisaria: 'comisaría', museo: 'museo', teatro: 'teatro', cine: 'cine', biblioteca: 'biblioteca', aeropuerto: 'aeropuerto', restaurante: 'restaurante', restaurant: 'restaurante'};
 const OBRA_CIVIL = {puente: 'puentes', puentes: 'puentes', viaducto: 'viaductos', tunel: 'túneles', tuneles: 'túneles', camino: 'caminos', caminos: 'caminos', carretera: 'carreteras', autopista: 'autopistas', calle: 'calles', vereda: 'veredas', pavimento: 'pavimentos', galpon: 'galpones', galpones: 'galpones', bodega: 'bodegas', bodegas: 'bodegas', planta: 'plantas', fabrica: 'fábricas', industria: 'industrias', metro: 'líneas de metro', tren: 'vías de tren', puerto: 'puertos', muelle: 'muelles', represa: 'represas', embalse: 'embalses', tranque: 'tranques', canal: 'canales', alcantarillado: 'alcantarillados', estacionamiento: 'estacionamientos', estacionamientos: 'estacionamientos', parque: 'parques', plaza: 'plazas', cancha: 'canchas', piscina: 'piscinas', mina: 'minas'};
-const EDIFICIO = /\b(edificios?|torres?|departamentos?|deptos?|dptos?|oficinas?|rascacielos|lofts?|placa)\b/, CASAS = /\b(casas?|casitas?|viviendas?|condominios?|villas?|loteos?|cabanas?|chalets?|parcelas?|poblacion|bungalows?)\b/;
+const EDIFICIO = /\b(edificios?|torres?|departamentos?|deptos?|dptos?|oficinas?|rascacielos|lofts?|placa)\b/, CASAS = /\b(casas?|casitas?|viviendas?|condominios?|villas?|loteos?|cabanas?|chalets?|parcelas?|poblacion|bungalows?|mansion(?:es)?|palafitos?|duplex|barrios?|conjuntos?)\b/;
 const CUENTA_CASAS = /(\d+) (?:(?:lindas |nuevas )?(?:casas?|casitas?|viviendas?|cabanas?|chalets?|parcelas?|bungalows?))\b/, CASAS_CUENTA = /\b(?:casas|viviendas|cabanas|condominio|villa|loteo) ?(?:de |con |: ?)?(\d+)\b(?! ?(?:dias?|mes|semanas?|pisos?|metros|m2|uf|departamentos|deptos|torres|edificios|%))/;
 const CUENTA_PISOS = /(\d+) (?:pisos?|niveles|nivel|plantas?)\b(?! subterr)/, PISOS_CUENTA = /\b(?:edificio|torre|rascacielos)(?: de oficinas| de departamentos)? ?(?:de |con |: ?)?(\d+)\b(?! ?(?:dias?|mes|semanas?|departamentos|deptos|dptos|oficinas|unidades|subterraneos|metros|m2|uf|pisos? subterr|%))/;
 const EJEMPLO = 'Prueba con «edificio de 10 pisos, me pagan a 90 días» o «24 casas a 60 días».';
@@ -60,8 +60,8 @@ function obraDe(t) {
 /** Siempre devuelve una obra calculada: {proyecto, dias, avisos}. Los avisos dicen qué se aproximó. */
 export function entender(frase) {
   const t = ordenar(frase).replace(/[¿?¡!()"«»]/g, ' ').replace(/\s+/g, ' ').replace(/(?<=[a-z0-9].*)\b(frente|al lado|cerca|junto|detras)( a| al| de| del)+( 1| el| la)? [a-z]+/g, ''); // el vecino no es la obra
-  const obra = obraDe(t), g = GRILLA[obra?.tipo], avisos = obra ? [...obra.avisos] : [`No reconocí una obra en la frase. Te muestro el Edificio T3. ${EJEMPLO}`];
-  let proyecto = 't3';
+  const obra = obraDe(t), g = GRILLA[obra?.tipo], avisos = obra ? [...obra.avisos] : [`No tengo un modelo de eso. Te muestro un edificio de ${GRILLA.edificio.siFalta} pisos. ${EJEMPLO}`];
+  let proyecto = GRILLA.edificio.obras[GRILLA.edificio.siFalta];
   if (obra) {
     const tamano = cerca(obra.n ?? g.siFalta, Object.keys(g.obras)); proyecto = g.obras[tamano];
     if (obra.n === null) avisos.push(`No dijiste ${obra.tipo === 'casas' ? 'cuántas casas' : 'cuántos pisos'}: te muestro ${tamano}.`);

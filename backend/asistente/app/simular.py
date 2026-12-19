@@ -67,7 +67,7 @@ def _pide(t):
         return True
     if re.search(OTRA_COSA, t):  # «simula factoring al 2 % en un edificio de 10 pisos» prueba una tasa
         return False
-    if re.match(rf"(?:(?:y|pero|ahora|mejor|entonces|alba|con|para|en|de),? )*(?:(?:un|una|otro|otra|{NUM}) (?:(?:nuev|modern|pequen)[oa]s? |gran )?{TIPO}|{TIPO} (?:de|con) {PISOS}|{CASAS})", t):  # «un hospital», «edificio de 10 pisos», sin verbo
+    if re.match(rf"(?:(?:y|pero|ahora|mejor|entonces|alba|con|para|en|de),? )*(?:(?:un|una|otro|otra|{NUM}) (?:(?:nuev|modern|pequen)[oa]s? |gran )?{TIPO}|{TIPO} (?:de (?:oficinas|departamentos|deptos) )?(?:de|con) {PISOS}|{CASAS})", t):  # «un hospital», «edificio de 10 pisos», sin verbo
         return True
     if re.search(rf"{SIMULA} (?:el|la) (?!mall|bodega){OTRA}", t):  # «simula el hospital de Temuco»
         return True

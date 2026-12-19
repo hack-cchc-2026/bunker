@@ -406,8 +406,8 @@ class Obra(unittest.TestCase):
         self.assertIn("No tengo un modelo de hospital. Te muestro un edificio de 6 pisos", self.texto("#respuesta"))
         self.pg.close()
         self.abrir("?describe=hola&momento=sin-actuar")
-        self.assertEqual(self.pg.evaluate("document.querySelector('#proyecto').value"), "t3")
-        self.assertIn("No reconocí una obra en la frase. Te muestro el Edificio T3.", self.texto("#respuesta"))
+        self.assertEqual(self.pg.evaluate("document.querySelector('#proyecto').value"), "edificio-10")
+        self.assertIn("No tengo un modelo de eso. Te muestro un edificio de 10 pisos.", self.texto("#respuesta"))
         self.pg.close()
         for frase in ("edificio de 10 pisos, me pagan a 90 días <img src=x onerror=alert(1)>", "12 casas a 60 días " + "x" * 300):
             self.abrir("?describe=" + quote(frase) + "&momento=sin-actuar")  # el enlace que arma Alba
