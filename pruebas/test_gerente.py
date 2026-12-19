@@ -71,6 +71,20 @@ class Vista(unittest.TestCase):
         expect(self.pg.locator("#hilo article")).to_have_count(9)  # la conversación sigue donde quedó
         self.assertEqual(self.fallas, [])
 
+    def test_dos_pestanas_no_se_confirman_una_a_la_otra(self):
+        a = self.abrir()
+        self.ir()
+        self.decir("¿Hago factoring o pongo caja propia?")
+        self.ultimo("lo más barato")
+        self.decir("apruébalo")
+        si = a.get_by_role("button", name="Sí, registrar")
+        expect(si).to_be_visible()
+        self.b.decir("recházalo")  # otra persona, en otra pantalla
+        self.b.decir("el monto está malo")
+        si.click()
+        self.ultimo("No registré nada")
+        self.assertEqual({x["estado"] for x in self.b.avisos() if x["clave"].startswith("financiamiento/")}, {"por_decidir"})
+
     def test_la_llave_no_llega_al_navegador(self):
         self.abrir()
         vistos = []

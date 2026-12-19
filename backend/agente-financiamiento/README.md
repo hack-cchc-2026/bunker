@@ -4,7 +4,7 @@
 
 - **Lee** (`financiamiento.json`): la caja de la obra, los días pactados y avisados, la cotización de factoring y la línea del banco.
 - **Entrega:** `financiamiento/pago/salida`, solo si la caja propia no alcanza. `POST /v1/comparar` da las salidas lado a lado; para la pantalla se pide por el orquestador, `GET /v1/financiamiento?obra_id=`.
-- **Decide:** gerente de finanzas. Es el plan B de `agente-caja`, que primero propone acordar un calendario de pago sin costo.
+- **Decide:** gerente general, porque es endeudar la empresa o ceder sus facturas. Es el plan B de `agente-caja`, que primero propone acordar un calendario de pago sin costo.
 
 ## Qué responde
 1. **`equilibrio_dias`:** el último día en que pueden pagar sin que la caja propia cruce la línea roja. Hasta ahí no conviene pagar por adelantar plata.
@@ -22,6 +22,6 @@ En la obra inventada, pactado a 30 días y avisado a 75: la caja propia aguanta 
 - El costo es lo que se paga a terceros. Poner caja propia figura en $0: no cuenta lo que esa plata rendiría en otra parte.
 - Supone que todos los estados de pago se atrasan igual. Cada uno se cede entero: pedir un adelanto menor podría salir más barato y no se compara.
 - Con responsabilidad, si el cliente no paga hay que devolver el adelanto. Eso no está en la cifra.
-- Horizonte de hasta 10 meses.
+- **«Alcanza» vale hasta el final del horizonte**, 6 meses en el ejemplo y 10 como máximo. La deuda con el banco que queda viva se informa en `deuda_final_clp`, pero sus intereses posteriores no están en el costo.
 
 Los 56 días, la falta de $314,9 millones y el costo de ceder facturas por 75 días calzan con un cálculo hecho aparte, sin ver este código.

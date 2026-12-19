@@ -9,7 +9,7 @@ Alba, la asistente del gerente general. Una sola conversación que sigue donde q
 ## Uso
 Con la llave de la empresa en `X-Bunker-Llave`:
 - `GET /v1/conversacion` → `{mensajes: [{id, de: "asistente"|"gerente", texto, cuando, tarjeta}]}`. Al pedirla, Alba revisa si hay novedades.
-- `POST /v1/mensajes {"texto": "..."}` → el mensaje nuevo de Alba.
+- `POST /v1/mensajes {"texto": "...", "visto": 12}` → el mensaje nuevo de Alba. `visto` es el último mensaje de Alba que la persona tenía delante: así un «sí» no confirma lo que se preguntó en otra pestaña.
 
 `texto` se entiende sin ver la pantalla: es lo que se lee en voz alta. `tarjeta` trae el detalle para dibujar, o viene vacía:
 
@@ -22,9 +22,9 @@ Con la llave de la empresa en `X-Bunker-Llave`:
 
 ## Cómo está hecho
 1. **Las cifras vienen de los agentes.** Este servicio solo arma la frase. Si un servicio no responde, lo dice y no da una cifra.
-2. **Entiende con reglas.** Si no alcanzan y existe `BUNKER_LLM_URL`, un modelo elige un tema de una lista cerrada. No ve cifras ni escribe respuestas.
+2. **Entiende con reglas.** Si no alcanzan y existe `BUNKER_LLM_URL`, un modelo elige un tema de una lista cerrada. Recibe la frase del gerente, no las cifras de sus obras, y no escribe respuestas.
 3. **No tiene llave propia.** Usa la de la empresa que pregunta: no puede ver ni decidir más que ella.
-4. **Una decisión son dos pasos.** Solo sobre avisos que le tocan al gerente. «Sí, pero…» no cuenta como sí, y cambiar de tema la suelta. Si el aviso cambió, no se registra.
+4. **Una decisión son dos pasos.** Solo sobre avisos que le tocan al gerente. «Sí, pero…» no cuenta como sí, y cambiar de tema la suelta. «Sí, rechazo» no confirma una aprobación, y el motivo de un rechazo se repite antes de registrarlo. Si el aviso cambió, no se registra.
 
 ## Límites
 - Quien tiene la llave de la empresa habla como gerente general. Falta unirlo con las cuentas.

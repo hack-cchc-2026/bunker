@@ -13,8 +13,8 @@ DATOS_MALOS = (ValueError, LookupError, TypeError, AttributeError, ArithmeticErr
 log = logging.getLogger("bunker")
 
 
-def crear(servicio):
-    app = FastAPI(title=f"Bunker · {servicio}", version=VERSION)
+def crear(servicio, **mas):
+    app = FastAPI(title=f"Bunker · {servicio}", version=VERSION, **mas)
 
     @app.get("/health")
     def health():

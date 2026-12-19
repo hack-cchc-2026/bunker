@@ -4,6 +4,7 @@ Si el cargo no decide a tiempo, el aviso sube al gerente general. El plazo corre
 """
 import hashlib
 import json
+import os
 import sqlite3
 import threading
 from datetime import datetime, timedelta, timezone
@@ -11,6 +12,7 @@ from datetime import datetime, timedelta, timezone
 CAMPOS = ("severidad", "para", "titulo", "texto", "motivo", "respaldo", "requiere_decision")
 GERENTE = "Gerente general"
 VIGENTE = timedelta(hours=26)  # un día y un margen: la revisión es diaria
+DATOS_VIGENTES = timedelta(days=float(os.environ.get("BUNKER_DATOS_VIGENTES_DIAS", 7)))
 ORDEN = ("rojo", "amarillo", "sin_revisar", "verde")
 NUEVAS = {"pendiente_desde": "text", "escalado": "text", "prioridad": "integer not null default 0", "orden_por": "text not null default ''"}
 TABLAS = """
@@ -70,6 +72,9 @@ def color(obra, abiertos, ahora):
     partes += ["faltó revisar: " + ", ".join(json.loads(obra["falto"]))] if json.loads(obra["falto"]) else []
     partes += [cuantos(decididos, "aviso decidido que sigue sin resolverse", "avisos decididos que siguen sin resolverse")] if decididos else []
     partes += [cuantos(informan, "aviso para saber", "avisos para saber")] if informan else []
+    datos_al = obra["datos_al"] and datetime.fromisoformat(obra["datos_al"])
+    if datos_al and ahora - datos_al > DATOS_VIGENTES:  # revisar hoy datos viejos no dice cómo está la obra hoy
+        partes.append(f"los datos son del {datos_al:%d-%m-%Y}")
     if partes:
         texto = "; ".join(partes)
         return "amarillo", texto[0].upper() + texto[1:]

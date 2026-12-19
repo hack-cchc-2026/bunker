@@ -14,8 +14,11 @@ class Asistente:
         self.e = memoria.estado(tenant)
 
     def _decir(self, texto, tarjeta=None):
+        m = self.m.anotar(self.tenant, "asistente", texto, tarjeta)
+        if self.e["pendiente"]:
+            self.e["pendiente"]["mensaje"] = m["id"]  # el «sí» vale solo para esta pregunta
         self.m.guardar(self.tenant, self.e)
-        return self.m.anotar(self.tenant, "asistente", texto, tarjeta)
+        return m
 
     def ponerse_al_dia(self):
         """Habla primero, solo si hay algo nuevo y grave. Si no puede revisar, lo dice una vez."""
@@ -46,26 +49,35 @@ class Asistente:
     def _avisos(self):
         return dominio.con_nombre(self.v.avisos(), self.v.semaforo())
 
-    def responder(self, texto):
+    def responder(self, texto, visto=None):
+        """`visto`: el último mensaje de Alba que tenía delante quien escribió. Sin eso, un «sí» podría confirmar lo que se preguntó en otra pestaña."""
         self.m.anotar(self.tenant, "gerente", texto)
         try:
-            return self._decir(*self._contestar(texto))
+            return self._decir(*self._contestar(texto, visto))
         except FallaVecino as f:
             self.e["pendiente"] = None
             return self._decir(f"No pude revisarlo ahora ({f.servicio} no respondió). No te doy una cifra sin comprobarla. Prueba de nuevo en un momento.")
 
-    def _contestar(self, texto):
+    def _contestar(self, texto, visto=None):
         ofrece, self.e["ofrece"] = self.e.get("ofrece"), None
+        if self.e["pendiente"] and visto is not None and visto != self.e["pendiente"].get("mensaje"):
+            self.e["pendiente"] = None
+            if entender.es_si(texto):
+                return "Esa pregunta ya no está vigente: la conversación siguió en otra parte. No registré nada.", None
         if self.e["pendiente"]:
             if (r := self._seguir_decision(texto)) is not None:
                 return r
         elif ofrece and (entender.es_si(texto) or entender.normal(texto) in ("dale", "veamos", "bueno", "ok", "ya")):
             return self._tema(ofrece, texto)
+        elif entender.es_si(texto):
+            return "No hay nada esperando tu confirmación.", None
         return self._tema(entender.tema_de(texto), texto)
 
     def _tema(self, tema, texto):
         if tema in ("aprobar", "rechazar"):
             return self._pedir_decision(tema, texto)
+        if tema == "esperar":
+            return "Listo, lo dejo pendiente. No registré nada.", None
         if tema == "financiamiento":
             return self._financiamiento(texto)
         if tema == "macro":
@@ -91,7 +103,8 @@ class Asistente:
         nuevos, duda = entender.supuestos(t)
         if duda:
             return duda, None
-        sigue = nuevos and t.startswith(("y ", "pero ", "ahora "))  # «¿y si además…?» se suma a lo anterior; una pregunta nueva parte de los datos
+        de_mas = nuevos.pop("dias_de_mas", None)
+        sigue = (nuevos or de_mas) and t.startswith(("y ", "pero ", "ahora "))  # «¿y si además…?» se suma a lo anterior; una pregunta nueva parte de los datos
         cambios = {**(self.e["cambios"] if sigue else {}), **nuevos}
         avisos, semaforo = self.v.avisos(), self.v.semaforo()
         obras = {o["obra_id"]: o["nombre"] for o in semaforo}  # la que está peor viene primero
@@ -101,8 +114,12 @@ class Asistente:
         actual = self.e["ultimo"][0] if self.e["ultimo"] and self.e["ultimo"][0] in obras else next(iter(obras))
         o = nombrada or actual
         try:
+            base = self.v.financiamiento(o, {}) if cambios or de_mas else None
+            if de_mas:
+                if base["dias_avisados"] + de_mas > 365:
+                    return "Puedo calcular con pagos de hasta 365 días. ¿A cuántos días en total te pagarían?", None
+                cambios["dias_avisados"] = base["dias_avisados"] + de_mas
             f = self.v.financiamiento(o, cambios)
-            base = self.v.financiamiento(o, {}) if cambios else None
         except FallaVecino as e:
             if e.codigo in (409, 422):
                 return f"No tengo los datos completos de {obras[o]} para comparar las salidas. Me faltan la cotización de factoring y la línea del banco.", None
@@ -110,7 +127,8 @@ class Asistente:
         self.e["cambios"] = cambios
         aviso = next((a for a in avisos if a["obra_id"] == o and a["clave"].startswith("financiamiento/")), None)
         self.e["ultimo"] = [o, aviso["clave"]] if aviso else [o, ""]
-        return dominio.financiamiento(f, cambios, base, obras[o] if len(obras) > 1 else None)
+        texto, tarjeta = dominio.financiamiento(f, cambios, base, obras[o] if len(obras) > 1 else None)
+        return (f"{texto} Sumé {de_mas} a los {base['dias_avisados']} días que avisaron." if de_mas else texto), tarjeta
 
     def _pedir_decision(self, tema, texto):
         a = self._ultimo(self._avisos())
@@ -127,10 +145,14 @@ class Asistente:
     def _seguir_decision(self, texto):
         """None si el gerente cambió de tema: la decisión se suelta, no se toma."""
         p = self.e["pendiente"]
-        if entender.es_no(texto) and not (p["decision"] == "rechazado" and not p["motivo"] and len(texto.split()) > 2):
+        pide_motivo = p["decision"] == "rechazado" and not p["motivo"]
+        if entender.cancela(texto) if pide_motivo else entender.es_no(texto):
             self.e["pendiente"] = None
             return "Listo, no decidí nada. El aviso sigue pendiente.", None
-        if p["decision"] == "rechazado" and not p["motivo"]:
+        if pide_motivo:
+            if "?" in texto or entender.tema_de(texto) in ("aprobar", "esperar"):  # cambió de idea o preguntó otra cosa: no es un motivo
+                self.e["pendiente"] = None
+                return None
             if entender.es_si(texto):
                 return "Necesito el motivo para rechazarlo. ¿Por qué?", None
             p["motivo"] = texto.strip()[:400]
@@ -142,8 +164,10 @@ class Asistente:
         self.e["pendiente"] = None
         if not entender.es_si(texto):
             return None
+        if entender.contradice(texto, p["decision"]):
+            return f"Te pregunté si {'aprobabas' if p['decision'] == 'aprobado' else 'rechazabas'} y me dijiste lo contrario, así que no registré nada. Dime «apruébalo» o «recházalo».", None
         try:
-            self.v.decidir(p)
+            self.v.decidir({k: v for k, v in p.items() if k != "mensaje"})
         except FallaVecino as e:
             if e.codigo in (403, 404, 409):
                 return "No quedó registrado: el aviso cambió, ya se decidió o no te toca. Revisémoslo de nuevo.", None

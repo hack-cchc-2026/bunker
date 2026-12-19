@@ -1,9 +1,9 @@
 # puerta
 
-Lo único que ve el navegador. Entrega `pantalla/` y deja pasar tres pedidos: `GET /v1/semaforo`, `GET /v1/conversacion` y `POST /v1/mensajes`.
+Lo único que ve el navegador. Entrega los archivos de la vista del gerente, ninguno más, y deja pasar tres pedidos: `GET /v1/semaforo`, `GET /v1/conversacion` y `POST /v1/mensajes`.
 
 - **La llave de la empresa se queda aquí.** El navegador nunca la recibe.
-- **Solo la propia pantalla puede pedir:** cada pedido lleva `X-Bunker-Pantalla: 1`. Una página ajena no puede agregarla.
+- **Solo la propia pantalla puede pedir:** cada pedido lleva `X-Bunker-Pantalla: 1`. Una página ajena no puede agregarla sin un permiso que aquí no se da, y solo se atiende por el nombre propio (`BUNKER_PUERTA_NOMBRES`).
 - **Si un servicio se cae,** responde 502 sin detalles internos.
 
 ## Límites

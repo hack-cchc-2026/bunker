@@ -93,14 +93,19 @@ def financiamiento(f, cambios=None, base=None, obra=None):
             frases.append("Cuesta lo mismo que antes." if antes["costo_clp"] == mejor["costo_clp"] else f"Antes costaba {en_palabras(antes['costo_clp'])}.")
         elif antes and antes["id"] != "caja_propia":
             frases.append(f"Cambia la recomendación: antes era {_minuscula(antes['nombre'])}, por {en_palabras(antes['costo_clp'])}.")
-        return " ".join(frases + por_que), tarjeta
-    frases += por_que
+        return " ".join(frases + por_que + _queda_debiendo(mejor, f)), tarjeta
+    frases += por_que + _queda_debiendo(mejor, f)
     for o in f["opciones"][1:]:
         if o is not mejor:
             frases.append(f"{o['nombre']} costaría {en_palabras(o['costo_clp'])}." if o["alcanza"] else f"{o['nombre']} no alcanza" + (f": {_minuscula(_hablado(o['por_que_no']))}." if o.get("por_que_no") else "."))
     if n and f["con_responsabilidad"]:
         frases.append("Ojo: si el cliente no paga, hay que devolver el adelanto.")
     return " ".join([*frases, "Antes intenta acordar un calendario de pago, que no cuesta. Las tasas son un supuesto, no una cotización."]), tarjeta
+
+
+def _queda_debiendo(o, f):
+    deuda = o.get("deuda_final_clp")
+    return [f"Al cerrar esos {f['horizonte_meses']} meses todavía le deberías {en_palabras(deuda)} al banco."] if deuda else []
 
 
 def _mayuscula(t):
@@ -169,7 +174,8 @@ def pedir_confirmacion(a, decision, motivo="", probado=None):
     """`probado`: supuestos que el gerente preguntó antes. Se aprueba el aviso, no esa prueba, y se dice."""
     que = "aprobar" if decision == "aprobado" else "rechazar"
     prueba = f"Lo que probamos {_minuscula(_supuesto(probado))} no cambia el aviso. " if probado else ""
-    return f"Vas a {que} esto en {a['obra']}. {_hablado(_punto(a['texto']))} {prueba}Queda registrado a tu nombre de gerente general; no se envía ni se paga nada. ¿Confirmas?", \
+    por_que = f"Tu motivo: «{motivo.strip(' .')}». " if motivo else ""
+    return f"Vas a {que} esto en {a['obra']}. {_hablado(_punto(a['texto']))} {prueba}{por_que}Queda registrado a tu nombre de gerente general; no se envía ni se paga nada. ¿Confirmas?", \
         tarjeta_aviso(a, confirmar=decision, motivo_rechazo=motivo)
 
 

@@ -18,6 +18,7 @@ import sys
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from urllib.parse import urlsplit
 
 AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI / "bunker-shared"))
@@ -72,6 +73,9 @@ class Backend:
             e |= {k: v for k, v in os.environ.items() if k.startswith("BUNKER_LLM_")}
         if nombre == "puerta":  # atiende a una sola empresa: la de ejemplo
             e["BUNKER_ASISTENTE_URL"], e["BUNKER_NOTIFICACIONES_URL"], e["BUNKER_LLAVE_EMPRESA"] = self.urls["asistente"], self.urls["notificaciones"], self._empresa[DEMO]
+            e["BUNKER_PUERTA_NOMBRES"] = urlsplit(self.urls["puerta"]).hostname
+        if nombre == "notificaciones":
+            e["BUNKER_DATOS_VIGENTES_DIAS"] = "36500"  # los ejemplos tienen una fecha fija: no envejecen
         return e
 
     def __enter__(self):

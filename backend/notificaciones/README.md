@@ -21,5 +21,5 @@ Deja borradores para un cargo, con urgencia y acción recomendada. **No envía:*
 |---|---|
 | `rojo` | Hay un aviso crítico por decidir, aunque la revisión sea vieja |
 | `sin_revisar` | Nunca se revisó, o la última revisión tiene 26 horas o más |
-| `amarillo` | Queda algo abierto o faltó revisar una parte. Un aviso ya decidido cuenta: decidir no es resolver |
+| `amarillo` | Queda algo abierto, faltó revisar una parte o los datos tienen más de 7 días (`BUNKER_DATOS_VIGENTES_DIAS`). Un aviso ya decidido cuenta: decidir no es resolver |
 | `verde` | Se revisó completa y no queda nada abierto |

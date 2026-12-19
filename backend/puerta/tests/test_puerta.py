@@ -17,7 +17,7 @@ class Puerta(unittest.TestCase):
         for p in (mock.patch.dict(os.environ, ENTORNO), mock.patch.object(main, "llamar", self.vecino)):
             p.start()
             self.addCleanup(p.stop)
-        self.web = TestClient(main.app)
+        self.web = TestClient(main.app, base_url="http://127.0.0.1")
 
     def test_pone_la_llave_y_no_la_muestra(self):
         r = self.web.get("/v1/conversacion", headers=PROPIA)
@@ -31,6 +31,10 @@ class Puerta(unittest.TestCase):
             self.assertEqual(r.status_code, 403)
         permiso = self.web.options("/v1/mensajes", headers={"Origin": "http://otra", "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "x-bunker-pantalla"})
         self.assertNotIn("access-control-allow-origin", permiso.headers)
+        self.vecino.assert_not_called()
+
+    def test_un_nombre_ajeno_no_sirve(self):
+        self.assertEqual(self.web.get("/v1/conversacion", headers={**PROPIA, "Host": "malo.cl"}).status_code, 400)
         self.vecino.assert_not_called()
 
     def test_solo_pasan_tres_pedidos(self):
@@ -48,7 +52,10 @@ class Puerta(unittest.TestCase):
 
     def test_entrega_la_pantalla_y_nada_mas(self):
         self.assertIn("gerente.js", self.web.get("/").text)
-        self.assertEqual(self.web.get("/..%2fbackend/levantar.py").status_code, 404)
+        for ajeno in ("/..%2fbackend/levantar.py", "/README.md", "/docs", "/openapi.json", "/consejo.html"):
+            self.assertEqual(self.web.get(ajeno).status_code, 404, ajeno)
+        for propio in main.ARCHIVOS:
+            self.assertEqual(self.web.get(f"/{propio}").status_code, 200, propio)
         self.assertEqual(self.web.get("/").headers["x-frame-options"], "DENY")
 
 

@@ -68,7 +68,7 @@ def meses_de_cobro(p, horizonte):
 
 
 def con_linea(p, tasa_pct, linea_roja_clp, horizonte):
-    """(proyecto, deuda más alta, intereses) en pesos, dentro del horizonte. Gira lo justo para no cruzar la línea roja."""
+    """(proyecto, deuda más alta, intereses, deuda al final) en pesos, dentro del horizonte. Gira lo justo para no cruzar la línea roja."""
     piso = linea_roja_clp / MILLON
     bajo = {**copy.deepcopy(p), "caja_inicial": p["caja_inicial"] - piso}  # el motor cuida el cero: se corre el piso
     nuevo = acciones.con_linea(bajo, tasa_pct)[0]
@@ -78,7 +78,7 @@ def con_linea(p, tasa_pct, linea_roja_clp, horizonte):
     for m in range(p["mes_actual"] + 1, p["mes_actual"] + horizonte + 1):
         deuda += flujo("linea_giro_", m) - flujo("linea_pago_", m)
         mayor, interes = max(mayor, deuda), interes + flujo("linea_interes_", m)
-    return nuevo, a_pesos(mayor), a_pesos(interes)
+    return nuevo, a_pesos(mayor), a_pesos(interes), a_pesos(deuda)
 
 
 def exceso_de_tasa(p, tasa_pct, deuda_clp):

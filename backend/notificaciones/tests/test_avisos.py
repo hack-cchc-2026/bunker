@@ -94,6 +94,13 @@ class Avisos(unittest.TestCase):
         self.guardar()
         self.assertEqual(main.bandeja.semaforo("uno", manana)[0]["color"], "rojo")  # lo grave que ya se sabe no se tapa
 
+    def test_datos_viejos_no_dan_verde(self):
+        hace = lambda dias: (datetime.now(timezone.utc) - timedelta(days=dias)).isoformat()
+        self.revision(datos_al=hace(2))
+        self.assertEqual(self.colores()["o"], "verde")
+        self.revision(datos_al=hace(8))
+        self.assertEqual(self.colores()["o"], "amarillo")
+
     def test_hay_que_decir_que_falto(self):
         r = self.web.post("/v1/avisos/cerrar", headers={"X-Bunker-Llave": S}, json={"tenant_id": "uno", "obra_id": "o", "vigentes": [], "revisados": []})
         self.assertEqual(r.status_code, 422)

@@ -110,9 +110,9 @@ def comparar(datos):
     if minimo < roja:
         usar = lambda proyecto: motor.con_linea(proyecto, linea["tasa_mensual_pct"], roja, horizonte)
         ilegal = lambda deuda: motor.exceso_de_tasa(p, linea["tasa_mensual_pct"], deuda)
-        con, deuda, interes = usar(tarde)
+        con, deuda, interes, final = usar(tarde)
         por_que_no = f"Se necesitan {pesos(deuda)} y el cupo es de {pesos(linea['cupo_clp'])}" if deuda > linea["cupo_clp"] else ilegal(deuda)
-        opciones.append({"id": "linea", "nombre": "Usar la línea del banco", "costo_clp": interes, "recibe_clp": deuda,
+        opciones.append({"id": "linea", "nombre": "Usar la línea del banco", "costo_clp": interes, "recibe_clp": deuda, "deuda_final_clp": final,
                          "caja_minima_clp": _minimo(con, horizonte), "alcanza": por_que_no is None, "por_que_no": por_que_no})
 
         solo = _ceder_lo_mas_barato(p, datos, lambda x: 0 if _minimo(x, horizonte) >= roja else None)
@@ -124,12 +124,12 @@ def comparar(datos):
                              "facturas": len(motor.meses_de_cobro(p, horizonte)), "caja_minima_clp": _minimo(con, horizonte), "alcanza": False})
 
         def hasta_el_cupo(x):
-            _, deuda, interes = usar(x)
+            _, deuda, interes, _ = usar(x)
             return interes if deuda <= linea["cupo_clp"] and not ilegal(deuda) else None
         mixta = _ceder_lo_mas_barato(p, datos, hasta_el_cupo) if por_que_no and linea["cupo_clp"] else None
         if mixta and usar(mixta["proyecto"])[1]:  # la línea sola no alcanza: se usa hasta el cupo y se cede menos
-            con, deuda, _ = usar(mixta.pop("proyecto"))
-            opciones.append({"id": "mixta", "nombre": "Combinar la línea del banco y factoring", "deuda_clp": deuda, "caja_minima_clp": _minimo(con, horizonte),
+            con, deuda, _, final = usar(mixta.pop("proyecto"))
+            opciones.append({"id": "mixta", "nombre": "Combinar la línea del banco y factoring", "deuda_clp": deuda, "deuda_final_clp": final, "caja_minima_clp": _minimo(con, horizonte),
                              "alcanza": True, **mixta, "recibe_clp": mixta["recibe_clp"] + deuda})
     sirven = sorted((o for o in opciones if o["alcanza"]), key=lambda o: (o["costo_clp"], ORDEN[o["id"]]))
     aguanta = dias_que_aguanta(p, datos)
@@ -184,6 +184,8 @@ def revisar(datos):
         ceder = f", cediendo {'un estado de pago' if n == 1 else f'{n} estados de pago'}" if n else ""
         accion = (f"Si no aceptan un calendario de pago, {mejor['nombre'].lower()}{ceder}. Cuesta {pesos(mejor['costo_clp'])} en {datos['horizonte_meses']} meses. "
                   "Pedir la cotización por escrito antes de decidir")
+        if mejor.get("deuda_final_clp"):
+            accion += f". Al final de esos meses todavía se deben {pesos(mejor['deuda_final_clp'])} al banco"
         if n and c["con_responsabilidad"]:
             accion += ". Si el cliente no paga, hay que devolver el adelanto"
     titulo = (f"¿Factoring o caja propia? Tu caja aguanta hasta {c['equilibrio_dias']} días y avisan {pago['dias_avisados']}"

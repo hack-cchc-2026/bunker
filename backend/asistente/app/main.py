@@ -41,6 +41,7 @@ class Vecinos:
 
 class Mensaje(Base):
     texto: str = Field(min_length=1, max_length=1200, pattern=r"\S")
+    visto: int | None = Field(default=None, ge=1)
 
 
 @app.get("/v1/conversacion")
@@ -53,4 +54,4 @@ def conversacion(tenant: str = Depends(empresa), x_bunker_llave: str = Header())
 @app.post("/v1/mensajes")
 def mensaje(m: Mensaje, tenant: str = Depends(empresa), x_bunker_llave: str = Header()):
     with memoria.turno(tenant):
-        return Asistente(memoria, tenant, Vecinos(x_bunker_llave), INFORME).responder(m.texto)
+        return Asistente(memoria, tenant, Vecinos(x_bunker_llave), INFORME).responder(m.texto, m.visto)

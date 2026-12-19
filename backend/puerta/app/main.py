@@ -6,12 +6,17 @@ from bunker_shared.agente import crear
 from bunker_shared.cliente import FallaVecino, llamar
 from bunker_shared.contratos import Base
 from fastapi import Depends, Header, HTTPException, Request
-from fastapi.responses import RedirectResponse
-from fastapi.staticfiles import StaticFiles
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
+from fastapi.responses import FileResponse, RedirectResponse
 from pydantic import Field
 
-app = crear("puerta")
+app = crear("puerta", docs_url=None, redoc_url=None, openapi_url=None)
+# Un nombre ajeno que apunte a esta máquina no puede hacerse pasar por la pantalla.
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", *filter(None, os.environ.get("BUNKER_PUERTA_NOMBRES", "").split(","))])
 PANTALLA = Path(__file__).resolve().parents[3] / "pantalla"
+ARCHIVOS = {"gerente.html", "gerente.js", "gerente-datos.js", "gerente-ejemplo.json", "gerente.css", "estilo.css", "mando.css", "avisos.css",
+            "barlow-400.woff2", "barlow-600.woff2", "barlow-condensed-700.woff2"}
+REGLAS = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
 
 
 def misma_pagina(x_bunker_pantalla: str | None = Header(default=None)):
@@ -30,6 +35,7 @@ def pasar(metodo, vecino, ruta, servicio, **mas):
 @app.middleware("http")
 async def cabeceras(pedido: Request, seguir):
     r = await seguir(pedido)
+    r.headers["Content-Security-Policy"] = REGLAS
     r.headers["X-Frame-Options"] = "DENY"
     r.headers["X-Content-Type-Options"] = "nosniff"
     r.headers["Cache-Control"] = "no-store" if pedido.url.path.startswith("/v1/") else "no-cache"
@@ -38,6 +44,7 @@ async def cabeceras(pedido: Request, seguir):
 
 class Mensaje(Base):
     texto: str = Field(min_length=1, max_length=1200, pattern=r"\S")
+    visto: int | None = Field(default=None, ge=1)
 
 
 @app.get("/v1/semaforo", dependencies=[Depends(misma_pagina)])
@@ -52,7 +59,7 @@ def conversacion():
 
 @app.post("/v1/mensajes", dependencies=[Depends(misma_pagina)])
 def mensaje(m: Mensaje):
-    return pasar("POST", "ASISTENTE", "/v1/mensajes", "asistente", cuerpo={"texto": m.texto}, espera=60)
+    return pasar("POST", "ASISTENTE", "/v1/mensajes", "asistente", cuerpo=m.model_dump(), espera=60)
 
 
 @app.get("/", include_in_schema=False)
@@ -60,4 +67,8 @@ def inicio():
     return RedirectResponse("/gerente.html")
 
 
-app.mount("/", StaticFiles(directory=PANTALLA), name="pantalla")
+@app.get("/{archivo}", include_in_schema=False)
+def archivo(archivo: str):
+    if archivo not in ARCHIVOS:
+        raise HTTPException(404, "No existe")
+    return FileResponse(PANTALLA / archivo)

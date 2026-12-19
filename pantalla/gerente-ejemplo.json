@@ -6,7 +6,7 @@
     "nombre": "Edificio T3",
     "color": "rojo",
     "razon": "3 avisos críticos por decidir. Primero: Faltará caja: en el peor mes faltan $314.900.000",
-    "revisada_al": "2026-12-19T16:48:54.618238+00:00",
+    "revisada_al": "2026-12-19T16:58:20.883984+00:00",
     "datos_al": "2026-12-19T09:00:00-03:00",
     "por_decidir": 8,
     "escalados": 3
@@ -16,7 +16,7 @@
     "nombre": "Mall Poniente",
     "color": "amarillo",
     "razon": "1 aviso por decidir; 1 aviso para saber",
-    "revisada_al": "2026-12-19T16:48:54.892005+00:00",
+    "revisada_al": "2026-12-19T16:58:21.173256+00:00",
     "datos_al": "2026-12-19T09:00:00-03:00",
     "por_decidir": 1,
     "escalados": 0
@@ -26,7 +26,7 @@
     "nombre": "Edificio Norte",
     "color": "verde",
     "razon": "Se revisó completa y no hay nada abierto",
-    "revisada_al": "2026-12-19T16:48:54.739348+00:00",
+    "revisada_al": "2026-12-19T16:58:21.014847+00:00",
     "datos_al": "2026-12-19T09:00:00-03:00",
     "por_decidir": 0,
     "escalados": 0
@@ -37,7 +37,7 @@
     "id": 1,
     "de": "asistente",
     "texto": "Revisé Edificio T3 y la plata no va a alcanzar. Tu caja aguanta que te paguen hasta a 56 días, y el pago viene a 75. En el peor mes faltarían $314,9 millones. Hay 8 avisos más sin decidir. En total, 4 esperan tu decisión. ¿Vemos las salidas?",
-    "cuando": "2026-12-19T16:48:55.026358+00:00",
+    "cuando": "2026-12-19T16:58:21.306275+00:00",
     "tarjeta": {
      "tipo": "financiamiento",
      "datos": {
@@ -60,6 +60,7 @@
         "nombre": "Usar la línea del banco",
         "costo_clp": 9434804,
         "recibe_clp": 319428110,
+        "deuda_final_clp": 289944804,
         "caja_minima_clp": 0,
         "alcanza": false,
         "por_que_no": "Se necesitan $319.428.110 y el cupo es de $200.000.000"
@@ -77,6 +78,7 @@
         "id": "mixta",
         "nombre": "Combinar la línea del banco y factoring",
         "deuda_clp": 108025728,
+        "deuda_final_clp": 104125648,
         "caja_minima_clp": 0,
         "alcanza": true,
         "costo_clp": 35736649,
@@ -102,14 +104,14 @@
     "id": 2,
     "de": "gerente",
     "texto": "¿Hago factoring o pongo caja propia?",
-    "cuando": "2026-12-19T16:48:55.031476+00:00",
+    "cuando": "2026-12-19T16:58:21.311014+00:00",
     "tarjeta": null
    },
    {
     "id": 3,
     "de": "asistente",
-    "texto": "En Edificio T3, lo más barato que alcanza es combinar la línea del banco y factoring, cediendo 2 estados de pago: cuesta $35,7 millones en 6 meses. Tu caja aguanta que te paguen hasta a 56 días, y el pago viene a 75. En el peor mes faltarían $314,9 millones. Usar la línea del banco no alcanza: se necesitan $319,4 millones y el cupo es de $200 millones. Hacer factoring costaría $53,5 millones. Ojo: si el cliente no paga, hay que devolver el adelanto. Antes intenta acordar un calendario de pago, que no cuesta. Las tasas son un supuesto, no una cotización.",
-    "cuando": "2026-12-19T16:48:55.137311+00:00",
+    "texto": "En Edificio T3, lo más barato que alcanza es combinar la línea del banco y factoring, cediendo 2 estados de pago: cuesta $35,7 millones en 6 meses. Tu caja aguanta que te paguen hasta a 56 días, y el pago viene a 75. En el peor mes faltarían $314,9 millones. Al cerrar esos 6 meses todavía le deberías $104,1 millones al banco. Usar la línea del banco no alcanza: se necesitan $319,4 millones y el cupo es de $200 millones. Hacer factoring costaría $53,5 millones. Ojo: si el cliente no paga, hay que devolver el adelanto. Antes intenta acordar un calendario de pago, que no cuesta. Las tasas son un supuesto, no una cotización.",
+    "cuando": "2026-12-19T16:58:21.416080+00:00",
     "tarjeta": {
      "tipo": "financiamiento",
      "datos": {
@@ -132,6 +134,7 @@
         "nombre": "Usar la línea del banco",
         "costo_clp": 9434804,
         "recibe_clp": 319428110,
+        "deuda_final_clp": 289944804,
         "caja_minima_clp": 0,
         "alcanza": false,
         "por_que_no": "Se necesitan $319.428.110 y el cupo es de $200.000.000"
@@ -149,6 +152,7 @@
         "id": "mixta",
         "nombre": "Combinar la línea del banco y factoring",
         "deuda_clp": 108025728,
+        "deuda_final_clp": 104125648,
         "caja_minima_clp": 0,
         "alcanza": true,
         "costo_clp": 35736649,
@@ -179,7 +183,7 @@
     "nombre": "Edificio Norte",
     "color": "verde",
     "razon": "Se revisó completa y no hay nada abierto",
-    "revisada_al": "2026-12-19T16:48:54.739348+00:00",
+    "revisada_al": "2026-12-19T16:58:21.014847+00:00",
     "datos_al": "2026-12-19T09:00:00-03:00",
     "por_decidir": 0,
     "escalados": 0
