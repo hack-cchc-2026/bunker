@@ -147,6 +147,32 @@ class Cobrador(unittest.TestCase):
                 k.identificar(self.con, id, "t", doc, "Dueño", D(18))
                 self.assertGreaterEqual(antes, brecha(), (monto, doc))
 
+    def test_promesa_incumplida_y_abono_suelto(self):
+        """El abono no se descuenta de una promesa incumplida: ahí se perdería y la falta no se vería."""
+        e = {"nombre": "x", "caja": 0, "cobros": [{"id": "Factura 1", "cliente": "A", "monto": 30_000_000, "vence": "2027-01-13"}, {"id": "Factura 2", "cliente": "B", "monto": 20_000_000, "vence": "2027-01-23"}],
+             "compromisos": [{"id": "S", "tipo": "sueldos", "monto": 45_000_000, "vence": "2027-01-28"}]}
+        self.con.execute(f"delete from {k.B}.empresas where id = %s", (ID,))
+        k.cargar(self.con, ID, e)
+        k.prometer(self.con, ID, "Factura 1", "2027-01-18", "Dueño", D(18))
+        self.cartola("1;2027-01-18;Pago Factura 1;10000000\n", "2;2027-01-18;Transferencia;20000000\n", hoy=D(18))
+        self.assertEqual(k.revisar(self.con, ID, D(18))["resumen"]["brecha"], 15_000_000)
+        k.identificar(self.con, ID, "2", "Factura 2", "Dueño", D(18))
+        self.assertEqual(k.revisar(self.con, ID, D(18))["resumen"]["brecha"], 15_000_000)
+
+    def test_no_cobra_una_factura_que_quizas_ya_pagaron(self):
+        e = {"nombre": "x", "caja": 0, "cobros": [{"id": "Factura 1", "cliente": "A", "monto": 28_000_000, "vence": "2027-01-13"}],
+             "compromisos": [{"id": "S", "tipo": "sueldos", "monto": 50_000_000, "vence": "2027-01-28"}]}
+        self.con.execute(f"delete from {k.B}.empresas where id = %s", (ID,))
+        k.cargar(self.con, ID, e)
+        self.cartola("1;2027-01-18;Transferencia;28000000\n", hoy=D(18))
+        a = k.revisar(self.con, ID, D(18))
+        self.assertIsNone(a["caso"]["opcion"])
+        self.assertIn("Antes de elegir una salida", a["mensaje"])
+        k.identificar(self.con, ID, "1", k.OTRO, "Dueño", D(18))  # era un aporte: ahora sí se puede cobrar
+        a = k.revisar(self.con, ID, D(18))
+        self.assertEqual((a["caso"]["opcion"]["id"], a["resumen"]["brecha"]), ("cobrar", 22_000_000))
+        self.assertNotIn("identificar", a["mensaje"])
+
     def test_identificar(self):
         self.cartola("t1;2027-01-18;TRANSF;30000000\n", "t2;2027-01-18;Factura 101;28000000\n", "t3;2027-01-18;Rechazo Factura 101;-28000000\n", hoy=D(18))
         for mov, doc, quien, error in (("t1", "Factura 101", "Dueño", ValueError), ("t1", "Factura 102", " ", ValueError), ("t1", "No existe", "Dueño", LookupError),

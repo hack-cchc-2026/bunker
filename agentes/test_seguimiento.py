@@ -44,6 +44,15 @@ class Seguimiento(unittest.TestCase):
         self.assertFalse(r["avisar"])
         self.assertEqual(r["resumen"]["accion"], "sin_alerta")
 
+    def test_promesa_rota_antes_del_vencimiento(self):
+        """Prometió pagar antes de que venciera y no cumplió: se avisa la falta, y la factura todavía se puede ceder."""
+        e = {"nombre": "x", "caja": 1_000_000, "cobros": [{"id": "F1", "cliente": "A", "monto": 30_000_000, "vence": "2027-02-10", "comprometida": "2027-01-20"}],
+             "compromisos": [{"id": "S", "tipo": "sueldos", "monto": 10_000_000, "vence": "2027-01-25"}]}
+        for hoy in ("2027-01-21", "2027-01-25"):
+            r = controlar(e, hoy)
+            self.assertTrue(r["avisar"], hoy)
+            self.assertEqual((r["resumen"]["brecha"], r["resumen"]["opcion"]), (9_000_000, "adelantar"), hoy)
+
     def test_sin_financiamiento(self):
         self.conciliar()
         self.empresa["cobros"].pop()

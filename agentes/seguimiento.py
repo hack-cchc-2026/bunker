@@ -9,13 +9,14 @@ from datetime import date, timedelta
 import cobranza
 
 
-def controlar(empresa, hoy, anterior=None, incumplidas=(), sin_respuesta=False):
+def controlar(empresa, hoy, anterior=None, incumplidas=(), sin_respuesta=False, descartadas=()):
     """Los cobros abiertos siguen pendientes aunque exista una fecha prometida.
 
     Requiere caja y compromisos conciliados al inicio de hoy. Una factura
     ausente no constituye evidencia de pago. Nunca se genera un envío.
     incumplidas: facturas que pagaron solo en parte el día prometido. Ya no se espera el resto.
     sin_respuesta: la cobranza se aprobó y el cliente no contestó. No se propone otra vez lo mismo.
+    descartadas: otras salidas que hoy no se pueden recomendar.
     """
     hoy = date.fromisoformat(hoy) if isinstance(hoy, str) else hoy
     cobranza.validar(empresa)
@@ -31,7 +32,7 @@ def controlar(empresa, hoy, anterior=None, incumplidas=(), sin_respuesta=False):
             factura["comprometida"] = min(fecha, hoy - timedelta(days=1)).isoformat()
     pendientes.sort(key=lambda f: (f["fecha"], f["id"]))
     vencidas = any(f["estado"] == "vencida" for f in pendientes)
-    caso = cobranza.abrir(empresa, hoy, descartadas=("cobrar",) if vencidas or sin_respuesta else ())
+    caso = cobranza.abrir(empresa, hoy, descartadas=(*descartadas, *(("cobrar",) if vencidas or sin_respuesta else ())))
     situacion = caso["comparacion"]["situacion"]
     if situacion["brecha"]:
         accion = "revisar_alternativa" if caso["opcion"] else "escalar_a_finanzas"

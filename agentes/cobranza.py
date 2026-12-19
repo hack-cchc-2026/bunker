@@ -96,9 +96,11 @@ def _adelantar(e, hoy, r, par):
     Una factura que ya venció no se cede, aunque el cliente haya prometido una fecha nueva."""
     nuevo, costo, cedidas, recibe = copy.deepcopy(e), 0, [], 0
     falta = _dia(r["falta_desde"])
-    vigentes = [c for c in e["cobros"] if _dia(c["vence"]) >= hoy and (esperada(c, hoy) or hoy) >= falta]
-    for c in sorted(vigentes, key=lambda c: esperada(c, hoy)):
-        vence = esperada(c, hoy)
+    vigentes = [c for c in e["cobros"] if _dia(c["vence"]) >= hoy and (esperada(c, hoy) or falta) >= falta]
+    # Sin fecha esperada: el cliente prometió pagar antes y no cumplió. La factura aún no vence, así que se cede por su vencimiento.
+    llega = lambda c: esperada(c, hoy) or _dia(c["vence"])
+    for c in sorted(vigentes, key=llega):
+        vence = llega(c)
         adelanto = c["monto"] * par["anticipo_pct"] // 100
         cobra = round(adelanto * par["descuento_mensual_pct"] / 100 * (vence - hoy).days / 30)
         nuevo["caja"] += adelanto - cobra
