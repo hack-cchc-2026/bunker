@@ -329,6 +329,11 @@ class Pantalla(ConServicios):
     def test_preguntar_por_otro_plazo_no_apaga_un_atraso_anunciado(self):
         self.correo()
         pg = self.abrir()
+        pg.click("text=Calcular de nuevo >> nth=0")  # primero con la propuesta sin decidir
+        pg.fill("#dias", "40")
+        pg.click("#evento button")
+        self.ve(pg.locator("#error"), "La alerta sigue", "rechaza esta propuesta")
+        self.ve(pg.locator("h1"), "En marzo de 2027 te faltan $315 millones")
         pg.fill("#persona", "Gerencia")
         pg.fill("#motivo", "Prefiero hablarlo antes")
         pg.click("button[value=rechazar]")
