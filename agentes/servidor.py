@@ -1,9 +1,12 @@
 """API de los agentes. Documentación interactiva en /docs."""
+import json
 from contextlib import asynccontextmanager
 from datetime import date
 from typing import Annotated, Literal
 
-from fastapi import Depends, FastAPI, HTTPException, Path, Query
+from fastapi import Depends, FastAPI, HTTPException, Path, Query, Response
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, Field, StringConstraints
 
 import vigia  # primero: agrega api/ a la ruta
@@ -27,6 +30,13 @@ async def vida(app):
 
 app = FastAPI(title="Bunker: agentes", version="0.1", lifespan=vida)
 app.add_middleware(permisos.MismaMaquina)
+
+
+@app.exception_handler(RequestValidationError)
+def datos_invalidos(_, e):
+    """El 422 de siempre. El error repite lo recibido, y un NaN no se puede escribir en JSON: va como texto, igual que en api/main.py."""
+    detalle = json.loads(json.dumps(jsonable_encoder(e.errors())), parse_constant=str)
+    return Response(json.dumps({"detail": detalle}), 422, media_type="application/json")
 
 
 # Postgres no guarda el carácter nulo: se rechaza en la entrada.
@@ -93,6 +103,7 @@ def aconsejar(id: Proyecto, c: Consulta, q: Quien = Depends(quien)):
     """Compara las opciones ante un pago más tardío y deja una recomendación para decidir."""
     d = c.model_dump()
     fijos = {k: d.pop(k) for k in ("dias_pago", "dias_pactados", "contratista", "visto")}
+    q.exigir("propone", id)  # antes de mirar la base: si la obra es ajena, no se consulta nada de ella
     if c.contratista:  # el consejo muestra la caja de esa otra obra
         q.exigir("ve", c.contratista)
     with datos.conectar() as con:  # pedir otro deja sin efecto el acuerdo que espera respuesta: lo pide quien puede aprobar

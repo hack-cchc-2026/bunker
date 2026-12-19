@@ -149,6 +149,15 @@ class TestVigia(unittest.TestCase):
             with patch.object(redactor, "pedir", return_value=texto):
                 self.assertEqual(redactor.causa(h)[1], por, texto)
 
+    def test_descarta_motivos_que_no_estan_en_los_datos(self):
+        h = {"meses_seguidos_gastando_mas": 2, "mayores_gastos": ["Hormigón y fierro"], "mayores_ingresos": ["Preventas"]}
+        for texto, por in (("Se gasta más por una huelga portuaria.", "plantilla"),
+                           ("Llevas dos meses gastando más, aunque las preventas están subiendo.", "plantilla"),
+                           ("El hormigón subió.", "plantilla"), ("No pagan los estados de pago.", "plantilla"),
+                           ("Gastas más en hormigón y fierro que lo que entra por preventas hace dos meses.", "modelo")):
+            with patch.object(redactor, "pedir", return_value=texto):
+                self.assertEqual(redactor.causa(h)[1], por, texto)
+
     def test_proyecto_inexistente(self):
         with self.assertRaises(LookupError):
             vigia.revisar(self.grafo, "no-existe")
