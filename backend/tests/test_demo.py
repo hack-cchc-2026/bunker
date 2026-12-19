@@ -75,6 +75,21 @@ class Demo(unittest.TestCase):
                 b.correo("Pagaremos a 75 días.", empresa="constructora-dos", obra="mall-poniente")
             self.assertEqual(e.exception.codigo, 404)
 
+    def test_otro_plazo_despues_de_aprobar_deja_viejos_los_borradores(self):
+        with Backend(demo=True) as b:
+            razon = lambda: next(o["razon"] for o in b.semaforo() if o["obra_id"] == OBRA)
+            b.revisar()
+            b.correo("Pagaremos a 75 días.")
+            for frase in ("¿factoring o caja propia?", "apruébalo", "sí"):
+                m = b.decir(frase)
+            self.assertEqual(m["tarjeta"]["tipo"], "borradores")
+            self.assertIn("Ya decidiste", razon())
+            b.correo("Pagaremos a 120 días.")
+            self.assertNotIn("Ya decidiste", razon())
+            m = b.decir("muéstrame los borradores")
+            self.assertIn("llegó otro plazo (120 días). Estos borradores quedaron viejos", m["texto"])
+            self.assertIsNone(m["tarjeta"])
+
     def test_cada_proceso_recibe_solo_sus_llaves(self):
         b = Backend(demo=True)
         for s in b._puertos.values():
