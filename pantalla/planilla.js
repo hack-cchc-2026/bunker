@@ -1,5 +1,6 @@
 // La caja de la obra como planilla: un mes por columna. Misma lógica que consejo.js, otra forma. Toda cifra sale de las API.
 import {API, AGENTES, OBRA, sesion, obras, pedir, campoNombre} from './sesion.js';
+import {salvedades} from './salvedades.js';
 const CONTRATISTA = OBRA.replace(/constructora$/, 'contratista');
 const COMPRA = 'materiales__terminaciones_out';
 const DESTINO = {calendario: 'la inmobiliaria', traspaso: 'los contratistas y proveedores', compra: 'el proveedor', linea: 'el banco'};
@@ -56,7 +57,7 @@ function veredicto(p) {
   const c = o.constructora, k = o.contratista;
   const yo = c.sin_caja ? `Tu empresa queda sin caja en ${c.sin_caja}` : Math.round(c.saldo_peor) <= 0 ? 'Tu caja llega justo a cero' : `A fin de mes, tu caja no baja de ${millones(c.saldo_peor)}`;
   const el = !k ? '.' : k.sin_caja ? `${c.sin_caja ? ' y' : ', pero'} tu contratista queda sin caja en ${k.sin_caja}.` : c.sin_caja ? '. Tu contratista no queda en rojo.' : ' y tu contratista tampoco queda en rojo.';
-  return `<p class="veredicto ${c.sin_caja || k?.sin_caja ? 'mal' : ''}">${esc((p.seguimiento === 'espera_respuesta' ? `Si aceptan, ${yo[0].toLowerCase()}${yo.slice(1)}` : yo) + el)}</p>`;
+  return `<p class="veredicto ${c.sin_caja || k?.sin_caja ? 'mal' : ''}">${esc((p.seguimiento === 'espera_respuesta' ? `Si aceptan, ${yo[0].toLowerCase()}${yo.slice(1)}` : yo) + el)}</p>${salvedades(o)}`;
 }
 
 function formDecision(p) {

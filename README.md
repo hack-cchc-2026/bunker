@@ -91,7 +91,7 @@ Parte en modo demostración, sin clave. Para entrar con correo y clave, y que ca
 ## Límites de hoy
 - **La pantalla muestra los consejos y el cierre de mes, no los avisos del Vigía.** Esos se ven solo por la API.
 - En la pantalla del cierre, los montos reales vienen fijos: todavía no se pueden escribir.
-- Para [cargar una obra](docs/instalacion.md#cargar-tu-propia-obra) hay que usar nuestra plantilla de Excel: todavía no lee planillas con otra forma. En esa obra, los estados de pago se anotan solo por la API; sin ellos no lee correos ni detecta atrasos, pero se pueden escribir los días.
+- Para [cargar una obra](docs/instalacion.md#cargar-tu-propia-obra) hay que usar nuestra plantilla de Excel: todavía no lee planillas con otra forma. Los estados de pago se anotan de a uno, en esa misma pantalla; sin ellos no lee correos ni detecta atrasos, pero se pueden escribir los días. La pantalla no permite corregirlos ni marcarlos como pagados: eso se hace [por la API](docs/instalacion.md#cargar-tu-propia-obra). El correo solo anota la fecha de pago anunciada.
 - La revisión de las 7:00 se programa [al instalar](docs/instalacion.md#opcional-revisión-diaria).
 - **Las obras de la demo son inventadas.** Las cifras de mercado llevan enlace a su fuente.
 - **Hay supuestos sin validar con mentores:** la tasa de la línea de crédito, el alza de los materiales y nuestra lectura de la ley de pago a 30 días.

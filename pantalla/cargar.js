@@ -1,5 +1,6 @@
 // Cargar una obra desde Excel. La API lee y revisa la planilla; aquí solo se muestra lo que entendió.
 import {API, OBRA, sesion, subir, campoNombre} from './sesion.js';
+import {ofrecer} from './cobro.js';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
 const plata = n => `${n < 0 ? '−' : ''}$${Math.abs(n).toLocaleString('es-CL', {maximumFractionDigits: Math.abs(n) < 10 ? 1 : 0})} millones`;
@@ -49,6 +50,7 @@ async function crear(e) {
     $('#archivo').value = '';
     mostrar(`<h2>Obra creada</h2><p><b>${esc(o.nombre)}</b> ya está en Bunker.</p>${o.rol === 'constructora'
       ? `<p><a class="boton pri" href="mando.html?obra=${encodeURIComponent(o.id)}">Abrir la obra</a></p>` : '<p>La revisión diaria ya la incluye. El centro de mando, por ahora, es solo para constructoras.</p>'}`);
+    ofrecer(o, true);
   } catch (x) { falla(x.message); boton.disabled = false; }
   finally { $('#archivo').disabled = false; }
 }

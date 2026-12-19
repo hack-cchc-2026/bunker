@@ -1,0 +1,3 @@
+/* Anotar un estado de pago, al final de «Cargar una obra» */
+#cobro{border-top:1px solid var(--ln);padding-top:14px}#cobro summary{cursor:pointer;padding:8px 0}#cobro summary h2{display:inline}#cobro form{display:grid}
+#cobro>p{margin:4px 0 12px}#cobro form{gap:6px}#cobro label{margin:10px 0 0}#cobro input{margin:0}#cobro form p{margin:14px 0 0}#anotado a{color:inherit}

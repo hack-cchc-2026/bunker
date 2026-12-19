@@ -104,7 +104,7 @@ Abre http://127.0.0.1:19006/cargar.html, baja la plantilla, llénala y súbela. 
 - Montos en millones de pesos. Si en un mes no hay plata, escribe 0: una celda vacía se toma como un dato que falta.
 - Siempre crea una obra nueva. Si ya existe una con ese nombre y rol, la rechaza.
 - Para que Bunker compare también la caja de un contratista, carga otra planilla con el mismo nombre de obra y rol `contratista`.
-- La planilla no trae los estados de pago. Para que Bunker lea correos y detecte atrasos en esa obra, anota cada uno por la API: `POST /proyectos/{id}/cobros`, en http://127.0.0.1:19007/docs. Sin eso, igual puedes escribir los días en la pantalla.
+- La planilla no trae los estados de pago. Para que Bunker lea correos y detecte atrasos en esa obra, anota cada uno al final de esa pantalla, o por la API: `POST /proyectos/{id}/cobros`, en http://127.0.0.1:19007/docs. Sin eso, igual puedes escribir los días en la pantalla. Para corregir uno o marcarlo como pagado (`pagado`, con la fecha), repite el mismo `id` por la API con todos sus datos: lo que no mandes se borra.
 
 Sin pantalla: `cd api && python planilla.py` muestra los comandos.
 
@@ -186,6 +186,11 @@ Avisa que un cliente prometió pagar ese día y faltan $22 millones, y recomiend
 (cd agentes && python contrato.py ejemplos/contrato-ejemplo.pdf)
 ```
 El contrato de ejemplo dice dos plazos distintos a propósito: debe pedir que una persona lo revise.
+
+**El retorno de un piloto** compara el tiempo y los costos antes y después. Necesita un CSV con tus datos, porque no trae uno de ejemplo. Columnas: `periodo`, `segmento`, `precio`, `implementacion`, `minutos_base`, `minutos_piloto`, `valor_hora`, `costo_base`, `costo_real` y `respaldo`.
+```bash
+python scripts/piloto.py mis-datos.csv
+```
 
 Límites de cada una: [agentes/](../agentes/README.md) y [datos económicos](fuentes-macro.md). El gestor de riesgo tiene [su propia guía](gestor-de-riesgo.md).
 

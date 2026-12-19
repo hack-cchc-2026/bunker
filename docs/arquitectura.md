@@ -183,7 +183,7 @@ La [Ley 19.983](https://www.bcn.cl/leychile/navegar?idNorma=233421) cuenta el pl
 
 > hasta 15 días para aprobar el estado de pago, más 30 desde que se recibe la factura.
 
-El mensaje a la inmobiliaria lo dice así, y la opción de pagar más tarde al contratista trae una nota con el límite legal. Esa nota la entrega la API; la pantalla todavía no la muestra. Bunker **no descarta opciones por la ley**: decide la persona.
+El mensaje a la inmobiliaria lo dice así, y la opción de pagar más tarde al contratista trae una nota con el límite legal. La pantalla la muestra junto al resultado de la opción elegida. Bunker **no descarta opciones por la ley**: decide la persona.
 
 Es una lectura nuestra de la ley, no asesoría legal. Supone que la factura se emite al aprobarse el estado de pago. **Falta validarla con mentores.**
 
@@ -211,7 +211,7 @@ Es una lectura nuestra de la ley, no asesoría legal. Supone que la factura se e
 - En «Sígueme mientras hablo», Alba reconoce las frases del guion y otras parecidas.
 - La conversación por voz usa un servicio externo: ver [qué sale del servidor](#qué-sale-del-servidor). El límite de conversaciones por persona se cuenta en la memoria de un solo proceso.
 - Para que la constructora vea el efecto en su contratista, las dos obras deben estar en la misma empresa de Bunker. Compartir una obra entre dos empresas todavía no existe.
-- El correo se pega o llega por la API. Falta conectar una casilla, el banco o el ERP. En una obra propia, el estado de pago se anota solo por la API.
+- El correo se pega o llega por la API. Falta conectar una casilla, el banco o el ERP. En una obra propia, el estado de pago se anota en «Cargar obra».
 - El edificio de la demo es ficticio. La tasa de la línea de crédito y el alza de los materiales son supuestos sin validar con mentores.
 - El control del texto de la IA es una lista de palabras: reduce el riesgo, no lo elimina. Por eso lo lee una persona.
 - El Consejero mira una constructora y un contratista a la vez, y no combina opciones.

@@ -169,7 +169,9 @@ def resumen(e, obra):
     costo = f"Cuesta {_plata(o['costo'])}." if o["costo"] > 0.5 else "No tiene costo financiero."
     texto += f" Recomiendo: {o['nombre'].lower()}{plazo}. "
     texto += "La caja llega justo a cero. " if o["constructora"]["saldo_peor"] < 0.5 else \
-             f"La caja no baja de {_plata(o['constructora']['saldo_peor'])}. "
+             f"A fin de mes, la caja no baja de {_plata(o['constructora']['saldo_peor'])}. "
+    if o["id"] == "calendario":  # la cuenta es mensual: el mismo aviso de pantalla/salvedades.js
+        texto += "Hay que fijar la fecha de cada pago. "
     otro = o["contratista"]
     if otro and otro["sin_caja"]:  # la regla no lo hunde más, pero la persona debe saberlo antes de decidir
         costo += f"{OJO}ya estaba sin caja y sigue así desde {otro['sin_caja']}."

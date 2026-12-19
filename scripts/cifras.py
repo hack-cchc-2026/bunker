@@ -136,6 +136,7 @@ def documento():
         f"| Entero, un mes después | {m(pago_entero(1))} |",
         f"| Entero, dos meses después | {m(pago_entero(2))} |", "",
         "- El edificio no trae el día de cada pago, así que no sabemos cuál de los casos ocurriría.",
+        "- La pantalla lo advierte junto a la opción elegida, con la cifra de cada obra.",
         "- Por eso conviene acordar la fecha de cada pago, y no solo un número de días.",
         "- La cuenta mensual tampoco muestra si falta caja unos días dentro de un mismo mes.", "",
         "## La línea de crédito según la tasa", "",
