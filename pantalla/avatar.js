@@ -7,20 +7,20 @@ import * as T from './avatar/tres.js';
 
 const $ = s => document.querySelector(s), quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-async function montar(lienzo) {
-  const r = new T.WebGLRenderer({canvas: lienzo, antialias: true, alpha: true, powerPreference: 'high-performance'});
-  r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.12;
-  const escena = new T.Scene(), camara = new T.PerspectiveCamera(20, 1, .1, 20);
-  escena.environment = new T.PMREMGenerator(r).fromScene(new T.RoomEnvironment(), .04).texture; escena.environmentIntensity = .55;
-  const luz = (color, fuerza, x, y, z) => { const l = new T.DirectionalLight(color, fuerza); l.position.set(x, y, z); l.target.position.set(0, 1.5, 0); escena.add(l, l.target); return l; };
-  luz('#fff1e2', 2.1, 1.1, 2.3, 2.4); luz('#bfe9ff', .7, -2, 1.7, 1.6); const borde = luz('#5fe3bf', 3.4, -1.5, 2.1, -1.8); luz('#ffb27a', 1.4, 1.8, 1.9, -1.6);
-
-  const ruta = new URL('./avatar/', import.meta.url).href, tx = new T.TextureLoader();
-  const foto = async (n, color) => { const t = await tx.loadAsync(`${ruta}${n}.webp`); if (color) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
-  const [{scene: cuerpo}, cabeza, cabezaR, traje, trajeR, pelo] = await Promise.all([new T.GLTFLoader().loadAsync(`${ruta}alba.glb`), foto('cabeza', 1), foto('cabeza-relieve'), foto('cuerpo', 1), foto('cuerpo-relieve'), foto('pelo', 1)]);
-  const piel = {head: {map: cabeza, normalMap: cabezaR, roughness: .52}, body: {map: traje, normalMap: trajeR, roughness: .78}, opacity: {map: pelo, roughness: .6, transparent: true, alphaTest: .12, side: 2}};
+const RUTA = new URL('./avatar/', import.meta.url).href, FIGURAS = ['Blazer negro', 'Rubia con lentes', 'Traje café', 'Traje a rayas'];
+/** Figura de 1 a 4: la de la dirección (?figura=2), la última elegida o la de traje café. */
+function elegida() {
+  let g; try { g = localStorage.getItem('alba-figura'); } catch {}
+  const n = Number(new URLSearchParams(location.search).get('figura') ?? g); return FIGURAS[n - 1] ? n : 3;
+}
+// Carga una de las figuras y la deja con los brazos abajo, lista para moverse.
+async function persona(cual) {
+  const tx = new T.TextureLoader();
+  const foto = async (n, color) => { const t = await tx.loadAsync(`${RUTA}${cual}/${n}.webp`); if (color) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
+  const [{scene: cuerpo}, cabeza, cabezaR, traje, trajeR, pelo] = await Promise.all([new T.GLTFLoader().loadAsync(`${RUTA}${cual}/alba.glb`), foto('cabeza', 1), foto('cabeza-relieve'), foto('cuerpo', 1), foto('cuerpo-relieve'), foto('pelo', 1)]), lentes = cual === 2 ? await foto('lentes', 1) : null;
+  const piel = {head: {map: cabeza, normalMap: cabezaR, roughness: .52}, body: {map: traje, normalMap: trajeR, roughness: .78}, opacity: {map: pelo, roughness: .6, transparent: true, alphaTest: .12, side: 2}, glasses: {map: lentes, roughness: .2, transparent: true, side: 2}};
   const mallas = []; cuerpo.traverse(x => { if (x.isMesh) { x.frustumCulled = false; mallas.push(x); x.material = new T.MeshStandardMaterial({metalness: 0, ...piel[x.material.name]}); } });
-  const caja = new T.Box3().setFromObject(cuerpo), grupo = new T.Group(); grupo.add(cuerpo); grupo.scale.setScalar(1.7 / (caja.max.y - caja.min.y)); escena.add(grupo); grupo.updateMatrixWorld(true);
+  const caja = new T.Box3().setFromObject(cuerpo), grupo = new T.Group(); grupo.add(cuerpo); grupo.scale.setScalar(1.7 / (caja.max.y - caja.min.y)); grupo.updateMatrixWorld(true);
   const h = n => cuerpo.getObjectByName(`Bip01_${n}`) ?? cuerpo.getObjectByName(`Bip01${n}`), donde = o => o.getWorldPosition(new T.Vector3());
 
   // Viene con los brazos abiertos: se bajan apuntando cada hueso hacia donde corresponde.
@@ -30,14 +30,25 @@ async function montar(lienzo) {
     hueso.quaternion.copy(padre.invert().multiply(q).multiply(mundo)); hueso.updateMatrixWorld(true);
   };
   for (const [l, s] of [['L', 1], ['R', -1]]) { const lado = Math.sign(donde(h(`${l}_UpperArm`)).x) || s; apuntar(h(`${l}_UpperArm`), h(`${l}_Forearm`), lado * .2, -1, -.02); apuntar(h(`${l}_Forearm`), h(`${l}_Hand`), lado * .06, -1, .22); }
+  const partes = ['Spine2', 'Neck', 'Head', 'LEye', 'REye'].map(h).map(o => ({o, base: o.quaternion.clone(), padre: new T.Quaternion()}));
+  return {grupo, mallas, partes, ojos: donde(partes[3].o).add(donde(partes[4].o)).multiplyScalar(.5)};
+}
+
+async function montar(lienzo) {
+  const r = new T.WebGLRenderer({canvas: lienzo, antialias: true, alpha: true, powerPreference: 'high-performance'});
+  r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.12;
+  const escena = new T.Scene(), camara = new T.PerspectiveCamera(20, 1, .1, 20);
+  escena.environment = new T.PMREMGenerator(r).fromScene(new T.RoomEnvironment(), .04).texture; escena.environmentIntensity = .55;
+  const luz = (color, fuerza, x, y, z) => { const l = new T.DirectionalLight(color, fuerza); l.position.set(x, y, z); l.target.position.set(0, 1.5, 0); escena.add(l, l.target); return l; };
+  luz('#fff1e2', 2.1, 1.1, 2.3, 2.4); luz('#bfe9ff', .7, -2, 1.7, 1.6); const borde = luz('#5fe3bf', 3.4, -1.5, 2.1, -1.8); luz('#ffb27a', 1.4, 1.8, 1.9, -1.6);
+
+  let yo = await persona(elegida()); escena.add(yo.grupo);
 
   // Los giros se hacen en ejes del mundo: sirven igual sin importar cómo venga orientado cada hueso.
-  const partes = ['Spine2', 'Neck', 'Head', 'LEye', 'REye'].map(h).map(o => ({o, base: o.quaternion.clone(), padre: new T.Quaternion()}));
   const giro = new T.Quaternion(), e = new T.Euler(), inv = new T.Quaternion();
   const girar = (p, x, y, z = 0) => { p.o.parent.getWorldQuaternion(p.padre); inv.copy(p.padre).invert(); giro.setFromEuler(e.set(x, y, z, 'YXZ')); p.o.quaternion.copy(inv).multiply(giro).multiply(p.padre).multiply(p.base); p.o.updateMatrixWorld(true); };
-  const [torso, cuello, cab, ojoI, ojoD] = partes, ojos = donde(ojoI.o).add(donde(ojoD.o)).multiplyScalar(.5);
 
-  const pesos = {}; const va = (n, meta, k) => { pesos[n] = (pesos[n] ?? 0) + (meta - (pesos[n] ?? 0)) * k; for (const m of mallas) { const i = m.morphTargetDictionary?.[n]; if (i !== undefined) m.morphTargetInfluences[i] = pesos[n]; } };
+  const pesos = {}; const va = (n, meta, k) => { pesos[n] = (pesos[n] ?? 0) + (meta - (pesos[n] ?? 0)) * k; for (const m of yo.mallas) { const i = m.morphTargetDictionary?.[n]; if (i !== undefined) m.morphTargetInfluences[i] = pesos[n]; } };
   let antes = 0, parpadeo = 2, mx = 0, my = 0, salto = 0, sx = 0, sy = 0, cabX = 0, cabY = 0, cabZ = 0, enfasis = 0, ancho = 0, alto = 0;
   // data-luz="estudio": luz blanca y pareja, sin el color del centro de mando.
   const estudio = lienzo.dataset.luz === 'estudio', [verde, naranjo, azul] = (estudio ? ['#ffffff', '#ffffff', '#ffffff'] : ['#5fe3bf', '#ff7a3d', '#8fd0ff']).map(c => new T.Color(c)); if (estudio) borde.intensity = 1.5;
@@ -47,6 +58,7 @@ async function montar(lienzo) {
     // Si el equipo no alcanza 40 cuadros por segundo, baja la nitidez; si aun así no llega, dibuja uno por medio.
     cuadros++; if (ms - desde > 2000) { const fps = cuadros / (ms - desde) * 1000; if (desde && fps < 40) { if (nitidez > 1) { nitidez = Math.max(1, nitidez - .5); ancho = 0; } else saltar = true; } cuadros = 0; desde = ms; }
     if (saltar && cuadros % 2) return;
+    const {ojos, partes: [torso, cuello, cab, ojoI, ojoD]} = yo;
     const w = lienzo.clientWidth, al = lienzo.clientHeight; if (!w || !al) return;
     if (w !== ancho || al !== alto) { ancho = w; alto = al; r.setPixelRatio(nitidez); r.setSize(w, al, false); camara.aspect = w / al;
       const lejos = Math.max(1.3, 1.16 / camara.aspect); camara.position.set(0, ojos.y - .02, ojos.z + lejos); camara.lookAt(0, ojos.y - .065, ojos.z); camara.updateProjectionMatrix(); }
@@ -80,7 +92,29 @@ async function montar(lienzo) {
     r.render(escena, camara);
   }
   requestAnimationFrame(cuadro);
+
+  // Selector de figura. La elección queda guardada en este navegador.
+  let pedido = 0;
+  return async cual => {
+    const n = ++pedido, otra = await persona(cual); if (n !== pedido) return false;   // ya pidieron otra
+    escena.remove(yo.grupo); for (const m of yo.mallas) { m.geometry.dispose(); m.material.map?.dispose(); m.material.normalMap?.dispose(); m.material.dispose(); }
+    yo = otra; escena.add(yo.grupo); ancho = 0;   // vuelve a encuadrar
+    return true;
+  };
+}
+
+function selector(cambiar) {
+  document.head.append(Object.assign(document.createElement('link'), {rel: 'stylesheet', href: `${RUTA}figuras.css`}));
+  const caja = document.createElement('div'); caja.id = 'figuras'; caja.setAttribute('role', 'group'); caja.setAttribute('aria-label', 'Figura de Alba');
+  FIGURAS.forEach((nombre, i) => {
+    const b = document.createElement('button'), n = i + 1; b.type = 'button'; b.title = nombre; b.setAttribute('aria-label', nombre); b.setAttribute('aria-pressed', n === elegida());
+    b.style.backgroundImage = `url(${RUTA}${n}/mini.webp)`;
+    b.onclick = async () => { try { if (!await cambiar(n)) return; } catch (e) { return console.warn('No cargó esa figura', e); } try { localStorage.setItem('alba-figura', n); } catch {} caja.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); };
+    caja.append(b);
+  });
+  // En el centro de mando va sobre la figura; en otras pantallas, en una fila justo debajo.
+  const marco = $('#presencia'); if (marco) marco.append(caja); else { caja.className = 'figuras-debajo'; lienzo.after(caja); }
 }
 
 const lienzo = globalThis.document && $('#avatar');
-if (lienzo) montar(lienzo).then(() => $('#alba').classList.add('con-avatar')).catch(err => { console.warn('Sin avatar 3D', err); lienzo.remove(); });
+if (lienzo) montar(lienzo).then(cambiar => { $('#alba').classList.add('con-avatar'); selector(cambiar); }).catch(err => { console.warn('Sin avatar 3D', err); lienzo.remove(); });
