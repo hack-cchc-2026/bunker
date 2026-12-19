@@ -227,7 +227,12 @@ class Asistente:
                                "aviso": {"obra": a["obra"], "texto": a["texto"]}}
         if decision == "rechazado":
             return f"Vas a rechazar: {a['titulo']}. ¿Por qué? Así se corrige la regla.", dominio.tarjeta_aviso(a)
-        return dominio.pedir_confirmacion(a, decision, probado=self.e["cambios"])
+        correo = dominio.correo_de(a)
+        llegada = [a["obra_id"], a["datos_al"], correo]  # otro correo del mismo día trae otra hora: hay que confirmarlo de nuevo
+        if llegada in self.e.get("confirmados", []):
+            correo = None
+        self.e["pendiente"] |= {"correo": correo, "llegada": llegada}
+        return dominio.pedir_confirmacion(a, decision, probado=self.e["cambios"], correo=correo)
 
     def _seguir_decision(self, texto):
         """None si el gerente cambió de tema: la decisión se suelta, no se toma."""
@@ -258,11 +263,15 @@ class Asistente:
         if entender.contradice(texto, p["decision"]):
             return f"Te pregunté si {'aprobabas' if p['decision'] == 'aprobado' else 'rechazabas'} y me dijiste lo contrario, así que no registré nada. Dime «apruébalo» o «recházalo».", None
         try:
-            self.v.decidir({k: v for k, v in p.items() if k not in ("mensaje", "aviso")})
+            correo = p.get("correo")
+            motivo = f"Confirma el dato del {correo}" if correo else p["motivo"]  # así queda en el registro
+            self.v.decidir({**{k: v for k, v in p.items() if k not in ("mensaje", "aviso", "correo", "llegada")}, "motivo": motivo})
         except FallaVecino as e:
             if e.codigo in (403, 404, 409):
                 return "No quedó registrado: el aviso cambió, ya se decidió o no te toca. Revisémoslo de nuevo.", None
             return "No pude confirmar si quedó registrado. Mira el aviso antes de repetirlo.", None
+        if correo:
+            self.e["confirmados"] = [*self.e.get("confirmados", []), p["llegada"]]
         if not dominio.es_financiamiento(p):
             return f"Quedó {p['decision']} y registrado. No envié ni pagué nada.", None
         guardados = {k: v for k, v in self.e.get("borradores", {}).items() if k != p["obra_id"]}  # lo último aprobado queda al final
