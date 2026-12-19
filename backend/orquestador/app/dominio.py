@@ -3,9 +3,12 @@
 Las reglas están en código, sin IA: un agente puede pedir más atención, nunca menos.
 """
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
 
 from bunker_shared.cliente import FallaVecino
 from bunker_shared.contratos import Aviso, Veredicto, mes, pesos
+
+from .prioridad import clave_de_orden, puntaje
 
 
 def decidir(h, veredicto, deriva_siempre=frozenset()):
@@ -91,7 +94,8 @@ def revisar_obra(vecinos, disparador="diario"):
         meta = None
         sin_revisar.setdefault("caja", "No se pudo proyectar la caja")
 
-    avisos = armar_avisos(vecinos.tenant, vecinos.obra, filas, meta, sin_revisar, len(con_dudas["sin_cuantificar"]), datos_al)
+    priorizar(filas, vecinos.tipo_obra)
+    avisos = armar_avisos(vecinos.tenant, vecinos.obra, filas, meta, sin_revisar, len(con_dudas["sin_cuantificar"]), datos_al, vecinos.tipo_obra)
     entregas = [{"clave": a.clave, "estado": "no_entregado" if isinstance(r, FallaVecino) else r["estado"]}
                 for a, r in _a_la_vez(vecinos.avisar, avisos)]
     # Un problema que ya no aparece se cierra solo, pero únicamente si su agente alcanzó a revisar.
@@ -100,16 +104,33 @@ def revisar_obra(vecinos, disparador="diario"):
         cerrados = vecinos.cerrar([a.clave for a in avisos], revisados)
     except FallaVecino:
         cerrados = []
-    return {"obra_id": vecinos.obra, "cerrados": cerrados, "agentes": estados, "sin_conectar": vecinos.sin_conectar(), "sin_revisar": sin_revisar,
+    try:
+        escalados = vecinos.escalar(datetime.now(timezone.utc))
+    except FallaVecino:
+        escalados = []
+    return {"obra_id": vecinos.obra, "tipo_obra": vecinos.tipo_obra, "cerrados": cerrados, "escalados": escalados, "agentes": estados, "sin_conectar": vecinos.sin_conectar(), "sin_revisar": sin_revisar,
             "hallazgos": filas, "efecto_conjunto": efecto, "efecto_con_dudas": con_dudas, "meta": meta, "avisos": entregas}
 
 
-def armar_avisos(tenant, obra, filas, meta, sin_revisar, sin_cifra, datos_al):
+def severidad_del_aviso(f):
+    h, v = f["hallazgo"], f["veredicto"]
+    return "media" if v and v.resultado == "contradicha" and h.severidad == "baja" else h.severidad
+
+
+def priorizar(filas, tipo_obra):
+    for f in filas:
+        h = f["hallazgo"]
+        impacto = h.impacto_clp if h.impacto_clp is not None else h.efecto_caja.costo_clp or None
+        f["prioridad"], f["orden_por"] = puntaje(h.causa, severidad_del_aviso(f), h.confianza, impacto, tipo_obra)
+    filas.sort(key=lambda f: clave_de_orden(severidad_del_aviso(f), f["prioridad"], f["hallazgo"].id))
+
+
+def armar_avisos(tenant, obra, filas, meta, sin_revisar, sin_cifra, datos_al, tipo_obra=None):
     nuevo = lambda clave, **x: Aviso(clave=clave, tenant_id=tenant, obra_id=obra, **x)
     avisos = []
     for f in filas:
         h, v = f["hallazgo"], f["veredicto"]
-        avisos.append(nuevo(h.id, severidad="media" if v and v.resultado == "contradicha" and h.severidad == "baja" else h.severidad,
+        avisos.append(nuevo(h.id, severidad=severidad_del_aviso(f), prioridad=f["prioridad"], orden_por=f["orden_por"],
                             para=h.decide, titulo=h.titulo, texto=h.accion_recomendada, motivo=f["motivo"],
                             respaldo=v.detalle[:1000] if v else "Sin revisar por el supervisor", requiere_decision=f["decision"] == "escalar", datos_al=datos_al.get(h.causa)))
     if meta and not meta["cumple"] and meta["empeora_clp"] > 0:
@@ -121,12 +142,15 @@ def armar_avisos(tenant, obra, filas, meta, sin_revisar, sin_cifra, datos_al):
             extra += f" No incluye {sin_cifra} {'aviso' if sin_cifra == 1 else 'avisos'} sin cifra completa: podría ser peor."
         ya_avisada = any(f["hallazgo"].causa == "caja" for f in filas)  # si el agente de caja no avisó, esta es la única alerta: pide decisión
         extra += " Este aviso informa: se resuelve decidiendo los demás avisos de la obra." if ya_avisada else " Conviene revisar hoy el plan de caja con gerencia."
-        avisos.append(nuevo("meta/caja", severidad="critica", para="Gerente de finanzas", requiere_decision=not ya_avisada, datos_al=min(filter(None, datos_al.values()), default=None),
+        prioridad, orden_por = puntaje("meta", "critica", 1, meta["empeora_clp"], tipo_obra)
+        avisos.append(nuevo("meta/caja", severidad="critica", prioridad=prioridad, orden_por=orden_por, para="Gerente de finanzas", requiere_decision=not ya_avisada, datos_al=min(filter(None, datos_al.values()), default=None),
                             titulo="Los problemas de la obra empeoran la falta de caja" if ya_avisada else "Los problemas de la obra dejan sin caja",
                             texto=f"Con los problemas encontrados, la caja cruza la línea roja en {mes(meta['cruza_en'])} y el peor mes queda en "
                                   f"{pesos(meta['peor_saldo_clp'])}, {pesos(meta['empeora_clp'])} menos que sin estos problemas.{extra}"))
     if sin_revisar:
-        avisos.append(nuevo("meta/sin_revisar", severidad="critica" if "caja" in sin_revisar else "media", para="Administrador de obra",
+        severidad = "critica" if "caja" in sin_revisar else "media"
+        prioridad, orden_por = puntaje("sin_revisar", severidad, 1, None, tipo_obra)
+        avisos.append(nuevo("meta/sin_revisar", severidad=severidad, prioridad=prioridad, orden_por=orden_por, para="Administrador de obra",
                             requiere_decision=False, titulo="Quedó una parte sin revisar: " + ", ".join(sorted(sin_revisar)),
                             texto="No significa que esté todo bien. " + " ".join(f"{k}: {x}." for k, x in sorted(sin_revisar.items()))))
     return avisos

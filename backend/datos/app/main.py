@@ -36,7 +36,7 @@ def abrir(pedido: Pedido, _=Depends(solo("orquestador"))):
     except NoExiste as e:
         raise HTTPException(404, str(e)) from None
     c, secreto = corridas.abrir(pedido.tenant_id, pedido.obra_id, pedido.agente)
-    return {"run_id": c.run_id, "permiso": secreto, "vence_en": VIGENCIA}
+    return {"run_id": c.run_id, "permiso": secreto, "vence_en": VIGENCIA, "tipo_obra": casos.tipo(pedido.tenant_id, pedido.obra_id)}
 
 
 @app.delete("/v1/corridas/{run_id}")

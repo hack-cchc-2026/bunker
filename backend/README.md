@@ -15,6 +15,7 @@ flowchart LR
   S -->|segunda fuente| D
   O --> N[notificaciones<br/>borradores]
   N --> H[Una persona decide]
+  N -->|si nadie decide a tiempo| G[Gerente general]
 ```
 
 | Carpeta | Qué hace | Estado |
@@ -27,8 +28,8 @@ flowchart LR
 | `agente-contratos` | Pagos, retenciones y plazos contra lo que dice el contrato | Listo |
 | `agente-planificacion` | Días de atraso de cada partida, como rango, contra el programa de la obra | Listo |
 | `supervisor` | Compara cada dato citado con una segunda fuente, sin ver lo que concluyó el agente | Listo |
-| `orquestador` | Corre a los agentes a la vez, junta sus efectos, recalcula la meta y decide si vigilar, notificar o escalar | Listo |
-| `notificaciones` | Deja borradores por cargo y urgencia, y guarda la decisión | Listo. No envía nada |
+| `orquestador` | Corre a los agentes a la vez, junta sus efectos, recalcula la meta, ordena por prioridad y decide si vigilar, notificar o escalar | Listo |
+| `notificaciones` | Deja borradores por cargo y urgencia, guarda la decisión y sube al gerente general lo que nadie decidió a tiempo | Listo. No envía nada |
 
 ## Probarlo
 ```bash
@@ -75,9 +76,10 @@ Si no está en `orquestador/agentes.json`, se agrega ahí. `levantar.py` lo cone
 - Los avisos muestran de cuándo son los datos, pero un archivo viejo no se rechaza.
 - La salida recomendada se compara contra quedarse sin caja, no contra una línea roja más alta.
 - Un aviso aprobado vuelve a pedir decisión si cambia, aunque sea solo un día más de atraso.
-- No hay reloj: alguien tiene que llamar a `POST /v1/revisar`.
+- No hay reloj: alguien tiene que llamar a `POST /v1/revisar`. El escalamiento al gerente general se revisa en esa misma llamada.
+- Los plazos para decidir corren de noche y en feriados.
 - Quien aprueba escribe su cargo. Falta unirlo con las cuentas de la API.
-- Las reglas de severidad y de 2 % de tolerancia son supuestos del equipo.
+- Las reglas de severidad, los plazos para decidir, los pesos por tipo de obra y el 2 % de tolerancia son supuestos del equipo.
 
 ## De dónde viene la idea
 La separación en servicios, el contrato común y el evaluador aparte siguen el patrón que Bastian Landskron, mentor del evento, usa en sus repositorios públicos KronLearn, KronFlow y KronDocs. Leímos parte de ese código como referencia. **No copiamos código.**

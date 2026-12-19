@@ -13,7 +13,7 @@ def hallazgo(agente, id="1", severidad="baja", impacto=None, costo=0, dias=0, pa
 
 class Falsos:
     """Vecinos de prueba: salidas[agente] es una lista de hallazgos, un estado o una falla."""
-    tenant, obra = "t", "o"
+    tenant, obra, tipo_obra = "t", "o", None
 
     def __init__(self, salidas, veredictos=None, caja=True):
         self.salidas, self.veredictos, self.caja, self.avisos = salidas, veredictos or {}, caja, {}
@@ -49,6 +49,9 @@ class Falsos:
 
     def cerrar(self, vigentes, revisados):
         self.revisados = revisados
+        return []
+
+    def escalar(self, ahora):
         return []
 
     def avisar(self, a):

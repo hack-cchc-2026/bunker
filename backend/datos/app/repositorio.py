@@ -40,6 +40,11 @@ class CasosJson:
         obras = json.loads((RAIZ / "datos" / "edificio-api.json").read_text(encoding="utf-8"))
         return next(o for o in obras if o["rol"] == d["proyecto_del_edificio"])
 
+    def tipo(self, tenant, obra):
+        """Tipo de obra, para ordenar los avisos. None si no se ha dicho."""
+        archivo = self._obra(tenant, obra) / "obra.json"
+        return json.loads(archivo.read_text(encoding="utf-8")).get("tipo") if archivo.is_file() else None
+
     def tema(self, tenant, obra, tema):
         t = self._leer(tenant, obra, tema)
         return t["actualizado"], t["datos"]

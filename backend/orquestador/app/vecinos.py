@@ -18,7 +18,7 @@ def variable(agente, que):
 
 class Vecinos:
     def __init__(self, tenant, obra):
-        self.tenant, self.obra = tenant, obra
+        self.tenant, self.obra, self.tipo_obra = tenant, obra, None
 
     @staticmethod
     def conectados():
@@ -37,12 +37,14 @@ class Vecinos:
         return llamar(metodo, os.environ["BUNKER_DATOS_URL"] + ruta, "datos", cuerpo=cuerpo, llave=os.environ["BUNKER_DATOS_LLAVE"])
 
     def existe(self):
+        """Falla si la obra no es de esta empresa. De paso deja el tipo de obra."""
         with self._permiso("supervisor"):
             pass
 
     @contextmanager
     def _permiso(self, agente):
         c = self._datos("POST", "/v1/corridas", {"tenant_id": self.tenant, "obra_id": self.obra, "agente": agente})
+        self.tipo_obra = c.get("tipo_obra")
         try:
             yield c["run_id"], c["permiso"]
         finally:
@@ -95,6 +97,11 @@ class Vecinos:
         return llamar("POST", os.environ["BUNKER_NOTIFICACIONES_URL"] + "/v1/avisos/cerrar", "notificaciones",
                       llave=os.environ["BUNKER_NOTIFICACIONES_LLAVE"],
                       cuerpo={"tenant_id": self.tenant, "obra_id": self.obra, "vigentes": vigentes, "revisados": revisados})["cerrados"]
+
+    def escalar(self, ahora):
+        return llamar("POST", os.environ["BUNKER_NOTIFICACIONES_URL"] + "/v1/avisos/escalar", "notificaciones",
+                      llave=os.environ["BUNKER_NOTIFICACIONES_LLAVE"],
+                      cuerpo={"tenant_id": self.tenant, "obra_id": self.obra, "ahora": ahora.isoformat()})["escalados"]
 
     def avisar(self, aviso):
         return llamar("POST", os.environ["BUNKER_NOTIFICACIONES_URL"] + "/v1/avisos", "notificaciones",
