@@ -19,6 +19,15 @@ Ver: http://127.0.0.1:19008/mando.html
 Cuentas el caso con tus palabras y la pantalla cambia a medida que hablas, sin que Alba te interrumpa. «Avisa que pagará a 75 días» calcula; «pagar más tarde a los contratistas» elige esa opción; «el contratista queda sin caja» muestra su gráfico. Las señales están en `SENALES`, en `pantalla/alba-guion.js`, y siguen el guion del pitch.
 Para que conteste en voz alta, nómbrala: «Alba, ¿qué me recomiendas?». Con «Parar» deja de escuchar.
 
+## Un solo origen
+El navegador habla solo con este servidor (`reenvio.py`): `/api/caja/*` va a la API y `/api/agentes/*` a los agentes.
+
+- Pasan la cookie `bunker_sesion`, el tipo de contenido y el cuerpo, hasta 10 MB. Cualquier otro encabezado se descarta: nadie inventa su identidad.
+- Qué obra ve cada persona lo deciden la API y los agentes. Sus códigos (401, 403, 429) vuelven iguales.
+- Un pedido que cambia algo se rechaza si viene de una página de otra dirección o puerto.
+- Con `BUNKER_LOGIN=1`, la voz y `/api/entender` también piden sesión. Si la API no responde, no pasa nadie.
+- `BUNKER_CAJA_URL` y `BUNKER_AGENTES_URL` dicen dónde están los servicios (por defecto, 127.0.0.1:19005 y 19007).
+
 ## Cómo funciona
 - **Entender** (`pantalla/alba-guion.js`): primero reglas. Si no calzan, el modelo local elige una acción de una lista cerrada; no escribe lo que Alba dice.
 - **Decir:** frases con las cifras que entregan las API. Las marcas `[[contratista]]` indican en qué palabra cambia la pantalla.

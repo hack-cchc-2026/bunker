@@ -1,4 +1,4 @@
-"""Servidor de Alba: entrega la pantalla, pide la voz y usa el modelo local para entender frases nuevas.
+"""Servidor de Alba: entrega la pantalla, reenvía a la API y a los agentes (reenvio.py), pide la voz y usa el modelo local para entender frases nuevas.
 
 La voz sale de este servidor (voz_local.py). Si se configura ElevenLabs, se usa esa y la local queda de respaldo.
 La llave de ElevenLabs se lee del servidor en cada pedido y nunca llega al navegador.
@@ -12,9 +12,11 @@ import re
 from pathlib import Path
 
 import httpx
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
+
+from reenvio import con_sesion, router as reenvio
 
 RAIZ = Path(__file__).resolve().parent
 CACHE = RAIZ / ".cache-voz"
@@ -69,7 +71,7 @@ async def por_local(texto, voz):
     return {**r.json(), "fuente": "voz local"}
 
 
-@app.post("/api/voz")
+@app.post("/api/voz", dependencies=[Depends(con_sesion)])
 async def voz(f: Frase):
     """Audio y segundo en que parte cada letra. Lo ya dicho sale de la copia guardada."""
     llave, id = llaves()
@@ -100,7 +102,7 @@ async def clasificar(texto):
     return json.loads(r.json()["choices"][0]["message"]["content"])["accion"]
 
 
-@app.post("/api/entender")
+@app.post("/api/entender", dependencies=[Depends(con_sesion)])
 async def entender(f: Frase):
     """El modelo solo elige una acción de la lista cerrada. Ante cualquier falla, ninguna."""
     try:
@@ -111,4 +113,8 @@ async def entender(f: Frase):
     return {"accion": accion if accion in ACCIONES else "ninguna"}
 
 
+if (RAIZ / "conversacion.py").exists():   # la conversación por voz es opcional: sin ella sigue la Alba de texto y botones
+    from conversacion import router as conversacion
+    app.include_router(conversacion, dependencies=[Depends(con_sesion)])
+app.include_router(reenvio)   # al final: no tapa las rutas de arriba
 app.mount("/", StaticFiles(directory=RAIZ.parent / "pantalla", html=True))
