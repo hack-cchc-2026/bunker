@@ -1,7 +1,7 @@
 """Deja borradores para una persona. No hay ninguna salida conectada: ni correo ni WhatsApp. Aprobar tampoco envía."""
 import json
 import os
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -44,16 +44,24 @@ def guardar(aviso: Aviso, _=Depends(solo("orquestador"))):
     return {"estado": bandeja.guardar(aviso)}
 
 
+class Obra(Base):
+    obra_id: str
+    nombre: str = Field(min_length=1, max_length=80)
+
+
 class Cierre(Base):
     tenant_id: str
     obra_id: str
     vigentes: list[str]
     revisados: list[str]
+    falto: list[str]  # obligatorio: si no se sabe qué faltó, no se puede decir que se revisó completa
+    datos_al: AwareDatetime | None = None
+    obras: list[Obra] = []  # todas las de la empresa
 
 
 @app.post("/v1/avisos/cerrar")
 def cerrar(c: Cierre, _=Depends(solo("orquestador"))):
-    return {"cerrados": bandeja.cerrar(c.tenant_id, c.obra_id, c.vigentes, c.revisados)}
+    return {"cerrados": bandeja.cerrar(c.tenant_id, c.obra_id, c.vigentes, c.revisados, c.falto, c.datos_al, [o.model_dump() for o in c.obras])}
 
 
 class Escalar(Base):
@@ -75,6 +83,12 @@ def _vence(a):
 @app.get("/v1/avisos")
 def listar(tenant: str = Depends(empresa)):
     return [{**a, "canal_previsto": CANAL[a["severidad"]][0], "plazo": CANAL[a["severidad"]][1], "decidir_antes_de": _vence(a), "enviado": False} for a in bandeja.listar(tenant)]
+
+
+@app.get("/v1/semaforo")
+def semaforo(tenant: str = Depends(empresa)):
+    """Una fila por obra, para el gerente general. La regla está en el README."""
+    return bandeja.semaforo(tenant, datetime.now(timezone.utc))
 
 
 @app.get("/v1/registro")

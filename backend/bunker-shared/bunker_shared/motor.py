@@ -46,6 +46,14 @@ def atrasar(p, dias):
     return falta_caja.con_choques(p, {"pago_atrasado": dias / 30 * SEMANAS_MES} if dias else {})
 
 
+def repartir(por_mes, mes, monto):
+    """Suma `monto` en un mes con decimales: se reparte entre los dos meses vecinos, igual que los cobros del motor."""
+    entero, resto = int(mes), mes - int(mes)
+    for m, parte in ((entero, 1 - resto), (entero + 1, resto)):
+        if parte:
+            por_mes[m] = por_mes.get(m, 0) + monto * parte
+
+
 def agregar(p, id, tipo, sentido, montos):
     """Una partida nueva, en millones por mes."""
     if montos:

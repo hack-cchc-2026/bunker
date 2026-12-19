@@ -28,6 +28,10 @@ class Juntos(unittest.TestCase):
             por_decidir = [a for a in b.avisos() if a["estado"] == "por_decidir"]
             self.assertEqual({a["severidad"] for a in por_decidir if a["escalado_a"]}, {"critica"})
             self.assertTrue(all(a["escalado_a"] for a in por_decidir if a["severidad"] == "critica"))
+            self.assertEqual({o["nombre"]: o["color"] for o in b.semaforo()}, {"Edificio T3": "rojo", "Edificio Norte": "sin_revisar", "Mall Poniente": "sin_revisar"})
+            b.revisar(obra="edificio-norte")
+            b.revisar(obra="mall-poniente")
+            self.assertEqual([o["color"] for o in b.semaforo()], ["rojo", "amarillo", "verde"])
             primero = b.conversacion()
             self.assertEqual([m["de"] for m in primero], ["asistente"])
             self.assertIn("$314,9 millones", primero[0]["texto"])

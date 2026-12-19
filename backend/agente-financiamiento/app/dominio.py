@@ -61,23 +61,30 @@ def dias_que_aguanta(p, datos):
 
 
 def con_factoring(p, datos, ceder):
-    """(proyecto, costo, recibe): cede los estados de pago de los meses `ceder`. El resto de cada factura llega cuando paga el cliente."""
+    """(proyecto, costo, recibe): cede los estados de pago que se esperaba cobrar en los meses `ceder`.
+
+    Cada factura se cede al presentarla: ahí entra el adelanto y desde ahí corre el interés, hasta que paga el cliente. La que ya está
+    presentada se cede el mes que viene. El resto de la factura llega cuando paga el cliente.
+    """
     f, pago = datos["factoring"], datos["pago"]
-    nuevo, adelantos, costos = copy.deepcopy(p), {}, {}
+    demora = max(0, pago["dias_avisados"] - pago["dias_pactados"])
+    nuevo, adelantos, costos, recibe, costo = copy.deepcopy(p), {}, {}, 0, 0
     for x in nuevo["partidas"]:
         if x["tipo"] != "estado_pago" or x["sentido"] != "ingreso":
             continue
         for m in sorted(ceder & x["flujo"].keys()):
             monto = x["flujo"][m]["proyectado"]
-            adelanto = monto * f["anticipo_pct"] / 100
+            adelanto, entra = monto * f["anticipo_pct"] / 100, max(p["mes_actual"] + 1, m - pago["dias_pactados"] / 30)
+            meses = m + demora / 30 - entra
+            cobra = adelanto * f["descuento_mensual_pct"] / 100 * meses + monto * f["comision_pct"] / 100
             x["flujo"][m]["proyectado"] = monto - adelanto
-            adelantos[m] = adelantos.get(m, 0) + adelanto
-            # El interés corre por todo el plazo, desde que se cede hasta que paga el cliente.
-            costos[m] = costos.get(m, 0) + adelanto * f["descuento_mensual_pct"] / 100 * pago["dias_avisados"] / 30 + monto * f["comision_pct"] / 100
-    nuevo = motor.atrasar(nuevo, max(0, pago["dias_avisados"] - pago["dias_pactados"]))
+            motor.repartir(adelantos, entra, adelanto)
+            motor.repartir(costos, entra, cobra)
+            recibe, costo = recibe + adelanto, costo + cobra
+    nuevo = motor.atrasar(nuevo, demora)
     motor.agregar(nuevo, "factoring_adelanto", "credito", "ingreso", adelantos)
     motor.agregar(nuevo, "factoring_costo", "gastos_financieros", "egreso", costos)
-    return nuevo, motor.a_pesos(sum(costos.values())), motor.a_pesos(sum(adelantos.values()))
+    return nuevo, motor.a_pesos(costo), motor.a_pesos(recibe)
 
 
 def _ceder_lo_mas_barato(p, datos, evaluar):

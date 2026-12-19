@@ -22,12 +22,14 @@ def puede_decidir(a):
     return a["estado"] == "por_decidir" and (a["para"] == GERENTE or a["escalado_a"] == GERENTE)
 
 
-def nombre_obra(obra_id):
-    return obra_id.replace("-", " ").replace("_", " ").capitalize()
+def con_nombre(avisos, semaforo):
+    """A cada aviso le pone el nombre de su obra."""
+    nombres = {o["obra_id"]: o["nombre"] for o in semaforo}
+    return [{**a, "obra": nombres.get(a["obra_id"], a["obra_id"])} for a in avisos]
 
 
 def tarjeta_aviso(a, **mas):
-    return {"tipo": "aviso", "datos": {**{k: a.get(k) for k in ("obra_id", "clave", "severidad", "titulo", "texto", "motivo", "respaldo", "para", "estado", "escalado_a",
+    return {"tipo": "aviso", "datos": {**{k: a.get(k) for k in ("obra_id", "obra", "clave", "severidad", "titulo", "texto", "motivo", "respaldo", "para", "estado", "escalado_a",
                                                               "decidir_antes_de", "datos_al", "huella")}, "puedes_decidir": puede_decidir(a), **mas}}
 
 
@@ -46,12 +48,12 @@ def saludo(avisos, contadas, finanzas):
     f = finanzas.get(a["obra_id"])
     if f and len(f["opciones"]) > 1 and a["clave"].startswith(("caja/", "financiamiento/")):
         falta = -f["opciones"][0]["caja_minima_clp"]
-        frases = [f"Revisé {nombre_obra(a['obra_id'])} y la plata no va a alcanzar.", aguanta(f)]
+        frases = [f"Revisé {a['obra']} y la plata no va a alcanzar.", aguanta(f)]
         if falta > 0:
             frases.append(f"En el peor mes faltarían {en_palabras(falta)}.")
         cierre, tarjeta = "¿Vemos las salidas?", {"tipo": "financiamiento", "datos": f}
     else:
-        frases = [f"Revisé {nombre_obra(a['obra_id'])} y hay algo que mirar: {_minuscula(a['titulo'])}."]
+        frases = [f"Revisé {a['obra']} y hay algo que mirar: {_minuscula(_hablado(a['titulo']))}."]
         cierre, tarjeta = "¿Te lo explico?", tarjeta_aviso(a)
     otros, tuyos = len(pendientes) - 1, sum(puede_decidir(x) for x in pendientes)
     if otros:
@@ -109,29 +111,34 @@ def _hablado(t):
     return re.sub(r"\$([\d.]*\d)", lambda m: en_palabras(int(m[1].replace(".", ""))), t)
 
 
-def obra(avisos):
-    pendientes = abiertos(avisos)
-    if not avisos:
+def obra(avisos, semaforo):
+    """Cómo van todas: primero la que está peor. El color y la razón vienen del semáforo; aquí no se decide nada."""
+    if not semaforo:
         return "Todavía no tengo una revisión de tus obras, así que no puedo decir que estén bien.", None, None
-    if not pendientes:
-        return "No hay avisos por decidir. Esto vale para lo que se alcanzó a revisar.", None, None
-    partes = []
-    for o in dict.fromkeys(a["obra_id"] for a in pendientes):
-        suyos = [a for a in pendientes if a["obra_id"] == o]
-        criticos = sum(a["severidad"] == "critica" for a in suyos)
-        partes.append(f"En {nombre_obra(o)} hay {len(suyos)} por decidir" + (f", {criticos} {'crítico' if criticos == 1 else 'críticos'}" if criticos else "") + ".")
-    primero = pendientes[0]
-    partes.append(f"Lo primero: {_minuscula(primero['titulo'])}. {_punto(primero['texto'])}")
-    tuyos = [a for a in pendientes if puede_decidir(a)]
-    partes.append(f"{'Uno subió' if len(tuyos) == 1 else f'{len(tuyos)} subieron'} a ti porque nadie decidió a tiempo." if tuyos else "Ninguno ha subido a ti todavía.")
-    return " ".join(partes), {"tipo": "avisos", "datos": [tarjeta_aviso(a)["datos"] for a in pendientes]}, primero
+    tarjeta = {"tipo": "semaforo", "datos": semaforo}
+    de = lambda c: [o["nombre"] for o in semaforo if o["color"] == c]
+    partes = [f"{o['nombre']} está en rojo: {_minuscula(_hablado(_punto(o['razon'])))}" for o in semaforo if o["color"] == "rojo"]
+    for c, uno, varios in (("amarillo", "está en amarillo", "están en amarillo"), ("sin_revisar", "está sin revisar", "están sin revisar"), ("verde", "está en verde", "están en verde")):
+        if de(c):
+            partes.append(f"{_lista(de(c))} {uno if len(de(c)) == 1 else varios}.")
+    pendientes = abiertos(avisos)
+    if pendientes:
+        tuyos = sum(puede_decidir(a) for a in pendientes)
+        partes.append(f"Te recomiendo partir por {pendientes[0]['obra']}: {_minuscula(_hablado(_punto(pendientes[0]['texto'])))}")
+        if tuyos:
+            partes.append(f"{'Un aviso subió' if tuyos == 1 else f'{tuyos} avisos subieron'} a ti porque nadie decidió a tiempo.")
+    return " ".join(partes), tarjeta, pendientes[0] if pendientes else None
+
+
+def _lista(xs):
+    return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " y " + xs[-1]
 
 
 def explicar(a):
-    frases = [f"{_punto(a['titulo'])}", _punto(a["motivo"]), _punto(a["respaldo"])]
+    frases = [_punto(a["titulo"]), _punto(a["motivo"]), _punto(a["respaldo"])]
     if a.get("datos_al"):
         frases.append(f"Son datos del {a['datos_al'][8:10]}-{a['datos_al'][5:7]}.")
-    return " ".join(x for x in [*frases, f"Qué hacer: {_punto(a['texto'])}"] if x), tarjeta_aviso(a)
+    return _hablado(" ".join(x for x in [*frases, f"Qué hacer: {_punto(a['texto'])}"] if x)), tarjeta_aviso(a)
 
 
 def macro(pregunta, informe):
@@ -154,7 +161,7 @@ def macro(pregunta, informe):
 
 def pedir_confirmacion(a, decision, motivo=""):
     que = "aprobar" if decision == "aprobado" else "rechazar"
-    return f"Vas a {que}: {_minuscula(a['titulo'])}. {_punto(a['texto'])} Queda registrado a tu nombre de gerente general; no se envía ni se paga nada. ¿Confirmas?", \
+    return f"Vas a {que}: {_minuscula(_hablado(a['titulo']))}. {_hablado(_punto(a['texto']))} Queda registrado a tu nombre de gerente general; no se envía ni se paga nada. ¿Confirmas?", \
         tarjeta_aviso(a, confirmar=decision, motivo_rechazo=motivo)
 
 

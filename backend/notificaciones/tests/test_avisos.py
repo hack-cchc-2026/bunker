@@ -53,12 +53,50 @@ class Avisos(unittest.TestCase):
         self.guardar()
         self.guardar(clave="otro/1")
         cerrar = lambda **c: self.web.post("/v1/avisos/cerrar", headers={"X-Bunker-Llave": S},
-                                           json={"tenant_id": "uno", "obra_id": "o", "vigentes": [], "revisados": ["caja"], **c}).json()["cerrados"]
+                                           json={"tenant_id": "uno", "obra_id": "o", "vigentes": [], "revisados": ["caja"], "falto": [], **c}).json()["cerrados"]
         self.assertEqual(cerrar(vigentes=["caja/falta"]), [])
         self.assertEqual(cerrar(tenant_id="dos"), [])
         self.assertEqual(cerrar(), ["caja/falta"])
         self.assertEqual(self.guardar(), "actualizado")  # si vuelve, queda otra vez por decidir
         self.assertEqual({a["estado"] for a in self.ver()}, {"por_decidir"})
+
+    def revision(self, vigentes=(), falto=(), **mas):
+        r = self.web.post("/v1/avisos/cerrar", headers={"X-Bunker-Llave": S},
+                          json={"tenant_id": "uno", "obra_id": "o", "vigentes": list(vigentes), "revisados": ["caja"], "falto": list(falto), **mas})
+        self.assertEqual(r.status_code, 200)
+
+    def colores(self, llave=A):
+        return {o["obra_id"]: o["color"] for o in self.web.get("/v1/semaforo", headers={"X-Bunker-Llave": llave}).json()}
+
+    def test_semaforo_verde_solo_con_revision_completa_y_nada_abierto(self):
+        self.assertEqual(self.colores(), {})
+        self.revision(obras=[{"obra_id": "o", "nombre": "Uno"}, {"obra_id": "p", "nombre": "Dos"}])
+        self.assertEqual(self.colores(), {"o": "verde", "p": "sin_revisar"})  # la que nadie revisó no se ve bien
+        self.revision(falto=["contratos"])
+        self.assertEqual(self.colores()["o"], "amarillo")
+        self.assertEqual(self.colores(B), {})
+
+    def test_semaforo_segun_lo_abierto(self):
+        self.guardar(severidad="media")
+        self.revision(["caja/falta"])
+        self.assertEqual(self.colores()["o"], "amarillo")
+        self.guardar()
+        self.assertEqual(self.colores()["o"], "rojo")
+        self.decidir()
+        self.assertEqual(self.colores()["o"], "amarillo")  # decidir no es resolver
+        self.revision()
+        self.assertEqual(self.colores()["o"], "verde")
+
+    def test_una_revision_vieja_no_es_verde(self):
+        self.revision()
+        manana = datetime.now(timezone.utc) + timedelta(hours=27)
+        self.assertEqual(main.bandeja.semaforo("uno", manana)[0]["color"], "sin_revisar")
+        self.guardar()
+        self.assertEqual(main.bandeja.semaforo("uno", manana)[0]["color"], "rojo")  # lo grave que ya se sabe no se tapa
+
+    def test_hay_que_decir_que_falto(self):
+        r = self.web.post("/v1/avisos/cerrar", headers={"X-Bunker-Llave": S}, json={"tenant_id": "uno", "obra_id": "o", "vigentes": [], "revisados": []})
+        self.assertEqual(r.status_code, 422)
 
     def test_no_se_aprueba_lo_que_cambio_despues_de_leerlo(self):
         self.guardar(texto="faltan 100")

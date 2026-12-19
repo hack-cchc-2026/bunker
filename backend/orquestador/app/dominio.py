@@ -98,10 +98,12 @@ def revisar_obra(vecinos, disparador="diario"):
     avisos = armar_avisos(vecinos.tenant, vecinos.obra, filas, meta, sin_revisar, len(con_dudas["sin_cuantificar"]), datos_al, vecinos.tipo_obra)
     entregas = [{"clave": a.clave, "estado": "no_entregado" if isinstance(r, FallaVecino) else r["estado"]}
                 for a, r in _a_la_vez(vecinos.avisar, avisos)]
+    # Lo que el semáforo tiene que saber: agentes que fallaron o no están, y avisos que no llegaron a la bandeja.
+    falto = {*sin_revisar, *vecinos.sin_conectar(), *(["entrega de avisos"] if any(e["estado"] == "no_entregado" for e in entregas) else [])}
     # Un problema que ya no aparece se cierra solo, pero únicamente si su agente alcanzó a revisar.
     revisados = [n for n, e in estados.items() if e == "ok"] + ([] if meta is None or sin_revisar else ["meta"])
     try:
-        cerrados = vecinos.cerrar([a.clave for a in avisos], revisados)
+        cerrados = vecinos.cerrar([a.clave for a in avisos], revisados, sorted(falto), min(filter(None, datos_al.values()), default=None))
     except FallaVecino:
         cerrados = []
     try:

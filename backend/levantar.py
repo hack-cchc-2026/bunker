@@ -119,6 +119,9 @@ class Backend:
     def decir(self, texto, empresa=DEMO):
         return llamar("POST", self.urls["asistente"] + "/v1/mensajes", "asistente", llave=self.llave(empresa), cuerpo={"texto": texto}, espera=60)
 
+    def semaforo(self, empresa=DEMO):
+        return llamar("GET", self.urls["notificaciones"] + "/v1/semaforo", "notificaciones", llave=self.llave(empresa))
+
     def escalar(self, ahora, empresa=DEMO):
         """Como si fuera esa hora: sirve para mostrar el escalamiento sin esperar."""
         return llamar("POST", self.urls["notificaciones"] + "/v1/avisos/escalar", "notificaciones", llave=self._servicio["notificaciones"],
@@ -139,6 +142,11 @@ def main():
         for a in b.avisos():
             if a["escalado_a"]:
                 print(f"  - {a['titulo']} (le tocaba a: {a['para']})")
+        for obra in ("edificio-norte", "mall-poniente"):
+            b.revisar(obra=obra)
+        print("\nSemáforo del gerente general:")
+        for o in b.semaforo():
+            print(f"  {o['color']:<11} {o['nombre']}: {o['razon']}")
         print("\nConversación con el gerente:")
         print("  Alba:", b.conversacion()[-1]["texto"])
         for frase in ("¿Hago factoring o pongo caja propia?", "¿Y si el banco me cobra 2 %?", "¿Y si me pagan a 60 días?", "¿Qué dice la Cámara?"):

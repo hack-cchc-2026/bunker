@@ -13,3 +13,13 @@ Deja borradores para un cargo, con urgencia y acción recomendada. **No envía:*
 - `datos_al` dice de cuándo son los datos. Todavía no hay un plazo que obligue a revisar de nuevo.
 - `GET /v1/avisos` y `POST /v1/avisos/decision` usan la llave de la empresa: cada una ve y decide solo lo suyo.
 - `BUNKER_BANDEJA` dice en qué archivo SQLite guardar. Sin ella, los avisos se pierden al apagar.
+
+## Semáforo del gerente
+`GET /v1/semaforo`, con la llave de la empresa: una fila por obra con `nombre`, `color`, `razon`, `revisada_al`, `datos_al`, `por_decidir` y `escalados`. La peor va primero.
+
+| Color | Cuándo |
+|---|---|
+| `rojo` | Hay un aviso crítico por decidir, aunque la revisión sea vieja |
+| `sin_revisar` | Nunca se revisó, o la última revisión tiene 26 horas o más |
+| `amarillo` | Queda algo abierto o faltó revisar una parte. Un aviso ya decidido cuenta: decidir no es resolver |
+| `verde` | Se revisó completa y no queda nada abierto |

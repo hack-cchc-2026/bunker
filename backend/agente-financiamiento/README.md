@@ -11,15 +11,17 @@
 2. **Qué cuesta cada salida** en el horizonte: caja propia, línea, factoring o combinar las dos últimas. Recomienda la más barata que alcanza.
 3. **`tasa_equilibrio_pct`:** si el banco cobrara esa tasa mensual, la línea costaría lo mismo que el factoring.
 
-En la obra inventada, pactado a 30 días y avisado a 75: la caja propia aguanta 56 días. El factoring solo cuesta $89,7 millones en 6 meses; combinado con la línea, $53,9 millones.
+En la obra inventada, pactado a 30 días y avisado a 75: la caja propia aguanta 56 días. El factoring solo cuesta $53,5 millones en 6 meses; combinado con la línea, $35,7 millones.
 
 ## Cómo calcula
-- **Factoring:** anticipo × descuento mensual × días hasta que paga el cliente, más la comisión sobre la factura. El resto de la factura llega cuando paga el cliente. Se prueban todas las combinaciones de estados de pago del horizonte.
+- **Factoring:** cada factura se cede al presentarla. Ahí entra el adelanto y desde ahí corre el descuento, hasta que paga el cliente; se suma la comisión sobre la factura. La que ya está presentada se cede el mes que viene. El resto de la factura llega cuando paga el cliente. Se prueban todas las combinaciones de estados de pago del horizonte.
 - **Línea:** gira lo justo para no cruzar la línea roja y paga interés cada mes. No pasa del cupo ni de la tasa máxima legal.
 
 ## Límites
 - **Las condiciones son inventadas:** 90 % de anticipo, 1,5 % mensual, 0,3 % de comisión, línea al 0,8 % y cupo de $200 millones. Hay que cambiarlas por una cotización real.
 - El costo es lo que se paga a terceros. Poner caja propia figura en $0: no cuenta lo que esa plata rendiría en otra parte.
-- Supone que todos los estados de pago se atrasan igual y que el adelanto llega cuando se esperaba el pago. Cada estado de pago se cede entero.
+- Supone que todos los estados de pago se atrasan igual. Cada uno se cede entero: pedir un adelanto menor podría salir más barato y no se compara.
 - Con responsabilidad, si el cliente no paga hay que devolver el adelanto. Eso no está en la cifra.
 - Horizonte de hasta 10 meses.
+
+Los 56 días, la falta de $314,9 millones y el costo de ceder facturas por 75 días calzan con un cálculo hecho aparte, sin ver este código.

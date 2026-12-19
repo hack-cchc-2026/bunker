@@ -34,6 +34,10 @@ class Vecinos:
             raise FallaVecino("la bandeja de avisos", "no respondió")
         return self.lista
 
+    def semaforo(self):
+        return [{"obra_id": "edificio", "nombre": "Edificio T3", "color": "rojo", "razon": "1 aviso crítico por decidir"},
+                {"obra_id": "mall", "nombre": "Mall Poniente", "color": "verde", "razon": "Se revisó completa"}] if self.lista else []
+
     def financiamiento(self, obra, cambios):
         if self.caido:
             raise FallaVecino("el cálculo de la caja", "no respondió")
@@ -156,6 +160,19 @@ class Conversar(unittest.TestCase):
     def test_sin_revision_no_dice_que_esta_todo_bien(self):
         self.v.lista = []
         self.assertIn("no puedo decir que estén bien", self.decir("¿cómo van mis obras?"))
+
+    def test_cuenta_como_van_todas(self):
+        r = self.alba().responder("¿cómo van mis obras?")
+        self.assertEqual(r["tarjeta"]["tipo"], "semaforo")
+        self.assertIn("Edificio T3 está en rojo", r["texto"])
+        self.assertIn("Mall Poniente está en verde", r["texto"])
+
+    def test_se_puede_preguntar_por_otra_obra(self):
+        vistas = []
+        self.v.financiamiento = lambda obra, cambios: vistas.append(obra) or comparacion()
+        self.decir("¿factoring en el Mall Poniente?")
+        self.decir("¿factoring en Edificio T3?")
+        self.assertEqual(vistas, ["mall", "edificio"])
 
     def test_cada_empresa_su_conversacion(self):
         self.decir("hola")

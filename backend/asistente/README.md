@@ -16,7 +16,7 @@ Con la llave de la empresa en `X-Bunker-Llave`:
 | `tarjeta.tipo` | `tarjeta.datos` |
 |---|---|
 | `financiamiento` | Lo que entrega `GET /v1/financiamiento` del orquestador, con `supuestos` |
-| `avisos` | Lista de avisos por decidir |
+| `semaforo` | Lo que entrega `GET /v1/semaforo` de notificaciones: una fila por obra, la peor primero |
 | `aviso` | Un aviso, con `puedes_decidir`. Si trae `confirmar`, la pantalla muestra «Sí» y «No», que se mandan como texto |
 | `macro` | `cifras`, `informes` con página y enlace, y `nota` |
 

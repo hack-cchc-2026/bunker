@@ -93,10 +93,19 @@ class Vecinos:
             raise FallaVecino("supervisor", "respondió por otro hallazgo")
         return v
 
-    def cerrar(self, vigentes, revisados):
+    def obras(self):
+        return [{"obra_id": o["obra_id"], "nombre": o["nombre"]}
+                for o in llamar("GET", os.environ["BUNKER_DATOS_URL"] + "/v1/obras", "datos", llave=os.environ["BUNKER_DATOS_LLAVE"], params={"tenant_id": self.tenant})]
+
+    def cerrar(self, vigentes, revisados, falto, datos_al):
+        try:
+            obras = self.obras()
+        except FallaVecino:
+            obras = []  # la revisión se anota igual
         return llamar("POST", os.environ["BUNKER_NOTIFICACIONES_URL"] + "/v1/avisos/cerrar", "notificaciones",
                       llave=os.environ["BUNKER_NOTIFICACIONES_LLAVE"],
-                      cuerpo={"tenant_id": self.tenant, "obra_id": self.obra, "vigentes": vigentes, "revisados": revisados})["cerrados"]
+                      cuerpo={"tenant_id": self.tenant, "obra_id": self.obra, "vigentes": vigentes, "revisados": revisados, "falto": falto,
+                              "datos_al": datos_al and datos_al.isoformat(), "obras": obras})["cerrados"]
 
     def escalar(self, ahora):
         return llamar("POST", os.environ["BUNKER_NOTIFICACIONES_URL"] + "/v1/avisos/escalar", "notificaciones",

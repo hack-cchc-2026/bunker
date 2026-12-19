@@ -33,8 +33,17 @@ class Financiamiento(unittest.TestCase):
 
     def test_el_costo_del_factoring_a_mano(self):
         p = motor.preparar(CASO["proyecto"])
-        _, costo, recibe = dominio.con_factoring(p, datos(), {10})  # 438,9 millones: 90 % de anticipo, 1,5 % al mes por 75 días y 0,3 % de comisión
-        self.assertEqual((recibe, costo), (395_010_000, round(395_010_000 * 0.015 * 2.5 + 438_900_000 * 0.003)))
+        # 90 % de anticipo, 1,5 % al mes y 0,3 % de comisión
+        _, costo, recibe = dominio.con_factoring(p, datos(), {11})  # 477,53 millones, cedida al presentarla: 75 días hasta que pagan
+        self.assertEqual((recibe, costo), (429_777_000, round(429_777_000 * 0.015 * 2.5 + 477_530_000 * 0.003)))
+        _, costo, _ = dominio.con_factoring(p, datos(), {10})  # 438,9 millones, ya presentada: se cede el mes que viene y quedan 45 días
+        self.assertEqual(costo, round(395_010_000 * 0.015 * 1.5 + 438_900_000 * 0.003))
+
+    def test_calza_con_un_calculo_hecho_aparte(self):
+        """Cifras de la revisión de Mauricio (T199), escritas sin ver este código."""
+        p = motor.preparar(CASO["proyecto"])
+        _, costo, _ = dominio.con_factoring(p, datos(), {11, 12})
+        self.assertAlmostEqual(costo / 1e6, 36.43, delta=0.01)
 
     def test_ceder_no_crea_ni_pierde_plata(self):
         p = motor.preparar(CASO["proyecto"])

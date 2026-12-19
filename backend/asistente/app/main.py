@@ -28,6 +28,9 @@ class Vecinos:
     def avisos(self):
         return llamar("GET", os.environ["BUNKER_NOTIFICACIONES_URL"] + "/v1/avisos", "la bandeja de avisos", llave=self.llave, reintentos=1)
 
+    def semaforo(self):
+        return llamar("GET", os.environ["BUNKER_NOTIFICACIONES_URL"] + "/v1/semaforo", "el semáforo de obras", llave=self.llave, reintentos=1)
+
     def financiamiento(self, obra, cambios):
         return llamar("GET", os.environ["BUNKER_ORQUESTADOR_URL"] + "/v1/financiamiento", "el cálculo de la caja", llave=self.llave, reintentos=1,
                       espera=30, params={"obra_id": obra, **cambios})
