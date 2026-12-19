@@ -154,6 +154,72 @@
   "condicion": "No hace falta pedir más plazo."
  },
  "carta": null,
+ "ficha": {
+  "datos": [
+   [
+    "Tamaño",
+    "24 casas, en 3 etapas"
+   ],
+   [
+    "Plazo de obra",
+    "16 meses, hasta el 30 de junio de 2027"
+   ],
+   [
+    "Presupuesto",
+    "39.000 UF sin IVA"
+   ],
+   [
+    "Caja inicial",
+    "2.200 UF"
+   ],
+   [
+    "Pago pactado",
+    "A 30 días"
+   ],
+   [
+    "Pago avisado",
+    "A 60 días"
+   ],
+   [
+    "Multa por atraso",
+    "23,4 UF por día, con tope de 1.950 UF"
+   ]
+  ],
+  "reparto": [
+   [
+    "Hormigón",
+    9
+   ],
+   [
+    "Acero",
+    3
+   ],
+   [
+    "Terminaciones",
+    22
+   ],
+   [
+    "Mano de obra",
+    24
+   ],
+   [
+    "Subcontratos",
+    20
+   ],
+   [
+    "Electricidad",
+    5
+   ],
+   [
+    "Gastos generales",
+    9
+   ],
+   [
+    "Margen previsto",
+    8
+   ]
+  ]
+ },
  "supuestos": [
   "Todo es inventado: la obra, el programa y las cifras.",
   "Con pagos a 60 días, en el peor mes la caja queda en $2 millones. No hace falta pedir plata.",

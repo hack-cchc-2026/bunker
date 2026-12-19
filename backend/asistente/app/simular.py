@@ -10,6 +10,7 @@ from .entender import CON_NOMBRE, DECENAS, LUGAR, NUM, es_orden, normal
 LARGO = 160
 AVISA = "Te abro una simulación con datos inventados. No es una de tus obras."
 PARECIDO = "Te muestro lo más parecido que tengo."
+PUENTE = "Es un puente de acceso a un loteo, una obra privada."
 EJEMPLO = "Ese es un ejemplo de la simulación, con datos inventados. No es una de tus obras."
 PISOS_T3 = r"(?:14|catorce)"  # «el edificio de 14 pisos» es el Edificio T3, no un ejemplo
 
@@ -19,6 +20,7 @@ OTRA = (r"(?:lineas? de metro|tranvias?|teleferico|hospital(?:es)?|clinicas?|con
         r"|campus|hotel(?:es)?|hostal(?:es)?|malls?|centros? (?:comercial|medico|deportivo|cultural|civico|de salud|de datos|de distribucion)(?:es)?|strip center|supermercados?|tiendas?|locales|restaurantes?|galpon(?:es)?|bodegas?"
         r"|fabricas?|plantas?|industrias?|oficinas|estadios?|gimnasios?|piscinas?|canchas?|iglesias?|templos?|carcel(?:es)?|aeropuertos?|terminal(?:es)?|estacion(?:es)?|metro|muelles?|puertos?|represas?|embalses?|canal(?:es)?"
         r"|parques?|plazas?|museos?|teatros?|cines?|bibliotecas?|estacionamientos?|casinos?|data centers?|comisarias?|cuartel(?:es)?|asilos?|residencias?|invernaderos?|silos?)")
+CON_MODELO = r"puentes?"  # tienen su propia simulación en pantalla/obra3d-pedido.js: no son «lo más parecido»
 TIPO = rf"(?:{VIVIENDA}|{OTRA})\b(?! (?:{LUGAR})\b)"
 PISOS, CASAS = NUM + r" (?:pisos?|niveles)\b", NUM + r" (?:casas?|viviendas?)\b"
 DIAS = NUM + r" (?:dias?|semanas?|quincenas?|mes(?:es)?)\b"
@@ -118,7 +120,10 @@ def pedido(texto, antes=None):
         return None
     t = normal(frase)
     tipo = re.search(rf"\b(?:({VIVIENDA})|{OTRA})\b", t)  # manda el primero: «un edificio frente a un hospital» es un edificio
-    parecida = dice == AVISA and not (tipo[1] if tipo else re.search(PISOS, t))
+    propia = tipo and re.fullmatch(CON_MODELO, tipo[0])
+    parecida = dice == AVISA and not propia and not (tipo[1] if tipo else re.search(PISOS, t))
+    if propia and tipo[0].startswith("puente"):
+        dice = f"{dice} {PUENTE}"
     return f"{dice} {PARECIDO}" if parecida else dice, {"tipo": "simulacion", "datos": {"frase": frase}}
 
 

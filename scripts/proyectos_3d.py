@@ -8,6 +8,8 @@ from collections import defaultdict
 from datetime import date, timedelta
 from pathlib import Path
 
+import obras_3d
+
 RAIZ = Path(__file__).resolve().parents[1]
 FACTORING = {"anticipo_pct": 90, "descuento_mensual_pct": 1.5, "comision_pct": 0.3, "con_responsabilidad": True}  # la misma cotización inventada del T3
 MEDIDO, HOY = "2026-12-18", "2026-12-19"
@@ -110,13 +112,16 @@ ATRASO_HOY = 4  # días que ya traen las obras de la grilla
 
 
 def proyecto(id):
-    """El proyecto por su clave: «seis-pisos», «casas» o uno de la grilla, como «edificio-10»."""
+    """El proyecto por su clave: «seis-pisos», «casas», uno de la grilla, como «edificio-10», o uno de obras_3d, como «puente»."""
+    if id in obras_3d.OBRAS:
+        return obras_3d.proyecto(id)
     if id in PROYECTOS:
         return PROYECTOS[id]
     tipo, tamano = id.rsplit("-", 1)
     return escalar(tipo, int(tamano))
 
 
+OTRAS = list(obras_3d.OBRAS)  # con partidas propias
 CLAVES = [f"{tipo}-{n}" for tipo, (_, tamanos) in GRILLA.items() for n in tamanos]
 
 

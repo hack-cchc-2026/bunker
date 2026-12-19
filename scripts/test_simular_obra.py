@@ -4,6 +4,7 @@ import re
 import unittest
 from datetime import date
 
+import obras_3d
 import proyectos_3d
 import simular_obra as s
 
@@ -173,8 +174,8 @@ class Simulacion(unittest.TestCase):
 
     def test_cada_proyecto_y_plazo(self):
         """Cifras del agente de financiamiento, multa con tope, fechas en orden y un atraso creíble."""
-        for proyecto, x in [(k, proyectos_3d.proyecto(k)) for k in (*proyectos_3d.PROYECTOS, *proyectos_3d.CLAVES)]:
-            en_archivo = json.loads(s.archivo_grilla(proyecto).read_text(encoding="utf-8")) if proyecto in proyectos_3d.CLAVES else None
+        for proyecto, x in [(k, proyectos_3d.proyecto(k)) for k in (*proyectos_3d.PROYECTOS, *proyectos_3d.CLAVES, *proyectos_3d.OTRAS)]:
+            en_archivo = json.loads(s.archivo_grilla(proyecto).read_text(encoding="utf-8")) if proyecto in (*proyectos_3d.CLAVES, *proyectos_3d.OTRAS) else None
             tarde_antes = -1
             for dias in s.PLAZOS:
                 with self.subTest(proyecto=proyecto, dias=dias):
@@ -204,7 +205,7 @@ class Simulacion(unittest.TestCase):
                         for id in leer(d["dias"][0]):
                             v = [leer(y)[id] for y in d["dias"]]
                             self.assertEqual((v, v[0], v[-1]), (sorted(v), 0, 1), id)
-                    for partida in ("obra_gruesa", "instalaciones", "terminaciones"):
+                    for partida in x.get("partidas", ("obra_gruesa", "instalaciones", "terminaciones")):
                         self.assertEqual(sorted(n for t in d["tareas"] if t["partida"] == partida for n in range(t["pisos"][0], t["pisos"][1] + 1)), list(range(1, x["pisos"] + 1)))
                     if d["alcanza"]:
                         self.assertEqual(f["entrega_rescate"], f["entrega_sin_actuar"])
@@ -237,7 +238,7 @@ class Simulacion(unittest.TestCase):
 
     def test_nunca_se_piden_cero_dias_ni_se_comparan_dos_multas_iguales(self):
         todas = [(p.name, d) for p in (s.RAIZ / "pantalla").glob("obra3d-datos*.json") for x in [json.loads(p.read_text(encoding="utf-8"))] for d in (x.values() if "grilla" in p.name else [x])]
-        self.assertEqual(len(todas), 9 + 3 * len(proyectos_3d.CLAVES))
+        self.assertEqual(len(todas), 9 + 3 * len(proyectos_3d.CLAVES) + 3 * len(proyectos_3d.OTRAS))
         for nombre, d in todas:
             with self.subTest(archivo=nombre, dias=d["pago"]["avisado_dias"]):
                 r, dicho = d["rescate"], json.dumps({k: d[k] for k in ("textos", "rescate", "carta", "supuestos")}, ensure_ascii=False)
@@ -249,6 +250,57 @@ class Simulacion(unittest.TestCase):
                     self.assertEqual(r["condicion"], "No hace falta pedir más plazo.")
                     if not d["alcanza"]:
                         self.assertEqual(r["multa_sin_uf"], r["multa_con_uf"])
+
+    def test_las_obras_con_partidas_propias(self):
+        """Cada partida es de esa obra y lo que se gasta calza con su parte del contrato, mes a mes."""
+        for clave in proyectos_3d.OTRAS:
+            x, obra = proyectos_3d.proyecto(clave), obras_3d.OBRAS[clave]
+            with self.subTest(clave=clave):
+                self.assertEqual(s.archivo_grilla(clave).read_text(encoding="utf-8"), s.grilla(clave), "Corre python scripts/simular_obra.py")
+                self.assertEqual(list(x["partidas"])[0], "fundaciones")
+                self.assertFalse({"obra_gruesa", "instalaciones"} & set(x["partidas"]))
+                for p in obra["partidas"].values():
+                    self.assertEqual(p["pct"], sum(p["en"].values()))
+                gasto = sum(p["pct"] for p in obra["partidas"].values())
+                self.assertAlmostEqual(sum(x["parametros"][f"p_{k}"] for k in obras_3d.TIPOS), gasto, places=2)
+                self.assertTrue(5 <= 100 - gasto - obra["generales"] <= 12)
+                for k, perfil in x["perfil"].items():
+                    self.assertEqual(len(perfil), x["meses"])
+                    self.assertAlmostEqual(sum(perfil), x["parametros"][f"p_{k}"], delta=0.01)
+                terminos, hoy = {t["id"]: t["termino"] for t in x["tareas"]}, date.fromisoformat(proyectos_3d.HOY)
+                for t in x["tareas"]:
+                    for antes in t["depende"]:
+                        self.assertLess(terminos[antes], t["inicio"])
+                    self.assertEqual(t["avance_pct"] is not None, t["inicio"] < proyectos_3d.MEDIDO and t["termino"] >= proyectos_3d.HOY)
+                    if t["avance_pct"] is not None:  # el programado es el de sus fechas
+                        a, b = (date.fromisoformat(t[c]) for c in ("inicio", "termino"))
+                        self.assertAlmostEqual(t["avance_programado_pct"], (hoy - a).days / ((b - a).days + 1) * 100, delta=2)
+                dias = json.loads(s.archivo_grilla(clave).read_text(encoding="utf-8"))
+                for d in dias.values():
+                    r, hoy_ = d["rescate"], next(y for y in d["dias"] if y["fecha"] == d["fechas"]["hoy"])
+                    self.assertFalse(d["alcanza"])
+                    self.assertTrue(3 <= hoy_["sin_actuar"]["atraso_dias"] <= 5)
+                    self.assertLess(r["costo_clp"] + r["multa_sin_uf"] * d["uf_clp"], max(y["sin_actuar"]["multa_uf"] for y in d["dias"]) * d["uf_clp"])
+                    self.assertEqual((d["partidas"], d["parte"], d["mandante"]), ({k: p["nombre"] for k, p in obra["partidas"].items()}, obra["parte"], obra["mandante"]["nombre"]))
+                    self.assertIn(f"Es una obra privada: paga {obra['mandante']['texto']}.", " ".join(d["supuestos"]))
+                    self.assertNotIn("ministerio", json.dumps(d, ensure_ascii=False).lower())
+
+    def test_la_ficha_dice_lo_mismo_que_el_calculo(self):
+        """«Supuestos de esta simulación»: cada valor, contra lo que usó la simulación."""
+        todas = [d for p in (s.RAIZ / "pantalla").glob("obra3d-datos*.json") for x in [json.loads(p.read_text(encoding="utf-8"))] for d in (x.values() if "grilla" in p.name else [x])]
+        for d in todas:
+            with self.subTest(obra=d["obra"], dias=d["pago"]["avisado_dias"]):
+                f, uf = dict(d["ficha"]["datos"]), lambda x: float(re.search(r"[\d.,]+", x)[0].replace(".", "").replace(",", "."))
+                self.assertEqual(list(f), ["Tamaño", "Plazo de obra", "Presupuesto", "Caja inicial", "Pago pactado", "Pago avisado", "Multa por atraso"])
+                self.assertEqual((uf(f["Pago pactado"]), uf(f["Pago avisado"])), (d["pago"]["pactado_dias"], d["pago"]["avisado_dias"]))
+                self.assertAlmostEqual(uf(f["Multa por atraso"]), d["multa"]["uf_dia"], delta=0.006)
+                self.assertIn(f"tope de {s.miles(d['multa']['tope_uf'])} UF", f["Multa por atraso"])
+                self.assertIn(s.hablada(date.fromisoformat(d["fechas"]["entrega_plan"])), f["Plazo de obra"])
+                self.assertAlmostEqual(sum(x for _, x in d["ficha"]["reparto"]), 100, delta=0.05)
+                self.assertTrue(all(x > 0 for _, x in d["ficha"]["reparto"]))
+                proyecto = d.get("proyecto")
+                p = proyectos_3d.proyecto(proyecto)["parametros"] if proyecto else {x[0]: x[4] for x in s.parametros.P}
+                self.assertEqual((uf(f["Presupuesto"]), uf(f["Caja inicial"])), (p["contrato_uf"], p["caja_constructora_uf"]))
 
     def test_en_las_casas_con_pago_a_60_dias_la_caja_alcanza(self):
         self.assertEqual([json.loads(s.archivo(d, "casas").read_text(encoding="utf-8"))["alcanza"] for d in s.PLAZOS], [True, False, False])

@@ -3,24 +3,24 @@
 // Con ?proyecto= aparece el selector y se abre otro proyecto inventado, de scripts/proyectos_3d.py.
 // Con ?describe= se abre la obra de una frase, con las reglas de obra3d-pedido.js. Es lo mismo que escribirla en «Describe tu obra».
 // Con ?dias= se abre la simulación de otro plazo de pago, ya calculada por el mismo programa.
-import {entender, DE_GRILLA, LARGO, PLAZOS} from './obra3d-pedido.js';
+import {entender, DE_GRILLA, LARGO, OTRAS, PLAZOS} from './obra3d-pedido.js';
 import {volverDel3d} from './simulacion.js';
 const $ = s => document.querySelector(s), nodo = (tag, clase, texto) => { const n = document.createElement(tag); if (clase) n.className = clase; if (texto !== undefined) n.textContent = texto; return n; };
 const limite = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mezcla = (a, b, p) => a + (b - a) * p, suave = x => { x = limite(x); return x * x * (3 - 2 * x); }, tramo = (s, a, b) => suave((s - a) / (b - a));
 { const [a, texto] = volverDel3d(); $('#volver').href = a; $('#volver').ariaLabel = $('#volver').title = `Bunker: ${texto}`; }   // a la página desde donde se vino
 const DIA = 864e5, dia = f => Math.round(Date.parse(`${f}T00:00:00Z`) / DIA), num = new Intl.NumberFormat('es-CL', {maximumFractionDigits: 0, useGrouping: 'always'});
-const MESES = 'ene feb mar abr may jun jul ago sep oct nov dic'.split(' '), PARTIDAS = {obra_gruesa: 'Obra gruesa', instalaciones: 'Instalaciones', terminaciones: 'Terminaciones'};
+const MESES = 'ene feb mar abr may jun jul ago sep oct nov dic'.split(' '), DE_EDIFICIO = {obra_gruesa: 'Obra gruesa', instalaciones: 'Instalaciones', terminaciones: 'Terminaciones'};
 const TOLERANCIA = .07; // hasta 7 puntos bajo el plan se muestra verde; se dice en los supuestos
 const LENTO = matchMedia('(prefers-reduced-motion: reduce)'), ANGOSTO = matchMedia('(max-width:900px)');
 
 const OTROS_PLAZOS = ['60', '90']; // cada uno es un archivo aparte
-const PROYECTOS = {t3: 'Edificio T3', 'seis-pisos': 'Edificio de 6 pisos', casas: 'Conjunto de 24 casas'};
+const PROYECTOS = {t3: 'Edificio T3', 'seis-pisos': 'Edificio de 6 pisos', casas: 'Conjunto de 24 casas', ...Object.fromEntries(Object.entries(OTRAS).map(([k, x]) => [k, x.nombre]))};
 
 async function iniciar() {
   const p = new URLSearchParams(location.search), frase = p.get('describe'), pide3d = frase === null ? null : entender(frase), elige = pide3d ? pide3d.proyecto ?? 't3' : p.get('proyecto'), pedido = pide3d ? pide3d.dias ?? null : p.get('dias'), decidido = p.get('momento') === 'rescate' && p.get('decidido') === '1',
     deGrilla = elige !== null && Object.hasOwn(DE_GRILLA, elige), cual = deGrilla || (elige !== null && Object.hasOwn(PROYECTOS, elige)) ? elige : 't3', dias3 = PLAZOS.includes(pedido) ? pedido : PLAZOS[1],
     plazo = cual === 't3' ? (OTROS_PLAZOS.includes(pedido) ? `-${pedido}` : '') : `-${cual}-${dias3}`,
-    D = deGrilla ? (await (await fetch(`obra3d-datos-grilla-${cual}.json`)).json())[dias3] : await (await fetch(`obra3d-datos${plazo}.json`)).json(), R = D.rescate;
+    D = deGrilla ? (await (await fetch(`obra3d-datos-grilla-${cual}.json`)).json())[dias3] : await (await fetch(`obra3d-datos${plazo}.json`)).json(), R = D.rescate, PARTIDAS = D.partidas ?? DE_EDIFICIO, propia = !!D.partidas; // propia: puente, hospital, colegio o galpón
   const F = Object.fromEntries(Object.entries(D.fechas).map(([k, f]) => [k, dia(f)])), dias = D.dias.map(x => ({...x, t: dia(x.fecha)}));
   const t0 = dias[0].t, t1 = dias.at(-1).t, lleno = Math.max(...dias.flatMap(x => [x.sin_actuar.caja_clp, x.rescate.caja_clp])), cuantosPisos = t => t.pisos[1] - t.pisos[0] + 1, pisosTotal = D.tareas.reduce((s, t) => s + cuantosPisos(t), 0);
 
@@ -48,9 +48,10 @@ async function iniciar() {
   // ---- Lo fijo ----------------------------------------------------------------------------------------------------------------
   const libres = dias.map(x => x.rescate.linea_disponible_clp).filter(x => x > 0), usaLinea = libres.length > 0 && Math.min(...libres) < Math.max(...libres); // si nunca se usa, no se nombra
   const peorMes = Math.max(...dias.map(x => x.sin_actuar.caja_falta_clp)), millones = x => (x / 1e6).toLocaleString('es-CL', {maximumFractionDigits: 1});
+  if (propia) { $('#quien').firstChild.data = `${D.mandante} `; $('#edificio').setAttribute('aria-label', 'Obra: plan y avance real'); $('#plano').setAttribute('aria-label', 'Avance de cada partida'); document.body.classList.add('propia'); }
   $('#obra').textContent = D.obra; $('#rotulo').textContent = D.rotulo;
   if (elige !== null) {
-    document.body.classList.add('eligiendo'); $('#elegir').hidden = false;
+    document.body.classList.add('eligiendo'); $('#elegir').hidden = false; document.body.classList.toggle('nombre-largo', D.obra.length > 24);
     for (const [k, x] of Object.entries(deGrilla ? {...PROYECTOS, [cual]: DE_GRILLA[cual]} : PROYECTOS)) $('#proyecto').append(new Option(x, k, k === cual, k === cual));
     for (const x of PLAZOS) { const si = x === String(D.pago.avisado_dias); $('#plazo').append(new Option(`${x} días`, x, si, si)); }
     $('#elegir').onchange = () => { location.search = new URLSearchParams({proyecto: $('#proyecto').value, dias: $('#plazo').value}); };
@@ -62,7 +63,12 @@ async function iniciar() {
     $('#ejemplos').ontoggle = () => dispatchEvent(new Event('resize')); $('#ejemplos').onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); $('#ejemplos').open = false; $('#ejemplos summary').focus(); } };
     $('#describir').onsubmit = e => { e.preventDefault(); location.search = new URLSearchParams({describe: $('#frase-obra').value}); };
   } else if (pedido !== null) { const hay = pedido === String(D.pago.avisado_dias); $('#pregunta').hidden = false; $('#pregunta').textContent = hay ? `Simulación: ¿y si pagan a ${D.pago.avisado_dias} días?` : `No hay simulación para ese plazo. Esta es a ${D.pago.avisado_dias} días`; }
-  for (const s of [...D.supuestos, `En el edificio, verde es hasta ${Math.round(TOLERANCIA * 100)} puntos bajo el plan. Ámbar es más atraso que eso. Rojo es atraso con multas corriendo.`, 'El porcentaje total es el promedio de las tareas, según cuántos pisos toma cada una.']) $('#supuestos ul').append(nodo('li', '', s.replaceAll('`', '')));
+  for (const s of [...D.supuestos, `En ${propia ? 'la obra' : 'el edificio'}, verde es hasta ${Math.round(TOLERANCIA * 100)} puntos bajo el plan. Ámbar es más atraso que eso. Rojo es atraso con multas corriendo.`, `El porcentaje total es el promedio de las tareas, según cuántos ${D.parte ?? 'pisos'} toma cada una.`]) $('#supuestos ul').append(nodo('li', '', s.replaceAll('`', '')));
+  // Lo que entró al cálculo, a la vista. Viene escrito en los datos: aquí no se arma ninguna cifra.
+  const {datos, reparto} = D.ficha, dato = n => datos.find(([x]) => x === n)[1];
+  for (const [n, x] of datos) { const d = nodo('div'); d.append(nodo('dt', '', n), nodo('dd', '', x)); $('#ficha').append(d); }
+  for (const [n, x] of reparto) { const d = nodo('div'), barra = nodo('i'); barra.style.width = `${x / Math.max(...reparto.map(r => r[1])) * 100}%`; d.append(nodo('dt', '', n), nodo('dd', '', `${num.format(x)} %`), barra); $('#reparto').append(d); }
+  if (cual !== 't3') { $('#resumen').hidden = false; $('#resumen').textContent = `Supuestos: ${dato('Presupuesto').replace(' sin IVA', '')} en ${dato('Plazo de obra').split(',')[0]}. Caja inicial: ${dato('Caja inicial')}`.replace(/(\d) (UF|meses)/g, '$1\u00a0$2'); }
   const quien = R.titulo.split(':')[0]; $('#banco').textContent = quien; $('#mensaje').textContent = `${quien}: cuesta $${millones(R.costo_clp)} millones`;
   if (D.carta) { $('#t-carta').textContent = D.carta.asunto; $('#para').textContent = `Para: ${D.carta.para}`; $('#texto-carta').textContent = D.carta.texto; $('#si-aceptan').textContent = R.condicion; }
   
@@ -81,7 +87,7 @@ async function iniciar() {
     const lista = completo ? Object.keys(PARTIDAS).flatMap(p => de(p).map(t => ({nombre: t.nombre, tareas: [t], critica: t.critica}))) : [...Object.entries(PARTIDAS).map(([p, nombre]) => ({nombre, tareas: de(p)})).filter(x => x.tareas.length), {nombre: 'Ruta crítica', tareas: criticas, ruta: true}];
     barras = lista.map(x => {
       const b = {...x, ids: x.tareas.map(t => t.id), g: junta(x.tareas), fila: nodo('div', `fila${x.ruta ? ' ruta' : ''}`), plan: nodo('div', `b-plan${x.critica ? ' critica' : ''}`), nuevo: nodo('div', 'b-nuevo'), real: nodo('div', 'b-real'), cola: nodo('div', 'b-cola'), toque: nodo('button', 'b-toque')}; b.id = b.ids.join(' ');
-      b.toque.type = 'button'; for (const e of [b.toque, b.real, b.cola]) e.dataset.id = b.id; b.toque.setAttribute('aria-label', `${x.nombre}${x.critica ? ', ruta crítica' : ''}. Mostrar en el edificio`); b.fila.append(b.plan, b.toque, b.cola, b.real, b.nuevo); return b;
+      b.toque.type = 'button'; for (const e of [b.toque, b.real, b.cola]) e.dataset.id = b.id; b.toque.setAttribute('aria-label', `${x.nombre}${x.critica ? ', ruta crítica' : ''}. Mostrar en ${propia ? 'la obra' : 'el edificio'}`); b.fila.append(b.plan, b.toque, b.cola, b.real, b.nuevo); return b;
     });
     nombres.replaceChildren(...barras.map(b => nodo('span', '', b.nombre))); filas.replaceChildren(...barras.map(b => b.fila)); nombres.style.gridTemplateRows = filas.style.gridTemplateRows = `repeat(${barras.length}, 1fr)`;
     document.body.classList.toggle('completo', completo); $('#programa').setAttribute('aria-expanded', completo); $('#programa').textContent = completo ? 'Cerrar programa' : 'Ver programa completo';
@@ -146,10 +152,10 @@ async function iniciar() {
     for (const i of [0, 1, 2]) { const p = document.createElementNS(NS, 'pattern'); for (const [k, v] of Object.entries({id: `trama${i}`, width: 3, height: 3, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)'})) p.setAttribute(k, v); p.append(caja(0, 0, 3, 3, {fill: c[i]})); if (i) p.append(caja(0, 0, i === 1 ? .7 : 1.5, 3, {opacity: .45})); defs.append(p); }
     const elegida = id => !S.foco || S.foco.split(' ').includes(id);
     for (const t of D.tareas) {
-      const [a, b] = t.pisos, n = b - a + 1, juntas = D.tareas.filter(o => o.partida === t.partida && o.pisos[0] <= b && o.pisos[1] >= a), h = (alto - .7) / juntas.length, fila = juntas.length - 1 - juntas.indexOf(t), peor = S.foco ? V.nivel[t.id] : Math.max(...juntas.map(o => V.nivel[o.id])), x = 1 + orden.indexOf(t.partida) * 33, op = elegida(t.id) ? 1 : .15;
+      const [a, b] = t.pisos, n = b - a + 1, juntas = D.tareas.filter(o => o.partida === t.partida && o.pisos[0] <= b && o.pisos[1] >= a), h = (alto - .7) / juntas.length, fila = juntas.length - 1 - juntas.indexOf(t), peor = S.foco ? V.nivel[t.id] : Math.max(...juntas.map(o => V.nivel[o.id])), paso = 99 / orden.length, w = paso - 1, x = 1 + orden.indexOf(t.partida) * paso, op = elegida(t.id) ? 1 : .15;
       for (let p = a; p <= b; p++) {
         const y = 102 - p * alto + fila * h, plan = limite(V.plan[t.id] * n - (p - a)), real = limite(V.real[t.id] * n - (p - a)), o = {fill: 'none', stroke: '#cfe4ff'};
-        partes.push(caja(x, y, 32, h - .25, {...o, 'stroke-width': .15, opacity: .4 * op})); if (plan > .01) partes.push(caja(x, y, 32 * plan, h - .25, {...o, fill: '#cfe4ff', 'fill-opacity': .13, 'stroke-width': .4, opacity: op})); if (real > .01) partes.push(caja(x, y, 32 * real, h - .25, {fill: `url(#trama${peor})`, opacity: op}));
+        partes.push(caja(x, y, w, h - .25, {...o, 'stroke-width': .15, opacity: .4 * op})); if (plan > .01) partes.push(caja(x, y, w * plan, h - .25, {...o, fill: '#cfe4ff', 'fill-opacity': .13, 'stroke-width': .4, opacity: op})); if (real > .01) partes.push(caja(x, y, w * real, h - .25, {fill: `url(#trama${peor})`, opacity: op}));
       }
     }
     s.style.display = ''; s.removeAttribute('hidden'); s.setAttribute('viewBox', '0 0 100 103'); s.setAttribute('preserveAspectRatio', 'none'); s.replaceChildren(defs, ...partes);

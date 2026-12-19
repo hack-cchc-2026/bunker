@@ -66,7 +66,13 @@ FRASES = [  # frase, obra, plazo, todo lo que avisa
     ("edificio para un hotel de 20 pisos, a 90 días", "edificio-20", 90, tipo("hotel", 20)),
     ("colegio a 90 días", "seis-pisos", 90, tipo("colegio")),
     ("un mall a 90 días", "seis-pisos", 90, tipo("mall")),
-    ("un puente de 200 metros a 90 días", "edificio-10", 90, civil("puentes")),
+    ("un puente de 200 metros a 90 días", "puente", 90, "Te muestro uno de 80 metros, lo más parecido que tengo calculado."),
+    ("Simula un puente, me pagan a 90 días", "puente", 90, ""),
+    ("puente de 80 m a 60 días", "puente", 60, ""),
+    ("un puente", "puente", 75, SIN_PLAZO),
+    ("una pasarela a 60 días", "puente", 60, "No tengo un modelo de pasarela. Te muestro un puente de acceso a un loteo."),
+    ("edificio de 8 pisos frente a un puente, a 60 días", "edificio-8", 60, ""),
+    ("una represa a 60 días", "edificio-10", 60, civil("represas")),
     ("túnel a 60 días", "edificio-10", 60, civil("túneles")),
     ("un camino rural a 60 días", "edificio-10", 60, civil("caminos")),
     ("galpón industrial a 60 días", "edificio-10", 60, civil("galpones")),
@@ -92,7 +98,7 @@ class Pedido(unittest.TestCase):
         with tempfile.TemporaryDirectory() as carpeta:
             modulo = Path(carpeta) / "pedido.mjs"
             shutil.copy(MODULO, modulo)
-            guion = f"import {{entender, GRILLA, DE_GRILLA}} from {json.dumps(modulo.as_uri())}; const f = JSON.parse(process.argv[1]); console.log(JSON.stringify({{r: f.map(entender), GRILLA, DE_GRILLA}}))"
+            guion = f"import {{entender, GRILLA, DE_GRILLA, OTRAS}} from {json.dumps(modulo.as_uri())}; const f = JSON.parse(process.argv[1]); console.log(JSON.stringify({{r: f.map(entender), GRILLA, DE_GRILLA, OTRAS}}))"
             return json.loads(subprocess.run(["node", "--input-type=module", "-e", guion, "--", json.dumps(frases)], capture_output=True, text=True, check=True).stdout)
 
     def test_toda_frase_abre_una_obra_y_dice_que_aproximo(self):
@@ -118,6 +124,15 @@ class Pedido(unittest.TestCase):
                         resto = ("" if dias == "75" else f"-{dias}") if clave == "t3" else f"-{clave}-{dias}"
                         d = json.loads((RAIZ / f"pantalla/obra3d-datos{resto}.json").read_text(encoding="utf-8"))
                     self.assertEqual((d["pago"]["avisado_dias"], max(t["pisos"][1] for t in d["tareas"])), (int(dias), int(n)))
+
+
+    def test_las_obras_con_partidas_propias_dicen_el_mismo_nombre_y_tamano_que_sus_datos(self):
+        otras = self.entender([])["OTRAS"]
+        for clave, x in otras.items():
+            d = json.loads((RAIZ / f"pantalla/obra3d-datos-grilla-{clave}.json").read_text(encoding="utf-8"))
+            self.assertEqual(sorted(d), ["60", "75", "90"])
+            for y in d.values():
+                self.assertEqual((y["obra"], y["tipo"], x["tamano"] in dict(y["ficha"]["datos"])["Tamaño"]), (x["nombre"], clave, True))
 
 
 if __name__ == "__main__":
