@@ -17,7 +17,7 @@ class Lamina(unittest.TestCase):
 
     def test_la_lamina_guardada_es_la_que_da_el_motor(self):
         dibujo, _ = grafico.svg(self.p, 75)
-        self.assertEqual(grafico.SALIDA.read_text(), dibujo, "Corre python3 motor/grafico.py y vuelve a sacar la imagen")
+        self.assertEqual(grafico.SALIDA.read_text(encoding="utf-8"), dibujo, "Corre python3 motor/grafico.py")
 
     def test_otros_plazos_dan_un_dibujo_valido(self):
         for dias in (60, 90, 120, 180):
@@ -26,6 +26,9 @@ class Lamina(unittest.TestCase):
     def test_si_la_caja_alcanza_no_hay_lamina(self):
         with self.assertRaises(ValueError):
             grafico.svg(self.p, 45)
+        self.p["caja_inicial"] += 314.7  # faltan 0,2: no se escribe «faltan $0 millones»
+        with self.assertRaises(ValueError):
+            grafico.svg(self.p, 75)
 
 
 if __name__ == "__main__":
