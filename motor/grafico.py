@@ -132,11 +132,12 @@ def imagen(origen):
     if not chrome:
         return None
     destino = origen.with_suffix(".png")
+    destino.unlink(missing_ok=True)  # si Chrome falla, que no quede la imagen anterior
     with tempfile.TemporaryDirectory() as perfil:
         subprocess.run([chrome, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--window-size=1600,900",
                         f"--user-data-dir={perfil}", f"--screenshot={destino}", origen.as_uri()],
-                       check=True, capture_output=True, timeout=60)
-    return destino
+                       capture_output=True, timeout=60)
+    return destino if destino.exists() else None
 
 
 if __name__ == "__main__":
@@ -151,4 +152,4 @@ if __name__ == "__main__":
     destino.parent.mkdir(parents=True, exist_ok=True)
     destino.write_text(dibujo, encoding="utf-8")
     png = imagen(destino)
-    print(resumen, destino.relative_to(RAIZ), png.relative_to(RAIZ) if png else "Sin Chrome: falta sacar el PNG", sep="\n")
+    print(resumen, destino.relative_to(RAIZ), png.relative_to(RAIZ) if png else "No se pudo sacar el PNG: revisa que Chrome esté instalado", sep="\n")
