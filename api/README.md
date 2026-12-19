@@ -3,7 +3,7 @@
 Un motor común para inmobiliaria, constructora o contratista: partidas por mes, con lo original, lo proyectado y lo real.
 Todo se escribió durante el evento. **Los datos de ejemplo son inventados**; la obra oficial es la de T3.
 
-- API: http://100.65.253.46:19005 (solo por Tailscale). Se prueba desde el navegador en `/docs`.
+- Cómo levantarla: [docs/instalacion.md](../docs/instalacion.md). Queda en http://127.0.0.1:19005 y se prueba desde el navegador en `/docs`.
 - Proyectos de ejemplo: `edificio-inmobiliaria` y `edificio-constructora`, el mismo edificio visto por cada una.
 
 | Consulta | Entrega |
@@ -15,7 +15,7 @@ Todo se escribió durante el evento. **Los datos de ejemplo son inventados**; la
 | `POST /proyectos/{id}/diagnostico` | Cuándo falta caja, cuánto y por qué, según los riesgos de hoy (`motor/falta_caja.py`). No guarda |
 | `GET /proyectos/{id}/escenarios` | Caja normal, mala y muy mala, y cuánto pesa cada riesgo. Son supuestos |
 | `POST /proyectos/{id}/cierre/simular` | Cierre del mes siguiente: cambios, preguntas, antes y después. **No guarda** |
-| `POST /proyectos/{id}/cierre` | Igual, pero lo deja **pendiente** de aprobación. La proyección no cambia |
+| `POST /proyectos/{id}/cierre` | Igual, pero lo deja **pendiente** de aprobación. La proyección no cambia. Pide `mes`: si otra persona ya lo cerró, responde 409 |
 | `POST /cierres/{aviso}/decidir` | Aprueba, edita o rechaza. Al aprobar o editar, guarda el mes y el Vigía revisa la obra de nuevo |
 | `GET /proyectos/{id}/cierres` | Historial: qué se propuso, quién decidió, cuándo y por qué |
 | `POST /proyectos/{id}/ventas/simular` | Antes y después de cambiar `precio_pct`, `velocidad_pct` y `tasa_puntos` |
@@ -28,12 +28,12 @@ Todo se escribió durante el evento. **Los datos de ejemplo son inventados**; la
 Las rutas de ventas son solo para proyectos de inmobiliaria (si no, 422) y no guardan nada. Cada respuesta trae sus supuestos o reglas.
 
 ```bash
-curl -X POST http://100.65.253.46:19005/proyectos/edificio-inmobiliaria/cierre/simular \
+curl -X POST http://127.0.0.1:19005/proyectos/edificio-inmobiliaria/cierre/simular \
   -H 'content-type: application/json' \
   -d '{"reales":{"construccion":455,"publicidad":18,"administracion":15,"intereses":28,"pies":45,"credito":367.36},
        "decisiones":{"pies":"quitar"}}'
 
-curl -X POST http://100.65.253.46:19005/proyectos/edificio-constructora/diagnostico \
+curl -X POST http://127.0.0.1:19005/proyectos/edificio-constructora/diagnostico \
   -H 'content-type: application/json' \
   -d '{"variables":{"pago_atrasado":{"supuesto":28,"actual":56},"alza_costos":{"supuesto":100,"actual":108}}}'
 ```
@@ -69,9 +69,9 @@ Para activarlos, define `BUNKER_LLAVES` con la ruta de un archivo **fuera del re
 | `aprueba` | Además: decidir cierres y avisos, y anotar la respuesta de la contraparte, que cambia la caja |
 
 ```bash
-export BUNKER_LLAVES=~/.config/hack/bunker-llaves.json
+export BUNKER_LLAVES=~/.bunker-llaves.json
 python permisos.py crear "Ana" aprueba edificio-t3-constructora edificio-t3-contratista   # '*' = todos
-curl -H "X-Bunker-Llave: $LLAVE" http://100.65.253.46:19005/proyectos
+curl -H "X-Bunker-Llave: $LLAVE" http://127.0.0.1:19005/proyectos
 ```
 Desde la pantalla: `fetch(url, {headers: {'content-type': 'application/json', 'X-Bunker-Llave': llave}})`, en **todas** las llamadas a la API y a los agentes, también las `GET`. La llave la escribe la persona: no va en el código.
 
@@ -102,7 +102,7 @@ Al aprobar o editar, la API guarda el cierre y recién entonces llama a `POST /p
 
 Por qué así: una sola llamada, sin cola ni tabla nueva. La API no carga LangGraph ni el modelo, y la revisión diaria ya sirve de reintento. Repetirla no duplica avisos.
 
-`BUNKER_AGENTES_URL` indica dónde está el servicio (por defecto, puerto 19007). Si usas otra base con `BUNKER_DB`, defínela también: sin ella la revisión queda pendiente, para no tocar los avisos reales.
+`BUNKER_AGENTES_URL` indica dónde está el servicio (por defecto, la misma dirección de la API, puerto 19007). Si usas otra base con `BUNKER_DB`, defínela también: sin ella la revisión queda pendiente, para no tocar los avisos reales.
 
 ## Límites
 - Montos en millones de pesos, sin IVA ni conversión de UF.
@@ -110,13 +110,13 @@ Por qué así: una sola llamada, sin cola ni tabla nueva. La API no carga LangGr
 - En la constructora la TIR sale muy alta porque casi no invierte capital propio: mirar caja y ROI.
 - `valor_hoy` de los supuestos es una copia del 18-12-2026, todavía no se actualiza sola.
 - Actualizar un supuesto aún no recalcula las partidas.
-- Las llaves no vencen y no hay límite de intentos. Viajan por HTTP dentro de Tailscale, que cifra; fuera de ahí haría falta HTTPS.
+- Las llaves no vencen y no hay límite de intentos. Viajan por HTTP, sin cifrar: fuera del mismo computador hace falta una red privada cifrada o HTTPS.
 - Quien aprueba también puede proponer, así que puede aprobar su propia propuesta. El registro lo muestra.
 
 ## Para el equipo
 - Pruebas: `cd api && python -m unittest` (necesita Postgres; borra su proyecto de prueba). `test_punta_a_punta.py` levanta el servicio de agentes en 127.0.0.1:19108, sin modelo, y lo apaga. Las pruebas dejan filas `prueba-...` en el registro de acciones, porque no se pueden borrar: usa una base aparte con `BUNKER_DB`
 - **Reiniciar la demo antes de cada ensayo:** `python datos.py --demo`. Deja como al inicio la proyección, los supuestos, los avisos y los casos del Consejero de `edificio-t3-constructora` y `edificio-t3-contratista`. No toca las demás obras.
 - Recargar el ejemplo: `python datos.py` (solo reemplaza los proyectos de `ejemplo.json`, que sale de `generar_ejemplo.py`). Borra los avisos y cierres de esos proyectos.
-- Tablas: `psql hackcchc`, esquema `bunker`. Los `tipo` de la constructora son los mismos de `motor/riesgos.py`.
+- Tablas: esquema `bunker`. Los `tipo` de la constructora son los mismos de `motor/riesgos.py`.
 - Las tablas que falten se crean solas al partir la API o los agentes.
-- Servicio: `systemctl --user restart hack-api`; registro: `journalctl --user -u hack-api`.
+- El navegador solo puede llamar a la API desde una página servida en su misma dirección, o en `localhost`.

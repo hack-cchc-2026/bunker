@@ -13,6 +13,7 @@ import hmac
 import json
 import logging
 import os
+import re
 import secrets
 import sys
 import tempfile
@@ -21,6 +22,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from fastapi import Depends, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import APIKeyHeader
 
 import datos
@@ -28,6 +30,17 @@ import datos
 ENCABEZADO = "X-Bunker-Llave"
 ROLES = ("ve", "propone", "aprueba")  # cada uno incluye a los anteriores
 registro = logging.getLogger("uvicorn.error")  # el que se ve en el registro del servicio
+
+
+class MismaMaquina:
+    """El navegador solo puede llamar desde páginas servidas en esta misma dirección (otro puerto) o en localhost."""
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        propia = re.escape((scope.get("server") or ("localhost",))[0])  # dónde entró la conexión, no el encabezado Host
+        await CORSMiddleware(self.app, allow_origin_regex=rf"http://({propia}|localhost|127\.0\.0\.1):\d+",
+                             allow_methods=["GET", "POST"], allow_headers=["content-type", ENCABEZADO])(scope, receive, send)
 
 
 class LlavesMalas(Exception):

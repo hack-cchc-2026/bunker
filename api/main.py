@@ -10,9 +10,9 @@ from urllib.parse import quote
 from urllib.request import Request, urlopen
 
 from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi import Request as Pedido
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from psycopg import DataError
 from pydantic import BaseModel, Field, FiniteFloat
@@ -27,8 +27,9 @@ from permisos import Quien, quien
 sys.path.append(str(Path(__file__).resolve().parents[1] / "motor"))
 import falta_caja  # noqa: E402
 
-# Con otra base (BUNKER_DB) no se llama por defecto al Vigía del equipo: revisaría la base real.
-AGENTES = os.environ.get("BUNKER_AGENTES_URL", "" if "BUNKER_DB" in os.environ else "http://100.65.253.46:19007")
+# Sin la variable, los agentes se buscan en la misma dirección que esta API, puerto 19007. Con otra base (BUNKER_DB) no:
+# podrían estar mirando la base real.
+AGENTES = os.environ.get("BUNKER_AGENTES_URL", "" if "BUNKER_DB" in os.environ else None)
 ESPERA_VIGIA = 20  # segundos; el modelo local puede tardar más y quien aprueba no debe quedar esperando
 
 
@@ -40,9 +41,7 @@ async def vida(_):
 
 VER = [Depends(permisos.ver)]
 app = FastAPI(title="Bunker: caja de proyectos", version="0.3", lifespan=vida)
-# Solo se ve por Tailscale; las pantallas del equipo corren en otros puertos del mismo servidor.
-app.add_middleware(CORSMiddleware, allow_origin_regex=r"http://(100\.65\.253\.46|localhost|127\.0\.0\.1):\d+",
-                   allow_methods=["GET", "POST"], allow_headers=["content-type", permisos.ENCABEZADO])
+app.add_middleware(permisos.MismaMaquina)
 
 
 @app.exception_handler(RequestValidationError)
@@ -62,6 +61,10 @@ def datos_que_la_base_no_acepta(_, e):
 class Cierre(BaseModel):
     reales: dict[str, FiniteFloat] = Field(description="Monto real del mes por partida, en millones")
     decisiones: dict[str, str] = Field(default={}, description="Regla elegida por la persona, por partida")
+
+
+class CierreDelMes(Cierre):
+    mes: int = Field(ge=1, description="Mes que se está cerrando. Si no es el que sigue, responde 409")
 
 
 class Variable(BaseModel):
@@ -107,13 +110,14 @@ def proyecto(id):
     return p
 
 
-def revisar_vigia(id, llave=None):
+def revisar_vigia(id, llave=None, direccion="127.0.0.1"):
     """Pide al Vigía que mire la obra de nuevo, con la llave de quien aprobó: no hay una llave maestra.
 
     El cierre ya está guardado: ninguna falla aquí puede botarlo.
     """
     try:
-        pedido = Request(f"{AGENTES}/proyectos/{quote(id, safe='')}/vigia", method="POST",
+        base = f"http://{direccion}:19007" if AGENTES is None else AGENTES
+        pedido = Request(f"{base}/proyectos/{quote(id, safe='')}/vigia", method="POST",
                          headers={permisos.ENCABEZADO: llave} if llave else {})
         with urlopen(pedido, timeout=ESPERA_VIGIA) as r:
             return {"revision": "hecha", **json.load(r)}
@@ -187,10 +191,10 @@ def simular_cierre(id: str, datos_mes: Cierre):
 
 
 @app.post("/proyectos/{id}/cierre", status_code=201)
-def proponer_cierre(id: str, datos_mes: Cierre, q: Quien = Depends(quien)):
+def proponer_cierre(id: str, datos_mes: CierreDelMes, q: Quien = Depends(quien)):
     """Deja el cierre pendiente. La proyección no cambia hasta que una persona decide."""
     with permisos.accion(q, "propone", id) as detalle:
-        a = responder(aprobacion.proponer, id, datos_mes.reales, datos_mes.decisiones, q.persona)
+        a = responder(aprobacion.proponer, id, datos_mes.reales, datos_mes.decisiones, q.persona, datos_mes.mes)
         detalle.append(f"cierre {a['id']}")
     return a
 
@@ -202,7 +206,7 @@ def cierres(id: str):
 
 
 @app.post("/cierres/{aviso}/decidir")
-def decidir_cierre(aviso: int, d: Decision, q: Quien = Depends(quien)):
+def decidir_cierre(aviso: int, d: Decision, pedido: Pedido, q: Quien = Depends(quien)):
     """Aprueba, edita o rechaza. Solo al aprobar o editar se guarda el mes y cambia la proyección.
 
     `vigia` dice si el Vigía alcanzó a revisar la obra con la proyección nueva (null al rechazar).
@@ -211,7 +215,8 @@ def decidir_cierre(aviso: int, d: Decision, q: Quien = Depends(quien)):
     with permisos.accion(q, "aprueba", permisos.proyecto_de(aviso)) as detalle:
         r = responder(aprobacion.decidir, aviso, d.estado, q.persona or "", d.motivo, d.decisiones)
         detalle.append(f"cierre {aviso}: {d.estado}")
-    return {**r, "vigia": None if d.estado == "rechazado" else revisar_vigia(r["proyecto"], q.llave)}
+    # La dirección sale de la conexión, no del encabezado Host: ese lo escribe quien llama.
+    return {**r, "vigia": None if d.estado == "rechazado" else revisar_vigia(r["proyecto"], q.llave, pedido.scope["server"][0])}
 
 
 # --- Ventas: solo para proyectos de inmobiliaria (si no, 422). Nada de esto guarda. ---

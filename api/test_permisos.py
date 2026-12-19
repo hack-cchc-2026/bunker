@@ -19,7 +19,7 @@ import main
 import permisos
 
 A, B = "prueba-permisos-a", "prueba-permisos-b"
-CIERRE = {"reales": {"obra": 100, "ventas": 50}}
+CIERRE = {"mes": 1, "reales": {"obra": 100, "ventas": 50}}
 
 
 def obra(id, rol="constructora"):
@@ -160,6 +160,13 @@ class TestLlaves(Base):
         r = self.api.options("/proyectos", headers={"Origin": "http://localhost:19006", "Access-Control-Request-Method": "GET",
                                                     "Access-Control-Request-Headers": permisos.ENCABEZADO})
         self.assertEqual(r.status_code, 200, r.text)
+
+    def test_solo_llaman_paginas_de_la_misma_maquina(self):
+        with TestClient(main.app, base_url="http://10.0.0.5:19005") as api:
+            permite = lambda origen: "access-control-allow-origin" in api.get("/estado", headers={"Origin": origen, "Host": "10.0.0.9"}).headers
+            for origen, si in (("http://10.0.0.5:19006", True), ("http://127.0.0.1:19006", True), ("http://10.0.0.9:19006", False),
+                               ("http://10x0.0.5:19006", False), ("https://otra.example", False)):
+                self.assertEqual(permite(origen), si, origen)
 
 
 class TestConfiguracion(Base):
