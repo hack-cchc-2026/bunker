@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "nota": "Todos los valores son SUPUESTOS del equipo hasta validarlos con mentores. La probabilidad es una estimación para ordenar riesgos, no una estadística.",
+  "supuestos_generales": {
+    "semanas_atraso_por_100pct_brecha_venta": 16,
+    "multa_por_dia_pct_contrato": 0.05,
+    "tope_multa_pct_contrato": 10
+  },
+  "riesgos": [
+    {
+      "id": "venta_lenta",
+      "nombre": "Venta lenta",
+      "dato": "Unidades vendidas / proyectadas a la fecha (lo entrega la inmobiliaria)",
+      "parametro": "brecha_venta_pct",
+      "unidad": "% bajo lo proyectado",
+      "senal": "Dos meses seguidos vendiendo bajo lo proyectado, o suben los desistimientos",
+      "como_mueve": "La inmobiliaria paga más tarde los estados de pago que vienen",
+      "probabilidad_supuesta": 0.35,
+      "niveles": {"leve": 15, "medio": 30, "grave": 50}
+    },
+    {
+      "id": "pago_atrasado",
+      "nombre": "Pago atrasado",
+      "dato": "Días entre la fecha pactada y la fecha real de pago",
+      "parametro": "semanas_atraso",
+      "unidad": "semanas",
+      "senal": "El estado de pago pasa su plazo de revisión sin aprobarse ni observarse",
+      "como_mueve": "Corre hacia adelante los cobros pendientes; los costos no se mueven",
+      "probabilidad_supuesta": 0.45,
+      "niveles": {"leve": 2, "medio": 4, "grave": 8}
+    },
+    {
+      "id": "alza_costos",
+      "nombre": "Alza de costos",
+      "dato": "Precio de compra real / precio del presupuesto, por partida",
+      "parametro": "alza_pct",
+      "unidad": "% sobre lo que falta comprar",
+      "senal": "Cotizaciones nuevas sobre el precio del presupuesto",
+      "como_mueve": "Sube materiales y subcontratos por pagar; a suma alzada el cobro no sube",
+      "probabilidad_supuesta": 0.40,
+      "niveles": {"leve": 4, "medio": 8, "grave": 15}
+    },
+    {
+      "id": "atraso_obra",
+      "nombre": "Atraso de obra",
+      "dato": "Avance real contra avance programado",
+      "parametro": "semanas_atraso",
+      "unidad": "semanas",
+      "senal": "Avance bajo lo programado dos cortes seguidos",
+      "como_mueve": "Corre cobros y costos de avance, alarga los gastos generales y suma multa",
+      "probabilidad_supuesta": 0.45,
+      "niveles": {"leve": 3, "medio": 6, "grave": 12}
+    },
+    {
+      "id": "garantia_cobrada",
+      "nombre": "Garantía cobrada",
+      "dato": "Monto y vencimiento de las boletas o pólizas, y reclamos del mandante",
+      "parametro": "cobro_pct_contrato",
+      "unidad": "% del contrato",
+      "senal": "Carta de incumplimiento del mandante, o garantía por vencer sin renovar",
+      "como_mueve": "Sale de una vez el monto cobrado y no vuelve la retención",
+      "probabilidad_supuesta": 0.05,
+      "niveles": {"leve": 2, "medio": 5, "grave": 10}
+    }
+  ]
+}
