@@ -61,7 +61,7 @@ comparar → redactar → proponer → [decide el gerente] → [responde la cont
 | `GET /vigia/grafo`, `GET /consejero/grafo` | Diagramas generados desde el código |
 
 **Permisos:** son los mismos de la API (`api/permisos.py`, guía en `api/README.md`). Sin `BUNKER_LLAVES`, modo demostración: no se piden llaves y `persona` viene en el pedido. Con ella, cada llamada lleva `X-Bunker-Llave` y la persona sale de la llave:
-- `ve`: leer los avisos de sus proyectos.
+- `ve`: leer los avisos de sus proyectos. Si un consejo incluye un contratista que la llave no alcanza, su caja y su nombre llegan vacíos.
 - `propone`: además, pedir una revisión o un consejo. Para incluir un contratista, la llave también debe alcanzar ese proyecto.
 - `aprueba`: además, decidir avisos y anotar la respuesta de la contraparte.
 

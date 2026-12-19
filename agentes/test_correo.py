@@ -45,6 +45,13 @@ class TestCorreo(unittest.TestCase):
                 self.leer(t, fecha=t.split(" el ")[1])
 
 
+class TestModeloCaido(unittest.TestCase):
+    def test_avisa_que_siga_a_mano(self):
+        with patch.object(redactor, "consultar", side_effect=TimeoutError), self.assertLogs(level="WARNING"), \
+                self.assertRaisesRegex(correo.SinLectura, "a mano"):
+            correo.interpretar("El EP 10 se paga el 14 de febrero.", UNO, HOY)
+
+
 class TestRecibir(unittest.TestCase):
     setUp, limpiar, aviso = (getattr(test_consejero.TestConsejero, m) for m in ("setUp", "limpiar", "aviso"))
 
