@@ -15,7 +15,7 @@ class TestCobros(unittest.TestCase):
     setUp, limpiar, aviso, caja = _Base.setUp, _Base.limpiar, _Base.aviso, _Base.caja
 
     def anotar(self, **k):
-        cobros.anotar(C, "EP 2", 120, **{"presentado": PRESENTADO, "contratista": K, **k})
+        cobros.anotar(C, "EP 2", **{"monto": 120, "presentado": PRESENTADO, "contratista": K, **k})
 
     def revisar(self, hoy=date(2026, 12, 18)):
         return cobros.revisar(self.grafo, C, hoy)
@@ -29,6 +29,19 @@ class TestCobros(unittest.TestCase):
         self.assertEqual(a["propuesta"]["origen"]["cobro"], "EP 2")
         self.assertTrue(a["mensaje"].startswith("EP 2, presentado el 01-12-2026 a 30 días. La inmobiliaria anunció"))
         self.assertEqual(self.caja(), antes)
+
+    def test_dice_que_pasa_si_se_atrasa_solo_este_cobro(self):
+        # Parte en 80 y gana 20 al mes. El EP 2, de 120, vence el 31 de diciembre (mes 2) y llega en enero: 80 - 100 = -20.
+        # En enero llegan los dos: -20 + 240 - 100 = 120. Como falta un solo mes, es igual de malo que atrasarlos todos.
+        self.anotar(pago_anunciado=date(2027, 1, 30))
+        solo = lambda: self.aviso(self.revisar()["aviso"])["propuesta"]["origen"]["solo"]
+        self.assertEqual(solo(), {"saldo_peor": -20, "mes_peor": "diciembre de 2026", "sin_caja": "diciembre de 2026"})
+        self.anotar(monto=50, pago_anunciado=date(2027, 3, 1))  # la mitad del cobro: 80 + 70 - 100 = 50
+        self.assertEqual(solo()["saldo_peor"], 50)
+
+    def test_si_el_cobro_no_esta_en_la_proyeccion_no_inventa(self):
+        self.anotar(monto=500, pago_anunciado=date(2027, 1, 30))
+        self.assertIsNone(self.aviso(self.revisar()["aviso"])["propuesta"]["origen"]["solo"])
 
     def test_no_repite_el_mismo_atraso(self):
         self.anotar(pago_anunciado=date(2027, 1, 30))
