@@ -283,6 +283,27 @@ class ConModelo(unittest.TestCase):
             self.assertIn(MULTA, b.decir("¿Qué dice el contrato sobre las multas?")["texto"])
             self.assertIn("No lo pude confirmar", b.decir(self.PREGUNTA)["texto"])
 
+    def test_cuando_no_lo_sabe_lo_dice(self):
+        """La frase no existe, el dato no está, la pregunta es de otra obra, y el modelo no responde."""
+        no_sabe = r"No encontré eso|No lo pude confirmar|No lo encontré|No tengo Bodegas Sur|Eso no lo sé"
+        inventa = lambda ss: {"seccion": 1, "frase": "El seguro de la obra cubre hasta $900.000.000."}
+        del_t3 = lambda ss: {"seccion": 1, "frase": "El mandante pide cambiar el color de la fachada."}
+        for caso, elegir, *frases in (("la frase no existe", inventa, "¿Qué dice el contrato sobre el seguro?", "¿Cuánto cubre el seguro?"),
+                                      ("el dato no está", lambda ss: {"seccion": None, "frase": None}, "¿Qué dice el contrato sobre el seguro?", "¿Cuánto cubre el seguro?"),
+                                      ("otra obra", del_t3, "¿Qué dice el acta del Edificio Norte sobre la fachada?", "¿Qué dice el acta del Mall Poniente sobre la fachada?", "¿Qué dice el acta de Bodegas Sur sobre la fachada?")):
+            for m in self.con(elegir, *frases):
+                self.assertRegex(m["texto"], no_sabe, caso)
+                self.assertNotRegex(m["texto"], "“|900|color", caso)
+                self.assertNotEqual((m["tarjeta"] or {}).get("tipo"), "respaldo", caso)
+        for apagado in ({"BUNKER_LLM_URL": ""}, {"BUNKER_LLM_URL": "http://127.0.0.1:9/v1"}):
+            with patch.dict("os.environ", apagado), Backend(demo=True) as b:
+                preparar(b)
+                for frase in ("¿Qué dice el contrato sobre el seguro?", "¿Cuánto cubre el seguro?", self.PREGUNTA):
+                    m = b.decir(frase)
+                    self.assertRegex(m["texto"], no_sabe)
+                    self.assertNotIn("“", m["texto"])
+                    self.assertIsNone(m["tarjeta"])
+
     def test_se_puede_apagar_solo_para_los_documentos(self):
         with patch.dict("os.environ", {"BUNKER_LLM_RESPALDO": "0"}):
             m, = self.con(lambda ss: self.fail("no debía preguntarle"), self.PREGUNTA)

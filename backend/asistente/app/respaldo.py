@@ -423,3 +423,37 @@ class Respaldo:
         r = f"En {obra['nombre']}: {self.cita(s, frase, secciones, faltan)}"
         self.notas.append(ELEGIDA)
         return " ".join(x for x in (r, self.contraste(secciones, llegados) if PACTADO in s["respalda"] or AVISADO[0] in s["respalda"] else "") if x)
+
+
+# Lo que usa la conversación (`a` es el Asistente)
+def contestar(a, texto):
+    """(texto, tarjeta) si pide un respaldo, o si lo que pregunta está en un documento. None si no: la conversación sigue como siempre."""
+    tema = entender.por_reglas(texto)
+    if tema == "respaldo":
+        return mostrar(a, texto)
+    solo_ahi = solo_en_documentos(texto)
+    if not entender.es_pregunta(texto) or not (tema in (None, "explicar") or (tema == "obra" and solo_ahi)):
+        return None
+    if solo_ahi and entender.cosas_de(texto, a.v.avisos()):
+        return None  # ya tiene un aviso que lo contesta, con su página
+    if not solo_ahi and not (modelo.hay() and habla_de_otra_cosa(texto, a._ultimo(a._avisos()))):
+        return None
+    antes = dict(a.e)
+    r = mostrar(a, texto, abierta=True)
+    if r[1] is None:
+        a.e = antes
+        return None
+    return r
+
+
+def mostrar(a, texto, abierta=False):
+    """El documento y la frase de donde sale algo. No registra nada."""
+    semaforo = a.v.semaforo()
+    una, desconocida = a._obra(texto, semaforo)
+    if desconocida or not semaforo:
+        return (a._no_esta(desconocida, semaforo) if desconocida else "Todavía no tengo una revisión de tus obras."), None
+    obra = una or next((o for o in semaforo if a.e["ultimo"] and o["obra_id"] == a.e["ultimo"][0]), semaforo[0])
+    r = Respaldo(a).responder(texto, obra, dominio.con_nombre(a.v.avisos(), semaforo), a.e.get("fuente"), abierta)
+    if una and (not a.e["ultimo"] or a.e["ultimo"][0] != una["obra_id"]):
+        a.e |= {"ultimo": [una["obra_id"], ""], "cambios": {}, "fuente": ["obra", texto]}  # nombró otra: desde aquí se habla de esa
+    return r
