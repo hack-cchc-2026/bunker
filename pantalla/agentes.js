@@ -191,7 +191,7 @@ async function consultar(h, guarda) {
       if (guarda && era[0] !== 'quieto' && f.estado === 'ok') terminar('financiamiento', ...era); else terminar('financiamiento', f.estado === 'ok' ? 'hecho' : f.estado, f.resumen);
       if (f.estado !== 'falla') await escena.volar('financiamiento', 'orquestador');
       if (guarda && jefe[0] !== 'quieto') terminar('orquestador', ...jefe); else terminar('orquestador', 'hecho', 'Pasó la respuesta');
-      paso(f.estado === 'falla' ? 'El agente de financiamiento no respondió.' : `El agente de financiamiento ${tpm ? 'recalculó, suponiendo que el banco traspasa ese cambio a la línea' : 'comparó las salidas'}. ${punto(f.resumen)}`, {ms: f.ms, tono: f.estado}); await espera(600);
+      paso(f.estado === 'falla' ? 'El agente de financiamiento no respondió.' : `El agente de financiamiento ${tpm && compara.length > 1 ? 'recalculó, suponiendo que el banco traspasa ese cambio a la línea' : 'comparó las salidas'}. ${punto(f.resumen)}`, {ms: f.ms, tono: f.estado}); await espera(600);
     }
   }
 }
