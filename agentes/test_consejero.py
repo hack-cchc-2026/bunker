@@ -52,6 +52,15 @@ class TestAcciones(unittest.TestCase):
         self.assertEqual((o["calendario"]["datos"]["dias_pago"], o["calendario"]["constructora"]["saldo_peor"]), (45, 40))
         self.assertEqual(r["recomendada"], "calendario")
 
+    def test_calendario_dice_que_pasa_si_el_pago_llega_entero(self):
+        # A 45 días la cuenta reparte el cobro. Entero en el segundo mes, diciembre no cobra nada: 80 - 100 = -20.
+        _, o = self.comparar()
+        self.assertEqual(o["calendario"]["entero"], {"saldo_peor": -20, "mes_peor": "diciembre de 2026", "sin_caja": "diciembre de 2026"})
+        self.assertIsNone(o["linea"]["entero"])
+        p = en_memoria(constructora())
+        self.assertIsNone(acciones.si_llega_entero(p, EV, 30))  # mes completo: no hay nada repartido
+        self.assertIsNone(acciones.si_llega_entero({**p, "caja_inicial": 100}, EV, 45)["sin_caja"])
+
     def test_traspaso_salva_a_una_y_quiebra_al_otro(self):
         # Una semana de materiales es 15: 80 - 100 + 15 = -5, no alcanza. Con dos: 10, y el contratista 10 - 25 = -15
         _, o = self.comparar()

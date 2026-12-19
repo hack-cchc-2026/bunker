@@ -183,7 +183,7 @@ La [Ley 19.983](https://www.bcn.cl/leychile/navegar?idNorma=233421) cuenta el pl
 
 > hasta 15 días para aprobar el estado de pago, más 30 desde que se recibe la factura.
 
-El mensaje a la inmobiliaria lo dice así, y la opción de pagar más tarde al contratista trae una nota con el límite legal. Esa nota la entrega la API; la pantalla todavía no la muestra. Bunker **no descarta opciones por la ley**: decide la persona.
+El mensaje a la inmobiliaria lo dice así, y la opción de pagar más tarde al contratista trae una nota con el límite legal. La pantalla la muestra junto al resultado de la opción elegida. Bunker **no descarta opciones por la ley**: decide la persona.
 
 Es una lectura nuestra de la ley, no asesoría legal. Supone que la factura se emite al aprobarse el estado de pago. **Falta validarla con mentores.**
 

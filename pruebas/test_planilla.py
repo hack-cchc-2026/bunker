@@ -159,6 +159,23 @@ class Planilla(unittest.TestCase):
         expect(self.pg.locator("input[name=opcion]:checked")).to_be_focused()
         expect(self.pg.locator(".opciones")).to_be_in_viewport()
 
+    def test_la_opcion_elegida_muestra_el_limite_y_la_ley(self):
+        """Los 190 millones son de fin de mes y la ley tiene algo que decir: se lee junto al resultado, en las dos pantallas."""
+        fechas, ley = "hay que fijar la fecha de cada pago", "La ley da 30 días desde que se recibe la factura"
+        self.p.correo()
+        for pagina in ("planilla", "mando"):
+            for ancho in (1366, 1920, 390):
+                with self.subTest(pagina=pagina, ancho=ancho):
+                    self.pg.set_viewport_size({"width": ancho, "height": 800})
+                    self.pg.goto(self.base.url.replace("consejo.html", f"{pagina}.html"))
+                    self.ve("#veredicto", "no baja de $190 millones", fechas, "Si llega entero en el segundo, podrían faltar $67 millones en febrero de 2027", ley, "No es asesoría legal")
+                    self.pg.check("input[value=traspaso]")
+                    self.ve("#veredicto", "la ley no permite acordar un pago a más de 30 días")
+                    expect(self.pg.locator("#veredicto")).not_to_contain_text(fechas)
+                    self.pg.check("input[value=linea]")
+                    expect(self.pg.locator("#veredicto .salvedad")).to_have_count(0)
+                    self.assertLessEqual(self.pg.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
+
     def test_en_el_celular_las_dos_tablas_muestran_los_mismos_meses(self):
         self.pg.set_viewport_size({"width": 390, "height": 844})
         self.p.dias_a_mano(self.pg)
