@@ -80,6 +80,11 @@ class TestPermisos(unittest.TestCase):
                          [("pedir_consejo", "Pía", "hecho"), ("decidir_aviso", "Ana", "hecho"),
                           ("anotar_respuesta", "Ana", "hecho"), ("anotar_respuesta", "Ana", "fallido")])
 
+    def test_niega_la_obra_ajena_antes_de_mirar_la_base(self):
+        with patch.object(permisos, "registrar"), patch.object(servidor.datos, "conectar", side_effect=AssertionError("miró la base")):
+            for llave in (self.ajena, self.ve):
+                self.assertEqual(self.post(f"/proyectos/{C}/consejero", CONSULTA, llave).status_code, 403)
+
     def test_quien_pidio_el_consejo_no_lo_aprueba_si_la_empresa_lo_pide(self):
         beto = permisos.crear("Beto", "aprueba", [C])
         si = {"estado": "aprobado"}

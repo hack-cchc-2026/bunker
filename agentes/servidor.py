@@ -93,6 +93,7 @@ def aconsejar(id: Proyecto, c: Consulta, q: Quien = Depends(quien)):
     """Compara las opciones ante un pago más tardío y deja una recomendación para decidir."""
     d = c.model_dump()
     fijos = {k: d.pop(k) for k in ("dias_pago", "dias_pactados", "contratista", "visto")}
+    q.exigir("propone", id)  # antes de mirar la base: si la obra es ajena, no se consulta nada de ella
     if c.contratista:  # el consejo muestra la caja de esa otra obra
         q.exigir("ve", c.contratista)
     with datos.conectar() as con:  # pedir otro deja sin efecto el acuerdo que espera respuesta: lo pide quien puede aprobar
