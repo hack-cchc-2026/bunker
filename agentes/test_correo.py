@@ -1,0 +1,87 @@
+"""Lectura del correo con el modelo simulado: aquí se prueba lo que el código acepta y rechaza."""
+import unittest
+from datetime import date
+from unittest.mock import patch
+
+import test_consejero
+import cobros
+import correo
+import datos
+import redactor
+
+HOY, P = date(2026, 12, 18), date(2026, 12, 1)
+UNO, DOS = {"EP 10": P}, {"EP 9": P, "EP 10": P}
+
+
+class TestCorreo(unittest.TestCase):
+    def leer(self, texto, pendientes=UNO, **r):
+        with patch.object(correo, "pedir", return_value={"cobro": "EP 10", "frase": texto, **r}):
+            return correo.interpretar(texto, pendientes, HOY)
+
+    def test_fechas(self):
+        for t, f in (("14 de febrero", date(2027, 2, 14)), ("30 de diciembre", date(2026, 12, 30)), ("14/02/27", date(2027, 2, 14)),
+                     ("1º de marzo del 2027", date(2027, 3, 1)), ("75 días", date(2027, 2, 14)), ("31 de febrero", None),
+                     ("febrero", None), ("10 días hábiles", None), ("14 de febrero o 1 de marzo", None)):
+            self.assertEqual(correo.leer_fecha(t, P, HOY), f, t)
+
+    def test_lee_y_devuelve_la_frase(self):
+        self.assertEqual(self.leer("El EP 10 se paga el 14 de febrero.", fecha="14 de febrero"),
+                         ("EP 10", date(2027, 2, 14), "El EP 10 se paga el 14 de febrero."))
+
+    def test_rechaza_lo_que_no_esta_en_el_correo(self):
+        for r in ({"fecha": "15 de marzo"}, {"fecha": "14 de febrero", "frase": "Pagamos el 14 de febrero"},
+                  {"fecha": "14 de febrero", "cobro": "EP 99"}, {"fecha": None}, {"fecha": 14}, {"fecha": "14 de febrero", "frase": None}):
+            with self.assertRaises(ValueError, msg=r):
+                self.leer("El EP 10 se paga el 14 de febrero.", **r)
+
+    def test_no_adivina_entre_dos_cobros(self):
+        with self.assertRaises(ValueError):
+            self.leer("Se paga el 10 de febrero.", DOS, fecha="10 de febrero")
+        self.assertEqual(self.leer("El EP10 se paga el 10 de febrero.", DOS, fecha="10 de febrero")[0], "EP 10")
+
+    def test_lo_dudoso_lo_lee_una_persona(self):
+        for t in ("No alcanzamos a pagar el 31 de diciembre.", "Pagamos la mitad el 15 de enero."):
+            with self.assertRaises(ValueError):
+                self.leer(t, fecha=t.split(" el ")[1])
+
+
+class TestRecibir(unittest.TestCase):
+    setUp, limpiar, aviso = (getattr(test_consejero.TestConsejero, m) for m in ("setUp", "limpiar", "aviso"))
+
+    def recibir(self, texto, fecha):
+        with patch.object(correo, "pedir", return_value={"cobro": "EP 2", "frase": texto, "fecha": fecha}):
+            return correo.recibir(self.grafo, test_consejero.C, texto, HOY)
+
+    def test_del_correo_al_consejo(self):
+        cobros.anotar(test_consejero.C, "EP 2", 120, P, contratista=test_consejero.K)
+        r = self.recibir("Pagaremos el 30 de enero.", "30 de enero")
+        self.assertEqual((r["resultado"], r["dias_pago"], r["pago_anunciado"]), ("pendiente", 60, "2027-01-30"))
+        a = self.aviso(r["aviso"])
+        self.assertIn("Su correo dice: «Pagaremos el 30 de enero».", a["mensaje"])
+        self.assertEqual(a["propuesta"]["contratista"], test_consejero.K)
+
+    def test_si_no_es_claro_no_anota(self):
+        cobros.anotar(test_consejero.C, "EP 2", 120, P)
+        with self.assertRaises(ValueError):
+            self.recibir("Pagaremos pronto.", "pronto")
+        with datos.conectar() as con:
+            self.assertIsNone(con.execute("select pago_anunciado from bunker.cobros where proyecto = %s",
+                                          (test_consejero.C,)).fetchone()["pago_anunciado"])
+
+
+class TestMensaje(unittest.TestCase):
+    BASE = "Pedimos acordar {obra} por {monto} millones."
+
+    def test_segundo_intento_con_el_motivo(self):
+        with patch.object(redactor, "pedir_mensaje", side_effect=["Sin monto, {obra}.", self.BASE]) as m:
+            self.assertEqual(redactor.mensaje(self.BASE, "x", {"obra": "T", "monto": 5}), ("Pedimos acordar T por 5 millones.", "modelo"))
+        self.assertIn("{monto}", m.call_args.args[2])
+
+    def test_no_da_por_decidido_ni_cambia_la_unidad(self):
+        for t in ("Les informamos que {obra} va por {monto} millones.", "Hemos ajustado {obra} por {monto} millones.",
+                  "Pedimos {obra} por {monto} pesos.", "Pedimos {obra} por {monto} millones y otros millones."):
+            self.assertTrue(redactor.objecion(t, self.BASE), t)
+
+
+if __name__ == "__main__":
+    unittest.main()

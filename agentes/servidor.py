@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field, StringConstraints
 import vigia  # primero: agrega api/ a la ruta
 import cobros
 import consejero
+import correo
 import datos
 import memoria
 import permisos
@@ -168,6 +169,19 @@ def anotar_cobro(id: Proyecto, c: Cobro, q: Quien = Depends(quien)):
         r = responder(cobros.revisar, app.state.consejero, id)
         detalle.append(r["resultado"])
     return r
+
+
+class Correo(BaseModel):
+    texto: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=5000, pattern=SIN_NULO)]
+
+
+@app.post("/proyectos/{id}/correos", name="recibir_correo")
+def recibir_correo(id: Proyecto, c: Correo, q: Quien = Depends(quien)):
+    """Lee el correo de la inmobiliaria y anota la fecha de pago. Si no está clara, responde 422 y no anota nada."""
+    with permisos.accion(q, "propone", id) as detalle:
+        r = responder(correo.recibir, app.state.consejero, id, c.texto)
+        detalle += [f"cobro {r['cobro']}", f"anunciado para el {r['pago_anunciado']}", r["resultado"]]
+        return r
 
 
 @app.get("/vigia/grafo", dependencies=[Depends(quien)])

@@ -37,6 +37,7 @@ create table if not exists bunker.cobros (
   contratista text, compra_partida text,
   dias_consultados int,  -- último atraso que ya vio el Consejero
   primary key (proyecto, id));
+alter table bunker.cobros add column if not exists cita text;  -- frase del correo que anunció la fecha
 
 -- Registro de acciones: solo se agrega. Sin referencia a proyectos, para que recargar una obra no lo borre ni choque con él.
 create table if not exists bunker.acciones (

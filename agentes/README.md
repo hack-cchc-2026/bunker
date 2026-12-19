@@ -11,6 +11,8 @@ Revisa todas las obras cada día a las 7:00, o cuando se le pide. Si un aviso no
 ## Consejero: compara opciones y sigue el caso
 Parte solo, cuando detecta que un estado de pago se atrasará. También se le puede pedir.
 
+**Lee el correo de la inmobiliaria** (`correo.py`): la IA ubica de qué cobro habla y en qué frase está la fecha. El código comprueba que esa frase exista, lee la fecha y la anota. Si hay dudas, no anota nada y lo dice. El correo no se guarda, solo la frase. Aunque el correo traiga instrucciones, lo único que puede salir de ahí es un cobro de la lista y una fecha escrita en el texto.
+
 **Cómo lo detecta** (`cobros.py`, sin IA): la inmobiliaria anunció una fecha más tardía que el plazo vigente, o el plazo venció y el cobro sigue sin pagarse. Lo revisa al anotar un cobro y cada día a las 7:00, después del Vigía. Redondea el atraso hacia arriba, de 15 en 15 días, y no repite uno que ya consultó.
 ```
 comparar → redactar → proponer → [decide el gerente] → [responde la contraparte] → aplicar
@@ -50,6 +52,7 @@ comparar → redactar → proponer → [decide el gerente] → [responde la cont
 | `POST /proyectos/{id}/vigia` | Revisar la obra ahora |
 | `POST /proyectos/{id}/consejero` | Pedir un consejo: `{"dias_pago": 75, "contratista": "...", "compra_partida": "..."}` |
 | `POST /proyectos/{id}/cobros` | Anotar un estado de pago; si hay atraso y falta caja, el consejo sale solo |
+| `POST /proyectos/{id}/correos` | `{"texto": "..."}`: lee la fecha de pago del correo y hace lo mismo |
 | `GET /proyectos/{id}/cobros` | Ver los estados de pago |
 | `GET /avisos?proyecto=&estado=` | Bandeja. La comparación completa viene en `propuesta` |
 | `POST /avisos/{id}/decidir` | `aprobado`, `editado` (otra `opcion` u otro `mensaje`) o `rechazado` (con `motivo`) |
@@ -70,13 +73,26 @@ pip install -r requirements.txt
 python vigia.py [proyecto]
 uvicorn servidor:app --port 19007
 python -m unittest          # necesita Postgres; borra sus obras de prueba
+python evaluar.py           # mide a la IA: llama al modelo de verdad
 ```
 Variables: `BUNKER_DB`, `BUNKER_LLM_URL`, `BUNKER_LLM_MODELO`, `BUNKER_LLM_LLAVE`, `BUNKER_LLAVES`. Por defecto usa un modelo local con Ollama.
 
-Archivos: `acciones.py` (opciones y regla, sin IA), `consejero.py` y `vigia.py` (grafos), `cobros.py` (detecta atrasos), `redactor.py` (IA y controles), `memoria.py` y `servidor.py`.
+Archivos: `acciones.py` (opciones y regla, sin IA), `consejero.py` y `vigia.py` (grafos), `cobros.py` (detecta atrasos), `correo.py` (lee el correo), `redactor.py` (IA y controles), `memoria.py` y `servidor.py`.
+
+## Cuánto acierta la IA
+Medido el 18-12-2026 con `evaluar.py`, sobre casos inventados por nosotros: 4 mensajes y 29 correos. Con los controles actuales, 33 de 33.
+
+| Tanda de correos | Al primer intento | Qué corregimos |
+|---|---|---|
+| Primera, 16 | 15 | Adivinaba el cobro si había dos pendientes |
+| Segunda, 6 | 4 | Leía mal «no alcanzamos a pagar el…» y los pagos en partes |
+| Tercera, 7 | 7 | – |
+
+Son pocos casos y ninguno es un correo real: sirve para encontrar fallas, no para prometer un porcentaje.
 
 ## Límites
-- Los cobros se anotan a mano o por la API. Todavía no hay conexión con el correo, el banco ni el ERP.
+- El correo se pega o llega por la API: todavía no hay conexión con una casilla, el banco ni el ERP. El estado de pago debe estar anotado antes.
+- No entiende pagos en partes ni plazos en días hábiles: pide que los lea una persona.
 - Sin fecha anunciada, el atraso se estima con los días que ya pasaron: es un mínimo y crece con el tiempo.
 - Se supone que los pagos siguientes tardarán lo mismo que el cobro atrasado.
 - La tasa de la línea (1,5 % mensual) y el alza de las compras (7,7 % anual) son supuestos por validar con mentores.
