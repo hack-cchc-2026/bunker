@@ -71,7 +71,7 @@ class Asistente:
             if (r := self._seguir_decision(texto)) is not None:
                 return r
         elif ofrece and entender.acepta(texto):
-            return self._tema(ofrece, texto, sigue=True)
+            return self._financiamiento(ofrece[1], sigue=True) if isinstance(ofrece, list) else self._tema(ofrece, texto, sigue=True)
         elif entender.es_si(texto) and not entender.es_orden(texto):
             return "No hay nada esperando tu confirmación.", None
         tema = entender.tema_de(texto)
@@ -153,7 +153,8 @@ class Asistente:
     def _financiamiento(self, texto, sigue=False):
         t = entender.normal(texto)
         nuevos, duda = entender.supuestos(t)
-        if duda:
+        entero = entender.pago_entero(t)
+        if duda and not entero:
             return duda, None
         de_mas = nuevos.pop("dias_de_mas", None)
         encima = t.startswith(("y ", "pero ", "ahora "))  # «¿y si además…?» se suma a lo anterior; una pregunta nueva parte de los datos
@@ -170,6 +171,10 @@ class Asistente:
         actual = self.e["ultimo"][0] if sigue and self.e["ultimo"] and self.e["ultimo"][0] in obras else next(iter(obras))
         o = nombrada["obra_id"] if nombrada else actual
         try:
+            if entero:
+                respuesta, dias = dominio.pago_entero(self.v.financiamiento(o, {}), obras[o])
+                self.e["ultimo"], self.e["ofrece"] = [o, ""], dias and ["financiamiento", f"¿y si me pagan a {dias} días?"]
+                return respuesta, None
             base = self.v.financiamiento(o, {}) if cambios or de_mas else None
             if de_mas:
                 if base["dias_avisados"] + de_mas > 365:
