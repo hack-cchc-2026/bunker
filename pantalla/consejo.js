@@ -161,12 +161,15 @@ function formDecision(p) {
       : elegida ? `<p>Elegiste otra opción. Al aprobar, el agente redacta el mensaje para ${DESTINO[elegida]} y podrás leerlo antes de enviarlo.</p>` : '<p>Ninguna opción alcanza por sí sola. Elige una o rechaza.</p>'}</div>
     <div>${campoNombre}<label for="motivo">Motivo (obligatorio si rechazas)</label><input id="motivo" maxlength="300">
     <div class="botones"><button class="pri" value="aprobar" ${elegida && !cajaCambio(aviso) ? '' : 'disabled'}>Aprobar esta opción</button><button value="rechazar">Rechazar todo</button></div>
-    <p>${cajaCambio(aviso) ? '<b>La caja cambió después de esta propuesta, así que ya no se puede aprobar.</b> Calcula de nuevo aquí abajo.' : '<small>Aprobar no envía nada ni cambia la proyección. Eso ocurre cuando confirmes la respuesta.</small>'}</p></div></form></section>`;
+    <p>${cajaCambio(aviso) ? `<b>${YA_NO} aprobar.</b> Calcula de nuevo aquí abajo.` : '<small>Aprobar no envía nada ni cambia la proyección. Eso ocurre cuando confirmes la respuesta.</small>'}</p></div></form></section>`;
 }
 function formRespuesta(p) {
+  const trabada = p.seguimiento === 'no_aceptado';   // se anotó que no, y algo falló antes de proponer lo que sigue
+  const nota = trabada ? '<b>Quedó anotado que no aceptaron, pero falta la propuesta que sigue.</b> Aprieta «No aceptaron» para reintentar, o calcula de nuevo aquí abajo.'
+    : cajaCambio(aviso) ? `<b>${YA_NO} aplicar.</b> Calcula de nuevo aquí abajo. Si no aceptaron, anótalo.` : '';
   return `<section class="panel"><h2>Mensaje listo para ${DESTINO[p.opcion]}</h2><div class="firma"><div><p class="borrador">${esc(p.mensaje)}</p>
     <button id="copiar" type="button">Copiar mensaje</button></div>
-    <form id="responder"><p>Envíalo tú y anota aquí qué respondieron.</p>${campoNombre}<div class="botones"><button class="pri" value="si">Aceptaron</button><button value="no">No aceptaron</button></div></form></div></section>`;
+    <form id="responder"><p>${nota || 'Envíalo tú y anota aquí qué respondieron.'}</p>${campoNombre}<div class="botones"><button class="pri" value="si" ${nota ? 'disabled' : ''}>Aceptaron</button><button value="no">No aceptaron</button></div></form></div></section>`;
 }
 function formEvento(texto, boton, dias = 75) {
   return `<section class="panel"><h2>${texto}</h2><form id="evento"><label for="dias">¿A cuántos días avisó que pagará la inmobiliaria?</label>
@@ -183,6 +186,7 @@ function formCorreo(cobro) {
 
 // Ya aprobado, pedir otra propuesta dejaría este caso sin cerrar: solo se ofrece si la caja cambió y ya no se puede aplicar.
 const cajaCambio = a => a.vigente === false;   // lo dice el agente: compara la obra y el contratista
+const YA_NO = 'La caja cambió después de esta propuesta, así que ya no se puede';
 
 const PASOS = ['Aviso', 'Tu decisión', 'Respuesta', 'Caja actualizada'];
 const pasos = n => `<ol class="pasos" aria-label="Avance del caso">${PASOS.map((t, i) => `<li class="${i < n ? 'hecho' : ''}" ${i === n ? 'aria-current="step"' : ''}>${t}${i < n ? '<span class="oculto">, listo</span>' : ''}</li>`).join('')}</ol>`;
@@ -203,7 +207,8 @@ function recomendacion(p) {
 }
 
 function pintar() {
-  const p = aviso?.propuesta, main = $('#consejo');
+  // Una propuesta reemplazada ya terminó: se muestra la caja de hoy.
+  const p = aviso?.propuesta.seguimiento === 'reemplazado' ? null : aviso?.propuesta, main = $('#consejo');
   if (!p || p.seguimiento === 'cerrado') {
     // Rechazar no hace desaparecer el atraso: mientras la caja sea la misma, se sigue alertando.
     const c = obra.caja, sigue = p && aviso.vigente !== false && p.sin_actuar?.sin_caja ? p.sin_actuar : null;
@@ -214,6 +219,7 @@ function pintar() {
         sigue ? [[`Pago a ${p.evento.dias_pago} días, sin actuar`, ROJO, sigue.meses, 'sin']] : [], ['Proyección vigente', c.meses])}</div></div>`;
   } else {
     const fija = p.seguimiento !== 'espera_decision', listo = p.seguimiento === 'aplicado', s = p.sin_actuar, o = opcion(p);
+    const recalcula = !fija || cajaCambio(aviso) || p.seguimiento === 'no_aceptado';
     const plazo = p.origen && !p.origen.cita && !/anunció/.test(p.origen.texto) ? `El pago se atrasó. Calculé con ${p.evento.dias_pago} días en vez de ${p.evento.dias_pactados}.` : `La inmobiliaria avisó que pagará a ${p.evento.dias_pago} días en vez de ${p.evento.dias_pactados}.`;
     main.innerHTML = (listo ? portada(o?.constructora.sin_caja ? 'alerta' : 'calma', 4, o?.constructora.sin_caja ? `Acuerdo aplicado, pero te faltan ${contador(o.constructora.saldo_peor)}` : 'Acuerdo aplicado a la caja',
           `${esc(o?.nombre)}. Lo aprobó <b>${esc(aviso.decidido_por)}</b>. La respuesta la anotó <b>${esc(p.respuesta?.persona)}</b>.`)
@@ -222,12 +228,14 @@ function pintar() {
       + (fija && !listo ? `<div class="ancho">${formRespuesta(p)}</div>` : '')
       + `<div class="ancho mesa">${lista(p, fija)}<div class="vista"><div id="veredicto" aria-live="polite">${veredicto(p)}</div><div id="curvas">${curvas(p)}</div></div></div>
       <div class="ancho">${listo ? formEvento('¿Volvió a cambiar el plazo?', 'Calcular de nuevo') : fija ? '' : `<div id="accion">${formDecision(p)}</div>`}
-      ${listo || (fija && !cajaCambio(aviso)) ? '' : `<details class="otra" ${cajaCambio(aviso) ? 'open' : ''}><summary>¿Cambió el plazo o la caja? Calcular de nuevo</summary>${formEvento('Reemplazar esta propuesta', 'Calcular de nuevo', p.evento.dias_pago)}</details>`}</div>`;
+      ${listo || !recalcula ? '' : `<details class="otra" ${fija || cajaCambio(aviso) ? 'open' : ''}><summary>¿Cambió el plazo o la caja? Calcular de nuevo</summary>${formEvento('Reemplazar esta propuesta', 'Calcular de nuevo', p.evento.dias_pago)}</details>`}</div>`;
   }
   activar(); document.querySelectorAll('[data-n]').forEach(contar);
 }
 angosto.onchange = () => { if (!obra) return; if ($('#curvas')) { $('#curvas').innerHTML = curvas(aviso.propuesta); activar(false); } };
 
+// El cálculo terminó bien y cerró el caso: lo cambió esta misma persona, no otra.
+const final = texto => Object.assign(new Error(texto), {final: true});
 // Una sola acción a la vez. Si algo falla, se lee el estado real: si otra persona ya decidió, se muestra; si no, queda lo escrito.
 async function hacer(boton, texto, accion) {
   if (ocupado) return;
@@ -237,7 +245,7 @@ async function hacer(boton, texto, accion) {
   catch (e) { const previo = aviso && `${aviso.id} ${aviso.propuesta.seguimiento}`;
     await cargar(true).catch(() => {});
     const otro = aviso && previo !== `${aviso.id} ${aviso.propuesta.seguimiento}`;
-    falla(otro ? new Error('Otra persona ya decidió o cambió este caso. Esto es lo que quedó.') : e); boton.textContent = antes; }
+    falla(otro && !e.final ? new Error('Otra persona ya decidió o cambió este caso. Esto es lo que quedó.') : e); boton.textContent = antes; }
   finally { ocupado = false; $('#consejo').inert = false; }
 }
 // Enter no decide: el navegador usaría el primer botón, que es aprobar.
@@ -267,7 +275,7 @@ $('#consejo').onsubmit = ev => {
     const texto = $('#texto').value.trim();
     return hacer(b, 'Leyendo el correo…', async () => {
       const r = await pedir(`${AGENTES}/proyectos/${encodeURIComponent(OBRA)}/correos`, {texto});
-      if (r.resultado === 'sin_problema') throw new Error(`Leí «${r.frase}». Aun así la caja alcanza: no hay nada que decidir.`);
+      if (r.resultado === 'sin_problema') throw final(`Leí «${r.frase}». Aun así la caja alcanza: no hay nada que decidir.`);
       if (r.resultado === 'sin_novedad') throw new Error(`Leí «${r.frase}». No cambia el plazo que ya conocíamos.`);
     });
   }
@@ -276,7 +284,7 @@ $('#consejo').onsubmit = ev => {
     return hacer(b, 'Calculando y redactando…', async () => {
       const compra = obra.partidas.some(x => x.id === COMPRA) ? COMPRA : null;
       const r = await pedir(`${AGENTES}/proyectos/${encodeURIComponent(OBRA)}/consejero`, {dias_pago: dias, contratista: obra.contratista, compra_partida: compra});
-      if (r.resultado === 'sin_problema') throw new Error(`Con pago a ${dias} días la caja igual alcanza. No hay nada que decidir.`);
+      if (r.resultado === 'sin_problema') throw final(`Con pago a ${dias} días la caja igual alcanza. No hay nada que decidir.`);
     });
   }
   if (!persona) return falla(new Error('Escribe tu nombre.'));
@@ -302,8 +310,12 @@ async function cargar(soloSiCambio) {
     cobro: cobros.find(x => !x.pagado) ?? null};
   const nuevo = avisos.find(a => a.propuesta?.agente === 'consejero') ?? null;   // vienen del más nuevo al más antiguo
   if (soloSiCambio && estadoDe(nuevo) === previo) return;
-  aviso = nuevo; corregido = null;
-  elegida = aviso?.propuesta.opcion;
+  // Si es la misma propuesta y solo cambió la caja, lo que la persona escribió sigue ahí.
+  const misma = nuevo?.id === aviso?.id && nuevo?.propuesta.seguimiento === 'espera_decision' && $('#decidir');
+  const escrito = misma && [$('#persona').value, $('#motivo').value];
+  aviso = nuevo;
+  if (!misma) { corregido = null; elegida = aviso?.propuesta.opcion; }
   pintar();
+  if (escrito) [$('#persona').value, $('#motivo').value] = escrito;
 }
 cargar().catch(e => { $('#consejo').innerHTML = ''; falla(e); });

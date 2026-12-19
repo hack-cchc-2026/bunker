@@ -101,8 +101,10 @@ class ConServicios(unittest.TestCase):
         base = f"{cls.carpeta}/base"
         subprocess.run([initdb, "-D", base, "-U", "bunker", "-A", "trust", "-E", "UTF8", "--no-sync"], env=cls.entorno, check=True, capture_output=True)
         cls.addClassCleanup(subprocess.run, [pg_ctl, "-D", base, "-m", "immediate", "stop"], env=cls.entorno, capture_output=True)
-        subprocess.run([pg_ctl, "-D", base, "-w", "-l", f"{cls.carpeta}/base.log", "-o",
-                        f"-c listen_addresses='' -k {cls.carpeta}", "start"], env=cls.entorno, check=True, stdout=subprocess.DEVNULL)
+        cls.base = lambda orden: subprocess.run(
+            [pg_ctl, "-D", base, "-w", "-m", "fast", "-l", f"{cls.carpeta}/base.log", "-o",
+             f"-c listen_addresses='' -k {cls.carpeta}", orden], env=cls.entorno, check=True, stdout=subprocess.DEVNULL)
+        cls.base("start")
 
         modelo = ThreadingHTTPServer(("127.0.0.1", 0), ModeloSimulado)
         cls.addClassCleanup(modelo.server_close)

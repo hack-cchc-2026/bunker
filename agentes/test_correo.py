@@ -8,6 +8,7 @@ import cobros
 import correo
 import datos
 import redactor
+import servidor
 
 HOY, P = date(2026, 12, 18), date(2026, 12, 1)
 UNO, DOS = {"EP 10": P}, {"EP 9": P, "EP 10": P}
@@ -60,6 +61,23 @@ class TestCorreo(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "no deja clara", msg=t):
                 self.leer(t, fecha=f)
 
+    def test_ni_promesas_ni_rangos_ni_preguntas(self):
+        for t in ("El EP 10 se paga el 14 de febrero, previa aprobación del directorio.",
+                  "Una vez que el banco gire, pagamos el 14 de febrero.",
+                  "Deberíamos pagar el 14 de febrero.",
+                  "Esperamos pagar el 14 de febrero.",
+                  "Tan pronto llegue el crédito pagamos, el 14 de febrero.",
+                  "Haremos lo posible por pagar el 14 de febrero.",
+                  "Pagamos el 14 de febrero, descontando las multas.",
+                  "Pagamos entre el 1 y el 14 de febrero.",
+                  "¿Les acomoda si pagamos el 14 de febrero?"):
+            with self.assertRaisesRegex(ValueError, "no deja clara", msg=t):
+                self.leer(t, fecha="14 de febrero")
+        with self.assertRaisesRegex(ValueError, "no deja clara"):  # la duda viene en otra oración
+            t = "Pagamos el 14 de febrero."
+            with patch.object(correo, "pedir", return_value={"cobro": "EP 10", "frase": t, "fecha": "14 de febrero"}):
+                correo.interpretar(t + " El banco aún no confirma los fondos.", UNO, HOY)
+
     def test_lo_claro_sigue_pasando(self):
         for t, f in (("Sí, pagamos el 14 de febrero.", "14 de febrero"), ("El pago se posterga hasta el 14 de febrero.", "14 de febrero"),
                      ("Desde ahora pagaremos a 75 días.", "75 días")):
@@ -71,6 +89,30 @@ class TestModeloCaido(unittest.TestCase):
         with patch.object(redactor, "consultar", side_effect=TimeoutError), self.assertLogs(level="WARNING"), \
                 self.assertRaisesRegex(correo.SinLectura, "a mano"):
             correo.interpretar("El EP 10 se paga el 14 de febrero.", UNO, HOY)
+
+
+class TestDespertar(unittest.TestCase):
+    def setUp(self):
+        redactor._despierto["hasta"] = 0.0
+        self.addCleanup(redactor._despierto.update, hasta=0.0)
+
+    def test_un_intento_por_minuto(self):
+        with patch.object(redactor, "OpenAI") as ia:
+            redactor.despertar().join()
+            self.assertIsNone(redactor.despertar())
+        self.assertEqual(ia.call_count, 1)
+
+    def test_si_falla_no_se_cae(self):
+        with patch.object(redactor, "OpenAI", side_effect=OSError("apagado")), self.assertLogs(level="WARNING"):
+            redactor.despertar().join()
+
+    def test_abrir_la_obra_lo_despierta_solo_si_espera_un_correo(self):
+        cobro = {"pagado": None, "pago_anunciado": None}
+        for fila, llamadas in ((cobro, 1), ({**cobro, "pago_anunciado": date(2027, 2, 14)}, 0), ({**cobro, "pagado": date(2026, 12, 15)}, 0)):
+            with self.subTest(fila=fila), patch.object(datos, "conectar") as con, patch.object(redactor, "despertar") as d:
+                con.return_value.__enter__.return_value.execute.return_value.fetchall.return_value = [fila]
+                servidor.ver_cobros("x")
+                self.assertEqual(d.call_count, llamadas)
 
 
 class TestRecibir(unittest.TestCase):

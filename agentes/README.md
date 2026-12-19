@@ -101,5 +101,6 @@ Son pocos casos y ninguno es un correo real: sirve para encontrar fallas, no par
 - La línea supone que el banco la aprueba. El monto que se pide incluye girar para pagar intereses: a 75 días son $319 millones, para un déficit de $315 millones.
 - Si la inmobiliaria cambia el plazo otra vez, se cuenta el atraso completo desde los cobros originales. Si entre medio se cerró un mes o cambió la caja, se cuenta desde la caja vigente, y con medios meses el resultado es aproximado.
 - Solo hay un consejo vivo por obra: si una persona pide otro, reemplaza al anterior, aunque esperara respuesta. Con llaves, reemplazar uno ya aprobado exige el rol `aprueba`. Un atraso detectado solo nunca anula un acuerdo ya aprobado: queda anotado y se consulta cuando respondan.
+- Ollama saca el modelo de la memoria tras unos 5 minutos sin uso. Al abrir una obra con un cobro sin fecha de pago, se carga de nuevo en segundo plano (`redactor.despertar`). La lectura del correo espera 15 segundos; si no alcanza, la persona escribe los días.
 - Sin llaves activas, `persona` no se verifica.
 - Recargar una obra con `api/datos.py` borra sus avisos.
