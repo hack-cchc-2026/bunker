@@ -2,7 +2,7 @@ import os
 import unittest
 from unittest.mock import patch
 
-from bunker_shared import agente
+from bunker_shared import agente, cliente
 from bunker_shared.cliente import FallaVecino
 from bunker_shared.contratos import EfectoCaja, Evidencia, Hallazgo, Salida
 from bunker_shared.seguridad import leer_llaves
@@ -61,6 +61,21 @@ class Contrato(unittest.TestCase):
     def test_una_llave_corta_no_sirve(self):
         with self.assertRaises(ValueError):
             leer_llaves("orquestador:corta")
+
+
+class Reintentos(unittest.TestCase):
+    def intentos(self, codigo, reintentos):
+        veces = []
+
+        def falla(*_, **__):
+            veces.append(1)
+            raise FallaVecino("x", "falló", codigo)
+        with patch.object(cliente, "_llamar", falla), patch.object(cliente.time, "sleep"), self.assertRaises(FallaVecino):
+            cliente.llamar("POST", "u", "x", reintentos=reintentos)
+        return len(veces)
+
+    def test_solo_si_se_pide_y_el_corte_es_pasajero(self):
+        self.assertEqual([self.intentos(None, 2), self.intentos(503, 2), self.intentos(403, 2), self.intentos(None, 0)], [3, 3, 1, 1])
 
 
 class Borde(unittest.TestCase):
