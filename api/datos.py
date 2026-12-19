@@ -1,7 +1,7 @@
 """Lee y carga proyectos en Postgres (esquema bunker).
 
   python datos.py          crea las tablas y recarga SOLO los proyectos de ejemplo.json
-  python datos.py --demo   deja como al inicio SOLO la obra de la demo (constructora y contratista)
+  python datos.py --demo   deja como al inicio SOLO la obra de la demo, con un cobro sin fecha de pago
 
 Recargar una obra borra sus cierres, avisos y casos pendientes de los agentes. El registro de acciones se conserva.
 """
@@ -15,6 +15,9 @@ from psycopg.rows import dict_row
 
 AQUI = Path(__file__).parent
 DEMO = ("edificio-t3-constructora", "edificio-t3-contratista")
+# El cobro que la inmobiliaria atrasa en la demo. Parte sin fecha de pago: la trae su correo.
+COBRO_DEMO = {"id": "Estado de pago 10", "presentado": "2026-12-01", "partida": "estados_de_pago_in", "mes": 10,
+              "compra_partida": "materiales__terminaciones_out"}
 DSN = os.environ.get("BUNKER_DB", "dbname=hackcchc")
 
 
@@ -78,6 +81,13 @@ def cargar(con, proyectos):
                          s["valor_hoy"], s["fecha_hoy"], s["fuente_hoy"]))
 
 
+def anotar_cobro_demo(con, p):
+    """Deja el cobro pendiente, por el monto que la obra espera recibir ese mes."""
+    c = COBRO_DEMO
+    monto = next(x["proyectado"] for y in p["partidas"] if y["id"] == c["partida"] for x in y["flujo"] if x["mes"] == c["mes"])
+    con.execute("insert into bunker.cobros (proyecto, id, monto, presentado, contratista, compra_partida) "
+                "values (%s, %s, %s, %s, %s, %s)", (p["id"], c["id"], monto, c["presentado"], DEMO[1], c["compra_partida"]))
+
 
 def guardar_cierre(con, p):
     """Guarda lo real del mes cerrado y la proyección nueva. La columna `original` no se toca."""
@@ -101,4 +111,6 @@ if __name__ == "__main__":
         obras = json.loads((AQUI / "ejemplo.json").read_text(encoding="utf-8"))
     with conectar() as con:
         cargar(con, obras)
+        if sys.argv[1:]:
+            anotar_cobro_demo(con, next(p for p in obras if p["id"] == DEMO[0]))
     print("cargados:", ", ".join(p["id"] for p in obras))

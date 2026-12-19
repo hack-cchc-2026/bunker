@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field, StringConstraints
 import vigia  # primero: agrega api/ a la ruta
 import cobros
 import consejero
+import correo
 import datos
 import memoria
 import permisos
@@ -70,6 +71,8 @@ def responder(f, *args, **kw):
         raise HTTPException(409, str(e))
     except ValueError as e:
         raise HTTPException(422, str(e))
+    except correo.SinLectura as e:
+        raise HTTPException(503, str(e))
 
 
 app.get("/estado")(permisos.estado)
@@ -91,10 +94,23 @@ def aconsejar(id: Proyecto, c: Consulta, q: Quien = Depends(quien)):
     fijos = {k: d.pop(k) for k in ("dias_pago", "dias_pactados", "contratista")}
     if c.contratista:  # el consejo muestra la caja de esa otra obra
         q.exigir("ve", c.contratista)
-    with permisos.accion(q, "propone", id) as detalle:
+    with datos.conectar() as con:  # pedir otro deja sin efecto el acuerdo que espera respuesta: lo pide quien puede aprobar
+        acordado = con.execute("select 1 from bunker.avisos where proyecto = %s and propuesta->>'agente' = 'consejero' "
+                               "and propuesta->>'seguimiento' = 'espera_respuesta'", (id,)).fetchone()
+    with permisos.accion(q, "aprueba" if acordado else "propone", id) as detalle:
         r = responder(consejero.aconsejar, app.state.consejero, id, **fijos, parametros=d)
         detalle.append(f"aviso {r['aviso']}: {r['resultado']}")
     return r
+
+
+def _sin_caja_ajena(q, a):
+    """Un consejo guarda la caja del contratista, que es otra obra: se quita si la llave no la alcanza."""
+    p, visibles = a["propuesta"] or {}, q.visibles()
+    if visibles is None or not p.get("contratista") or p["contratista"] in visibles:
+        return a
+    tapar = lambda motivos: ["hay un motivo del contratista que tu llave no permite ver" if "contratista" in m else m for m in motivos]
+    opciones = [{**o, "contratista": None, "por_que_no": tapar(o["por_que_no"])} for o in p["opciones"]]
+    return {**a, "propuesta": {**p, "contratista": None, "contratista_hoy": None, "huella": None, "opciones": opciones}}
 
 
 @app.get("/avisos")
@@ -105,7 +121,7 @@ def avisos(proyecto: Filtro = None, estado: Filtro = None, q: Quien = Depends(qu
                             "and (%(e)s::text is null or estado = %(e)s) "
                             "and (%(v)s::text[] is null or proyecto = any(%(v)s)) order by id desc limit 100",
                             {"p": proyecto, "e": estado, "v": q.visibles()}).fetchall()
-        return [{**a, "vigente": consejero.vigente(con, a)} for a in filas]
+        return [_sin_caja_ajena(q, {**a, "vigente": consejero.vigente(con, a)}) for a in filas]
 
 
 @app.post("/avisos/{id}/decidir", name="decidir_aviso")
@@ -160,12 +176,25 @@ def anotar_cobro(id: Proyecto, c: Cobro, q: Quien = Depends(quien)):
     return r
 
 
-@app.get("/vigia/grafo")
+class Correo(BaseModel):
+    texto: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=5000, pattern=SIN_NULO)]
+
+
+@app.post("/proyectos/{id}/correos", name="recibir_correo")
+def recibir_correo(id: Proyecto, c: Correo, q: Quien = Depends(quien)):
+    """Lee el correo de la inmobiliaria y anota la fecha de pago. Si no está clara, responde 422 y no anota nada."""
+    with permisos.accion(q, "propone", id) as detalle:
+        r = responder(correo.recibir, app.state.consejero, id, c.texto)
+        detalle += [f"cobro {r['cobro']}", f"anunciado para el {r['pago_anunciado']}", r["resultado"]]
+        return r
+
+
+@app.get("/vigia/grafo", dependencies=[Depends(quien)])
 def diagrama():
     """Diagrama del grafo en Mermaid, generado desde el código."""
     return {"mermaid": app.state.vigia.get_graph().draw_mermaid()}
 
 
-@app.get("/consejero/grafo")
+@app.get("/consejero/grafo", dependencies=[Depends(quien)])
 def diagrama_consejero():
     return {"mermaid": app.state.consejero.get_graph().draw_mermaid()}

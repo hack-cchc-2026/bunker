@@ -33,6 +33,16 @@ def atrasar_cobros(p, semanas):
     return con_choques(p, {"pago_atrasado": semanas})
 
 
+# Ley 19.983, artículos 2 a 2 ter, leída en LeyChile el 18-12-2026. No es asesoría legal.
+DIAS_FACTURA = 30
+NOTAS = {
+    "calendario": "El plazo se cuenta desde que se presenta el estado de pago. La ley da 30 días desde que se recibe la factura: "
+                  "lo demás es tiempo para aprobarlo. Si pagan después, corresponde interés y una comisión de 1 % del saldo.",
+    "traspaso": "Si la constructora es grande y el contratista es de menor tamaño, la ley no permite acordar un pago a más de "
+                "30 días desde la factura, salvo excepciones que lo beneficien.",
+}
+
+
 def correr(p, tipos, semanas):
     """Mueve hacia adelante las partidas futuras de esos tipos, con la misma regla de 4 semanas por mes del motor."""
     nuevo, hoy = copy.deepcopy(p), p["mes_actual"]
@@ -174,7 +184,7 @@ def comparar(p, evento, contratista=None, parametros=None, descartadas=()):
             motivos.append("la línea no se alcanza a pagar dentro de la obra")
         opciones.append({"id": id, "nombre": NOMBRES[id], "datos": datos, "constructora": caja, "contratista": caja_otro,
                          "costo": round(tarde["saldo_final"] - caja["saldo_final"], 1),
-                         "sirve": not motivos, "por_que_no": motivos})
+                         "sirve": not motivos, "por_que_no": motivos, "nota": NOTAS.get(id)})
     sirven = sorted((o for o in opciones if o["sirve"]), key=lambda o: (o["costo"], -o["constructora"]["saldo_peor"]))
     return {"evento": evento, "antes": _caja(a_plazo(p, evento, evento["dias_pactados"])), "sin_actuar": tarde, "contratista_hoy": contratista_hoy,
             "opciones": opciones, "recomendada": sirven[0]["id"] if sirven else None}
