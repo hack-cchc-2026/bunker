@@ -5,7 +5,7 @@
 <main>
   <header><p class="marca"><a href="gerente.html" title="Volver a Bunker"><b>Bunker</b></a> <span id="obra"></span></p><button id="ver-supuestos" type="button"><span id="rotulo">Simulación con datos inventados</span> <u>Ver supuestos</u></button></header>
   <h1 class="oculto">La obra: plan, avance real, caja y multas</h1>
-  <section id="plata" aria-label="Caja de la obra"><canvas id="flujo" aria-hidden="true"></canvas><p id="quien">Inmobiliaria <em id="pago"></em></p><p id="banco">Banco y factoring</p><p id="caja" class="cifra-grande"><small>En caja</small><b></b><span>millones</span></p><p id="linea" hidden></p></section>
+  <section id="plata" aria-label="Caja de la obra"><canvas id="flujo" aria-hidden="true"></canvas><p id="quien">Inmobiliaria <em id="pago"></em></p><p id="banco"></p><p id="caja" class="cifra-grande"><small>En caja</small><b></b><span>millones</span></p><p id="linea" hidden></p></section>
   <section id="edificio" aria-label="Edificio: plan y avance real"><div id="hueco"></div><svg id="plano" role="img" aria-label="Edificio visto de frente" hidden></svg>
 </section>
   <section id="lado" aria-label="Avance y resultado">
@@ -13,11 +13,10 @@
     <p id="atraso"><b></b> <span></span></p>
     <div id="cuentas" hidden><p class="sin"><small>Sin decidir: <br>arriesga</small> <b></b> <span>millones en multas</span></p><p class="con"><small>Decidiendo a tiempo: <br>cerca de</small> <b></b> <span>millones entre multas y financiamiento</span> <em></em></p></div>
     <p id="letra" hidden></p><p id="condicion" hidden></p>
-    <div id="acciones"><button id="rescatar" class="pri" type="button">Rescatar la obra</button>
+    <div id="acciones"><button id="rescatar" class="pri" type="button" title="Tecla D">Rescatar la obra</button><p id="mensaje" role="status" hidden></p>
       <button id="ver-carta" type="button" hidden><strong>BORRADOR</strong><span id="hoja" aria-hidden="true"></span><u>Abrir la carta</u></button></div>
   </section>
   <p id="frase" role="status"></p>
-  <div id="mensaje" role="status" hidden><h2></h2><p></p><b></b></div>
   <div id="mandos"><button id="tocar" type="button">Reproducir</button><button id="inicio" type="button" title="Tecla R">Repetir</button><button id="final" type="button" title="Tecla F">Ir al final</button></div>
   <p id="claves"><span class="k-plan">Plan</span><span class="k-nuevo" hidden>Plan nuevo</span><span class="k-real">Real</span><button id="programa" type="button" aria-expanded="false">Ver programa completo</button></p>
   <section id="gantt" aria-label="Carta Gantt"><div id="nombres"></div><div id="cancha"><div id="meses" aria-hidden="true"></div><div id="filas"></div><div id="fecha" role="slider" tabindex="0" aria-label="Fecha de la obra" aria-orientation="horizontal"><output></output></div></div></section>

@@ -19,6 +19,8 @@ CON_3D = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gp
 SIN_DECIDIR, DECIDIO = "Sin decidir, la obra se frena", "Decidió a tiempo: la obra se terminó"
 
 
+MENSAJE = f'{DATOS["rescate"]["titulo"].split(":")[0]}: cuesta ${DATOS["rescate"]["costo_clp"] / 1e6:.1f} millones'.replace(".", ",")
+VUELTA = "Volvamos al 19 de diciembre: esto pasa si decides ese día"
 MULTA_SIN = max(d["sin_actuar"]["multa_uf"] for d in DATOS["dias"])
 
 
@@ -110,10 +112,11 @@ class Obra(unittest.TestCase):
         self.assertLess(self.pg.evaluate("window.obra3d.escena().info.render.calls"), 40)
         self.foto("sin-actuar-1920")
         self.pg.click("#rescatar")
-        expect(self.pg.locator("#mensaje")).to_contain_text(DATOS["rescate"]["titulo"])
+        expect(self.pg.locator("#frase")).to_have_text(VUELTA)
+        expect(self.pg.locator("#mensaje")).to_have_text(MENSAJE)
         expect(self.pg.locator("#frase")).to_have_text(DECIDIO, timeout=90000)
         expect(self.pg.locator("#ver-carta")).to_be_visible(timeout=30000)
-        expect(self.pg.locator("#rescatar")).to_have_text("Repetir el rescate", timeout=30000)
+        expect(self.pg.locator("#rescatar")).to_be_hidden()
         self.foto("rescate-1920")
         self.assertEqual(self.fallas, [])
 
@@ -146,6 +149,53 @@ class Obra(unittest.TestCase):
         self.assertFalse(self.pg.locator("#rescatar").is_visible())
         self.abrir("?momento=sin-actuar")
         self.assertTrue(self.pg.locator("#rescatar").is_visible())
+
+    def test_el_rescate_vuelve_al_dia_del_aviso_y_de_ahi_avanza(self):
+        """Nunca baja el atraso con la fecha quieta: primero retrocede la fecha, y recién ahí entra el banco."""
+        antes = None
+        for s in [x / 4 for x in range(0, 41)]:
+            self.abrir(f"?momento=rescate&segundo={s}")
+            e, v = self.estado(), self.pg.evaluate("window.obra3d.vista()")
+            if antes and abs(e["t"] - antes[0]) < 1:
+                self.assertAlmostEqual(v["atraso"], antes[1], delta=1, msg=s)
+                self.assertAlmostEqual(v["tr"], antes[2], delta=.01, msg=s)
+            if 0 < e["r"] < 1:
+                expect(self.pg.locator("#fecha output")).to_have_text("19 dic 2026")
+            antes = e["t"], v["atraso"], v["tr"]
+            self.pg.close()
+        self.abrir("?momento=rescate&segundo=2")
+        self.assertEqual((self.texto("#frase"), self.texto("#mensaje")), (VUELTA, MENSAJE))
+        self.assertFalse(self.pg.locator("#rescatar").is_visible())
+
+    def test_la_imagen_final_deja_solo_los_totales(self):
+        self.abrir("?momento=rescate", 1920, 1080)
+        for s in ("#rescatar", "#tocar", "#inicio", "#mensaje", "#atraso"):
+            self.assertFalse(self.pg.locator(s).is_visible(), s)
+        self.pg.keyboard.press("d")  # el rescate de nuevo, sin botón a la vista
+        self.assertEqual((self.estado()["seq"], self.estado()["r"]), (True, 0))
+
+    def test_lo_que_falta_es_una_sola_cifra_y_es_la_de_alba(self):
+        falta = f'En el peor mes faltan ${max(d["sin_actuar"]["caja_falta_clp"] for d in DATOS["dias"]) / 1e6:.1f} millones'.replace(".", ",")
+        self.assertIn("314,9", falta)  # la misma que dice Alba
+        for mas in ("?segundo=6", "?segundo=10", "?momento=sin-actuar", "?momento=rescate&segundo=1"):
+            self.abrir(mas)
+            self.assertEqual(self.texto("#linea"), falta)
+        self.abrir("?segundo=2")  # antes del aviso no falta nada
+        self.assertFalse(self.pg.locator("#linea").is_visible())
+        self.abrir("?momento=rescate&segundo=5")
+        self.assertNotIn("faltan", self.texto("main"))
+
+    def test_si_ya_aprobo_parte_con_lo_que_evito(self):
+        self.abrir("?momento=rescate&decidido=1&segundo=1")
+        self.assertEqual((self.texto("#frase"), self.estado()["t"]), ("Esto es lo que evitaste", self.estado()["parada"]))
+        self.assertFalse(self.pg.locator("#rescatar").is_visible())
+        self.assertNotIn(SIN_DECIDIR, self.texto("main"))
+        self.abrir("?momento=rescate&decidido=1&segundo=4.5")
+        self.assertEqual(self.texto("#frase"), VUELTA)
+        self.abrir("?momento=rescate&decidido=1")  # sigue solo
+        self.assertTrue(self.estado()["seq"])
+        self.pg.keyboard.press("f")
+        expect(self.pg.locator("#frase")).to_have_text(DECIDIO)
 
     def test_la_apertura_para_donde_mas_se_separan_el_plan_y_lo_real(self):
         self.abrir("?momento=sin-actuar")
