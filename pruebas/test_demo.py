@@ -92,12 +92,17 @@ class Demo(ConServicios):
         for k in ("sin_actuar", "opciones", "opcion", "mensaje"):
             self.assertEqual(a["propuesta"][k], con_correo[k], k)
 
+    def test_un_plazo_en_dias_corre_desde_la_presentacion(self):
+        r = self.correo("El estado de pago 10 se pagará a 75 días.")
+        self.assertEqual((r["pago_anunciado"], r["dias_pago"]), ("2027-02-14", 75))
+
     def test_un_correo_dudoso_no_mueve_nada(self):
         inicio = self.caja()
         for texto in ("Les confirmaremos pronto.", "No alcanzamos a pagar el 14 de febrero.", "Pagaremos la mitad el 14 de febrero."):
             self.correo(texto, espera=422)
         self.assertEqual(self.pedir(f"{self.AGENTES}/avisos?proyecto={OBRA}"), [])
         self.assertEqual(self.caja(), inicio)
+        self.assertEqual([c["pago_anunciado"] for c in self.pedir(f"{self.AGENTES}/proyectos/{OBRA}/cobros")], [None])
         self.assertEqual(self.correo()["dias_pago"], 75)  # y el correo bueno igual se lee después
 
     def test_si_la_inmobiliaria_acepta_la_curva_cambia(self):

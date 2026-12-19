@@ -67,7 +67,7 @@ class ModeloSimulado(BaseHTTPRequestHandler):
         pregunta = json.loads(json.loads(self.rfile.read(int(self.headers["content-length"])))["messages"][-1]["content"])
         if self.caido or "correo" not in pregunta:
             return self.send_error(500)
-        fecha = re.search(r"\d{1,2} de [a-z]+", pregunta["correo"])
+        fecha = re.search(r"\d{1,2} de [a-z]+|\d+ días", pregunta["correo"])
         frase = fecha and next(f for f in re.split(r"(?<=[.!?])\s+", pregunta["correo"]) if fecha[0] in f)
         r = {"cobro": pregunta["pendientes"][0], "frase": frase, "fecha": fecha and fecha[0]}
         cuerpo = json.dumps({"id": "x", "object": "chat.completion", "created": 0, "model": "x", "choices": [
@@ -106,8 +106,8 @@ class ConServicios(unittest.TestCase):
 
         modelo = ThreadingHTTPServer(("127.0.0.1", 0), ModeloSimulado)
         cls.addClassCleanup(modelo.server_close)
-        cls.addClassCleanup(modelo.shutdown)
         threading.Thread(target=modelo.serve_forever, daemon=True).start()
+        cls.addClassCleanup(modelo.shutdown)
         api, agentes = puerto_libre(), puerto_libre()
         cls.API, cls.AGENTES = f"http://127.0.0.1:{api}", f"http://127.0.0.1:{agentes}"
         cls.entorno.update({"BUNKER_DB": f"host={cls.carpeta} dbname=postgres user=bunker",
