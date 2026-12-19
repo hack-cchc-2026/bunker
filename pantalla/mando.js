@@ -12,6 +12,7 @@ function pasos(a, caja, cobro) {
   if (!p || ['cerrado', 'reemplazado'].includes(p.seguimiento)) {
     l.push(['', caja.mes_sin_caja ? `Proyecté la caja: en el peor mes faltan <b>${plata(caja.saldo_peor)}</b>` : `Proyecté la caja: en el peor mes quedan <b>${plata(caja.saldo_peor)}</b>`]);
     if (p) l.push(p.seguimiento === 'cerrado' ? ['persona', `<b>${esc(a.decidido_por)}</b> rechazó mi última propuesta`] : ['', 'Volví a calcular: ya no hay nada que decidir']);
+    if (p?.seguimiento === 'cerrado' && a.vigente === false && p.sin_actuar?.sin_caja) l.push(['espera', 'La caja cambió: falta que pidas calcular de nuevo']);
     if (cobro) l.push(['espera', cobro.pago_anunciado ? `${esc(cobro.id)}: sigo el pago anunciado` : `${esc(cobro.id)}: espero saber cuándo lo pagan`]);
     return l;
   }
