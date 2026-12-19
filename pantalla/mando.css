@@ -12,6 +12,8 @@
 #presencia{position:relative;height:min(46vh,480px);margin:-8px -24px 0;flex:none;transition:height .4s}.mando #alba.activa #presencia{height:min(40vh,430px)}
 #presencia canvas{position:absolute;inset:0;width:100%;height:100%}#avatar{opacity:0;transition:opacity .6s;-webkit-mask:linear-gradient(#000 82%,transparent);mask:linear-gradient(#000 82%,transparent)}
 .con-avatar #avatar{opacity:1}#esfera{transition:opacity .6s}.con-avatar #esfera{opacity:.28}
+#figuras{position:absolute;right:20px;top:20px;display:grid;gap:8px}.mando #figuras button{width:44px;height:44px;min-height:0;padding:0;border-radius:50%;border:2px solid #34544d;background:#10231f center/cover;opacity:.6;transition:opacity .2s,border-color .2s}
+.mando #figuras button:hover,.mando #figuras button:focus-visible{opacity:1}.mando #figuras [aria-pressed=true]{opacity:1;border-color:rgb(var(--luz))}
 #estado i{font-style:normal;display:block;font-size:15px;color:var(--mut)}
 #estado{text-align:center;font-size:17px;color:var(--mut)}#estado b{font:700 26px/1 BC;color:var(--ink);display:block;margin-bottom:2px}#estado span{color:rgb(var(--luz))}
 .mando #alba-voz{max-width:none}.mando #alba-linea{font-size:19px;min-height:0;max-height:5.4em;text-wrap:pretty}.mando #alba-resto{color:#6f8a83}.mando #alba-pie{font-size:14px;min-height:0}
