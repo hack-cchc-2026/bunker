@@ -27,6 +27,7 @@ El trabajo del viernes partió en el repositorio privado. Al crear este, pasamos
 - Mercado Público: montos por mes de dos ofertas públicas por un cuartel de bomberos, sin nombres (`motor/cuartel.json`).
 - mindicador.cl: UF, dólar, cobre y tasa.
 - Banco Central de Chile, CChC y USGS: indicadores del gestor de riesgo (`riesgo/indicadores.json`, con enlaces). Del Banco Central usamos también la Encuesta de Expectativas Económicas, para la proyección a 11 meses (`docs/fuentes-macro.md`).
+- CChC: siete cifras de cuatro informes públicos de 2026, bajados el 19 de diciembre, con página y cita (`datos/macro-cchc.json`). Las extrajo una IA. Los PDF no están en el repositorio.
 - Las fuentes de las variables de mercado están enlazadas en `docs/variables-y-actores.md`.
 
 ## Componentes de terceros
