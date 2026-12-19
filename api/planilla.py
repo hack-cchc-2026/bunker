@@ -9,12 +9,11 @@ Tres hojas: «Obra», «Proyectado» (todos los meses) y «Real» (solo los mese
 Una celda vacía es un error, no un cero: si en un mes no hay plata, se escribe 0.
 """
 import io
-import math
 import re
 import sys
 import unicodedata
 import zipfile
-from datetime import date, datetime
+from datetime import date
 
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Font, PatternFill
@@ -33,7 +32,10 @@ TIPOS = {
 ROLES, SENTIDOS = ("inmobiliaria", "constructora", "contratista"), ("ingreso", "egreso")
 CAMPOS = ("Nombre", "Rol", "Último mes cerrado", "Caja inicial", "Nota")
 FIJAS = ("Partida", "Tipo", "Ingreso o egreso")
-MAX_BYTES, MAX_ABIERTO, MAX_FILAS, MAX_MESES, MAX_MONTO = 2_000_000, 30_000_000, 300, 120, 1e9
+MAX_BYTES, MAX_FILAS, MAX_MESES, MAX_MONTO, MIN_MONTO = 2_000_000, 300, 120, 1e9, 1e-6  # el mínimo es un peso
+# La planilla más grande que se acepta pesa 3,2 MB abierta. Un archivo chico puede abrirse enorme y agotar la memoria.
+MAX_ABIERTO, MAX_ESTILOS = 8_000_000, 1_000_000
+ERRORES_EXCEL = {"#REF!", "#N/A", "#VALUE!", "#NAME?", "#DIV/0!", "#NUM!", "#NULL!"}
 MUCHO = 100_000  # millones de pesos en un mes: casi siempre es una planilla escrita en pesos
 TIPICAS = (("Estados de pago", "estado_pago", "ingreso"), ("Devolución de retención", "retencion", "ingreso"),
            ("Materiales", "materiales", "egreso"), ("Sueldos", "mano_obra", "egreso"), ("Subcontratos", "subcontratos", "egreso"),
@@ -62,13 +64,15 @@ def _id_partida(nombre, sentido):  # igual que modelo/exportar.py
 
 
 def _mes(v):
-    """Primer día del mes, o None si no se entiende."""
-    if isinstance(v, datetime):
-        v = v.date()
-    if isinstance(v, date):
-        return v.replace(day=1)
+    """Primer día del mes, o None si no se entiende o no es de este siglo."""
+    if isinstance(v, date):  # incluye datetime
+        return date(v.year, v.month, 1) if 2000 <= v.year <= 2100 else None
     m = re.fullmatch(r"\s*(\d{4})-(\d{1,2})(?:-\d{1,2})?\s*", str(v or ""))
-    return date(int(m[1]), int(m[2]), 1) if m and 1 <= int(m[2]) <= 12 and int(m[1]) >= 1 else None
+    return date(int(m[1]), int(m[2]), 1) if m and 1 <= int(m[2]) <= 12 and 2000 <= int(m[1]) <= 2100 else None
+
+
+def _vacio(v):
+    return v is None or (isinstance(v, str) and not v.strip())
 
 
 def _sumar(inicio, n):
@@ -152,14 +156,16 @@ class _Lector:
         self.errores.append({"hoja": hoja, "celda": donde, "mensaje": mensaje})
 
     def numero(self, hoja, donde, v, que, negativo=False):
-        if v is None or (isinstance(v, str) and not v.strip()):
+        if _vacio(v):
             return self.error(hoja, donde, f"{que}: está vacío. Si no hay plata, escribe 0. Si hay una fórmula, guarda el archivo en Excel antes de subirlo")
-        if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or v != v:  # v != v: NaN
             return self.error(hoja, donde, f"{que}: «{str(v)[:40]}» no es un número")
         if v < 0 and not negativo:
             return self.error(hoja, donde, f"{que}: el monto es negativo. Escríbelo positivo: el signo lo da «Ingreso o egreso»")
         if abs(v) > MAX_MONTO:
             return self.error(hoja, donde, f"{que}: el monto es demasiado grande. Va en millones de pesos")
+        if 0 < abs(v) < MIN_MONTO:
+            return self.error(hoja, donde, f"{que}: es menos de un peso. Va en millones de pesos")
         return float(v)
 
     def tabla(self, hoja, filas):
@@ -181,12 +187,12 @@ class _Lector:
                 return [], {}
             meses.append(m)
         if len(meses) > MAX_MESES:
-            self.error(hoja, "", f"Hay más de {MAX_MESES} meses")
+            self.error(hoja, f"{get_column_letter(MAX_MESES + 4)}1", f"Hay más de {MAX_MESES} meses")
             return [], {}
         salida = {}
         for n, f in enumerate(filas[1:], 2):
             f = [*f, *[None] * (ancho - len(f))]
-            if all(v is None or (isinstance(v, str) and not v.strip()) for v in f):
+            if all(map(_vacio, f)):
                 continue
             if len(salida) >= MAX_FILAS:
                 self.error(hoja, f"A{n}", f"Hay más de {MAX_FILAS} partidas")
@@ -194,6 +200,8 @@ class _Lector:
             nombre, tipo, sentido = " ".join(str(f[0] or "").split()), POR_TIPO.get(_simple(f[1])), _simple(f[2])
             if not nombre or len(nombre) > 120:
                 self.error(hoja, f"A{n}", "Falta el nombre de la partida" if not nombre else "El nombre es demasiado largo")
+            elif nombre.upper() in ERRORES_EXCEL:
+                self.error(hoja, f"A{n}", f"El nombre tiene un error de Excel: {nombre}")
             if not tipo:
                 self.error(hoja, f"B{n}", f"Tipo «{str(f[1] or '')[:40]}» no existe. Usa uno de: {', '.join(TIPOS.values())}")
             if sentido not in SENTIDOS:
@@ -209,21 +217,48 @@ class _Lector:
         return meses, salida
 
 
+HOJAS = ("Obra", "Proyectado", "Real")
+
+
+class _NoSirve(ValueError):
+    """Un motivo que ya se entiende: llega tal cual a quien subió el archivo, con su hoja y su celda si las hay."""
+    def __init__(self, mensaje, hoja="", celda=""):
+        super().__init__(mensaje)
+        self.hoja, self.celda = hoja, celda
+
+
+def _filas(titulo, hoja):
+    """Las filas dentro del límite. Si hay algo escrito más allá es un error: no se ignora un dato en silencio."""
+    hoja.reset_dimensions()  # el tamaño que declara el archivo puede ser falso
+    alto, ancho, salida = MAX_FILAS * 2, MAX_MESES + 4, []
+    for n, f in enumerate(hoja.iter_rows(min_row=1, values_only=True), 1):
+        for i, v in enumerate(f, 1):
+            if (n > alto or i > ancho) and not _vacio(v):
+                raise _NoSirve(f"Hay datos fuera del límite de {MAX_FILAS} partidas y {MAX_MESES} meses. Bórralos o muévelos", titulo, f"{get_column_letter(i)}{n}")
+        if n <= alto:
+            salida.append(tuple(f[:ancho]))
+    return salida
+
+
 def _abrir(contenido):
     if len(contenido) > MAX_BYTES:
-        raise ValueError("El archivo pesa más de 2 MB")
+        raise _NoSirve("El archivo pesa más de 2 MB")
     try:
         with zipfile.ZipFile(io.BytesIO(contenido)) as z:
-            if sum(i.file_size for i in z.infolist()) > MAX_ABIERTO:
-                raise ValueError("El archivo es demasiado grande al abrirlo")
+            if sum(i.file_size for i in z.infolist()) > MAX_ABIERTO or any(
+                    i.file_size > MAX_ESTILOS for i in z.infolist() if i.filename.lower().endswith("styles.xml")):
+                raise _NoSirve("El archivo es demasiado grande al abrirlo")
         wb = load_workbook(io.BytesIO(contenido), data_only=True, read_only=True)
-        hojas = {_simple(h.title): h for h in wb.worksheets}
-        # Una fila y una columna más que el máximo: así se nota si sobra.
-        return {t: [tuple(f) for f in hojas[_simple(t)].iter_rows(values_only=True, max_row=MAX_FILAS * 2, max_col=MAX_MESES + 4)]
-                if _simple(t) in hojas else None for t in ("Obra", "Proyectado", "Real")}
+        hojas = {}
+        for h in wb.worksheets:
+            hojas.setdefault(_simple(h.title), []).append(h)
+        for t in HOJAS:
+            if len(hojas.get(_simple(t), ())) > 1:
+                raise _NoSirve(f"Hay más de una hoja «{t}». Deja solo una")
+        return {t: _filas(t, hojas[_simple(t)][0]) if _simple(t) in hojas else None for t in HOJAS}
+    except _NoSirve:
+        raise
     except ValueError as e:
-        if "demasiado grande" in str(e):
-            raise
         raise ValueError("No se pudo leer la planilla. Guárdala de nuevo como .xlsx") from e
     except Exception as e:  # archivo que no es Excel, dañado o con clave
         raise ValueError("No es una planilla Excel (.xlsx) que se pueda leer") from e
@@ -235,7 +270,7 @@ def leer(contenido):
     try:
         hojas = _abrir(contenido)
     except ValueError as e:
-        L.error("", "", str(e))
+        L.error(getattr(e, "hoja", ""), getattr(e, "celda", ""), str(e))
         return None, L.errores, avisos
     for t, filas in hojas.items():
         if filas is None:
@@ -254,7 +289,9 @@ def leer(contenido):
         if _simple(c) not in ficha:
             L.error("Obra", "", f"Falta la fila «{c}»")
     nombre, rol, nota = " ".join(str(dato("Nombre")[0] or "").split()), _simple(dato("Rol")[0]), str(dato("Nota")[0] or "").strip()
-    if not _simple(nombre) or len(nombre) > 80:
+    if nombre.upper() in ERRORES_EXCEL:
+        L.error("Obra", dato("Nombre")[1], f"El nombre tiene un error de Excel: {nombre}")
+    elif not _simple(nombre) or len(nombre) > 80:
         L.error("Obra", dato("Nombre")[1], "Escribe el nombre de la obra, de hasta 80 letras")
     if rol not in ROLES:
         L.error("Obra", dato("Rol")[1], f"El rol debe ser uno de: {', '.join(ROLES)}")
@@ -302,6 +339,8 @@ def leer(contenido):
     grande = max(v for _, montos, _ in [*proyectado.values(), *real.values()] for v in montos.values())
     if max(grande, abs(caja)) >= MUCHO:
         avisos.append(f"Hay montos de {max(grande, abs(caja)):,.0f} millones. ¿La planilla está en pesos? Va en millones.".replace(",", "."))
+    if len(nota) > 500:
+        avisos.append("La nota se corta en 500 letras.")
     if cerrados == len(meses):
         avisos.append("Todos los meses están cerrados: no queda nada que proyectar.")
     for s in SENTIDOS:

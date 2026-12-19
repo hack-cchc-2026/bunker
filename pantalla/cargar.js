@@ -1,7 +1,7 @@
 // Cargar una obra desde Excel. La API lee y revisa la planilla; aquí solo se muestra lo que entendió.
 const API = `http://${location.hostname}:19005`, $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
-const plata = n => `${n < 0 ? '−' : ''}$${Math.abs(Math.round(n)).toLocaleString('es-CL')} millones`;
+const plata = n => `${n < 0 ? '−' : ''}$${Math.abs(n).toLocaleString('es-CL', {maximumFractionDigits: Math.abs(n) < 10 ? 1 : 0})} millones`;
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const mes = (inicio, n = 1) => { const [a, m] = inicio.split('-').map(Number), t = a * 12 + m - 1 + n - 1; return `${MESES[t % 12]} de ${Math.floor(t / 12)}`; };
 $('#plantilla').href = `${API}/planillas/plantilla`;
@@ -41,18 +41,19 @@ async function crear(e) {
   e.preventDefault();
   const boton = e.target.querySelector('button'), persona = $('#persona').value.trim();
   if (!persona) return falla('Escribe tu nombre.');
-  boton.disabled = true; falla('');
+  boton.disabled = $('#archivo').disabled = true; falla('');   // sin otro archivo hasta saber si se creó
   try {
     const o = await enviar(`/planillas?persona=${encodeURIComponent(persona)}`);
     $('#archivo').value = '';
     mostrar(`<h2>Obra creada</h2><p><b>${esc(o.nombre)}</b> ya está en Bunker.</p>${o.rol === 'constructora'
       ? `<p><a class="boton pri" href="mando.html?obra=${encodeURIComponent(o.id)}">Abrir la obra</a></p>` : '<p>La revisión diaria ya la incluye. El centro de mando, por ahora, es solo para constructoras.</p>'}`);
   } catch (x) { falla(x.message); boton.disabled = false; }
+  finally { $('#archivo').disabled = false; }
 }
 $('#archivo').onchange = async e => {
   archivo = e.target.files[0]; falla(''); $('#resultado').hidden = true;
-  if (!archivo) return;
   const yo = ++turno;
+  if (!archivo) return;
   try { const r = await enviar('/planillas/revisar'); if (yo === turno) (r.lista ? entendido : errores)(r); }
   catch (x) { if (yo === turno) falla(x.message); }
   e.target.value = '';   // así se puede elegir el mismo archivo ya corregido

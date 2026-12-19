@@ -232,6 +232,12 @@ async def archivo(pedido: Pedido):
     return b"".join(partes)
 
 
+def puede_cargar(q: Quien = Depends(quien)):
+    """Una obra nueva no está en ninguna llave: la crea quien aprueba en todas. Se exige antes de abrir el archivo."""
+    q.exigir("aprueba", "*")
+    return q
+
+
 def excel(contenido, nombre):
     return Response(contenido, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(nombre, safe='')}.xlsx"})
@@ -250,21 +256,20 @@ def bajar_planilla(id: str):
 
 
 @app.post("/planillas/revisar")
-def revisar_planilla(contenido: bytes = Depends(archivo), q: Quien = Depends(quien)):
+def revisar_planilla(q: Quien = Depends(puede_cargar), contenido: bytes = Depends(archivo)):
     """Muestra qué entendió, qué celda corregir y cómo queda la caja. NO guarda nada."""
-    q.exigir("aprueba")
     return planilla.revisar(contenido)
 
 
 @app.post("/planillas", status_code=201)
-def cargar_planilla(persona: str | None = Query(default=None, min_length=1, max_length=80), contenido: bytes = Depends(archivo),
-                    q: Quien = Depends(quien)):
+def cargar_planilla(persona: str | None = Query(default=None, min_length=1, max_length=80), q: Quien = Depends(puede_cargar),
+                    contenido: bytes = Depends(archivo)):
     """Crea una obra nueva. Con errores responde 422, y 409 si la obra ya existe: nunca la reemplaza."""
     q = q.firma(persona)
     obra, errores, _ = planilla.leer(contenido)
     with permisos.accion(q, "aprueba", obra and obra["id"]) as detalle:
-        if not (q.persona or "").strip():
-            raise HTTPException(422, "Falta el nombre de quien carga la obra")
+        if not permisos._nombre_valido((q.persona or "").replace("\x00", "")):
+            raise HTTPException(422, "Falta el nombre de quien carga la obra. «sistema» está reservado")
         if errores:
             raise HTTPException(422, errores)
         responder(planilla.guardar, obra)

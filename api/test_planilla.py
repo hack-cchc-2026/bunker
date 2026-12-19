@@ -3,6 +3,7 @@ import io
 import json
 import os
 import unittest
+import zipfile
 from datetime import date
 from unittest.mock import patch
 
@@ -30,6 +31,19 @@ def cambiar(contenido, f):
     f(wb)
     salida = io.BytesIO()
     wb.save(salida)
+    return salida.getvalue()
+
+
+def reescribir(contenido, parte, f):
+    """Cambia el XML de una parte, para armar archivos que Excel no guardaría."""
+    salida = io.BytesIO()
+    with zipfile.ZipFile(io.BytesIO(contenido)) as a, zipfile.ZipFile(salida, "w", zipfile.ZIP_DEFLATED) as b:
+        for i in a.infolist():
+            x = a.read(i)
+            if i.filename == parte:
+                antes, x = x, f(x)
+                assert x != antes, "no cambió nada"
+            b.writestr(i.filename, x)
     return salida.getvalue()
 
 
@@ -113,6 +127,48 @@ class Lectura(unittest.TestCase):
             self.assertIsNone(obra)
             self.assertEqual(len(errores), 1)
 
+    def test_nada_fuera_del_limite_se_ignora_en_silencio(self):
+        for hoja, celda in (("Proyectado", "D601"), ("Proyectado", "A5000"), ("Real", "DU3"), ("Obra", "EA1")):
+            def lejos(wb): wb[hoja][celda] = 777
+            self.uno(lejos, hoja, celda, "fuera del límite")
+        def formato(wb): wb["Proyectado"]["EA900"] = " "
+        self.assertEqual(planilla.leer(cambiar(self.buena, formato))[1], [])  # una celda en blanco no molesta
+
+    def test_numeros_y_meses_imposibles_dicen_su_celda(self):
+        for v, trozo in ((int("9" * 400), "demasiado grande"), (1e-320, "menos de un peso"), (1e-7, "menos de un peso")):
+            def poner(wb): wb["Proyectado"]["E4"] = 5
+            def en_xml(x, v=v): return x.replace(b'<c r="E4" t="n"><v>5</v>', f'<c r="E4" t="n"><v>{v}</v>'.encode())
+            obra, errores, _ = planilla.leer(reescribir(cambiar(self.buena, poner), "xl/worksheets/sheet3.xml", en_xml))
+            self.assertIsNone(obra)
+            self.assertEqual([(e["hoja"], e["celda"]) for e in errores], [("Proyectado", "E4")])
+            self.assertIn(trozo, errores[0]["mensaje"])
+        for mes in ("9999-12", "0001-01"):
+            def fecha(wb): wb["Proyectado"]["D1"] = mes
+            self.uno(fecha, "Proyectado", "D1", "va un mes")
+
+    def test_errores_de_excel_en_nombres_y_hojas_dobles(self):
+        def obra(wb): wb["Obra"]["B2"] = "#REF!"
+        def partida(wb): wb["Proyectado"]["A4"] = "#N/A"
+        def doble(wb): wb.copy_worksheet(wb["Proyectado"]).title = "proyectado!"
+        self.uno(obra, "Obra", "B2", "error de Excel")
+        self.assertIn(("Proyectado", "A4"), [x[:2] for x in self.errores(partida)])
+        self.uno(doble, "", "", "más de una hoja")
+
+    def test_un_archivo_chico_que_se_abre_enorme_se_rechaza_sin_abrirlo(self):
+        estilos = reescribir(self.buena, "xl/styles.xml", lambda x: x.replace(b"</cellXfs>", b"<xf/>" * 400_000 + b"</cellXfs>"))
+        celdas = reescribir(self.buena, "xl/worksheets/sheet3.xml", lambda x: x.replace(b"</row>", b'<c r="A50"/>' * 800_000 + b"</row>", 1))
+        with patch.object(planilla, "load_workbook", side_effect=AssertionError("no debía abrirlo")):
+            for x in (estilos, celdas):
+                self.assertLess(len(x), 100_000)
+                self.assertIn("demasiado grande", planilla.leer(x)[1][0]["mensaje"])
+
+    def test_la_planilla_mas_grande_que_se_permite_si_entra(self):
+        meses = [planilla._sumar(date(2026, 1, 1), i) for i in range(planilla.MAX_MESES)]
+        filas = [[f"Partida {i} con un nombre bastante largo", "Materiales", "egreso", *[123456.789123 + i] * len(meses)] for i in range(planilla.MAX_FILAS)]
+        ficha = list(zip(planilla.CAMPOS, (NOMBRE, "constructora", meses[-1], 1, "")))
+        obra, errores, _ = planilla.leer(planilla._libro(ficha, filas, filas, meses, len(meses)))
+        self.assertEqual((errores, len(obra["partidas"])), ([], planilla.MAX_FILAS))
+
     def test_un_nombre_no_se_exporta_como_formula(self):
         o = demo()
         o["partidas"][0]["nombre"] = "=1+1"
@@ -139,7 +195,7 @@ class Api(Base):
             self.assertTrue(r["lista"])
             self.assertEqual((round(r["caja"]["saldo_peor"]), r["obra"]["mes_final"][:7]), (419, "2027-11"))
             self.assertEqual(self.pedir(f"/proyectos/{ID}").status_code, 404)
-            self.assertEqual(self.subir("/planillas", self.buena).status_code, 422)  # sin nombre
+            self.assertEqual([self.subir(f"/planillas{x}", self.buena).status_code for x in ("", "?persona=sistema", "?persona=%00")], [422] * 3)
             self.assertEqual(self.subir("/planillas?persona=Ana", self.buena).status_code, 201)
             self.assertEqual(round(self.pedir(f"/proyectos/{ID}/caja").json()["saldo_peor"]), 419)
             self.assertEqual(self.subir("/planillas?persona=Ana", self.buena).status_code, 409)
@@ -151,11 +207,13 @@ class Api(Base):
             self.assertEqual((mala.status_code, mala.json()["detail"][0]["hoja"]), (422, ""))
             self.assertEqual(self.subir("/planillas/revisar", b"x" * (planilla.MAX_BYTES + 1)).status_code, 413)
         self.assertEqual([x[0] + ":" + x[3] for x in self.resumen()],
-                         ["cargar_planilla:fallido", "cargar_planilla:hecho", "cargar_planilla:fallido", "cargar_planilla:fallido"])
+                         ["cargar_planilla:fallido"] * 3 + ["cargar_planilla:hecho", "cargar_planilla:fallido", "cargar_planilla:fallido"])
 
     def test_con_llaves_solo_crea_quien_aprueba_todas_las_obras(self):
-        otra, propone, todas = (permisos.crear(*x) for x in (("Ana", "aprueba", ["otra"]), ("Beto", "propone", ["*"]), ("Carla", "aprueba", ["*"])))
+        otra, propone, todas = (permisos.crear(*x) for x in (("Ana", "aprueba", [ID]), ("Beto", "propone", ["*"]), ("Carla", "aprueba", ["*"])))
         self.assertEqual(self.subir("/planillas/revisar", self.buena).status_code, 401)
+        with patch.object(planilla, "leer", side_effect=AssertionError("leyó sin permiso")):
+            self.assertEqual([self.subir(x, self.buena, k).status_code for x in ("/planillas", "/planillas/revisar") for k in (otra, propone)], [403] * 4)
         self.assertEqual([self.subir("/planillas", self.buena, k).status_code for k in (None, otra, propone, todas)], [401, 403, 403, 201])
 
 
