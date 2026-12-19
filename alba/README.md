@@ -5,7 +5,7 @@ Le preguntas algo, lo explica hablando y la pantalla cambia en la palabra justa.
 ```
 uvicorn servidor:app --host 127.0.0.1 --port 19008     # desde alba/, con las API en 19005 y 19007
 ```
-Ver: http://127.0.0.1:19008/alba.html
+Ver: http://127.0.0.1:19008/mando.html
 
 | Dile | Hace |
 |---|---|
@@ -32,7 +32,7 @@ Para que conteste en voz alta, nómbrala: «Alba, ¿qué me recomiendas?». Con 
 - Sin llave, usa la voz del navegador. Si no hay, muestra subtítulos.
 
 ## Micrófono
-Chrome reconoce la voz con un servicio de Google: el audio sale del computador. Además exige HTTPS o `localhost`. Desde otro computador, abre un túnel y entra por http://localhost:19008/alba.html:
+Chrome reconoce la voz con un servicio de Google: el audio sale del computador. Además exige HTTPS o `localhost`. Desde otro computador, abre un túnel y entra por http://localhost:19008/mando.html:
 ```
 ssh -N -L 19008:SERVIDOR:19008 -L 19005:SERVIDOR:19005 -L 19007:SERVIDOR:19007 USUARIO@SERVIDOR
 ```
@@ -44,3 +44,9 @@ Siempre se puede escribir en vez de hablar.
 - Preguntar por un plazo nuevo crea una propuesta en esa obra, igual que el botón. Para ensayar usa `?obra=<copia>`.
 - Si ya escribiste tu nombre o un motivo, o corregiste el mensaje, hablar no cambia la opción marcada ni el plazo.
 - Si alguien decide desde otro computador, se entera al recargar o al preguntarle.
+
+## Avatar 3D
+`pantalla/avatar.js` dibuja a Alba como analista financiera sobre el centro de mando. Los labios siguen la letra que suena (`bocaDe`, en `alba-guion.js`) y se abren según el volumen. Mira lo que está mostrando, parpadea y ladea la cabeza cuando escucha.
+- Pesa 4 MB y se descarga una vez. Si el equipo no llega a 40 cuadros por segundo, baja la nitidez y después los cuadros.
+- Sin 3D, o si falla la carga, queda la esfera y todo lo demás funciona. Con «reducir movimiento» deja quietos el cuerpo y la cabeza; siguen los labios, el parpadeo y la mirada.
+- Es una figura genérica, no una persona real. Modelo: Microsoft RocketBox (MIT), licencia en `pantalla/avatar/`.
