@@ -1,21 +1,48 @@
-"""Cómo cada riesgo mueve la caja de una obra. Sin IA: solo reglas que se pueden revisar.
+"""Cómo cada riesgo mueve la caja. Sin IA: solo reglas que se pueden revisar.
 
-Una obra es un dict:
-  contrato      monto total
-  caja_inicial  saldo al partir
-  semana_actual lo anterior ya ocurrió y ningún riesgo lo cambia
+Un proyecto es un dict:
+  rol             constructora (por defecto), contratista o inmobiliaria
+  contrato        monto total del contrato de obra
+  caja_inicial    saldo al partir
+  semana_actual   lo anterior ya ocurrió y ningún riesgo lo cambia
   semana_termino  término contractual de la obra
-  movimientos   lista de {semana, tipo, monto}; monto > 0 entra, < 0 sale
-Tipos que los riesgos reconocen: estado_pago, retencion, materiales, subcontratos,
-mano_obra, gastos_generales. Los demás (por ejemplo, créditos) no se tocan.
+  movimientos     lista de {semana, tipo, monto}; monto > 0 entra, < 0 sale
+Qué tipos mueve cada riesgo según el rol está en riesgos.json, en "roles".
+Los tipos que no aparecen ahí (por ejemplo, créditos) no se tocan.
 """
 import json
+import math
 from pathlib import Path
 
 CATALOGO = json.loads(Path(__file__).with_name("riesgos.json").read_text(encoding="utf-8"))
 SUP = CATALOGO["supuestos_generales"]
-AVANCE = {"estado_pago", "retencion", "materiales", "subcontratos", "mano_obra"}
+ROLES = CATALOGO["roles"]
+SEMANAS_MES = 4  # simplificación: 13 meses de 4 semanas al año
 IDS = [r["id"] for r in CATALOGO["riesgos"]]
+
+
+def choques_desde(obra, variables):
+    """Convierte {id: {supuesto, actual}} en el tamaño de cada riesgo. Si va mejor que lo supuesto, es 0."""
+    c = {}
+    for k, v in variables.items():
+        sup, act = v["supuesto"], v["actual"]
+        if k in ("venta_lenta", "alza_costos", "atraso_obra") and sup <= 0:
+            raise ValueError(f"{k}: el valor supuesto debe ser mayor que 0")
+        if k == "venta_lenta":
+            x = (sup - act) / sup * 100
+        elif k == "pago_atrasado":
+            x = math.ceil((act - sup) / 7)
+        elif k == "alza_costos":
+            x = (act / sup - 1) * 100
+        elif k == "atraso_obra":
+            # Puntos de avance que faltan, al ritmo semanal programado hasta hoy
+            x = math.ceil((sup - act) / (sup / obra["semana_actual"]))
+        elif k == "garantia_cobrada":
+            x = act - sup
+        else:
+            raise ValueError(f"Variable desconocida: {k}")
+        c[k] = max(0, round(x, 6))
+    return c
 
 
 def aplicar(obra, choques):
@@ -25,12 +52,18 @@ def aplicar(obra, choques):
         raise ValueError(f"Riesgo desconocido: {sorted(malos)}")
     if any(v < 0 for v in choques.values()):
         raise ValueError("Los valores de riesgo no pueden ser negativos")
-    hoy, contrato = obra["semana_actual"], obra["contrato"]
+    rol = ROLES[obra.get("rol", "constructora")]
+    hoy, contrato, fin = obra["semana_actual"], obra["contrato"], obra["semana_termino"]
     atraso_obra = int(choques.get("atraso_obra", 0))
-    # Venta lenta y pago atrasado golpean lo mismo (cuándo paga el mandante):
-    # se toma el mayor, para no contar dos veces el mismo atraso.
-    por_venta = round(choques.get("venta_lenta", 0) / 100 * SUP["semanas_atraso_por_100pct_brecha_venta"])
-    atraso_cobro = max(por_venta, int(choques.get("pago_atrasado", 0)))
+    atraso_cobro = int(choques.get("pago_atrasado", 0))
+    brecha = choques.get("venta_lenta", 0) / 100
+    if brecha >= 1:
+        raise ValueError("Con 100 % de brecha no hay ventas: el caso no se puede proyectar")
+    estira = rol["venta_lenta"] == "estira_ventas"
+    if not estira:
+        # Para quien cobra por avance, venta lenta y pago atrasado golpean lo mismo:
+        # se toma el mayor, para no contar dos veces el mismo atraso.
+        atraso_cobro = max(atraso_cobro, round(brecha * SUP["semanas_atraso_por_100pct_brecha_venta"]))
     alza = choques.get("alza_costos", 0) / 100
     garantia = choques.get("garantia_cobrada", 0) / 100
 
@@ -38,28 +71,51 @@ def aplicar(obra, choques):
     for m in obra["movimientos"]:
         m = dict(m)
         if m["semana"] > hoy:
-            if m["tipo"] in AVANCE:
+            if estira and m["tipo"] == "ventas":
+                # Vender más lento estira en el tiempo las ventas que faltan
+                m["semana"] = hoy + math.ceil(round((m["semana"] - hoy) / (1 - brecha), 6))
+            if m["tipo"] in rol["avance"]:
                 m["semana"] += atraso_obra
-            if m["tipo"] in ("estado_pago", "retencion"):
+            if m["tipo"] in rol["cobros"]:
                 m["semana"] += atraso_cobro
-            if m["tipo"] in ("materiales", "subcontratos"):
+            if m["tipo"] in rol["precio"]:
                 m["monto"] *= 1 + alza
             if m["tipo"] == "retencion" and garantia:
                 continue
         salida.append(m)
 
-    fin = obra["semana_termino"]
     if atraso_obra:
         gg = [m["monto"] for m in obra["movimientos"] if m["tipo"] == "gastos_generales"]
         semanal = sum(gg) / fin
         salida += [{"semana": fin + i, "tipo": "gastos_generales", "monto": semanal}
                    for i in range(1, atraso_obra + 1)]
         pct = min(atraso_obra * 7 * SUP["multa_por_dia_pct_contrato"], SUP["tope_multa_pct_contrato"])
-        salida.append({"semana": fin + atraso_obra, "tipo": "multa", "monto": -contrato * pct / 100})
+        salida.append({"semana": fin + atraso_obra, "tipo": "multa", "monto": rol["multa"] * contrato * pct / 100})
     if garantia:
         salida.append({"semana": max(fin + atraso_obra, hoy + 1), "tipo": "garantia",
-                       "monto": -contrato * garantia})
+                       "monto": rol["garantia"] * contrato * garantia})
     return salida
+
+
+def por_mes(movimientos):
+    meses = {}
+    for m in movimientos:
+        k = max(1, math.ceil(m["semana"] / SEMANAS_MES))
+        meses[k] = meses.get(k, 0) + m["monto"]
+    return meses
+
+
+def evaluar_variables(obra, variables):
+    """Por variable: supuesto, actual, tamaño del riesgo, efecto en la caja de cada mes y caja resultante."""
+    base, filas = por_mes(obra["movimientos"]), []
+    for k, v in variables.items():
+        c = choques_desde(obra, {k: v})
+        nuevo = por_mes(aplicar(obra, c))
+        efecto = {m: round(nuevo.get(m, 0) - base.get(m, 0), 1) for m in sorted(set(base) | set(nuevo))}
+        filas.append({"variable": k, "supuesto": v["supuesto"], "actual": v["actual"], "riesgo": c[k],
+                      "efecto_por_mes": {m: e for m, e in efecto.items() if e}, **resumen(obra, c)})
+    return {"base": resumen(obra), "variables": filas,
+            "todas_juntas": resumen(obra, choques_desde(obra, variables))}
 
 
 def resumen(obra, choques=None):
@@ -112,11 +168,44 @@ def obra_prueba():
             "semana_termino": meses * 4, "movimientos": movs}
 
 
+def proyecto_prueba(rol):
+    """El mismo edificio INVENTADO visto por cada rol ($ millones, sin IVA)."""
+    if rol == "constructora":
+        return {"rol": rol, **obra_prueba()}
+    movs = []
+    if rol == "contratista":  # un subcontrato de 900 (25 % de la obra)
+        for mes in range(1, 13):
+            s = mes * 4
+            movs += [{"semana": s + 4, "tipo": "estado_pago", "monto": 75 * 0.95},
+                     {"semana": s, "tipo": "materiales", "monto": -75 * 0.40},
+                     {"semana": s, "tipo": "mano_obra", "monto": -75 * 0.42},
+                     {"semana": s, "tipo": "gastos_generales", "monto": -75 * 0.08}]
+        movs.append({"semana": 60, "tipo": "retencion", "monto": 45})
+        return {"rol": rol, "contrato": 900, "caja_inicial": 80, "semana_actual": 16,
+                "semana_termino": 48, "movimientos": movs}
+    if rol != "inmobiliaria":
+        raise ValueError(f"Rol desconocido: {rol}")
+    for mes in range(1, 13):
+        movs += [{"semana": mes * 4, "tipo": "pago_constructora", "monto": -300},
+                 {"semana": mes * 4, "tipo": "costos_directos", "monto": -40},
+                 {"semana": mes * 4, "tipo": "gastos_generales", "monto": -20},
+                 {"semana": mes * 4, "tipo": "ventas", "monto": 75}]  # pies y cuotas de promesas
+    movs += [{"semana": 48 + 4 * i, "tipo": "ventas", "monto": 750} for i in range(1, 7)]  # escrituras
+    movs += [{"semana": 4 * i, "tipo": "credito", "monto": 240} for i in range(1, 13)]
+    movs.append({"semana": 76, "tipo": "credito", "monto": -240 * 12 * 1.06})
+    return {"rol": rol, "contrato": 3600, "caja_inicial": 700, "semana_actual": 16,
+            "semana_termino": 48, "movimientos": movs}
+
+
 if __name__ == "__main__":
-    base, filas = tabla(obra_prueba())
-    print("Obra de prueba inventada, $ millones, sin IVA")
-    print("Base:", base)
-    print(f"{'riesgo':<17}{'nivel':<7}{'valor':>6}{'sin caja':>10}{'peor':>9}{'Δ peor':>9}{'Δ final':>9}")
-    for f in filas:
-        print(f"{f['riesgo']:<17}{f['nivel']:<7}{f['valor']:>6}{str(f['semana_sin_caja'] or '—'):>10}"
-              f"{f['saldo_peor']:>9}{f['impacto_peor']:>9}{f['impacto_final']:>9}")
+    ejemplo = {r["id"]: r["variable_ejemplo"] for r in CATALOGO["riesgos"]}
+    print("Edificio inventado, $ millones, sin IVA. Semana sin caja y peor saldo futuro.")
+    for rol in ROLES:
+        ev = evaluar_variables(proyecto_prueba(rol), ejemplo)
+        print(f"\n{rol.upper()}")
+        print(f"  {'variable':<18}{'supuesto':>9}{'actual':>8}{'sin caja':>10}{'peor':>10}{'final':>10}")
+        filas = [{"variable": "base", "supuesto": "", "actual": "", **ev["base"]}, *ev["variables"],
+                 {"variable": "todas juntas", "supuesto": "", "actual": "", **ev["todas_juntas"]}]
+        for f in filas:
+            print(f"  {f['variable']:<18}{f['supuesto']:>9}{f['actual']:>8}"
+                  f"{str(f['semana_sin_caja'] or '—'):>10}{f['saldo_peor']:>10}{f['saldo_final']:>10}")

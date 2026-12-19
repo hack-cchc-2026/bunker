@@ -1,5 +1,6 @@
 import unittest
-from riesgos import CATALOGO, aplicar, obra_prueba, resumen
+from riesgos import (CATALOGO, ROLES, aplicar, choques_desde, evaluar_variables,
+                     obra_prueba, proyecto_prueba, resumen)
 
 
 class TestRiesgos(unittest.TestCase):
@@ -50,6 +51,29 @@ class TestRiesgos(unittest.TestCase):
     def test_riesgo_desconocido_falla(self):
         with self.assertRaises(ValueError):
             aplicar(self.obra, {"terremoto": 1})
+
+    def test_variables_a_mano(self):
+        v = {r["id"]: r["variable_ejemplo"] for r in CATALOGO["riesgos"]}
+        # 28 de 40 = 30 % menos; 28 días = 4 semanas; 6 puntos a 33/16 por semana = 2,9 -> 3
+        self.assertEqual(choques_desde(self.obra, v), {"venta_lenta": 30, "pago_atrasado": 4,
+                         "alza_costos": 8, "atraso_obra": 3, "garantia_cobrada": 0})
+
+    def test_ir_mejor_que_lo_supuesto_no_es_riesgo(self):
+        v = {"venta_lenta": {"supuesto": 40, "actual": 50}, "alza_costos": {"supuesto": 100, "actual": 95}}
+        self.assertEqual(choques_desde(self.obra, v), {"venta_lenta": 0, "alza_costos": 0})
+
+    def test_efecto_por_mes_cuadra_con_saldo_final(self):
+        v = {r["id"]: r["variable_ejemplo"] for r in CATALOGO["riesgos"]}
+        for rol in ROLES:
+            ev = evaluar_variables(proyecto_prueba(rol), v)
+            for f in ev["variables"]:
+                self.assertAlmostEqual(sum(f["efecto_por_mes"].values()),
+                                       f["saldo_final"] - ev["base"]["saldo_final"], delta=0.5)
+
+    def test_venta_lenta_estira_ventas_de_la_inmobiliaria(self):
+        p = proyecto_prueba("inmobiliaria")
+        ventas = [m["semana"] for m in aplicar(p, {"venta_lenta": 50}) if m["tipo"] == "ventas"]
+        self.assertEqual(max(ventas), 16 + (72 - 16) * 2)
 
 
 if __name__ == "__main__":
