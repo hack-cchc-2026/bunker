@@ -1,6 +1,6 @@
 # Backend por agentes
 
-Un servicio por agente, cada uno en su carpeta, con su código, sus datos y sus pruebas. **Funciona con una obra inventada, pero no está conectado a la demo**, que usa Vigía y Consejero (`agentes/`). Hoy sus agentes son reglas en código, sin IA: revisan, citan la evidencia y proponen; una persona decide.
+Un servicio por agente, cada uno en su carpeta, con su código, sus datos y sus pruebas. **Es la demo principal y funciona con obras inventadas:** `python backend/levantar.py --demo`. No comparte datos con la segunda demo, que usa Vigía y Consejero (`agentes/`). Hoy sus agentes son reglas en código, sin IA: revisan, citan la evidencia y proponen; una persona decide.
 
 ```mermaid
 flowchart LR

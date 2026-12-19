@@ -1,5 +1,7 @@
 # Arquitectura de Bunker
 
+> **Hay dos demos.** La principal son los cinco agentes, el supervisor y Alba para el gerente general: su arquitectura está en [`backend/`](../backend/README.md). Esta página explica la segunda, con Vigía y Consejero.
+
 **En una frase:** la IA lee y redacta, el motor calcula y una persona decide.
 
 ```mermaid
@@ -63,7 +65,7 @@ El navegador habla con un solo servidor propio. Quién puede ver cada obra lo de
 | Lector de contratos escaneados (`agentes/contrato.py`) | **Sin conectar.** Probado con un solo contrato, inventado |
 | Proyección económica a 11 meses (`riesgo/proyeccion.py`) | **Sin conectar.** Es un escenario para comparar |
 | Gestor de riesgo (`riesgo/gestor.py`) | **Sin conectar.** Entrega un informe. La API sí usa su revisión de datos (`curar.py`) |
-| Cinco agentes separados, supervisor y orquestador ([`backend/`](../backend/README.md)) | **Aparte de la demo.** Revisan obras inventadas y dejan avisos por aprobar. El gerente general los ve en `pantalla/gerente.html`, con un semáforo y una conversación por escrito. No envían nada |
+| Cinco agentes separados, supervisor y orquestador ([`backend/`](../backend/README.md)) | **La demo principal, en otro programa.** Revisan obras inventadas y dejan avisos por aprobar. El gerente general los ve en `pantalla/gerente.html`, con un semáforo y una conversación por escrito. No envían nada |
 | Retorno de un piloto (`scripts/piloto.py`) | **Sin conectar.** Es una planilla de cálculo: no hemos hecho un piloto |
 
 Lo que está sin conectar no participa en ninguna cifra ni decisión de la demo. Cómo correrlo: [instalación](instalacion.md#opcional-probar-lo-que-todavía-no-está-conectado).
