@@ -13,7 +13,7 @@ Obra: el edificio de 80 departamentos de T3, vista desde la constructora.
 
 1. **Calma.** Con pago a 30 días, la caja nunca baja de $419 millones.
 2. **Señal.** La inmobiliaria avisa que pagará a 75 días. Se carga el dato.
-3. **Aviso.** El Vigía recalcula y dice qué mes falta plata, cuánto y por qué.
+3. **Aviso.** El agente recalcula y dice qué mes falta plata, cuánto y por qué.
 4. **Opciones.** El Consejero simula y compara:
    - **Pagar 4 semanas más tarde a los contratistas:** la constructora queda con $60 millones a favor, pero al eléctrico le faltan $36 millones. El agente lo advierte y no lo recomienda.
    - **Comprar terminaciones por anticipado:** ahorra $4 millones, pero la falta de caja sube a $474 millones. Por ahora, no.
@@ -70,8 +70,8 @@ Hoy funcionan la primera y la última. No repite un aviso si nada cambió.
    | Paga a 30 días | +$419 millones (julio 2027) | No falta |
    | **Paga a 75 días, sin traspaso** | **−$315 millones (marzo 2027)** | **Enero 2027** |
 
-   - `modelo/` (Benjamín) y `motor/` (Mauricio) dan los mismos $315 millones. Los $443 eran un redondeo del motor: contaba 45 días como 7 semanas. Corregido en `~/trabajo/entrega-mauricio`, **falta el commit**: la base de la entrega (`91ad486`) todavía da 443.
+   - `modelo/`, `motor/` y el Consejero dan los mismos $315 millones, calculados por separado en `modelo/` y `motor/`.
    - Enero supone que el estado de pago de diciembre también se paga a 75 días. Si ese se paga a 30, el primer mes sin caja es febrero; el monto no cambia.
-   - Si la constructora traspasa todo el atraso, se salva (peor saldo +$241 millones), pero al contratista eléctrico le faltan $62 millones en marzo; sin traspaso su mínimo es +$21 millones. Versión: rama `benjamin/gestor-riesgo`, `045b401`.
+   - Si la constructora traspasa todo el atraso, se salva (peor saldo +$241 millones), pero al contratista eléctrico le faltan $62 millones en marzo; sin traspaso su mínimo es +$21 millones.
    - Son cifras de un edificio ficticio, con supuestos sin validar.
 2. **Validar con mentores el sábado:** plazo real de pago, si se traspasa el atraso y quién decide en la constructora.
