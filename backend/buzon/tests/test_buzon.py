@@ -12,6 +12,9 @@ ENTORNO = {"BUNKER_LLAVES_EMPRESA": f"una:{UNA},dos:{DOS}", "BUNKER_DATOS_URL": 
 
 
 class Lectura(unittest.TestCase):
+    def test_el_numero_del_nombre_de_la_obra_no_es_un_plazo(self):
+        self.assertEqual(leer("Cambio de plazo", "Pagaremos los estados de pago del Edificio T3 a 75 días corridos, no a 30.")[0], 75)
+
     def test_un_plazo_total_y_claro(self):
         for texto, dias in (
                 ("Pagaremos a 75 días.", 75), ("Pagaremos\na 75\ndías corridos.", 75), ("El plazo de pago será de 90 días.", 90),
