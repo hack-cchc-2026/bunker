@@ -36,7 +36,7 @@ class Credenciales:
         self._web, self._candado = web, threading.Lock()
         try:
             self._de = {k: service_account.Credentials.from_service_account_file(llave, scopes=[p]) for k, p in PERMISOS.items()}
-        except (OSError, ValueError):
+        except (OSError, ValueError, TypeError, AttributeError, LookupError):  # también si el archivo es un JSON con otra forma
             raise AlmacenCaido("No se pudo leer la llave de Google Drive") from None  # sin la ruta ni el contenido
 
     def _transporte(self, url, method="GET", body=None, headers=None, timeout=None, **_):
@@ -176,9 +176,18 @@ class Drive:
         return b"".join(partes)
 
 
+def revisar_entorno():
+    """True si Drive está configurado y False si no. A medias no se enciende: guardar en la carpeta local sin avisar sería peor."""
+    faltan = [v for v in ("BUNKER_DRIVE_LLAVE", "BUNKER_DRIVE_UNIDAD", "BUNKER_DRIVE_CARPETA") if not os.environ.get(v)]
+    if 0 < len(faltan) < 3:
+        raise RuntimeError(f"Google Drive está configurado a medias. Falta {' y '.join(faltan)}")
+    return not faltan
+
+
 def desde_entorno():
     """None si no está configurado: entonces se usa la carpeta local."""
-    if not (llave := os.environ.get("BUNKER_DRIVE_LLAVE")):
+    if not revisar_entorno():
         return None
+    llave = os.environ["BUNKER_DRIVE_LLAVE"]
     web = httpx.Client(timeout=ESPERA, trust_env=False)
     return Drive(os.environ.get("BUNKER_DRIVE_UNIDAD"), os.environ.get("BUNKER_DRIVE_CARPETA"), Credenciales(llave, web), web, round(float(os.environ.get("BUNKER_DRIVE_MAX_MB", 10)) * 1024 * 1024))

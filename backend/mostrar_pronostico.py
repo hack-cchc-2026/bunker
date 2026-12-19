@@ -40,7 +40,7 @@ def dia(f):
 
 def contar(p):
     c, v, t = p["costo_uf"], p["valor_ganado"], p["termino_estimado"]
-    print(f"   v{p['version']} {p['estado']} · avance medido el {dia(p['medido_el'])} · segunda fuente: {p['comprobacion']}")
+    print(f"   v{p['version']} {p['estado']} · avance medido el {dia(p['medido_el'])} · otro documento: {p['comprobacion']}")
     print(f"     Término: {dia(t['min'])} a {dia(t['max'])} (programa {dia(p['termino_programado'])}) · atraso real: {rango(p['desvio_dias'])} días")
     print(f"     Comprometido: {dia(p['fecha_comprometida'])} · atraso con multa: {rango(p['dias_con_multa'])} días")
     print(f"     Costo: {rango(c['total'])} UF = multa {rango(c['multa'])} + mes extra {rango(c['mes_extra'])} + materiales {rango(c['materiales'])}")

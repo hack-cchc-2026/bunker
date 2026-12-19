@@ -2,10 +2,11 @@
 from datetime import date
 
 from bunker_shared.contratos import Base
-from pydantic import Field
+from pydantic import Field, ValidationError
 
 from .estimar_desvio import _numero, leer_partidas
 
+CAMBIA_REGLAS = "Cambia los umbrales o los supuestos del cálculo: lo aprueba una persona. Mientras tanto rige la configuración anterior"
 CONFIANZA_MINIMA = 0.7  # supuesto: con menos, lo revisa una persona
 MALOS = (ValueError, LookupError, TypeError, AttributeError, ArithmeticError)
 
@@ -19,6 +20,16 @@ class Documento(Base):
     fecha: date
     reemplaza: list[str] = []  # nombres de otros documentos vigentes, además del que se llame igual
     anexo_de: str | None = None  # nombre del contrato; sin él, el único vigente
+
+
+def abrir(ficha):
+    """Una ficha ya leída. Si no calza, dice qué campos fallan, sin repetir su contenido."""
+    if not isinstance(ficha, dict):
+        raise ValueError("La ficha no tiene la forma de un documento")
+    try:
+        return Documento(**ficha)
+    except ValidationError as e:
+        raise ValueError("La ficha viene incompleta o con datos de más: " + ", ".join(sorted({str(x["loc"][0]) for x in e.errors() if x["loc"]}))) from None
 
 
 def _contrato(c):
@@ -65,7 +76,34 @@ def preparar(d, leido):
             raise ValueError("No se sabe de qué contrato es el anexo")
         anexo_de = contratos[0]["id"]
     mismo = lambda v: (v["tipo"], v["nombre"]) == (d.tipo, d.nombre)
-    confiable = d.confianza >= CONFIANZA_MINIMA
-    return {"tipo": d.tipo, "nombre": d.nombre, "contenido": d.contenido, "estado": "vigente" if confiable else "a_revisar",
-            "sobre": next((v["id"] for v in vigentes if mismo(v)), None), "reemplaza_a": sorted({por_nombre[n] for n in d.reemplaza} | {v["id"] for v in espera if mismo(v)}),
-            "anexo_de": anexo_de, "confianza": d.confianza, "fuente": d.fuente, "fecha": d.fecha.isoformat(), "motivo": "" if confiable else "Se leyó con poca confianza"}
+    unica = d.tipo == "configuracion"  # hay una por obra: la nueva reemplaza a la que esté, se llame como se llame
+    motivo = "" if d.confianza >= CONFIANZA_MINIMA else "Se leyó con poca confianza"
+    if unica and leido["configurada"]:  # si no, quien carga documentos podría subir el umbral y publicar lo que esperaba a una persona
+        motivo = CAMBIA_REGLAS
+    return {"tipo": d.tipo, "nombre": d.nombre, "contenido": d.contenido, "estado": "a_revisar" if motivo else "vigente",
+            "sobre": next((v["id"] for v in vigentes if mismo(v)), None), "reemplaza_a": sorted({por_nombre[n] for n in d.reemplaza} | {v["id"] for v in espera if mismo(v)} | {v["id"] for v in vigentes + espera if unica and v["tipo"] == d.tipo}),
+            "anexo_de": anexo_de, "confianza": d.confianza, "fuente": d.fuente, "fecha": d.fecha.isoformat(), "motivo": motivo}
+
+
+def preparar_lista(fichas, leido):
+    """Los cuerpos de una lista, sin guardar nada. Una ficha mala bota la lista entera, y se dice cuáles fallan.
+
+    Cada documento se revisa como si los anteriores ya estuvieran: un anexo puede venir con su contrato. Un id negativo nombra a otro de la misma lista."""
+    leido, cuerpos, malos = {k: leido[k] for k in ("vigentes", "por_revisar", "configurada")}, [], []
+    for i, ficha in enumerate(fichas, 1):
+        try:
+            d = abrir(ficha)
+            if any((d.tipo, d.nombre) == (c["tipo"], c["nombre"]) for c in cuerpos):
+                raise ValueError(f"El documento {d.nombre} viene dos veces")
+            c = preparar(d, leido)
+        except ValueError as e:
+            malos.append(f"Documento {i}: {e}")
+            continue
+        cuerpos.append(c)
+        fila, salen = {"id": -len(cuerpos), "tipo": d.tipo, "nombre": d.nombre}, {*c["reemplaza_a"], c["sobre"]}
+        vale = c["estado"] == "vigente"  # una que espera no saca a la vigente; sí a otra que esperaba
+        leido = {"vigentes": [v for v in leido["vigentes"] if not vale or v["id"] not in salen] + [fila] * vale,
+                 "por_revisar": [v for v in leido["por_revisar"] if v["id"] not in salen] + [fila] * (not vale), "configurada": leido["configurada"] or d.tipo == "configuracion"}
+    if malos:
+        raise ValueError(". ".join(malos))
+    return cuerpos

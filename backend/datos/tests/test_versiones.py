@@ -18,6 +18,7 @@ EMPRESA, OBRA = "constructora-versiones", "edificio-mirador"
 CAMINOS = {"publicar": ("POST", "/v1/versiones"), "decidir": ("POST", "/v1/versiones/1/decision"), "vigentes": ("GET", "/v1/vigentes"), "todas": ("GET", "/v1/versiones"),
            "leer_historico": ("GET", "/v1/historico"), "anotar": ("POST", "/v1/historico"), "tema": ("GET", "/v1/tema"), "costos": ("GET", "/v1/costos"),
            "respaldo": ("GET", "/v1/respaldo?ref=caja/x")}
+PERSONA = {"llave_persona": "persona".ljust(32, "x")}
 EVENTO = {"clave": "cambio/1", "que": "publicada", "detalle": "", "quien": "supervisor", "cuando": "2026-12-01T10:00:00Z"}
 
 
@@ -29,7 +30,7 @@ class ConRegistro(unittest.TestCase):
     def setUp(self):
         carpeta = self.enterContext(tempfile.TemporaryDirectory())
         self.ruta = str(Path(carpeta) / "versiones.sqlite")
-        self.enterContext(patch.dict(os.environ, {"BUNKER_VERSIONES": self.ruta, "BUNKER_LLAVES": ",".join(f"{n}:{s}" for n, s in LLAVES.items())}))
+        self.enterContext(patch.dict(os.environ, {"BUNKER_VERSIONES": self.ruta, "BUNKER_LLAVES": ",".join(f"{n}:{s}" for n, s in LLAVES.items()), "BUNKER_LLAVES_PERSONA": f"{EMPRESA}:{PERSONA['llave_persona']}"}))
         self.web = TestClient(main.app)
 
     def abrir(self, agente, empresa=EMPRESA, obra=OBRA):
@@ -44,7 +45,7 @@ class ConRegistro(unittest.TestCase):
 
     def usar(self, quien, camino, **mas):
         metodo, ruta = CAMINOS[camino]
-        cuerpo = {"publicar": nueva(), "decidir": {"decision": "aprobar", "cargo": "Gerente general"}, "anotar": [EVENTO]}.get(camino)
+        cuerpo = {"publicar": nueva(), "decidir": {"decision": "aprobar", "cargo": "Gerente general", **PERSONA}, "anotar": [EVENTO]}.get(camino)
         return self.pedir(quien, metodo, ruta, cuerpo, **mas).status_code
 
 
@@ -99,7 +100,7 @@ class Permisos(ConRegistro):
         uno = self.publicar(nueva()).json()["version"]["id"]
         self.assertEqual(self.pedir("supervisor", "GET", "/v1/vigentes", obra="bodega-mirador").json()["vigentes"], [])
         self.assertEqual(self.publicar(nueva(reemplaza_a=[uno]), obra="bodega-mirador").status_code, 422)
-        self.assertEqual(self.pedir("supervisor", "POST", f"/v1/versiones/{uno}/decision", {"decision": "aprobar", "cargo": "Gerente general"}, obra="bodega-mirador").status_code, 404)
+        self.assertEqual(self.pedir("supervisor", "POST", f"/v1/versiones/{uno}/decision", {"decision": "aprobar", "cargo": "Gerente general", **PERSONA}, obra="bodega-mirador").status_code, 404)
 
     def test_las_obras_de_siempre_no_usan_el_registro(self):
         self.assertEqual(self.pedir("caja", "GET", "/v1/tema", empresa="constructora-demo", obra="edificio").json()["datos"]["pago"]["dias_avisados"], 75)
@@ -147,7 +148,7 @@ class Reglas(ConRegistro):
 
     def test_un_pronostico_se_rechaza_si_llego_otro_documento(self):
         a = self.publicar(nueva(datos=1)).json()["version"]["id"]
-        p = lambda **x: nueva("pronostico", "pronostico", **x) | {"contenido": {"comprobacion": {"resultado": "confirmada"}}}
+        p = lambda **x: nueva("pronostico", "pronostico", **x) | {"contenido": {"comprobacion": {"resultado": "coincide"}}}
         self.publicar(nueva(datos=2, sobre=a))
         self.assertEqual(self.publicar(p(calculado_con=[a])).status_code, 409)
         self.assertEqual(self.publicar(p()).status_code, 422)  # no dice con qué se calculó
@@ -159,7 +160,7 @@ class Reglas(ConRegistro):
         self.assertEqual(self.publicar(p | {"estado": "a_revisar"}).status_code, 201)
 
     def decidir(self, id, decision):
-        return self.pedir("supervisor", "POST", f"/v1/versiones/{id}/decision", {"decision": decision, "cargo": "Administrador de obra", "motivo": "x"})
+        return self.pedir("supervisor", "POST", f"/v1/versiones/{id}/decision", {"decision": decision, "cargo": "Administrador de obra", "motivo": "x", **PERSONA})
 
     def test_por_revisar_no_vale_hasta_que_una_persona_aprueba_y_queda_su_cargo(self):
         a = self.publicar(nueva(datos=1)).json()["version"]["id"]
@@ -219,7 +220,8 @@ class Reglas(ConRegistro):
         archivo.write_text('{"datos":999}')
         self.assertEqual(self.usar("planificacion", "tema"), 503)
         archivo.unlink()
-        self.assertEqual(self.usar("historico", "todas"), 503)
+        fila = self.pedir("historico", "GET", "/v1/versiones").json()["versiones"][0]  # a quien mira todo se le dice cuál está dañada
+        self.assertEqual((fila["contenido"], fila["danado"]), (None, "ya no está en el almacén"))
 
     def test_el_almacen_se_puede_cambiar(self):
         """Lo que tendría que cumplir el de Drive: guardar y leer por huella."""

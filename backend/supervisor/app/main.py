@@ -1,7 +1,7 @@
 import base64
 import os
 from datetime import datetime
-from typing import Literal
+from typing import Any, Literal
 from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
@@ -10,10 +10,10 @@ from bunker_shared.cliente import FallaVecino, llamar
 from bunker_shared.contratos import Base, Cargo, Contraste, Veredicto
 from bunker_shared.seguridad import permiso, quien_llama, solo
 from fastapi import Depends, HTTPException
-from pydantic import SecretStr
+from pydantic import Field, SecretStr
 
 from . import pronostico
-from .documentos import Documento, preparar
+from .documentos import preparar, preparar_lista
 from .dominio import contrastar
 from .entrada import ORDEN, NoSeLee, leer_archivo, sin_leer
 
@@ -48,18 +48,25 @@ def _pasar(hacer):
     try:
         return hacer()
     except FallaVecino as e:
-        raise HTTPException(e.codigo if e.codigo in (404, 409) else 502, str(e)) from None
+        if e.codigo == CAIDO:
+            raise HTTPException(503, SIN_ALMACEN) from None
+        raise HTTPException(e.codigo if e.codigo in (404, 409) else 502, e.detalle if e.codigo in (404, 409) and e.detalle else str(e)) from None
+
+
+class Llegan(Base):
+    documentos: list[Any] = Field(min_length=1, max_length=20)  # cada ficha se revisa aparte, para poder decir cuál falla
 
 
 @app.post("/v1/documentos")
-def recibir(d: Documento, _=Depends(solo("orquestador")), p: str = Depends(permiso)):
+def recibir(l: Llegan, _=Depends(solo("orquestador")), p: str = Depends(permiso)):
+    """La lista entra completa o no entra: primero se revisan todos y después se guardan en una sola transacción."""
     leido = _pasar(lambda: datos("GET", "/v1/vigentes", p))
     try:
-        cuerpo = preparar(d, leido)
+        cuerpos = preparar_lista(l.documentos, leido)
     except ValueError as e:
-        return {"resultado": "rechazado", "motivo": str(e), "version": None}
-    r = _pasar(lambda: datos("POST", "/v1/versiones", p, cuerpo=cuerpo))
-    return {"resultado": r["version"]["estado"] if r["nueva"] else "sin_cambios", "version": r["version"], "motivo": cuerpo["motivo"]}
+        raise HTTPException(422, f"No se guardó ninguno. {e}") from None
+    hechas = _pasar(lambda: datos("POST", "/v1/versiones/lote", p, cuerpo={"versiones": cuerpos}, espera=40))
+    return [{"resultado": r["version"]["estado"] if r["nueva"] else "sin_cambios", "motivo": c["motivo"], **{k: r["version"][k] for k in ("id", "tipo", "nombre", "version", "estado")}} for c, r in zip(cuerpos, hechas)]
 
 
 POR_VEZ = 10  # archivos por llamada. Los demás quedan para la siguiente
@@ -152,8 +159,9 @@ class Resolucion(Base):
 
 @app.post("/v1/decision")
 def decidir(r: Resolucion, _=Depends(solo("orquestador")), p: str = Depends(permiso)):
-    """La llave de la persona solo se comprueba aquí. No se guarda ni se devuelve: en la fila queda el cargo."""
+    """La llave de la persona se comprueba aquí y otra vez en `datos`. No se guarda ni se devuelve: en la fila queda el cargo."""
     empresa = quien_llama(r.llave_persona.get_secret_value(), "BUNKER_LLAVES_PERSONA")
     if empresa != _pasar(lambda: datos("GET", "/v1/vigentes", p))["tenant_id"]:
         raise HTTPException(403, "La llave es de otra empresa")
-    return _pasar(lambda: datos("POST", f"/v1/versiones/{r.version_id}/decision", p, cuerpo={"decision": r.decision, "cargo": r.cargo, "motivo": r.motivo}))
+    return _pasar(lambda: datos("POST", f"/v1/versiones/{r.version_id}/decision", p, espera=40,
+                                cuerpo={"decision": r.decision, "cargo": r.cargo, "motivo": r.motivo, "llave_persona": r.llave_persona.get_secret_value()}))

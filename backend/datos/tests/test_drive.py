@@ -1,6 +1,7 @@
 """Google Drive de mentira: responde lo mismo que el real a los pedidos que hace Bunker, sin red ni llaves."""
 import json
 import re
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -8,6 +9,8 @@ import httpx
 from app import drive, main
 from app.almacen import AlmacenCaido, AlmacenDrive, ContenidoMalo, EntradaDrive, MuyGrande, huella_de
 from app.drive import API, SUBIR, Drive
+from app.pronostico import conectar
+from fastapi import FastAPI
 from tests.test_versiones import EMPRESA, LLAVES, OBRA, ConRegistro, nueva
 
 UNIDAD, OTRA, BASE = "unidad-nuestra", "unidad-ajena", "carpeta-base"
@@ -180,6 +183,29 @@ class Limites(ConDrive):
         with self.assertRaises(AlmacenCaido) as e:
             drive.Credenciales("/no/existe/secreta.json", self.web)
         self.assertNotIn("secreta", str(e.exception))
+
+
+class Configuracion(unittest.TestCase):
+    TODO = {"BUNKER_DRIVE_LLAVE": "/x.json", "BUNKER_DRIVE_UNIDAD": UNIDAD, "BUNKER_DRIVE_CARPETA": BASE}
+
+    def test_una_llave_con_otra_forma_da_un_error_claro_y_no_se_muestra(self):
+        for contenido in ('["secreto-inventado"]', '"secreto-inventado"', "7", "null", '{"private_key": ["secreto-inventado"], "client_email": "x", "token_uri": "x"}', "secreto-inventado"):
+            with self.subTest(contenido), tempfile.NamedTemporaryFile("w", suffix=".json") as f:
+                f.write(contenido)
+                f.flush()
+                with self.assertRaisesRegex(AlmacenCaido, "No se pudo leer la llave") as e:
+                    drive.Credenciales(f.name, None)
+                self.assertNotIn("secreto", str(e.exception))
+
+    def test_a_medias_no_enciende_y_dice_que_falta(self):
+        for falta in self.TODO:
+            with self.subTest(falta), patch.dict("os.environ", {k: v for k, v in self.TODO.items() if k != falta}), self.assertRaisesRegex(RuntimeError, f"Falta {falta}$"):
+                conectar(FastAPI(), None, None)
+
+    def test_sin_nada_o_con_todo_parte(self):
+        for entorno in ({}, self.TODO):
+            with patch.dict("os.environ", entorno):
+                conectar(FastAPI(), None, None)
 
 
 class PorLaApi(ConRegistro):

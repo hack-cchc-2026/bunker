@@ -8,7 +8,7 @@ import sqlite3
 import threading
 from datetime import datetime, timezone
 
-from .almacen import AlmacenLocal, huella_de
+from .almacen import AlmacenLocal, ContenidoMalo, huella_de
 
 TABLAS = """
 create table if not exists versiones (
@@ -30,6 +30,10 @@ create view if not exists con_estado as select v.*, (select estado from estados 
   (select que from estados e where e.version_id = v.id order by n desc limit 1) as ultimo_cambio from versiones v;
 """ + "".join(f"create trigger if not exists {t}_sin_{x} before {x} on {t} begin select raise(abort, 'Solo se agrega'); end;\n"
               for t in ("versiones", "estados", "historico", "entradas") for x in ("update", "delete"))
+# «insert or replace» borra la fila vieja sin avisar a esos frenos si lo hace otra conexión. Por eso se frena antes: una clave que ya existe no entra.
+CLAVES = {"versiones": (("id",), ("rut_empresa", "obra_id", "tipo", "nombre", "version")), "estados": (("n",),), "historico": (("n",),), "entradas": (("n",), ("rut_empresa", "obra_id", "archivo", "marca"))}
+TABLAS += "".join(f"create trigger if not exists {t}_sin_repetir before insert on {t} when " + " or ".join(f"exists (select 1 from {t} where {' and '.join(f'{k} = new.{k}' for k in clave)})" for clave in claves)
+                  + " begin select raise(abort, 'Solo se agrega'); end;\n" for t, claves in CLAVES.items())
 SIN_LEER = "sin_leer"  # un archivo que Bunker no supo leer: se guarda y espera a una persona, pero no entra en ningún cálculo
 EN_JSON = ("original", "reemplaza_a", "calculado_con")
 
@@ -81,7 +85,14 @@ class Versiones:
         with self._candado:
             filas = [dict(f) for f in self._con.execute(consulta, valores)]
         filas = [{k: json.loads(v) if k in EN_JSON and v is not None else v for k, v in f.items()} for f in filas]
-        return [f | {"contenido": json.loads(self._almacen.leer(f["hash_contenido"]))} if "hash_contenido" in f else f for f in filas]
+        return [f | self._contenido(f["hash_contenido"]) if "hash_contenido" in f else f for f in filas]
+
+    def _contenido(self, h):
+        """Uno dañado no bota a los demás: viene vacío y con el motivo. Quien lo necesite para calcular tiene que mirar `danado`."""
+        try:
+            return {"contenido": json.loads(self._almacen.leer(h)), "danado": None}
+        except ContenidoMalo as e:
+            return {"contenido": None, "danado": str(e)}
 
     def vigentes(self, rut, obra, tipo=None):
         return self._filas("select * from con_estado where rut_empresa = ? and obra_id = ? and estado = 'vigente' and tipo = coalesce(?, tipo) order by id", rut, obra, tipo)
@@ -101,10 +112,14 @@ class Versiones:
     def cambios(self, rut, obra=None):
         return self._filas("select e.* from estados e join versiones v on v.id = e.version_id where rut_empresa = ? and obra_id = coalesce(?, obra_id) order by n", rut, obra)
 
+    def configurada(self, rut, obra):
+        """Si la obra ya tuvo una configuración o un pronóstico, en cualquier estado. Desde ahí, cambiar los umbrales lo aprueba una persona."""
+        return bool(self._filas("select 1 from versiones where rut_empresa = ? and obra_id = ? and tipo in ('configuracion', 'pronostico') limit 1", rut, obra))
+
     def procesados(self, rut, obra):
         return {(f["archivo"], f["marca"]) for f in self._filas("select archivo, marca from entradas where rut_empresa = ? and obra_id = ?", rut, obra)}
 
-    def _una(self, rut, obra, id):
+    def una(self, rut, obra, id):
         return next(iter(self._filas("select * from con_estado where id = ? and rut_empresa = ? and obra_id = ?", id, rut, obra)), None)
 
     def _estado(self, id, estado, que, quien, motivo=""):
@@ -119,10 +134,36 @@ class Versiones:
         if calculado_con is not None and {v["id"] for v in vigentes if v["tipo"] not in (tipo, SIN_LEER)} != set(calculado_con):
             raise Choque("Los documentos cambiaron desde que se calculó")
 
-    def agregar(self, rut, obra, autor, *, tipo, nombre, contenido, estado, reemplaza_a, sobre, calculado_con, anexo_de, confianza, fuente, fecha, original=None, entrada=None, motivo=""):
-        """Inserta una fila nueva. `original`: dónde está el archivo del que se leyó, si se guardó. `sobre`: id de la vigente que leyó quien escribe, o None si no había. Devuelve (version, si es nueva)."""
-        h = self._almacen.guardar(en_bytes(contenido))
+    def _freno(self, rut, obra, tipo, estado):
+        """Lo que nadie publica sin una persona, lo pida quien lo pida."""
+        if estado != "vigente":
+            return
+        if tipo == "configuracion" and self.configurada(rut, obra):
+            raise Choque("Un cambio de configuración lo aprueba una persona")
+        if tipo == "pronostico" and any(v["tipo"] == tipo and (v["danado"] or v["contenido"].get("exige_persona")) for v in self.por_revisar(rut, obra)):
+            raise Choque("Hay un pronóstico que espera a una persona")
 
+    def agregar(self, rut, obra, autor, **nueva):
+        return self.agregar_lote(rut, obra, autor, [nueva])[0]
+
+    def agregar_lote(self, rut, obra, autor, nuevas):
+        """Entran todas o ninguna. Un id negativo en `reemplaza_a` o `anexo_de` nombra a otra de la misma lista: -1 es la primera."""
+        huellas = [self._almacen.guardar(en_bytes(n["contenido"])) for n in nuevas]
+
+        def hacer():
+            hechas = []
+            for n, h in zip(nuevas, huellas):
+                try:
+                    real = lambda i: i if i is None or i >= 0 else hechas[-i - 1][0]["id"]
+                    n = n | {"reemplaza_a": [real(i) for i in n["reemplaza_a"]], "anexo_de": real(n["anexo_de"])}
+                except IndexError:
+                    raise NoCalza("Nombra un documento que no viene antes en la lista") from None
+                hechas.append(self._agregar(rut, obra, autor, h, **n))
+            return hechas
+        return self._transaccion(hacer)
+
+    def _agregar(self, rut, obra, autor, h, *, tipo, nombre, contenido, estado, reemplaza_a, sobre, calculado_con, anexo_de, confianza, fuente, fecha, original=None, entrada=None, motivo=""):
+        """Inserta una fila nueva. `original`: dónde está el archivo del que se leyó, si se guardó. `sobre`: id de la vigente que leyó quien escribe, o None si no había. Devuelve (version, si es nueva)."""
         def hacer():
             r = insertar()
             if entrada:  # en la misma transacción: un archivo queda procesado solo si su versión quedó guardada
@@ -135,12 +176,16 @@ class Versiones:
             self._comprobar_base(rut, obra, tipo, nombre, sobre, calculado_con)
             lugar = (original or {}).get("donde")
             # Mismo nombre y mismo contenido es el mismo documento, salvo que traiga otro original: así se repone uno que se dañó. Con otro nombre se guarda, y el histórico lo reporta.
-            for v in self.vigentes(rut, obra, tipo) + self.por_revisar(rut, obra):
+            # Si además nombra a otro vigente que reemplaza, tampoco es lo mismo: se agrega la versión que lo deja fuera.
+            vigentes = self.vigentes(rut, obra)
+            otros = {v["id"] for v in vigentes} & {*reemplaza_a} - {sobre}
+            for v in [] if otros else [v for v in vigentes if v["tipo"] == tipo] + self.por_revisar(rut, obra):
                 if (v["tipo"], v["nombre"], v["hash_contenido"]) == (tipo, nombre, h) and lugar in (None, (v["original"] or {}).get("donde")):
                     return v, False
+            self._freno(rut, obra, tipo, estado)
             reemplaza = sorted({*reemplaza_a, *([sobre] if sobre else [])})
-            viejas = [self._una(rut, obra, i) for i in reemplaza]
-            if any(v is None for v in viejas) or (anexo_de and self._una(rut, obra, anexo_de) is None):
+            viejas = [self.una(rut, obra, i) for i in reemplaza]
+            if any(v is None for v in viejas) or (anexo_de and self.una(rut, obra, anexo_de) is None):
                 raise NoCalza("Nombra una versión que no es de esta obra")
             if any(v["estado"] == "reemplazado" for v in viejas):
                 raise Choque("Una de las versiones que reemplaza ya no está en uso")
@@ -154,26 +199,26 @@ class Versiones:
             for v in viejas:  # una versión por revisar todavía no reemplaza a la vigente; sí a otra que también esperaba
                 if estado == "vigente" or v["estado"] == "a_revisar":
                     self._estado(v["id"], "reemplazado", "reemplazada", autor, f"La reemplaza la versión con id {id}")
-            return self._una(rut, obra, id), True
-        return self._transaccion(hacer)
+            return self.una(rut, obra, id), True
+        return hacer()
 
     def decidir(self, rut, obra, id, aprobar, quien, motivo):
         """Una persona resuelve una versión por revisar. Aprobar exige que siga calculada sobre lo vigente."""
         def hacer():
-            v = self._una(rut, obra, id)
+            v = self.una(rut, obra, id)
             if v is None:
                 raise LookupError("No existe esa versión")
             if v["estado"] != "a_revisar":
                 raise Choque("Esa versión ya no está por revisar")
             if not aprobar:
                 self._estado(id, "reemplazado", "rechazada", quien, motivo)
-                return self._una(rut, obra, id)
+                return self.una(rut, obra, id)
             self._comprobar_base(rut, obra, v["tipo"], v["nombre"], v["sobre"], v["calculado_con"])
             self._estado(id, "vigente", "aprobada", quien, motivo)
             for i in v["reemplaza_a"]:
-                if self._una(rut, obra, i)["estado"] != "reemplazado":
+                if self.una(rut, obra, i)["estado"] != "reemplazado":
                     self._estado(i, "reemplazado", "reemplazada", quien, f"La reemplaza la versión con id {id}")
-            return self._una(rut, obra, id)
+            return self.una(rut, obra, id)
         return self._transaccion(hacer)
 
     def anotar(self, rut, obra, eventos):

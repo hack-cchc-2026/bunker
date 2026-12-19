@@ -13,9 +13,10 @@ from datetime import date
 from typing import Any, Literal
 
 from bunker_shared.contratos import Base, Cargo
+from bunker_shared.seguridad import quien_llama
 from fastapi import Depends, HTTPException
 from fastapi.responses import JSONResponse
-from pydantic import AwareDatetime, Field
+from pydantic import AwareDatetime, Field, SecretStr
 
 from . import drive
 from .almacen import AlmacenCaido, AlmacenDrive, AlmacenLocal, ContenidoMalo, EntradaDrive, EntradaLocal, MuyGrande
@@ -57,7 +58,12 @@ class Nueva(Base):
     motivo: str = Field(default="", max_length=1000)
 
 
+class Lote(Base):
+    versiones: list[Nueva] = Field(min_length=1, max_length=20)
+
+
 class Resuelve(Base):
+    llave_persona: SecretStr  # la del supervisor no alcanza para aprobar. Se comprueba y no se guarda
     decision: Literal["aprobar", "rechazar"]
     cargo: Cargo
     motivo: str = Field(default="", max_length=400)
@@ -111,11 +117,14 @@ class Registro:
     def _ruta_local(self, c):
         return f"{os.environ['BUNKER_VERSIONES']}.archivos/{c.tenant_id}/{c.obra_id}"
 
-    def problemas(self, c, versiones):
-        """Originales que faltan o que ya no son los que se registraron: {nombre, problema}. Se miran a la vez."""
-        con_original = [v for v in versiones if v["original"] and v["tipo"] != SIN_LEER]
+    def problemas(self, c, versiones, todo=False):
+        """Documentos dañados, y originales que faltan o que ya no son los que se registraron: {nombre, problema}. Se miran a la vez.
+
+        Sin `todo` se saltan los que no entran en un cálculo: el pronóstico anterior y los archivos sin leer."""
+        danados = [{"nombre": v["nombre"], "problema": v["danado"]} for v in versiones if v["danado"] and (todo or v["tipo"] != "pronostico")]
+        con_original = [v for v in versiones if v["original"] and (todo or v["tipo"] != SIN_LEER)]
         if not con_original:
-            return []
+            return danados
         almacen = self.originales(c)
 
         def mirar(v):
@@ -124,7 +133,7 @@ class Registro:
             except ContenidoMalo as e:
                 return {"nombre": v["original"]["nombre"], "problema": str(e)}
         with ThreadPoolExecutor(max_workers=8) as grupo:
-            return [p for p in grupo.map(mirar, con_original) if p]
+            return danados + [p for p in grupo.map(mirar, con_original) if p]
 
     def donde(self, c):
         rut = self._casos.rut(c.tenant_id)
@@ -141,16 +150,18 @@ class Registro:
         if len(vigentes) > 1:
             raise HTTPException(409, f"Hay {len(vigentes)} documentos vigentes de tipo {tipo}")
         if malos := self.problemas(c, vigentes):
-            raise HTTPException(503, f"El original de {malos[0]['nombre']} {malos[0]['problema']}")
+            raise HTTPException(503, f"El documento {malos[0]['nombre']} {malos[0]['problema']}")
         return (f"{vigentes[0]['fecha']}T00:00:00-03:00", vigentes[0]["contenido"].get("datos")) if vigentes else (None, None)
 
     def respaldo(self, c, ref):
-        """Segunda fuente de un dato. Un papel no se confirma solo: no sirve el mismo documento, aunque llegue con otro nombre, ni otro de la misma fuente."""
+        """Otro documento que dice el mismo dato. Un papel no se respalda solo: no sirve el mismo, aunque llegue con otro nombre, ni otro de la misma fuente.
+
+        `fuente` la escribe quien carga, y no sabemos quién es. Por eso esto muestra que dos documentos coinciden, no que haya una segunda persona detrás."""
         vigentes, tema = self.v.vigentes(*self.donde(c)), ref.split("/")[0]
         de = [v for v in vigentes if v["tipo"] == TIPO_DE.get(tema, tema)]
         norma = lambda v: {v["hash_contenido"], "nombre " + v["nombre"], "fuente " + v["fuente"].strip().casefold()}
         suyos = set().union(*map(norma, de))
-        otros = [v for v in vigentes if v["tipo"] == "respaldo" and not norma(v) & suyos and ref in v["contenido"].get("respaldos", {})]
+        otros = [v for v in vigentes if v["tipo"] == "respaldo" and not v["danado"] and not norma(v) & suyos and ref in v["contenido"].get("respaldos", {})]
         if not otros:
             return None
         ultimo = max(otros, key=lambda v: (v["fecha"], v["id"]))
@@ -158,6 +169,7 @@ class Registro:
 
 
 def conectar(app, casos, corrida):
+    drive.revisar_entorno()  # a medias, `datos` no parte
     registro = Registro(casos)
 
     @app.exception_handler(ContenidoMalo)
@@ -192,18 +204,15 @@ def conectar(app, casos, corrida):
         donde = registro.donde(c)
         lista = registro.v.vigentes(*donde)
         return {"run_id": c.run_id, "tenant_id": c.tenant_id, "vigentes": [v | {"aprobada_por_persona": registro.v.aprobada_por_persona(v["id"])} for v in lista],
-                "por_revisar": registro.v.por_revisar(*donde), "rechazado": registro.v.ultimo_rechazado(*donde), "alertas": registro.v.alertas(*donde),
+                "por_revisar": registro.v.por_revisar(*donde), "configurada": registro.v.configurada(*donde), "rechazado": registro.v.ultimo_rechazado(*donde), "alertas": registro.v.alertas(*donde),
                 "originales_malos": registro.problemas(c, lista) if comprobar else None}
 
-    @app.post("/v1/versiones", status_code=201)
-    def agregar(n: Nueva, c=Depends(corrida)):
-        """El autor sale de la llave. Nadie puede decir que es otro."""
-        exigir(c, "supervisor")
+    def revisar(n, c):
         if n.tipo == "pronostico":
             if n.calculado_con is None:
                 raise HTTPException(422, "Un pronóstico dice con qué documentos se calculó")
-            if n.estado == "vigente" and (n.contenido.get("comprobacion") or {}).get("resultado") != "confirmada":
-                raise HTTPException(422, "Sin segunda fuente confirmada, el pronóstico queda por revisar")
+            if n.estado == "vigente" and (n.contenido.get("comprobacion") or {}).get("resultado") != "coincide":
+                raise HTTPException(422, "Sin otro documento que coincida, el pronóstico queda por revisar")
         if n.tipo == SIN_LEER and n.estado != "a_revisar":
             raise HTTPException(422, "Un archivo que no se supo leer lo revisa una persona")
         if n.original and n.tipo != SIN_LEER:  # no se anota una referencia que no se puede volver a leer
@@ -211,12 +220,35 @@ def conectar(app, casos, corrida):
                 registro.originales(c).comprobar(n.original.huella, n.original.donde)
             except ContenidoMalo as e:
                 raise HTTPException(422, f"El original {e}") from None
-        version, nueva = intentar(lambda: registro.v.agregar(*registro.donde(c), c.agente, **n.model_dump(exclude={"fecha"}), fecha=n.fecha.isoformat()))
-        return {"version": version, "nueva": nueva}
+
+    def guardar(nuevas, c):
+        """Se revisan todas antes de guardar, y entran todas o ninguna. El autor sale de la llave. Nadie puede decir que es otro."""
+        donde = registro.donde(c)
+        for n in nuevas:
+            revisar(n, c)
+        hechas = intentar(lambda: registro.v.agregar_lote(*donde, c.agente, [n.model_dump(exclude={"fecha"}) | {"fecha": n.fecha.isoformat()} for n in nuevas]))
+        return [{"version": v, "nueva": nueva} for v, nueva in hechas]
+
+    @app.post("/v1/versiones", status_code=201)
+    def agregar(n: Nueva, c=Depends(corrida)):
+        exigir(c, "supervisor")
+        return guardar([n], c)[0]
+
+    @app.post("/v1/versiones/lote", status_code=201)
+    def agregar_lote(l: Lote, c=Depends(corrida)):
+        exigir(c, "supervisor")
+        return guardar(l.versiones, c)
 
     @app.post("/v1/versiones/{id}/decision")
     def decidir(id: int, r: Resuelve, c=Depends(corrida)):
+        """Pide dos llaves: la del supervisor y la de una persona de esa empresa. Antes de aprobar se comprueban los documentos, porque pudieron cambiar mientras esperaba."""
         exigir(c, "supervisor")
+        if quien_llama(r.llave_persona.get_secret_value(), "BUNKER_LLAVES_PERSONA") != c.tenant_id:
+            raise HTTPException(403, "La llave es de otra empresa")
+        if r.decision == "aprobar" and (v := registro.v.una(*registro.donde(c), id)):
+            usados = [x for x in registro.v.vigentes(*registro.donde(c)) if x["id"] in (v["calculado_con"] or ())]
+            if malos := registro.problemas(c, [v, *usados], todo=True):
+                raise HTTPException(409, "No se aprueba: " + ". ".join(f"{m['nombre']} {m['problema']}" for m in malos))
         return intentar(lambda: registro.v.decidir(*registro.donde(c), id, r.decision == "aprobar", r.cargo, r.motivo))
 
     @app.get("/v1/entrada")

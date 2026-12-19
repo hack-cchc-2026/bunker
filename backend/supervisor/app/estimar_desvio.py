@@ -41,6 +41,8 @@ def leer_partidas(gantt):
             _numero(programado, id, 100)
         partidas[id] = {"id": id, "nombre": x["nombre"], "inicio": inicio, "termino": termino, "plazo": plazo, "avance": avance, "programado": programado, "espera": list(x.get("depende_de", [])),
                         "terminada_el": date.fromisoformat(x["termino_real"]) if x.get("termino_real") and avance == 100 else None}
+        if x.get("termino_real") and not inicio <= (real := date.fromisoformat(x["termino_real"])) <= medido:
+            raise ValueError(f"{x['nombre']}: su término real es {'antes de empezar' if real < inicio else 'después de la fecha de medición'}")
     if not partidas:
         raise ValueError("La Gantt viene sin partidas")
     if any(d not in partidas for x in partidas.values() for d in x["espera"]):
@@ -131,6 +133,8 @@ def estimar_desvio(gantt, presupuesto, contrato, anexos, configuracion, externos
     if multa.get("confirmada_por"):
         techo = precio * tope["valor"] / 100 if tope.get("confirmada_por") else math.inf
         multas = [round(min(d * precio * multa["valor"] / 100, techo), 1) for d in con_multa]
+        if tope.get("valor") is not None and not tope.get("confirmada_por"):
+            dudas.append("Nadie ha confirmado el tope de la multa: se calcula sin tope")
     else:
         multas = [None, None]
         dudas.append("Nadie ha confirmado la multa del contrato: el costo queda sin calcular")
@@ -160,7 +164,7 @@ def estimar_desvio(gantt, presupuesto, contrato, anexos, configuracion, externos
         {"numero": "desvio_dias", "valor": desvios, "como": "término de la ruta crítica menos término del programa", "usa": usa(avance)},
         {"numero": "fecha_comprometida", "valor": comprometida.isoformat(), "como": "fecha del contrato más los aumentos de plazo firmados", "usa": usa(pacto)},
         {"numero": "dias_con_multa", "valor": con_multa, "como": "término estimado menos fecha comprometida", "usa": usa(avance, pacto)},
-        {"numero": "multa_uf", "valor": multas, "como": "días con multa × precio × multa diaria, con el tope del contrato", "usa": usa(pacto, cobro)},
+        {"numero": "multa_uf", "valor": multas, "como": f"días con multa × precio × multa diaria, {'con el tope del contrato' if tope.get('confirmada_por') else 'sin tope: no hay uno confirmado'}", "usa": usa(pacto, cobro)},
         {"numero": "mes_extra_uf", "valor": extra, "como": "días de desvío ÷ 30 × costo de un mes más de obra", "usa": usa(avance, gasto)},
         {"numero": "materiales_uf", "valor": materiales, "como": "por comprar × alza sobre la UF × la mitad de lo que falta de plazo × peso", "usa": usa(compra, avance)},
         {"numero": "costo_uf", "valor": total, "como": "multa + mes extra + materiales", "usa": []},
@@ -180,6 +184,10 @@ def estimar_desvio(gantt, presupuesto, contrato, anexos, configuracion, externos
 
 def accion(desvios, con_multa, ruta, terminada):
     """Lo que conviene hacer. Lo externo lo aprueba una persona y nada se envía."""
+    if con_multa[1] and (terminada or desvios[1] <= 0):  # sin atraso contra el programa también puede haber multa: el contrato vence antes
+        que = f"La obra terminó {con_multa[1]} días después" if terminada else f"El programa no muestra atraso, pero termina hasta {con_multa[1]} días después"
+        return {"tipo": "carta_aumento_plazo", "externa": True, "dias": con_multa[1],
+                "texto": f"{que} de la fecha comprometida, y eso genera multa. Preparar la carta de aumento de plazo, solo si la causa es del mandante o de fuerza mayor"}
     if terminada or desvios[1] <= 0:
         return {"tipo": "seguir", "externa": False, "texto": "Seguir midiendo: el programa no muestra atraso" if not terminada else "La obra está terminada: cerrar el plazo con el mandante"}
     recuperar = f"Recuperar días en {', '.join(ruta)}"

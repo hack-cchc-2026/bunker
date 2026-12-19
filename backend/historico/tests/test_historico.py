@@ -1,10 +1,10 @@
 import unittest
 
-from app.dominio import cambios, eventos_de_alertas, exposicion, inconsistencias, traza
+from app.dominio import al_dia, cambios, eventos_de_alertas, exposicion, inconsistencias, traza
 
 
 def v(id, tipo="gantt", nombre="g", estado="vigente", h=None, version=1, obra="o", **mas):
-    return {"id": id, "tipo": tipo, "nombre": nombre, "estado": estado, "hash_contenido": h or f"h{id}", "version": version, "obra_id": obra, "reemplaza_a": [], "anexo_de": None, "original": None, "contenido": {}, "creada": "x", "confianza": 0.9, **mas}
+    return {"id": id, "tipo": tipo, "nombre": nombre, "estado": estado, "hash_contenido": h or f"h{id}", "version": version, "obra_id": obra, "reemplaza_a": [], "anexo_de": None, "original": None, "contenido": {}, "danado": None, "ultimo_cambio": "publicada", "creada": "x", "confianza": 0.9, **mas}
 
 
 def pronostico(id, obra, uf, contrato="c1", estado="vigente", **mas):
@@ -31,6 +31,17 @@ class Historico(unittest.TestCase):
     def test_una_alerta_se_abre_y_se_cierra(self):
         self.assertEqual([(e["clave"], e["que"]) for e in eventos_de_alertas({"alerta/b": "x"}, [{"clave": "alerta/a", "que": "alerta", "detalle": "y"}, {"clave": "alerta/c", "que": "alerta", "detalle": "z"}, {"clave": "alerta/c", "que": "resuelta", "detalle": "z"}], "t")],
                          [("alerta/b", "alerta"), ("alerta/a", "resuelta")])
+
+    def test_si_el_pronostico_esta_al_dia(self):
+        p = lambda **k: v(9, "pronostico", "pronostico", calculado_con=[1, 2], **k)
+        docs = [v(1), v(2, "flujo_caja", "f")]
+        self.assertTrue(al_dia([]))
+        self.assertFalse(al_dia(docs))
+        self.assertTrue(al_dia([*docs, p()]))
+        self.assertTrue(al_dia([*docs, p(estado="reemplazado", ultimo_cambio="rechazada")]))
+        self.assertFalse(al_dia([*docs, p(estado="reemplazado", ultimo_cambio="reemplazada")]))
+        self.assertTrue(al_dia([v(1), v(2, "flujo_caja", "f", "reemplazado"), v(3, "flujo_caja", "f"), p()]))  # la caja no entra en este cálculo
+        self.assertFalse(al_dia([*docs, v(4, "respaldo", "r"), p()]))
 
     def test_cada_numero_llega_a_su_documento(self):
         usa = traza([v(1), v(2, estado="reemplazado"), v(3), pronostico(9, "o", 5)], 9)["numeros"][0]["usa"]

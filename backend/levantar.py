@@ -49,6 +49,9 @@ class Backend:
         self.carpetas |= {a["nombre"]: f"agente-{a['nombre']}" for a in catalogo}
         if pronostico:  # ruta del registro. Suma dos servicios para las obras que guardan versiones. Sin esto, todo parte igual que siempre
             self.carpetas |= {"historico": "historico", "economia": "economia"}
+            faltan = [v for v in ("BUNKER_DRIVE_LLAVE", "BUNKER_DRIVE_UNIDAD", "BUNKER_DRIVE_CARPETA") if not os.environ.get(v)]
+            if 0 < len(faltan) < 3:  # `datos` tampoco partiría; aquí se alcanza a leer por qué
+                raise RuntimeError(f"Google Drive está configurado a medias. Falta {' y '.join(faltan)}")
         self._versiones = pronostico
         self.carpetas = {n: c for n, c in self.carpetas.items() if n not in sin and (AQUI / c / "app" / "main.py").exists()}
         self._puertos = {n: _reservar(pantalla) if n == "puerta" else _reservar() for n in self.carpetas}
@@ -60,7 +63,7 @@ class Backend:
         # Con estas llaves `datos` sabe quién llama. Cada uno conoce solo la suya.
         self._hacia_datos = {n: secrets.token_urlsafe(32) for n in self.carpetas if n in ("buzon", "supervisor", "historico") or self.carpetas[n].startswith("agente-")}
         self._lectura = {e: secrets.token_urlsafe(32) for e in empresas}  # de Alba hacia la biblioteca: solo lee documentos de esa empresa
-        self._persona = {e: secrets.token_urlsafe(32) for e in empresas}  # con la que una persona aprueba una versión. Solo la comprueba el supervisor
+        self._persona = {e: secrets.token_urlsafe(32) for e in empresas}  # con la que una persona aprueba una versión. La comprueban el supervisor y `datos`
         self._demo = demo
         self._salida = subprocess.DEVNULL if silencio else None
         self._procesos = {}
@@ -111,9 +114,10 @@ class Backend:
                 e |= {k: v for k, v in os.environ.items() if k.startswith("BUNKER_DRIVE_")}  # solo `datos` sabe dónde está la llave de Drive
             if nombre == "economia":  # fuente externa: la lee solo el supervisor, y no conoce a nadie
                 e["BUNKER_LLAVES"] = f"supervisor:{self._servicio['economia']}"
+            if nombre in ("supervisor", "datos"):
+                e["BUNKER_LLAVES_PERSONA"] = ",".join(f"{t}:{s}" for t, s in self._persona.items())
             if nombre == "supervisor":
                 e["BUNKER_ECONOMIA_URL"], e["BUNKER_ECONOMIA_LLAVE"] = self.urls["economia"], self._servicio["economia"]
-                e["BUNKER_LLAVES_PERSONA"] = ",".join(f"{t}:{s}" for t, s in self._persona.items())
                 e["BUNKER_DATOS_VIGENTES_DIAS"] = "36500"
         if nombre in ("notificaciones", "asistente"):
             e["BUNKER_DATOS_VIGENTES_DIAS"] = "36500"  # los ejemplos tienen una fecha fija: no envejecen
@@ -176,7 +180,7 @@ class Backend:
         r = httpx.post(self.urls["orquestador"] + "/v1/pronostico/decision", json={"obra_id": obra, "version_id": version_id, "decision": decision, "cargo": cargo, "motivo": motivo}, timeout=90, trust_env=False,
                        headers={"X-Bunker-Llave": self.llave(), "X-Bunker-Persona": persona or self._persona[self.empresa]})
         if r.status_code >= 400:
-            raise FallaVecino("orquestador", f"respondió {r.status_code}", r.status_code)
+            raise FallaVecino("orquestador", f"respondió {r.status_code}", r.status_code, r.json().get("detail"))
         return r.json()
 
     def avisos(self, empresa=None):

@@ -188,7 +188,7 @@ class Pronostico(unittest.TestCase):
         self.assertNotIn("economia", self.b._hacia_datos)
         entorno = self.b._entorno("economia")
         self.assertEqual([k for k in entorno if k.startswith("BUNKER_")], ["BUNKER_LLAVES"])
-        self.assertEqual([n for n in self.b.carpetas if "BUNKER_LLAVES_PERSONA" in self.b._entorno(n)], ["supervisor"])
+        self.assertEqual([n for n in self.b.carpetas if "BUNKER_LLAVES_PERSONA" in self.b._entorno(n)], ["datos", "supervisor"])
         datos, orquestador = self.b.urls["datos"], self.b._servicio["datos"]
         permiso = llamar("POST", datos + "/v1/corridas", "datos", llave=orquestador, cuerpo={"tenant_id": EMPRESA, "obra_id": OBRA, "agente": "supervisor"})["permiso"]
         for llave in (orquestador, self.b._servicio["economia"], self.b._hacia_datos["historico"], self.b._hacia_datos["caja"]):

@@ -52,7 +52,9 @@ class AlmacenLocal:
 
     def guardar(self, contenido, nombre=""):
         huella = huella_de(contenido)
-        if not (self._carpeta / huella).is_file():
+        try:
+            self.leer(huella)
+        except ContenidoMalo:  # falta, o el que está ya no es el que dice su nombre: se repone el bueno
             with tempfile.NamedTemporaryFile(dir=self._carpeta, delete=False) as t:
                 t.write(contenido)
             os.replace(t.name, self._carpeta / huella)  # aparece entero o no aparece

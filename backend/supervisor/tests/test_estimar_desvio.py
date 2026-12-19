@@ -84,6 +84,13 @@ class Plazo(unittest.TestCase):
         self.assertEqual((r["terminada"], r["desvio_dias"], r["dias_con_multa"], r["dudas"], r["ruta_critica"]), (True, {"min": 10, "max": 10}, {"min": 10, "max": 10}, [], []))
         self.assertIn("falta la fecha real", correr(MUROS | {"avance_pct": 100})["dudas"][0])
 
+    def test_un_termino_real_imposible_se_rechaza(self):
+        for caso, real, frase in (("después de medir", "2027-02-02", "después de la fecha de medición"), ("antes de empezar", "2026-09-30", "antes de empezar")):
+            with self.subTest(caso), self.assertRaisesRegex(ValueError, f"Muros.*{frase}"):
+                correr(MUROS | {"avance_pct": 100, "termino_real": real}, medido="2027-02-01")
+        for real in ("2027-02-01", "2026-10-01"):
+            correr(MUROS | {"avance_pct": 100, "termino_real": real}, medido="2027-02-01")
+
     def test_datos_que_no_sirven(self):
         for mal in ((MUROS | {"depende_de": ["techo"]}, TECHO), (MUROS, TECHO | {"depende_de": ["nada"]}), (MUROS, MUROS), (MUROS | {"avance_pct": 101}, TECHO), (MUROS | {"avance_pct": float("nan")}, TECHO),
                     (MUROS | {"termino": "2026-01-01"}, TECHO)):
@@ -100,6 +107,22 @@ class Costo(unittest.TestCase):
 
     def test_el_tope_del_contrato(self):
         self.assertEqual(correr(tope=condicion(1))["costo_uf"]["multa"], {"min": 400, "max": 1000})
+
+    def test_un_tope_sin_confirmar_no_se_usa_y_se_dice(self):
+        r = correr(tope=condicion(1, None))
+        self.assertEqual((r["costo_uf"]["multa"], r["confianza"]), ({"min": 400, "max": 1250}, 0.5))
+        self.assertIn("tope", r["dudas"][0])
+        self.assertIn("sin tope", next(t["como"] for t in r["traza"] if t["numero"] == "multa_uf"))
+        self.assertEqual(correr(tope=None)["dudas"], [])  # el contrato no trae tope: no hay nada que confirmar
+
+    def test_con_multa_nunca_dice_seguir(self):
+        al_dia = (MUROS | {"avance_pct": 40}, TECHO)
+        r = correr(*al_dia, termino="2027-02-17")  # la obra va al día, pero el programa termina 10 días después del contrato
+        self.assertEqual((r["desvio_dias"]["max"], r["dias_con_multa"]["max"], r["accion"]["tipo"], r["accion"]["externa"]), (0, 10, "carta_aumento_plazo", True))
+        self.assertNotIn("Seguir", r["accion"]["texto"])
+        terminada = correr(MUROS | {"avance_pct": 100, "termino_real": "2027-01-18"}, medido="2027-02-01", termino="2027-01-08")
+        self.assertEqual((terminada["accion"]["tipo"], terminada["accion"]["dias"]), ("carta_aumento_plazo", 10))
+        self.assertEqual(correr(*al_dia)["accion"]["tipo"], "seguir")
 
     def test_un_aumento_de_plazo_baja_la_multa_y_no_el_atraso(self):
         r = correr(anexos={"anexo-1.pdf": {"aumento_plazo_dias": 20}})

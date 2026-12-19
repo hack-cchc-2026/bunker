@@ -39,7 +39,22 @@ def inconsistencias(versiones):
     for h, nombres in por_huella.items():
         if len(nombres) > 1:
             salida[f"alerta/misma_huella/{h[:16]}"] = f"Es el mismo contenido con distinto nombre: {', '.join(sorted(nombres))}"
+    for v in danadas(versiones):
+        salida[f"alerta/danado/{v['id']}"] = f"El contenido de {v['documento']}, {v['estado']}, {v['problema']}"
     return salida
+
+
+def danadas(versiones):
+    """Versiones que no se pueden leer. Las demás siguen sirviendo."""
+    return [{"id": v["id"], "documento": etiqueta(v), "estado": v["estado"], "problema": v["danado"]} for v in versiones if v["danado"]]
+
+
+def al_dia(versiones):
+    """Si ya se calculó con los documentos que hoy valen, aunque el resultado espere a una persona o ella lo haya rechazado. La caja no cuenta: no entra en este cálculo."""
+    hoy = {v["id"] for v in versiones if v["estado"] == "vigente" and v["tipo"] not in ("pronostico", "sin_leer", "flujo_caja")}
+    tipo = {v["id"]: v["tipo"] for v in versiones}
+    return not hoy or any(hoy == {i for i in v["calculado_con"] if tipo[i] != "flujo_caja"} for v in versiones
+                          if v["tipo"] == "pronostico" and (v["estado"] != "reemplazado" or v["ultimo_cambio"] == "rechazada"))
 
 
 def eventos_de_alertas(encontradas, anotados, ahora):
@@ -56,7 +71,7 @@ def linea(versiones, estados):
         suyos[e["version_id"]].append({k: e[k] for k in ("que", "quien", "cuando", "motivo")})
     return [{"id": v["id"], "version": v["version"], "estado": v["estado"], "creada": v["creada"], "confianza": v["confianza"], "comprobacion": v["contenido"]["comprobacion"]["resultado"],
              **{k: v["contenido"]["calculo"][k] for k in ("medido_el", "termino_programado", "termino_estimado", "desvio_dias", "fecha_comprometida", "dias_con_multa", "costo_uf", "valor_ganado", "accion")},
-             "documentos": {n: d["version"] for n, d in v["contenido"]["documentos"].items()}, "cambios": suyos[v["id"]]} for v in versiones if v["tipo"] == "pronostico"]
+             "documentos": {n: d["version"] for n, d in v["contenido"]["documentos"].items()}, "cambios": suyos[v["id"]]} for v in versiones if v["tipo"] == "pronostico" and not v["danado"]]
 
 
 def traza(versiones, version_id):
@@ -64,6 +79,8 @@ def traza(versiones, version_id):
     v = next((v for v in versiones if v["id"] == version_id and v["tipo"] == "pronostico"), None)
     if v is None:
         raise LookupError("No existe ese pronóstico")
+    if v["danado"]:
+        raise LookupError(f"No se puede mostrar de dónde sale: el contenido de ese pronóstico {v['danado']}")
     documentos, externos = v["contenido"]["documentos"], {e["id"]: e for e in v["contenido"]["externos"]}
     por_id = {x["id"]: x for x in versiones}
 
@@ -91,7 +108,9 @@ def exposicion(versiones):
             continue
         if v["estado"] == "a_revisar":
             por_revisar.append(v["obra_id"])
-        if v["estado"] == "vigente":
+        if v["estado"] == "vigente" and v["danado"]:
+            sin_cifra.append(v["obra_id"])
+        elif v["estado"] == "vigente":
             uf = v["contenido"]["calculo"]["costo_uf"]["total"]["max"]
             contrato = next(d["hash_contenido"] for n, d in v["contenido"]["documentos"].items() if n.startswith("contrato/"))
             if uf is None:

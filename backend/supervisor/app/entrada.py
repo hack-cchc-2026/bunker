@@ -3,9 +3,7 @@ import json
 import re
 import unicodedata
 
-from pydantic import ValidationError
-
-from .documentos import Documento
+from .documentos import abrir
 
 ORDEN = ("contrato", "configuracion", "gantt", "presupuesto", "flujo_caja", "anexo", "respaldo")  # un anexo necesita que su contrato ya esté
 
@@ -25,11 +23,13 @@ def leer_archivo(nombre, contenido):
         raise NoSeLee(f"Bunker todavía no sabe leer archivos {'.' + nombre.rsplit('.', 1)[1].lower()[:10] if '.' in nombre else 'sin extensión'}")
     try:
         ficha = json.loads(contenido.decode("utf-8"), parse_constant=lambda x: 1 / 0)  # NaN e infinito no son JSON
-        return Documento(**{"nombre": nombre_simple(nombre), **ficha})
-    except ValidationError as e:
-        raise NoSeLee("La ficha viene incompleta o con datos de más: " + ", ".join(sorted({str(x["loc"][0]) for x in e.errors() if x["loc"]}))) from None
+        ficha = {"nombre": nombre_simple(nombre), **ficha}
     except (ValueError, TypeError, ArithmeticError, RecursionError):
         raise NoSeLee("El archivo dice ser una ficha JSON, pero no se puede leer") from None
+    try:
+        return abrir(ficha)
+    except ValueError as e:
+        raise NoSeLee(str(e)) from None
 
 
 def sin_leer(archivo, original, motivo, leido):

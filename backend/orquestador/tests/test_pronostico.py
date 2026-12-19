@@ -20,7 +20,7 @@ class Falso:
     def pedir(self, servicio, metodo, ruta, **mas):
         self.pedidos.append((servicio, metodo, ruta))
         if ruta == "/v1/linea":
-            return {"pronosticos": list(self.linea), "documentos": []}
+            return {"pronosticos": list(self.linea), "documentos": [], "al_dia": True, "danadas": []}
         if ruta == "/v1/registrar":
             return {"nuevos": [], "alertas": []}
         if self.choques:

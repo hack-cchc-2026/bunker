@@ -15,6 +15,7 @@ from .dominio import _a_la_vez
 from .vecinos import Vecinos
 
 INTERNOS = ("planificacion", "caja", "contratos")  # los que hoy leen documentos versionados. Caja lee además los costos
+RESULTADO = {"confirmada": "coincide"}  # en estas obras no se sabe quién cargó cada documento: dos que calzan no son una segunda fuente verificada
 rutas = APIRouter(prefix="/v1/pronostico")
 
 
@@ -41,7 +42,7 @@ def vecinos_de(obra_id, tenant):
 
 
 def _falla(e):
-    return HTTPException(e.codigo if e.codigo in (403, 404, 409, 422, 503) else 502, str(e))
+    return HTTPException(e.codigo if e.codigo in (403, 404, 409, 422, 503) else 502, e.detalle or str(e))
 
 
 def pedir(v, *a, **mas):
@@ -60,7 +61,7 @@ def leer_internos(v):
             continue
         contraste = {h.id: x for h, x in _a_la_vez(v.contrastar, r.hallazgos)}
         lecturas[nombre] = {"estado": r.estado, "mensaje": r.mensaje, "hallazgos": [
-            {"id": h.id, "titulo": h.titulo, "comprobacion": "sin_revisar" if isinstance(contraste[h.id], FallaVecino) else contraste[h.id].resultado} for h in r.hallazgos]}
+            {"id": h.id, "titulo": h.titulo, "comprobacion": "sin_revisar" if isinstance(contraste[h.id], FallaVecino) else RESULTADO.get(contraste[h.id].resultado, contraste[h.id].resultado)} for h in r.hallazgos]}
     try:
         lecturas["caja"]["costos"] = v.costos()
     except FallaVecino as e:
@@ -73,7 +74,7 @@ def estado_actual(linea):
     return {"vigente": de("vigente"), "por_revisar": de("a_revisar")}
 
 
-def armar_avisos(v, ahora, alertas, resultado, sin_leer=()):
+def armar_avisos(v, ahora, alertas, resultado, sin_leer=(), esperan=()):
     """Borradores para una persona. La acción hacia afuera sale solo de un pronóstico vigente: uno por revisar todavía no propone nada."""
     nuevo = lambda clave, **x: Aviso(clave=f"pronostico/{clave}", tenant_id=v.tenant, obra_id=v.obra, **x)
     avisos, rango = [], lambda r: f"{r['min']:g}" if r["min"] == r["max"] else f"entre {r['min']:g} y {r['max']:g}"
@@ -86,6 +87,9 @@ def armar_avisos(v, ahora, alertas, resultado, sin_leer=()):
                             motivo=f"El pronóstico vigente da {rango(p['dias_con_multa'])} días con multa", respaldo=f"Pronóstico v{p['version']}, comprobación {p['comprobacion']}"))
     if resultado["resultado"] == "sin_version":
         avisos.append(nuevo("sin_calcular", severidad="media", para="Administrador de obra", requiere_decision=False, titulo="No se pudo actualizar el pronóstico", texto=f"{resultado['motivo']}. El anterior sigue vigente."[:2000]))
+    if esperan:
+        avisos.append(nuevo("documentos_por_revisar", severidad="media", para="Administrador de obra", requiere_decision=False, titulo=f"{len(esperan)} {'documento espera' if len(esperan) == 1 else 'documentos esperan'} tu revisión",
+                            texto=". ".join(f"{d['nombre']} v{d['version']}: {d['motivo']}" for d in esperan)[:2000]))
     if sin_leer:
         avisos.append(nuevo("sin_leer", severidad="media", para="Administrador de obra", requiere_decision=False, titulo=f"Bunker no pudo usar {len(sin_leer)} {'archivo' if len(sin_leer) == 1 else 'archivos'}: los revisa una persona",
                             texto=". ".join(f"{d['nombre']}: {d['motivo']}" for d in sin_leer)[:2000]))
@@ -95,6 +99,20 @@ def armar_avisos(v, ahora, alertas, resultado, sin_leer=()):
 
 
 def ciclo(v):
+    """Si se corta, lo registrado queda guardado. Se deja un aviso y la próxima vez que se mire la entrada se vuelve a intentar."""
+    try:
+        return _ciclo(v)
+    except HTTPException as e:
+        if e.status_code != 409:  # con 409, otro ciclo se adelantó: no es una falla
+            try:
+                v.avisar(Aviso(clave="pronostico/sin_calcular", tenant_id=v.tenant, obra_id=v.obra, severidad="media", para="Administrador de obra", requiere_decision=False, titulo="No se pudo actualizar el pronóstico",
+                               texto="Se cortó antes de terminar. Los documentos quedaron guardados y el pronóstico anterior sigue vigente."))
+            except FallaVecino:
+                pass  # tampoco hay cómo avisar: el error lo dice igual, y `al_dia` queda en falso
+        raise HTTPException(e.status_code, f"{e.detail}. Los documentos quedaron guardados y el pronóstico no se actualizó: hay que volver a correr el ciclo") from None
+
+
+def _ciclo(v):
     try:
         v.pedir("historico", "POST", "/v1/registrar")  # primero: si hay documentos que no calzan, el supervisor tiene que saberlo antes de publicar
         lecturas = leer_internos(v)
@@ -107,7 +125,8 @@ def ciclo(v):
                     raise
         registrado = v.pedir("historico", "POST", "/v1/registrar")
         linea = v.pedir("historico", "GET", "/v1/linea")
-        ahora, sin_leer = estado_actual(linea), [d for d in linea["documentos"] if d["tipo"] == "sin_leer" and d["estado"] == "a_revisar"]
+        ahora, esperan = estado_actual(linea), [d for d in linea["documentos"] if d["estado"] == "a_revisar"]
+        sin_leer, esperan = [d for d in esperan if d["tipo"] == "sin_leer"], [d for d in esperan if d["tipo"] != "sin_leer"]
     except FallaVecino as e:
         raise _falla(e) from None
     caja = None
@@ -116,7 +135,7 @@ def ciclo(v):
             caja = v.proyectar(dias_atraso=max(0, ahora["vigente"]["desvio_dias"]["max"]))
         except FallaVecino as e:
             caja = {"error": str(e)}
-    avisos, falto = armar_avisos(v, ahora, registrado["alertas"], resultado, sin_leer), []
+    avisos, falto = armar_avisos(v, ahora, registrado["alertas"], resultado, sin_leer, esperan), []
     if any(isinstance(r, FallaVecino) for _, r in _a_la_vez(v.avisar, avisos)):
         falto.append("entrega de avisos")
     falto += [n for n, x in lecturas.items() if x["estado"] == "error"]
@@ -126,12 +145,12 @@ def ciclo(v):
         falto.append("entrega de avisos")
     version = resultado["version"]
     return {"obra_id": v.obra, "resultado": resultado["resultado"], "motivo": resultado["motivo"], "version_id": version and version["id"], "lecturas": lecturas, **ahora, "caja_con_el_pronostico": caja,
-            "alertas": registrado["alertas"], "sin_leer": [{k: d[k] for k in ("id", "nombre", "motivo")} for d in sin_leer], "avisos": [a.clave for a in avisos], "falto": sorted(set(falto)), "enviado": False}
+            "alertas": registrado["alertas"], "documentos_por_revisar": [{k: d[k] for k in ("id", "tipo", "nombre", "version", "motivo")} for d in esperan], "sin_leer": [{k: d[k] for k in ("id", "nombre", "motivo")} for d in sin_leer], "avisos": [a.clave for a in avisos], "falto": sorted(set(falto)), "enviado": False}
 
 
 class Llegada(Base):
     obra_id: str
-    documentos: list[dict[str, Any]] = Field(min_length=1, max_length=20)
+    documentos: list[Any] = Field(min_length=1, max_length=20)
 
 
 class Decision(Base):
@@ -144,22 +163,20 @@ class Decision(Base):
 
 @rutas.post("/documentos", status_code=201)
 def llegan_documentos(l: Llegada, tenant: str = Depends(empresa)):
-    """Entran uno o varios documentos y el pronóstico se actualiza solo, en la misma llamada. Juntos, porque la Gantt nueva se comprueba con el informe de la misma fecha."""
-    v, recibidos = vecinos_de(l.obra_id, tenant), []
-    for d in l.documentos:
-        r = pedir(v, "supervisor", "POST", "/v1/documentos", cuerpo=d)
-        recibidos.append({"resultado": r["resultado"], "motivo": r["motivo"], **({k: r["version"][k] for k in ("id", "tipo", "nombre", "version", "estado")} if r["version"] else {"nombre": d.get("nombre")})})
-    if all(r["resultado"] == "rechazado" for r in recibidos):
-        raise HTTPException(422, ". ".join(r["motivo"] for r in recibidos))
+    """Entran uno o varios documentos y el pronóstico se actualiza solo, en la misma llamada. Juntos, porque la Gantt nueva se compara con el informe de la misma fecha.
+
+    Si uno viene malo, no entra ninguno."""
+    v = vecinos_de(l.obra_id, tenant)
+    recibidos = pedir(v, "supervisor", "POST", "/v1/documentos", cuerpo={"documentos": l.documentos})
     return {"documentos": recibidos, "ciclo": ciclo(v)}
 
 
 @rutas.post("/entrada")
 def revisar_entrada(obra_id: str, tenant: str = Depends(empresa)):
-    """Mira la carpeta de entrada de la obra. Si hay algo nuevo, lo registra y corre el ciclo; si no, no hace nada."""
+    """Mira la carpeta de entrada de la obra. Si hay algo nuevo, lo registra y corre el ciclo. También lo corre si la vez anterior se cortó antes de calcular."""
     v = vecinos_de(obra_id, tenant)
     r = pedir(v, "supervisor", "POST", "/v1/entrada", espera=280)
-    return {**r, "ciclo": ciclo(v) if r["archivos"] else None}
+    return {**r, "ciclo": ciclo(v) if r["archivos"] or not pedir(v, "historico", "GET", "/v1/linea")["al_dia"] else None}
 
 
 @rutas.post("/ciclo")
@@ -170,7 +187,9 @@ def correr_ciclo(obra_id: str, tenant: str = Depends(empresa)):
 
 @rutas.get("")
 def ver(obra_id: str, tenant: str = Depends(empresa)):
-    return estado_actual(pedir(vecinos_de(obra_id, tenant), "historico", "GET", "/v1/linea"))
+    """`al_dia` en falso: hay documentos más nuevos que el pronóstico y falta correr el ciclo."""
+    linea = pedir(vecinos_de(obra_id, tenant), "historico", "GET", "/v1/linea")
+    return {**estado_actual(linea), "al_dia": linea["al_dia"], "danadas": linea["danadas"]}
 
 
 @rutas.get("/historial")
@@ -191,7 +210,7 @@ def exposicion(obra_id: str, tenant: str = Depends(empresa)):
 
 @rutas.post("/decision")
 def decidir(d: Decision, tenant: str = Depends(empresa), x_bunker_persona: str = Header()):
-    """Además de la llave de la empresa pide la de una persona. El orquestador la pasa y no la puede comprobar: solo el supervisor sabe cuál es."""
+    """Además de la llave de la empresa pide la de una persona. El orquestador la pasa y no la puede comprobar: lo hacen el supervisor y `datos`."""
     v = vecinos_de(d.obra_id, tenant)
     r = pedir(v, "supervisor", "POST", "/v1/decision", cuerpo={**d.model_dump(exclude={"obra_id"}), "llave_persona": x_bunker_persona})
     return {"version": {k: r[k] for k in ("id", "tipo", "version", "estado")}, "ciclo": ciclo(v)}

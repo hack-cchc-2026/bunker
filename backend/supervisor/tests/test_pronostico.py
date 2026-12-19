@@ -2,7 +2,7 @@ import copy
 import unittest
 from datetime import date
 
-from app.documentos import Documento, preparar
+from app.documentos import Documento, preparar, preparar_lista
 from app.pronostico import SinPronostico, armar, calcular, evidencia, referencia, separar
 from bunker_shared.contratos import Veredicto
 from tests.test_estimar_desvio import caso
@@ -18,7 +18,7 @@ def leido(**k):
     c = caso(**k)
     conf = c["configuracion"] | {"umbral_dias": 10, "umbral_uf": 10_000}
     return {"vigentes": [version(1, "contrato", c["contrato"]), version(2, "gantt", {"datos": c["gantt"]}), version(3, "presupuesto", {"datos": c["presupuesto"]}), version(4, "configuracion", {"datos": conf})],
-            "por_revisar": [], "rechazado": None, "alertas": []}
+            "por_revisar": [], "configurada": True, "rechazado": None, "alertas": []}
 
 
 def publicar(l, veredicto=SI, **mas):
@@ -122,6 +122,24 @@ class Entrar(unittest.TestCase):
 
     def test_leido_con_poca_confianza_espera_a_una_persona(self):
         self.assertEqual(preparar(self.doc(confianza=0.6), leido())["estado"], "a_revisar")
+
+    def test_en_una_lista_un_documento_puede_nombrar_a_otro_que_viene_antes(self):
+        l = leido()
+        ficha = lambda tipo, nombre, contenido, **mas: self.doc(tipo, contenido, nombre=nombre, **mas).model_dump(mode="json")
+        contrato, suelto = ficha("contrato", "nuevo.pdf", l["vigentes"][0]["contenido"], reemplaza=["contrato"]), ficha("anexo", "a.pdf", None)
+        c, a = preparar_lista([contrato, suelto], l)
+        self.assertEqual((c["reemplaza_a"], a["anexo_de"]), ([1], -1))  # -1: el primero de la lista
+        self.assertEqual([v["id"] for v in l["vigentes"]], [1, 2, 3, 4])  # revisar no cambia lo leído
+        with self.assertRaisesRegex(ValueError, "Documento 2: .*incompleta.*Documento 3: .*dos veces"):
+            preparar_lista([suelto, {"tipo": "gantt"}, suelto], l)
+
+    def test_solo_la_primera_configuracion_entra_directo(self):
+        conf = self.doc("configuracion", leido()["vigentes"][3]["contenido"])
+        vacio = {"vigentes": [], "por_revisar": [], "configurada": False}
+        self.assertEqual(preparar(conf, vacio)["estado"], "vigente")
+        self.assertEqual((preparar(conf, leido())["estado"], preparar(conf, leido())["reemplaza_a"]), ("a_revisar", [4]))
+        dos = [conf.model_copy(update={"nombre": n}).model_dump(mode="json") for n in ("a", "b")]
+        self.assertEqual([c["estado"] for c in preparar_lista(dos, vacio)], ["vigente", "a_revisar"])
 
     def test_un_pronostico_no_entra_como_documento(self):
         with self.assertRaises(ValueError):
