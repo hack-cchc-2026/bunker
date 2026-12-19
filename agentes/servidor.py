@@ -1,5 +1,6 @@
 """API de los agentes. Documentación interactiva en /docs."""
 from contextlib import asynccontextmanager
+from datetime import date
 from typing import Annotated, Literal
 
 from fastapi import FastAPI, HTTPException, Path, Query
@@ -7,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, StringConstraints
 
 import vigia  # primero: agrega api/ a la ruta
+import cobros
 import consejero
 import datos
 import memoria
@@ -104,6 +106,29 @@ def decidir(id: Aviso, d: Decision):
 def respuesta(id: Aviso, r: Respuesta):
     """Anota si la contraparte aceptó. Si acepta, cambia la proyección; si no, el Consejero propone otra opción."""
     return responder(consejero.responder, app.state.consejero, id, r.acepta, r.persona, r.motivo)
+
+
+class Cobro(BaseModel):
+    id: Texto = Field(description="Estado de pago, por ejemplo «Estado de pago 10»")
+    monto: float = Field(gt=0, le=1e9, description="Millones de pesos")
+    presentado: date
+    pago_anunciado: date | None = Field(default=None, description="Fecha en que la inmobiliaria dijo que pagará")
+    pagado: date | None = None
+    contratista: Texto | None = None
+    compra_partida: Texto | None = None
+
+
+@app.get("/proyectos/{id}/cobros")
+def ver_cobros(id: Proyecto):
+    with datos.conectar() as con:
+        return con.execute("select * from bunker.cobros where proyecto = %s order by presentado desc, id", (id,)).fetchall()
+
+
+@app.post("/proyectos/{id}/cobros")
+def anotar_cobro(id: Proyecto, c: Cobro):
+    """Anota un estado de pago y revisa si hay atraso. Si lo hay y falta caja, el Consejero trabaja solo."""
+    responder(cobros.anotar, id, c.id, **c.model_dump(exclude={"id"}))
+    return responder(cobros.revisar, app.state.consejero, id)
 
 
 @app.get("/vigia/grafo")

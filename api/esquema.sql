@@ -29,3 +29,11 @@ create table if not exists bunker.avisos (
     check (estado in ('pendiente','aprobado','editado','rechazado')),
   decidido_por text, decidido timestamptz, motivo text,
   check ((estado = 'pendiente') = (decidido_por is null)));
+-- Estados de pago presentados. Los agentes detectan aquí los atrasos; no cambian la caja.
+create table if not exists bunker.cobros (
+  proyecto text not null references bunker.proyectos on delete cascade,
+  id text not null, monto numeric not null check (monto > 0), presentado date not null,
+  pago_anunciado date check (pago_anunciado >= presentado), pagado date check (pagado >= presentado),
+  contratista text, compra_partida text,
+  dias_consultados int,  -- último atraso que ya vio el Consejero
+  primary key (proyecto, id));
