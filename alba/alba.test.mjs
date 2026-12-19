@@ -58,3 +58,8 @@ test('solo contesta si la nombran', () => {
   assert.equal(G.paraAlba('Alba, ¿qué me recomiendas?'), '¿qué me recomiendas?'); assert.equal(G.paraAlba('oye Alba cómo estamos'), 'cómo estamos');
   for (const f of ['la caja baja', 'los albañiles cobran tarde', 'Alba']) assert.equal(G.paraAlba(f), null, f);
 });
+test('«para» solo la calla si es la orden completa', () => {
+  for (const f of ['para', 'Para ya', 'Alba, para', '¡Para!', 'cállate']) assert.equal(G.entender(f)?.accion, 'callar', f);
+  for (const f of ['¿Qué opciones hay para esta obra?', '¿Cuánto falta para marzo?', '¿Qué es lo mejor para el contratista?']) assert.notEqual(G.entender(f)?.accion, 'callar', f);
+  assert.notEqual(G.entender('¿Cómo quedó el mandante?')?.accion, 'decidir'); assert.equal(G.entender('manda el mensaje')?.accion, 'decidir');
+});
