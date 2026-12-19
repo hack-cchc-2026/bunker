@@ -1,4 +1,4 @@
-from bunker_shared.agente import comprobar_corrida, crear_agente, pedir_tema
+from bunker_shared.agente import DATOS_MALOS, comprobar_corrida, crear_agente, pedir_tema
 from bunker_shared.cliente import FallaVecino
 from bunker_shared.contratos import Entrada
 from bunker_shared.seguridad import permiso, solo
@@ -27,5 +27,5 @@ def proyectar(pedido: Proyeccion, _=Depends(solo("orquestador")), p: str = Depen
         raise HTTPException(409, "La obra no tiene datos de caja")
     try:
         return meta(tema["datos"], pedido.costo_clp, pedido.dias_atraso)
-    except (ValueError, KeyError, TypeError):
+    except DATOS_MALOS:
         raise HTTPException(422, "Los datos de caja no se pueden proyectar") from None

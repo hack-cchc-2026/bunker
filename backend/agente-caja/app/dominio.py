@@ -5,7 +5,15 @@ from . import motor
 
 
 def meta(datos, costo_clp=0, dias_atraso=0):
-    """¿La caja cruza la línea roja dentro del horizonte? Es la meta que cuida el orquestador."""
+    """La meta que cuida el orquestador, en el peor atraso entre 0 y `dias_atraso`.
+
+    No basta con mirar el último día: un atraso largo corre los pagos fuera del horizonte y la falta de caja desaparece de la vista.
+    """
+    return min((_meta(datos, costo_clp, d) for d in [*range(0, dias_atraso, 7), dias_atraso]), key=lambda m: m["peor_saldo_clp"])
+
+
+def _meta(datos, costo_clp, dias_atraso):
+    """¿La caja cruza la línea roja dentro del horizonte?"""
     p, pago = motor.preparar(datos["proyecto"]), datos["pago"]
     de_mas = max(0, pago["dias_avisados"] - pago["dias_pactados"])
     meses = motor.proyectar(p, de_mas, costo_clp, dias_atraso)[:datos["horizonte_meses"]]
