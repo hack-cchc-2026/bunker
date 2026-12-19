@@ -1,0 +1,26 @@
+import unittest
+
+import cifras
+import grafico
+
+
+class Cifras(unittest.TestCase):
+    def test_el_modelo_y_el_motor_dan_lo_mismo(self):
+        motor = cifras.opciones()["sin_actuar"]["saldo_peor"]
+        modelo = cifras.sensibilidad()[0][1]
+        self.assertAlmostEqual(motor, modelo, delta=0.5)
+
+    def test_el_documento_guardado_esta_al_dia(self):
+        self.assertEqual(cifras.DOC.read_text(encoding="utf-8"), cifras.documento(), "Corre python3 scripts/cifras.py")
+
+    def test_la_lamina_guardada_esta_al_dia(self):
+        self.assertEqual(cifras.LAMINA.read_text(encoding="utf-8"), cifras.svg(), "Corre python3 scripts/cifras.py")
+        self.assertIn(grafico.huella(cifras.LAMINA).encode(), cifras.LAMINA.with_suffix(".png").read_bytes())
+
+    def test_la_recomendada_no_depende_de_la_tasa(self):
+        for tasa in cifras.TASAS:
+            self.assertEqual(cifras.opciones(tasa_linea_mensual_pct=tasa)["recomendada"], "calendario")
+
+
+if __name__ == "__main__":
+    unittest.main()
