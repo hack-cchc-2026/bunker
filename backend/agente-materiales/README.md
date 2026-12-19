@@ -1,12 +1,19 @@
-# agente-materiales (por construir)
+# agente-materiales
 
-Compara lo comprado y despachado con el avance de la obra. Sin IA y sin cámara.
+Dice qué material se gastó de más y cuál está por acabarse. Sin IA y sin cámara.
 
-**Datos que lee** (`datos/ejemplos/constructora-demo/edificio/materiales.json`): fecha, avance de la obra y, por material: presupuesto total, despachado, en bodega, precio, consumo diario, plazo de entrega y si hay un pedido en camino.
+**Lee** (`datos/ejemplos/constructora-demo/edificio/materiales.json`, inventado): por material, avance de su partida, presupuesto total, despachado, en bodega, precio, consumo por día corrido, plazo de entrega y fecha en que llega el pedido, si hay.
 
-**Qué entrega**
-- `materiales/<id>/sobreconsumo`: lo usado (despachado menos bodega) supera lo que corresponde al avance. Impacto: la diferencia por el precio. Va también en `efecto_caja.costo_clp`, porque habrá que reponerlo.
-- `materiales/<id>/quiebre`: la bodega dura menos que el plazo de entrega y no hay pedido. Sin monto. Dice el último día para pedir.
+**Entrega**
+- `materiales/<id>/sobreconsumo`: lo usado (despachado menos bodega) pasa en más de 5 % lo que corresponde al avance. El impacto es toda la diferencia por el precio. Va en `efecto_caja.costo_clp`, porque habrá que reponerlo.
+- `materiales/<id>/quiebre`: el material se acaba antes de que llegue más. Avisa desde 3 días antes del último día para pedir. Es crítico si ese día ya pasó. Sin monto ni días de atraso: no los inventa.
 
-**Respaldo:** total de las guías de despacho, como segunda fuente de lo despachado.
-**Decide:** jefe de bodega o encargado de compras. No acusa de robo: dice que falta explicar una diferencia.
+**Respaldo:** guías de despacho, conteo de bodega y libro de obra.
+
+**Decide:** la diferencia, el administrador de obra, para que no la revise solo quien cuida la bodega. El pedido, el encargado de compras. No acusa de robo: dice que falta explicar una diferencia.
+
+## Límites
+- El 5 % y los 3 días son supuestos por validar con una empresa.
+- Si un material viene mal, no revisa ninguno y el estado queda en `error`.
+- Supone que el pedido en camino trae lo suficiente: no mira la cantidad.
+- Supone que nada del material de más está ya en la proyección de caja.

@@ -45,6 +45,17 @@ class Avisos(unittest.TestCase):
         self.guardar(texto="cambió")
         self.assertEqual(self.ver()[0]["estado"], "por_decidir")
 
+    def test_lo_resuelto_se_cierra_solo_si_su_agente_reviso(self):
+        self.guardar()
+        self.guardar(clave="otro/1")
+        cerrar = lambda **c: self.web.post("/v1/avisos/cerrar", headers={"X-Bunker-Llave": S},
+                                           json={"tenant_id": "uno", "obra_id": "o", "vigentes": [], "revisados": ["caja"], **c}).json()["cerrados"]
+        self.assertEqual(cerrar(vigentes=["caja/falta"]), [])
+        self.assertEqual(cerrar(tenant_id="dos"), [])
+        self.assertEqual(cerrar(), ["caja/falta"])
+        self.assertEqual(self.guardar(), "actualizado")  # si vuelve, queda otra vez por decidir
+        self.assertEqual({a["estado"] for a in self.ver()}, {"por_decidir"})
+
     def test_lo_critico_va_primero(self):
         self.guardar(clave="b", severidad="baja", requiere_decision=False)
         self.guardar()
