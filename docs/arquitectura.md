@@ -63,6 +63,7 @@ El navegador habla con un solo servidor propio. Quién puede ver cada obra lo de
 | Lector de contratos escaneados (`agentes/contrato.py`) | **Sin conectar.** Probado con un solo contrato, inventado |
 | Proyección económica a 11 meses (`riesgo/proyeccion.py`) | **Sin conectar.** Es un escenario para comparar |
 | Gestor de riesgo (`riesgo/gestor.py`) | **Sin conectar.** Entrega un informe. La API sí usa su revisión de datos (`curar.py`) |
+| Cuatro agentes separados, supervisor y orquestador ([`backend/`](../backend/README.md)) | **Sin conectar.** Revisan una obra inventada desde la terminal y dejan avisos por aprobar. No envían nada |
 | Retorno de un piloto (`scripts/piloto.py`) | **Sin conectar.** Es una planilla de cálculo: no hemos hecho un piloto |
 
 Lo que está sin conectar no participa en ninguna cifra ni decisión de la demo. Cómo correrlo: [instalación](instalacion.md#opcional-probar-lo-que-todavía-no-está-conectado).
@@ -82,6 +83,7 @@ Lo que está sin conectar no participa en ninguna cifra ni decisión de la demo.
 | Sesión guardada en la base | Salir, cambiar un rol o mover una obra rige en el pedido siguiente | Un permiso firmado que sigue valiendo hasta que vence |
 | Un solo origen para la pantalla | La cookie no llega a JavaScript y una página ajena no puede mandar acciones | Que el navegador llame a cada servicio en su puerto |
 | Aprobar un consejo no cambia la caja | Esa proyección cambia recién cuando una persona anota que la contraparte aceptó. Un cierre de mes o un valor nuevo de mercado sí la cambian al aprobarse | Dar por hecho lo que aún no se acuerda |
+| El siguiente paso separa un servicio por agente ([`backend/`](../backend/README.md)) | Si uno falla, los demás siguen, y cada uno ve solo los datos de su tema | Sumar más causas a los dos agentes de la demo. El costo: más servicios que operar, y todavía falta unirlos a Postgres y a las cuentas |
 
 ## Alba, el avatar que mueve la pantalla
 Alba es opcional: una capa sobre la pantalla, no un tercer agente de caja. Tiene dos formas de usarse.

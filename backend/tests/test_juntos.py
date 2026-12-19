@@ -1,0 +1,35 @@
+"""Todos los servicios de verdad, cada uno en su proceso, con datos inventados."""
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from bunker_shared.cliente import FallaVecino, llamar  # noqa: E402
+from levantar import DEMO, OBRA, Backend  # noqa: E402
+
+
+class Juntos(unittest.TestCase):
+    def test_de_punta_a_punta(self):
+        with Backend() as b:
+            r = b.revisar()
+            caja = next(f for f in r["hallazgos"] if f["hallazgo"]["causa"] == "caja")
+            self.assertEqual((caja["hallazgo"]["impacto_clp"], caja["veredicto"]["resultado"], caja["decision"]), (314_900_000, "confirmada", "escalar"))
+            self.assertEqual(r["sin_revisar"], {})
+            antes = b.avisos()
+            b.revisar()
+            self.assertEqual(b.avisos(), antes)  # repetir no duplica ni cambia
+            self.assertEqual(b.avisos("constructora-dos"), [])
+            b.revisar("constructora-dos")
+            self.assertNotIn("caja/falta", [a["clave"] for a in b.avisos("constructora-dos")])
+            with self.assertRaises(FallaVecino) as e:
+                b.revisar(obra="de-otra-empresa")
+            self.assertEqual(e.exception.codigo, 404)
+            with self.assertRaises(FallaVecino) as e:  # la llave de la empresa no abre un agente
+                llamar("POST", b.urls["caja"] + "/run", "caja", cuerpo={"tenant_id": DEMO, "obra_id": OBRA, "run_id": "x"}, llave=b.llave(DEMO), permiso="x")
+            self.assertEqual(e.exception.codigo, 403)
+            b.apagar("caja")
+            r = b.revisar()
+            self.assertIsNone(r["meta"])
+            self.assertIn("caja", r["sin_revisar"])
+            b.apagar("supervisor")
+            self.assertTrue(all(f["decision"] == "escalar" for f in b.revisar()["hallazgos"]))

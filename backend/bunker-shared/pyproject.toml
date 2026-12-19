@@ -1,0 +1,13 @@
+[project]
+name = "bunker-shared"
+version = "1.0.0"
+description = "Contrato común, seguridad entre servicios y arranque estándar de los servicios de Bunker"
+requires-python = ">=3.11"
+dependencies = ["fastapi", "httpx", "pydantic>=2"]
+
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["bunker_shared"]

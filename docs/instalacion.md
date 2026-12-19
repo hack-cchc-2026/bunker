@@ -176,6 +176,12 @@ createdb bunker_cobrador
 ```
 Avisa que un cliente prometió pagar ese día y faltan $22 millones, y recomienda una salida. No envía nada.
 
+**Los cuatro agentes separados**, con su supervisor y su orquestador, revisan una obra inventada, muestran los avisos y se apagan. No usan Postgres:
+```bash
+python backend/levantar.py
+```
+Encuentran nueve avisos y no envían ninguno. Más en [`backend/`](../backend/README.md).
+
 **La proyección económica** lee el Banco Central, así que necesita internet. No guarda nada:
 ```bash
 (cd riesgo && python proyeccion.py)

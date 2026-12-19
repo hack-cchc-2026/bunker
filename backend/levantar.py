@@ -1,0 +1,131 @@
+"""Levanta los servicios en este computador, cada uno en su proceso y con su propia llave.
+
+  python backend/levantar.py              levanta, revisa la obra de ejemplo, muestra el resultado y se apaga
+  python backend/levantar.py --quedar     además queda andando; Ctrl+C lo apaga
+
+Escucha solo en 127.0.0.1, en puertos libres. Las llaves se crean al partir y no se guardan. Los datos son inventados.
+Un agente entra cuando existe su app/main.py: no hay que editar este archivo.
+"""
+import json
+import os
+import secrets
+import socket
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+AQUI = Path(__file__).resolve().parent
+sys.path.insert(0, str(AQUI / "bunker-shared"))
+from bunker_shared.cliente import FallaVecino, llamar  # noqa: E402
+
+DEMO, OBRA = "constructora-demo", "edificio"
+
+
+def _reservar():
+    """Un puerto libre, tomado desde ya. Si se soltara antes de partir el servicio, otro programa podría ocuparlo."""
+    s = socket.socket()
+    s.bind(("127.0.0.1", 0))
+    return s
+
+
+class Backend:
+    """with Backend() as b: b.urls, b.llave(empresa), b.apagar(servicio)"""
+
+    def __init__(self, sin=(), empresas=(DEMO, "constructora-dos"), silencio=True):
+        catalogo = json.loads((AQUI / "orquestador" / "agentes.json").read_text(encoding="utf-8"))
+        self.carpetas = {"datos": "datos", "supervisor": "supervisor", "notificaciones": "notificaciones", "orquestador": "orquestador"}
+        self.carpetas |= {a["nombre"]: f"agente-{a['nombre']}" for a in catalogo}
+        self.carpetas = {n: c for n, c in self.carpetas.items() if n not in sin and (AQUI / c / "app" / "main.py").exists()}
+        self._puertos = {n: _reservar() for n in self.carpetas}
+        self.urls = {n: f"http://127.0.0.1:{s.getsockname()[1]}" for n, s in self._puertos.items()}
+        self._servicio = {n: secrets.token_urlsafe(32) for n in self.carpetas}
+        self._empresa = {e: secrets.token_urlsafe(32) for e in empresas}
+        self._salida = subprocess.DEVNULL if silencio else None
+        self._procesos = {}
+
+    def llave(self, empresa):
+        return self._empresa[empresa]
+
+    def _entorno(self, nombre):
+        """De Bunker, cada proceso recibe solo las llaves y direcciones que usa. Un agente no conoce a los otros agentes."""
+        e = {k: v for k, v in os.environ.items() if not k.startswith("BUNKER_")}
+        e["PYTHONPATH"] = str(AQUI / "bunker-shared")
+        e["PYTHONDONTWRITEBYTECODE"] = "1"
+        e["BUNKER_LLAVES"] = f"orquestador:{self._servicio[nombre]}"
+        if nombre not in ("datos", "notificaciones"):
+            e["BUNKER_DATOS_URL"] = self.urls["datos"]
+        if nombre in ("orquestador", "notificaciones"):
+            e["BUNKER_LLAVES_EMPRESA"] = ",".join(f"{t}:{s}" for t, s in self._empresa.items())
+        if nombre == "orquestador":
+            for n in self.carpetas:
+                if n != "orquestador":
+                    e[f"BUNKER_{n.upper()}_URL"], e[f"BUNKER_{n.upper()}_LLAVE"] = self.urls[n], self._servicio[n]
+        return e
+
+    def __enter__(self):
+        try:
+            for n, carpeta in self.carpetas.items():
+                puerto = self._puertos[n]
+                self._procesos[n] = subprocess.Popen(
+                    [sys.executable, "-m", "uvicorn", "app.main:app", "--fd", str(puerto.fileno()), "--log-level", "warning"],
+                    cwd=AQUI / carpeta, env=self._entorno(n), stdout=self._salida, stderr=self._salida, pass_fds=[puerto.fileno()])
+                puerto.close()  # desde aquí es solo del servicio
+            for n in self.carpetas:
+                self._esperar(n)
+        except BaseException:
+            self.__exit__()
+            raise
+        return self
+
+    def _esperar(self, nombre, segundos=30):
+        fin = time.monotonic() + segundos
+        while time.monotonic() < fin:
+            if self._procesos[nombre].poll() is not None:
+                raise RuntimeError(f"{nombre} no partió. Pruébalo con --ver para leer su error")
+            try:
+                if llamar("GET", self.urls[nombre] + "/health", nombre, espera=1)["estado"] == "ok":
+                    return
+            except FallaVecino:
+                time.sleep(0.1)
+        raise RuntimeError(f"{nombre} no respondió en {segundos} segundos")
+
+    def apagar(self, nombre):
+        p = self._procesos[nombre]
+        p.terminate()
+        try:
+            p.wait(10)
+        except subprocess.TimeoutExpired:
+            p.kill()
+            p.wait()
+
+    def __exit__(self, *_):
+        for n in self._procesos:
+            self.apagar(n)
+
+    def revisar(self, empresa=DEMO, obra=OBRA, **mas):
+        return llamar("POST", self.urls["orquestador"] + "/v1/revisar", "orquestador", cuerpo={"obra_id": obra, **mas}, llave=self.llave(empresa), espera=60)
+
+    def avisos(self, empresa=DEMO):
+        return llamar("GET", self.urls["notificaciones"] + "/v1/avisos", "notificaciones", llave=self.llave(empresa))
+
+
+def main():
+    with Backend(silencio="--ver" not in sys.argv) as b:
+        r = b.revisar()
+        print("Obra inventada. Agentes:", ", ".join(f"{k} {v}" for k, v in r["agentes"].items()))
+        if r["sin_conectar"]:
+            print("Todavía sin construir:", ", ".join(r["sin_conectar"]))
+        for a in b.avisos():
+            print(f"\n[{a['severidad']}] {a['titulo']}\n  Para: {a['para']} · {a['plazo']} · {a['estado']} · sin enviar\n  {a['texto']}" + "".join(f"\n  {n}: {a[c]}" for n, c in (("Por qué te llega", "motivo"), ("Respaldo", "respaldo")) if a[c]))
+        if "--quedar" in sys.argv:
+            print("\nServicios:", json.dumps(b.urls, indent=2), "\nLlave de la empresa de ejemplo (dura hasta apagar):", b.llave(DEMO))
+            try:
+                while True:
+                    time.sleep(3600)
+            except KeyboardInterrupt:
+                pass
+
+
+if __name__ == "__main__":
+    main()

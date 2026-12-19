@@ -1,0 +1,81 @@
+# Backend por agentes
+
+Un servicio por agente, cada uno en su carpeta, con su código, sus datos y sus pruebas. **Funciona con una obra inventada, pero no está conectado a la demo**, que usa Vigía y Consejero (`agentes/`). Hoy sus agentes son reglas en código, sin IA: revisan, citan la evidencia y proponen; una persona decide.
+
+```mermaid
+flowchart LR
+  R[Reloj o documento nuevo] --> O[orquestador<br/>cuida la meta de caja]
+  O -->|permiso corto| C[agente-caja]
+  O -->|permiso corto| M[agente-materiales]
+  O -->|permiso corto| K[agente-contratos]
+  O -->|permiso corto| P[agente-planificacion]
+  C & M & K & P -->|solo su tema| D[(datos)]
+  O -->|solo la evidencia| S[supervisor]
+  S -->|segunda fuente| D
+  O --> N[notificaciones<br/>borradores]
+  N --> H[Una persona decide]
+```
+
+| Carpeta | Qué hace | Estado |
+|---|---|---|
+| `bunker-shared` | Contrato común, llaves entre servicios y borde igual para todos | Listo |
+| `datos` | Único dueño de los datos. Abre permisos de cinco minutos: una empresa, una obra, un agente | Listo, con casos inventados en JSON |
+| `agente-caja` | Cuándo falta caja, cuánto y qué salida conviene, con el motor de Bunker | Listo |
+| `agente-materiales` | Material de más y material por acabarse | Listo |
+| `agente-contratos` | Pagos, retenciones y plazos contra lo que dice el contrato | Listo |
+| `agente-planificacion` | Días de atraso de cada partida, como rango, contra el programa de la obra | Listo |
+| `supervisor` | Compara cada dato citado con una segunda fuente, sin ver lo que concluyó el agente | Listo |
+| `orquestador` | Corre a los agentes a la vez, junta sus efectos, recalcula la meta y decide si vigilar, notificar o escalar | Listo |
+| `notificaciones` | Deja borradores por cargo y urgencia, y guarda la decisión | Listo. No envía nada |
+
+## Probarlo
+```bash
+python backend/levantar.py     # levanta todo en 127.0.0.1, revisa la obra inventada y se apaga
+python backend/probar.py       # pruebas de cada servicio y de todos juntos
+```
+Usa las dependencias de `requirements.txt`. No usa Postgres.
+
+## Cómo se relaciona con la demo
+- **Vigía y Consejero** son los agentes de la demo: siguen un solo problema, el atraso del pago, de principio a fin.
+- **Los cuatro de aquí** miran más causas, cada uno la suya. `agente-caja` usa el mismo cálculo y la misma comparación de salidas que la demo.
+- **Por qué hay dos cifras:** por el atraso del pago faltan $314,9 millones, los 315 de la demo. Si se suman el material sin explicar y hasta 13 días de atraso, faltarían $350,4 millones. Podría ser más: tres avisos todavía no tienen cifra completa.
+
+## Reglas
+1. **El código calcula y decide.** Hoy ningún servicio de esta carpeta llama a un modelo. Si un agente usa IA para leer un documento, el código comprueba lo leído y los montos salen del código.
+2. **Sin evidencia no hay aviso.** Cada hallazgo cita un dato que se puede volver a pedir.
+3. **La empresa sale del permiso o de la llave,** nunca del texto del pedido.
+4. **Los agentes no se hablan entre sí** ni entran a los datos de otro tema.
+5. **Lo que mueve plata, atrasa la obra, es crítico, toca un contrato o no calza va a una persona.** Está en código: un agente puede pedir más atención, nunca menos.
+6. **Si uno falla, los demás siguen** y el resultado dice qué quedó sin revisar.
+7. **Nada se envía.** Aprobar un borrador tampoco lo envía.
+
+## Sumar un agente
+Copia la forma de `agente-caja` y toca solo tu carpeta y tu archivo de datos:
+
+```text
+agente-<nombre>/app/dominio.py     revisar(datos) -> lista de Hallazgo, sin red ni llaves
+agente-<nombre>/app/main.py        app = crear_agente("<nombre>", revisar)
+agente-<nombre>/tests/             pruebas
+datos/ejemplos/<empresa>/<obra>/<nombre>.json     datos inventados y sus respaldos
+```
+Si no está en `orquestador/agentes.json`, se agrega ahí. `levantar.py` lo conecta solo. Se acepta cuando:
+- pasa `probar.py agente-<nombre>` y `probar.py juntos`;
+- tiene pruebas de: hallazgo correcto, obra sin problemas, datos incompletos y mismo `id` al repetir;
+- `efecto_caja` trae solo lo que la proyección de caja no tiene. Si ya está ahí, va en cero;
+- no inventa: `impacto_clp` y `efecto_caja` vacíos cuando no se sabe. Cero significa que no hay efecto;
+- cada `id` parte con el nombre del agente, y `decide` es uno de los cargos del contrato común.
+
+## Límites conocidos
+- Los datos son inventados y están en JSON. Falta el adaptador a Postgres con separación por empresa en la propia base.
+- Los permisos viven en memoria: si `datos` se reinicia, la corrida se repite.
+- **El supervisor contrasta solo lo que un agente avisó.** Si el dato viene mal y el agente no ve un problema, nadie lo compara con la segunda fuente.
+- El plazo pactado que usa `agente-caja` no se compara todavía con el que leyó `agente-contratos`.
+- Los avisos muestran de cuándo son los datos, pero un archivo viejo no se rechaza.
+- La salida recomendada se compara contra quedarse sin caja, no contra una línea roja más alta.
+- Un aviso aprobado vuelve a pedir decisión si cambia, aunque sea solo un día más de atraso.
+- No hay reloj: alguien tiene que llamar a `POST /v1/revisar`.
+- Quien aprueba escribe su cargo. Falta unirlo con las cuentas de la API.
+- Las reglas de severidad y de 2 % de tolerancia son supuestos del equipo.
+
+## De dónde viene la idea
+La separación en servicios, el contrato común y el evaluador aparte siguen el patrón que Bastian Landskron, mentor del evento, usa en sus repositorios públicos KronLearn, KronFlow y KronDocs. Leímos parte de ese código como referencia. **No copiamos código.**

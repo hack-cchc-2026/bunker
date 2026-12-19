@@ -1,0 +1,61 @@
+"""Único dueño de los datos. Los agentes no entran a la base: piden aquí, con el permiso de su corrida."""
+import os
+from pathlib import Path
+from typing import Literal
+
+from bunker_shared.agente import crear
+from bunker_shared.contratos import Agente, Base
+from bunker_shared.seguridad import permiso, solo
+from fastapi import Depends, HTTPException
+
+from .corridas import VIGENCIA, Corridas, PermisoInvalido
+from .repositorio import CasosJson, NoExiste
+
+app = crear("datos")
+casos = CasosJson(os.environ.get("BUNKER_CASOS") or Path(__file__).resolve().parent.parent / "ejemplos")
+corridas = Corridas()
+
+
+class Pedido(Base):
+    tenant_id: str
+    obra_id: str
+    agente: Agente | Literal["supervisor"]
+
+
+def corrida(p: str = Depends(permiso)):
+    try:
+        return corridas.de(p)
+    except PermisoInvalido as e:
+        raise HTTPException(401, str(e)) from None
+
+
+@app.post("/v1/corridas", status_code=201)
+def abrir(pedido: Pedido, _=Depends(solo("orquestador"))):
+    try:
+        casos.exigir(pedido.tenant_id, pedido.obra_id)
+    except NoExiste as e:
+        raise HTTPException(404, str(e)) from None
+    c, secreto = corridas.abrir(pedido.tenant_id, pedido.obra_id, pedido.agente)
+    return {"run_id": c.run_id, "permiso": secreto, "vence_en": VIGENCIA}
+
+
+@app.delete("/v1/corridas/{run_id}")
+def cerrar(run_id: str, _=Depends(solo("orquestador"))):
+    corridas.cerrar(run_id)
+    return {"estado": "cerrada"}
+
+
+@app.get("/v1/tema")
+def tema(c=Depends(corrida)):
+    """Cada agente recibe solo su tema. No puede pedir otro: no hay dónde decirlo."""
+    if c.agente == "supervisor":
+        raise HTTPException(403, "El supervisor solo ve respaldos")
+    actualizado, datos = casos.tema(c.tenant_id, c.obra_id, c.agente)
+    return {"tenant_id": c.tenant_id, "obra_id": c.obra_id, "run_id": c.run_id, "actualizado": actualizado, "datos": datos}
+
+
+@app.get("/v1/respaldo")
+def respaldo(ref: str, c=Depends(corrida)):
+    if c.agente != "supervisor":
+        raise HTTPException(403, "Solo el supervisor ve los respaldos")
+    return {"run_id": c.run_id, "ref": ref, "respaldo": casos.respaldo(c.tenant_id, c.obra_id, ref)}

@@ -1,0 +1,98 @@
+"""Adaptador: cómo habla el orquestador con los demás servicios. Cada llamada a un agente abre y cierra su propio permiso."""
+import json
+import os
+from contextlib import contextmanager
+from pathlib import Path
+
+from bunker_shared.cliente import FallaVecino, llamar
+from bunker_shared.contratos import Salida, Veredicto
+from pydantic import ValidationError
+
+CATALOGO = json.loads((Path(__file__).resolve().parent.parent / "agentes.json").read_text(encoding="utf-8"))
+
+
+def variable(agente, que):
+    """Nombre de la variable de entorno de cada agente: BUNKER_CAJA_URL, BUNKER_CAJA_LLAVE."""
+    return f"BUNKER_{agente.upper()}_{que}"
+
+
+class Vecinos:
+    def __init__(self, tenant, obra):
+        self.tenant, self.obra = tenant, obra
+
+    @staticmethod
+    def conectados():
+        return [a["nombre"] for a in CATALOGO if os.environ.get(variable(a["nombre"], "URL"))]
+
+    @staticmethod
+    def deriva_siempre():
+        """Temas que siempre decide una persona. Está aquí para no depender de que el agente lo declare."""
+        return {a["nombre"] for a in CATALOGO if a["deriva_siempre"]}
+
+    @staticmethod
+    def sin_conectar():
+        return [a["nombre"] for a in CATALOGO if not os.environ.get(variable(a["nombre"], "URL"))]
+
+    def _datos(self, metodo, ruta, cuerpo=None):
+        return llamar(metodo, os.environ["BUNKER_DATOS_URL"] + ruta, "datos", cuerpo=cuerpo, llave=os.environ["BUNKER_DATOS_LLAVE"])
+
+    def existe(self):
+        with self._permiso("supervisor"):
+            pass
+
+    @contextmanager
+    def _permiso(self, agente):
+        c = self._datos("POST", "/v1/corridas", {"tenant_id": self.tenant, "obra_id": self.obra, "agente": agente})
+        try:
+            yield c["run_id"], c["permiso"]
+        finally:
+            try:
+                self._datos("DELETE", f"/v1/corridas/{c['run_id']}")
+            except FallaVecino:
+                pass  # vence solo en pocos minutos
+
+    def _cuerpo(self, run_id, **mas):
+        return {"tenant_id": self.tenant, "obra_id": self.obra, "run_id": run_id, **mas}
+
+    def _agente(self, nombre, ruta, **mas):
+        if variable(nombre, "URL") not in os.environ:
+            raise FallaVecino(f"agente {nombre}", "no está conectado")
+        with self._permiso(nombre) as (run_id, permiso):
+            return run_id, llamar("POST", os.environ[variable(nombre, "URL")] + ruta, f"agente {nombre}", cuerpo=self._cuerpo(run_id, **mas),
+                                  llave=os.environ[variable(nombre, "LLAVE")], permiso=permiso)
+
+    def correr(self, nombre, disparador):
+        """Una salida que no cumple el contrato se rechaza entera: no se corrige sola."""
+        run_id, r = self._agente(nombre, "/run", disparador=disparador)
+        try:
+            s = Salida.model_validate(r)
+        except ValidationError:
+            raise FallaVecino(f"agente {nombre}", "su respuesta no cumple el contrato") from None
+        if s.agente != nombre or s.run_id != run_id:
+            raise FallaVecino(f"agente {nombre}", "respondió por otra corrida")
+        return s
+
+    def proyectar(self, costo_clp=0, dias_atraso=0):
+        return self._agente("caja", "/v1/proyectar", costo_clp=costo_clp, dias_atraso=dias_atraso)[1]
+
+    def contrastar(self, hallazgo):
+        with self._permiso("supervisor") as (run_id, permiso):
+            r = llamar("POST", os.environ["BUNKER_SUPERVISOR_URL"] + "/v1/contrastar", "supervisor", permiso=permiso,
+                       llave=os.environ["BUNKER_SUPERVISOR_LLAVE"],
+                       cuerpo={"run_id": run_id, "hallazgo_id": hallazgo.id, "evidencia": [e.model_dump(mode="json") for e in hallazgo.evidencia]})
+        try:
+            v = Veredicto.model_validate(r)
+        except ValidationError:
+            raise FallaVecino("supervisor", "su respuesta no cumple el contrato") from None
+        if v.hallazgo_id != hallazgo.id:
+            raise FallaVecino("supervisor", "respondió por otro hallazgo")
+        return v
+
+    def cerrar(self, vigentes, revisados):
+        return llamar("POST", os.environ["BUNKER_NOTIFICACIONES_URL"] + "/v1/avisos/cerrar", "notificaciones",
+                      llave=os.environ["BUNKER_NOTIFICACIONES_LLAVE"],
+                      cuerpo={"tenant_id": self.tenant, "obra_id": self.obra, "vigentes": vigentes, "revisados": revisados})["cerrados"]
+
+    def avisar(self, aviso):
+        return llamar("POST", os.environ["BUNKER_NOTIFICACIONES_URL"] + "/v1/avisos", "notificaciones",
+                      reintentos=2, cuerpo=aviso.model_dump(mode="json"), llave=os.environ["BUNKER_NOTIFICACIONES_LLAVE"])
