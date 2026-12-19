@@ -21,7 +21,7 @@ from reenvio import con_sesion
 ELEVENLABS = "https://api.elevenlabs.io/v1/convai"
 LLAVES = Path(os.environ.get("BUNKER_VOZ_ENV", Path.home() / ".config/hack/elevenlabs.env"))
 AGENTE = Path(os.environ.get("BUNKER_VOZ_AGENTE", Path.home() / ".config/hack/bunker-voz-agente.json"))
-MAXIMO, VENTANA = 6, 600   # conversaciones por persona cada 10 minutos: cuida los minutos de la cuenta
+MAXIMO, VENTANA = 20, 600   # conversaciones por persona cada 10 minutos: cuida los minutos de la cuenta
 SIN_VOZ = "La conversación por voz no está disponible. Puedes seguir con Alba por texto."
 
 router = APIRouter()
