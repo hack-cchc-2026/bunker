@@ -1,6 +1,6 @@
 """Un solo origen: la página habla solo con este servidor, que reenvía a la API y a los agentes.
 
-Pasan la cookie de sesión, el tipo de contenido y el cuerpo. Lo demás que mande el navegador se descarta, para que
+Pasan la cookie de sesión, el cuerpo, su tipo y de qué página viene. Lo demás que mande el navegador se descarta, para que
 nadie invente su identidad con un encabezado. Quién puede ver cada obra lo deciden la API y los agentes, no este archivo.
 """
 import os
@@ -12,6 +12,7 @@ from fastapi import APIRouter, HTTPException, Request, Response
 DESTINOS = {"caja": os.environ.get("BUNKER_CAJA_URL", "http://127.0.0.1:19005").rstrip("/"),
             "agentes": os.environ.get("BUNKER_AGENTES_URL", "http://127.0.0.1:19007").rstrip("/")}
 COOKIE = "bunker_sesion"
+VAN = ("origin", "sec-fetch-site")
 VUELVEN = ("content-type", "content-disposition", "cache-control", "retry-after")
 MAXIMO = 10 * 1024 * 1024
 router = APIRouter()
@@ -24,12 +25,14 @@ def con_login():
 def mismo_origen(request: Request):
     """La cookie no distingue puertos: una página de otro puerto de esta máquina no puede mandar acciones."""
     origen = request.headers.get("origin")
-    if request.method not in ("GET", "HEAD") and origen and urlsplit(origen).netloc != request.headers.get("host"):
+    ajeno = (origen and urlsplit(origen).netloc != request.headers.get("host")
+             or request.headers.get("sec-fetch-site", "none") not in ("same-origin", "none"))
+    if request.method not in ("GET", "HEAD") and ajeno:
         raise HTTPException(403, "Ese pedido viene de otra página")
 
 
 async def pedir(destino, ruta, request, metodo="GET", consulta=b"", cuerpo=None):
-    encabezados = {}
+    encabezados = {k: request.headers[k] for k in VAN if k in request.headers}
     if COOKIE in request.cookies:
         encabezados["cookie"] = f"{COOKIE}={request.cookies[COOKIE]}"
     if cuerpo and request.headers.get("content-type"):
