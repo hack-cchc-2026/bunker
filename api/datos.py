@@ -82,12 +82,12 @@ def cargar(con, proyectos):
                          s["valor_hoy"], s["fecha_hoy"], s["fuente_hoy"]))
 
 
-def anotar_cobro_demo(con, p):
+def anotar_cobro_demo(con, p, contratista=DEMO[1]):
     """Deja el cobro pendiente, por el monto que la obra espera recibir ese mes."""
     c = COBRO_DEMO
     monto = next(x["proyectado"] for y in p["partidas"] if y["id"] == c["partida"] for x in y["flujo"] if x["mes"] == c["mes"])
     con.execute("insert into bunker.cobros (proyecto, id, monto, presentado, contratista, compra_partida) "
-                "values (%s, %s, %s, %s, %s, %s)", (p["id"], c["id"], monto, c["presentado"], DEMO[1], c["compra_partida"]))
+                "values (%s, %s, %s, %s, %s, %s)", (p["id"], c["id"], monto, c["presentado"], contratista, c["compra_partida"]))
 
 
 def guardar_cierre(con, p):
