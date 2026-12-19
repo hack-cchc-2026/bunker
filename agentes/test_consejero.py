@@ -114,6 +114,11 @@ class TestAcciones(unittest.TestCase):
         acciones.comparar(p, EV, en_memoria(contratista()), {"compra_partida": "mat"})
         self.assertEqual(p, en_memoria(constructora()))
 
+    def test_advierte_si_el_contratista_ya_estaba_sin_caja(self):
+        texto = lambda caja: consejero.resumen({"comparacion": self.comparar(caja)[0], "evento": EV, "descartadas": []}, "la obra")
+        self.assertIn("Ojo: el contratista ya estaba sin caja y sigue así desde diciembre de 2026.", texto(-5))
+        self.assertNotIn("Ojo", texto(10))
+
 
 class TestRedactor(unittest.TestCase):
     def test_mensaje_solo_con_casilleros(self):
