@@ -1,11 +1,11 @@
 # Variables y actores de la caja (T3)
 
-Viernes 18-12-2026. Investigado durante el evento. **36 variables, 14 básicas para partir.** Se genera con `scripts/generar_variables_actores.py`; los datos están en `datos/variables.json` y `datos/actores.json`.
+Viernes 18-12-2026. Investigado durante el evento. **46 variables, 17 básicas para partir.** Se genera con `scripts/generar_variables_actores.py`; los datos están en `datos/variables.json` y `datos/actores.json`.
 
 Los valores con enlace vienen de esa fuente. **Los efectos en cada actor son razonamiento nuestro, sin validar con mentores.** Los pesos quedan vacíos (`peso: null`) para después.
 
 ## Lo que cambia la demo
-- **Cemento y hormigón suben; el acero baja.** Con datos a junio, el ejemplo de «sube el fierro» no calza con el mercado: conviene usar hormigón.
+- **El acero baja; cemento, hormigón y cables suben** (datos a junio). El ejemplo de «sube el fierro» no calza con el mercado. En nuestro edificio la obra gruesa ya está casi lista: conviene usar **cables o terminaciones**.
 - **La TPM acaba de subir a 4,75 %.** Sirve como disparador real del vigía.
 - **La exención de IVA favorece a lo ya terminado.** Un edificio en obra compite contra stock sin IVA y puede vender más lento.
 - **La misma variable pega distinto.** A suma alzada, el alza del hormigón la paga la constructora y casi no toca a la inmobiliaria.
@@ -42,6 +42,7 @@ Los valores con enlace vienen de esa fuente. **Los efectos en cada actor son raz
 | ★ Hormigón premezclado | [+7,3 % anual (jun 2026)](https://contenido-api.cchc.cl/api/portal/files/centro-de-informacion/sin-categoria/f2dbb441-5233-5bdc-b042-ba2bc71fdcf1/precio-materiales-junio-2026.pdf) | mensual | Casi nulo a suma alzada | Sube el costo de la obra gruesa | Solo si pone el material |
 | Productos de hierro y acero | [-3,4 % anual (jun 2026)](https://contenido-api.cchc.cl/api/portal/files/centro-de-informacion/sin-categoria/f2dbb441-5233-5bdc-b042-ba2bc71fdcf1/precio-materiales-junio-2026.pdf) | mensual | Casi nulo a suma alzada | Hoy ayuda: compra más barato | Ayuda al enfierrador que pone el material |
 | Metales no ferrosos (cobre, aluminio) | [+28,9 % anual (jun 2026)](https://contenido-api.cchc.cl/api/portal/files/centro-de-informacion/sin-categoria/f2dbb441-5233-5bdc-b042-ba2bc71fdcf1/precio-materiales-junio-2026.pdf) | mensual | Casi nulo a suma alzada | Sube instalaciones y ventanas | Fuerte en electricidad, gasfitería y ventanas |
+| ★ Cables y conductores eléctricos | [Se cotiza; referencia: metales no ferrosos, +28,9 % anual (jun 2026)](https://contenido-api.cchc.cl/api/portal/files/centro-de-informacion/sin-categoria/f2dbb441-5233-5bdc-b042-ba2bc71fdcf1/precio-materiales-junio-2026.pdf) | semanal | Casi nulo a suma alzada | Indirecto: riesgo de que el eléctrico abandone | El más golpeado si cerró su precio en pesos |
 | Pinturas y barnices | [+11,4 % anual (jun 2026)](https://contenido-api.cchc.cl/api/portal/files/centro-de-informacion/sin-categoria/f2dbb441-5233-5bdc-b042-ba2bc71fdcf1/precio-materiales-junio-2026.pdf) | mensual | Casi nulo a suma alzada | Sube terminaciones, cerca del final | Fuerte para el pintor |
 | ★ Remuneraciones de la construcción | [+11,1 % anual corregido; 6,7 % sin corregir (abr 2026)](https://contenido-api.cchc.cl/api/portal/files/centro-de-informacion/sin-categoria/d810e4a9-5bfa-5584-8c64-054686a1af3d/indice-remuneraciones2026.pdf) | semestral | Encarece el próximo contrato | Sube mano de obra y subcontratos | El más golpeado: su costo es casi todo sueldos |
 | Disposición de los bancos a prestar al sector | [30 % de los bancos más flexible con inmobiliarias; 90 % sin cambios en constructoras (3T 2026)](https://www.cnnchile.com/negocios/bancos-flexibilizan-creditos-vivienda-sector-inmobiliario-tercer-trimestre/) | trimestral | Define si parte la obra y cuánto capital pone | Define si puede tapar un atraso | Termina en factoring o crédito caro (por validar) |
@@ -67,11 +68,27 @@ Los valores con enlace vienen de esa fuente. **Los efectos en cada actor son raz
 | ★ IVA en viviendas nuevas (Ley 21.850) | [Exención por un año desde el 1-12-2026. Según análisis legales, solo con recepción anterior al 17-10-2026](https://www.sii.cl/noticias/2026/191026noti01pcr.htm) | cambio legal | Ayuda a vender lo terminado; un edificio en obra compite en desventaja | Indirecto | Indirecto |
 | Crédito tributario a constructoras (CEEC) | [Termina el 31-12-2026; hay prórroga propuesta, sin confirmar](https://www.t13.cl/noticia/politica/ley-reajuste-gobierno-propone-prorrogar-por-ano-mas-credito-especial-empresas-2-12-2026) | cambio legal | Puede subir el precio de viviendas con subsidio | Pierde un beneficio en viviendas con subsidio | Indirecto |
 
+## 4. Globales: lo que pasa afuera
+
+**★ = básica, para partir.**
+
+| Variable | Hoy | Se revisa | Inmobiliaria | Constructora | Contratista |
+|---|---|---|---|---|---|
+| ★ Conflictos que cortan el petróleo (Medio Oriente) | [Brent US$ 89,66 el 17-12-2026, con ataques en Ormuz](https://noticiassin.com/economia/2026/12/17/el-brent-sube-4-por-temores-de-suministro-en-ormuz-2190976/) | diaria | Llega por inflación y tasas | Sube diésel, asfalto, plásticos y fletes | Fuerte en excavación y transporte |
+| ★ Aranceles de Estados Unidos | [12,5 % a Chile desde el 24-7-2026, con exenciones para metales](https://www.t13.cl/amp/noticia/negocios/alza-aranceles-eeuu-estos-son-productos-mas-afectados-chile-25-7-2026) | por anuncio | Llega por empleo, dólar y confianza | Indirecto: mueve el dólar, el cobre y la madera | Indirecto, por cables y metales |
+| Sobretasa chilena al acero importado | [Investigación por alambrón chino abierta en agosto de 2026; sin resolución encontrada](https://komexchile.cl/noticia/chile-investigacion-antidumping-acero-china-41-2/) | por resolución | Casi nulo a suma alzada | Sube el fierro si se aplica | Golpea al enfierrador que pone el material |
+| Flete marítimo desde Asia | [US$ 5.085 por contenedor de 20 pies, Shanghái a Manzanillo (27-11-2026)](https://www.solo-rep.com/blog/informe-semanal-logistica-fletes-maritimos-2026-12-01/) | semanal | Poco directo | Sube y atrasa cerámicas, ventanas y ascensores | Sube y atrasa equipos importados |
+| Demanda y exceso de acero de China | Sin dato verificado | trimestral | Llega por el cobre y el empleo | Baja el acero, pero puede traer sobretasas | Mueve cables y metales |
+| Atrasos en la cadena mundial de suministro (índice GSCPI) | Se publica cada mes; falta cargar el valor | mensual | Atrasa la entrega | Atrasa la obra si falta un equipo | Cuadrilla parada por falta de material |
+| Tasa de la Reserva Federal | Sin dato verificado | cada reunión | Mueve tasas largas e hipotecarias | Llega por el dólar | Llega por el dólar |
+| Terremotos, aluviones, lluvias y pandemias | No se predice: se detecta y se recalcula | por evento | Frena ventas y entregas | Para la obra y los gastos siguen | Cuadrilla parada y sin cobrar |
+| Paros, elecciones y cambios de ley en Chile | No se predice: se detecta y se recalcula | por evento | Frena decisiones de compra | Atrasa permisos y despachos | Atrasa despachos |
+
 ## Cuidado con contar dos veces
 Varias variables son la misma historia en distintos pasos. Al poner pesos, se cuenta solo el último paso que toca la caja.
 - TPM e inflación → tasa hipotecaria → velocidad de venta y desistimientos → caja.
 - IPC → UF → contratos y deudas en UF.
-- Dólar, cobre y petróleo → precio de materiales → costo contra presupuesto.
+- Conflictos y aranceles → dólar, cobre, petróleo y flete → precio de materiales → costo contra presupuesto.
 
 ## Actores: quién le paga a quién
 La flecha va de quien paga a quien recibe. En azul, los tres usuarios del sistema.
@@ -116,7 +133,7 @@ flowchart LR
 | Inmobiliaria | Constructora | Anticipo, estados de pago y retención | Al inicio, cada mes y al final | Avance real contra programado, Días reales entre cobrar y recibir la plata, UF, Obras adicionales hechas y sin aprobar |
 | Constructora | Contratista | Estados de pago y retención | Cada mes y al final | Avance real contra programado, Días reales entre cobrar y recibir la plata, Sueldos y cotizaciones al día (F30-1) |
 | Constructora | Proveedor de materiales | Hormigón, cemento, acero y otros | Según plazo de la factura | Cemento, cal y yeso, Hormigón premezclado, Productos de hierro y acero, Dólar |
-| Contratista | Proveedor de materiales | Materiales de su especialidad | Contado o plazo corto (por validar) | Metales no ferrosos (cobre, aluminio), Pinturas y barnices, Dólar |
+| Contratista | Proveedor de materiales | Materiales de su especialidad | Contado o plazo corto (por validar) | Cables y conductores eléctricos, Metales no ferrosos (cobre, aluminio), Pinturas y barnices, Dólar |
 | Constructora | Trabajadores y cotizaciones | Sueldos y cotizaciones | Cada mes, sin atraso posible | Remuneraciones de la construcción |
 | Contratista | Trabajadores y cotizaciones | Sueldos y cotizaciones | Cada mes, sin atraso posible | Remuneraciones de la construcción |
 | Factoring | Constructora | Adelanto de facturas | Cuando vende la factura | Tasa del Banco Central (TPM), Salud financiera de quien te debe |

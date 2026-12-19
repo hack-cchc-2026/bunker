@@ -1,0 +1,56 @@
+{
+  "nota": "Los valores y cambios históricos son datos de mindicador.cl (Banco Central), leídos el 18-12-2026. Los pesos en 'mueve' son SUPUESTOS del equipo, sin validar con mentores.",
+  "historia": "Cambio en 12 meses, calculado cada día entre 2013 y el 18-12-2026 (cobre, desde octubre de 2013). p90: solo 1 de cada 10 días fue peor. Se repite con bajar_historia_macro.py 2012 2026.",
+  "margen_credito_puntos": 3,
+  "variables": {
+    "dolar": {
+      "nombre": "Dólar", "unidad": "pesos", "fuente": "https://mindicador.cl/api/dolar", "indicador": "dolar",
+      "valor_marzo_2026": 871.41, "valor_hoy": 1012.7, "fecha_hoy": "2026-12-18",
+      "cambio_12m": {"p90": 17.8, "maximo": 39.4, "fecha_maximo": "2022-07-15"},
+      "por_que": "Encarece lo importado: equipos, ascensores, terminaciones y parte del acero",
+      "mueve": {
+        "constructora": {"materiales": 0.30, "subcontratos": 0.10},
+        "contratista": {"materiales": 0.30, "subcontratos": 0.10},
+        "inmobiliaria": {}
+      }
+    },
+    "cobre": {
+      "nombre": "Cobre", "unidad": "dólares por libra", "fuente": "https://mindicador.cl/api/libra_cobre", "indicador": "libra_cobre",
+      "valor_marzo_2026": 6.0, "valor_hoy": 5.25, "fecha_hoy": "2026-12-18",
+      "cambio_12m": {"p90": 40.1, "maximo": 100.4, "fecha_maximo": "2021-05-19"},
+      "por_que": "Encarece cables y cañerías",
+      "mueve": {
+        "constructora": {"materiales": 0.03, "subcontratos": 0.05},
+        "contratista": {"materiales": 0.05, "subcontratos": 0.05},
+        "inmobiliaria": {}
+      }
+    },
+    "uf": {
+      "nombre": "UF (inflación)", "unidad": "pesos", "fuente": "https://mindicador.cl/api/uf", "indicador": "uf",
+      "valor_marzo_2026": 39801.98, "valor_hoy": 41574.08, "fecha_hoy": "2026-12-18",
+      "cambio_12m": {"p90": 7.9, "maximo": 14.1, "fecha_maximo": "2022-10-09"},
+      "por_que": "Sigue al IPC: empuja sueldos y gastos generales. Si el contrato está en UF, también sube el cobro",
+      "mueve": {
+        "constructora": {"mano_obra": 1.0, "gastos_generales": 1.0, "subcontratos": 0.50},
+        "contratista": {"mano_obra": 1.0, "gastos_generales": 1.0, "subcontratos": 0.50},
+        "inmobiliaria": {"gastos_generales": 1.0}
+      },
+      "si_contrato_en_uf": {
+        "constructora": {"estado_pago": 1.0, "retencion": 1.0},
+        "contratista": {"estado_pago": 1.0, "retencion": 1.0},
+        "inmobiliaria": {}
+      }
+    },
+    "tpm": {
+      "nombre": "Tasa del Banco Central", "unidad": "%", "fuente": "https://mindicador.cl/api/tpm", "indicador": "tpm",
+      "valor_marzo_2026": 4.5, "valor_hoy": 4.75, "fecha_hoy": "2026-12-18", "en_puntos": true,
+      "cambio_12m": {"p90": 3.5, "maximo": 9.8, "fecha_maximo": "2022-10-13"},
+      "por_que": "Encarece el crédito de la obra",
+      "mueve": {
+        "constructora": {"gastos_financieros": 1.0},
+        "contratista": {"gastos_financieros": 1.0},
+        "inmobiliaria": {"gastos_financieros": 1.0}
+      }
+    }
+  }
+}

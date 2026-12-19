@@ -10,23 +10,31 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "api"))
 from cierre import indicadores, monto  # noqa: E402
-from riesgos import ACTIVOS, CATALOGO, ROLES, SEMANAS_MES, aplicar, choques_desde  # noqa: E402
+from riesgos import ACTIVOS, CATALOGO, ROLES, SEMANAS_MES, aplicar, choques_desde, rol_de  # noqa: E402
 
 NOMBRES = {r["id"]: r["nombre"] for r in CATALOGO["riesgos"]}
 MESES = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split()
 
 
+def exigir_futuro(p):
+    """Todas las funciones públicas avisan igual si no queda nada por proyectar."""
+    if p["mes_actual"] >= max((m for x in p["partidas"] for m in x["flujo"]), default=0):
+        raise ValueError("El proyecto no tiene meses por proyectar")
+
+
 def _a_obra(p):
     """Partidas por mes -> movimientos por semana, como los pide riesgos.py."""
+    rol = rol_de(p)
     movs = [{"semana": m * SEMANAS_MES, "tipo": x["tipo"], "partida": x["id"],
              "monto": monto(c) * (1 if x["sentido"] == "ingreso" else -1)}
             for x in p["partidas"] for m, c in x["flujo"].items()]
-    contrato = {"construccion"} if p["rol"] == "inmobiliaria" else {"estado_pago", "retencion"}
-    obra = {"construccion"} if p["rol"] == "inmobiliaria" else {"mano_obra"}
+    contrato = {"construccion"} if rol == "inmobiliaria" else {"estado_pago", "retencion", "anticipo"}
+    cobra = rol != "inmobiliaria"  # la inmobiliaria paga el contrato; los demás lo cobran
+    obra = {"construccion"} if rol == "inmobiliaria" else {"mano_obra"}
     semanas = [m["semana"] for m in movs if m["tipo"] in obra]
     if not semanas:
         raise ValueError(f"El proyecto no tiene partidas de tipo {sorted(obra)}: no se sabe cuándo es la obra")
-    return {"rol": p["rol"], "contrato": sum(abs(m["monto"]) for m in movs if m["tipo"] in contrato),
+    return {"rol": rol, "contrato": sum(abs(m["monto"]) for m in movs if m["tipo"] in contrato and (m["monto"] > 0) == cobra),
             "caja_inicial": p["caja_inicial"], "semana_actual": p["mes_actual"] * SEMANAS_MES,
             "semana_inicio": min(semanas) - SEMANAS_MES, "semana_termino": max(semanas), "movimientos": movs}
 
@@ -44,7 +52,7 @@ def con_choques(p, choques):
     for x in nuevo["partidas"]:
         x["flujo"] = {m: c for m, c in x["flujo"].items() if m <= hoy}
     for m in aplicar(obra, choques):
-        if m["semana"] <= obra["semana_actual"]:
+        if m["semana"] <= obra["semana_actual"]:  # ya ocurrió: riesgos.py no lo cambia
             continue
         pid = m.get("partida") or f"riesgo_{m['tipo']}"
         if pid not in por_id:
@@ -54,6 +62,7 @@ def con_choques(p, choques):
         pos = m["semana"] / SEMANAS_MES
         mes, resto = math.floor(pos), pos - math.floor(pos)
         for destino, parte in ((mes, 1 - resto), (mes + 1, resto)):
+            destino = max(destino, hoy + 1)  # un mes cerrado no se toca
             if parte:
                 c = por_id[pid]["flujo"].setdefault(destino, {"proyectado": 0, "real": None})
                 c["proyectado"] += abs(m["monto"]) * parte
@@ -80,8 +89,8 @@ def diagnostico(p, variables):
     El aporte de cada causa se mide sola contra lo proyectado. No suman el total:
     los riesgos se potencian o se tapan entre ellos.
     """
-    if p["mes_actual"] >= max(m for x in p["partidas"] for m in x["flujo"]):
-        raise ValueError("El proyecto ya no tiene meses por proyectar")
+    exigir_futuro(p)
+    choques_desde(_a_obra(p), variables)  # valida antes de calcular
     base = indicadores(p)
     causas = []
     for k, v in variables.items():
@@ -93,7 +102,8 @@ def diagnostico(p, variables):
     hoy = _corto(p, indicadores(con_riesgos(p, variables)))
     principal = causas[0] if causas and causas[0]["empeora_en"] > 0 else None
     if hoy["mes_sin_caja"]:
-        miles = f"{hoy['falta_maxima']:,.0f}".replace(",", ".")
+        falta = hoy["falta_maxima"]
+        miles = f"{falta:,.0f}".replace(",", ".") if falta >= 10 else f"{falta:.1f}".replace(".", ",")
         msg = (f"En {hoy['fecha_sin_caja']} falta caja. En el peor mes, {fecha(p, hoy['mes_peor'])}, "
                f"faltan ${miles} millones.")
         if principal:
@@ -106,8 +116,9 @@ def diagnostico(p, variables):
 
 def escenarios(p):
     """T14: caja normal, mala y muy mala. En cada una, qué pesa cada riesgo por separado."""
+    exigir_futuro(p)
     # Los cobros de la inmobiliaria son ventas, y ese tema quedó fuera: ahí no se atrasa el cobro.
-    omite = {"pago_atrasado"} if "ventas" in ROLES[p["rol"]]["cobros"] else set()
+    omite = {"pago_atrasado"} if "ventas" in ROLES[rol_de(p)]["cobros"] else set()
     base, salida = indicadores(p), []
     for nombre in ("normal", "malo", "muy_malo"):
         choques = {k: v for k, v in CATALOGO["escenarios"][nombre].items() if k not in omite}

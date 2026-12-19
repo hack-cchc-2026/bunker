@@ -38,19 +38,19 @@ class TestFaltaCaja(unittest.TestCase):
         self.assertEqual(self.c, antes)
 
     def test_cuatro_semanas_mueven_el_cobro_un_mes(self):
-        n = con_riesgos(self.c, {"pago_atrasado": {"supuesto": 28, "actual": 56}})
+        n = con_riesgos(self.c, {"pago_atrasado": {"supuesto": 30, "actual": 60}})
         viejo, nuevo = (next(x for x in p["partidas"] if x["id"] == "estados_pago")["flujo"] for p in (self.c, n))
         self.assertNotIn(10, nuevo)
         for m in range(11, 23):
             self.assertAlmostEqual(nuevo[m]["proyectado"], monto(viejo[m - 1]))
 
     def test_dos_semanas_parten_el_cobro_en_dos_meses(self):
-        n = con_riesgos(self.c, {"pago_atrasado": {"supuesto": 28, "actual": 42}})
+        n = con_riesgos(self.c, {"pago_atrasado": {"supuesto": 30, "actual": 45}})
         viejo, nuevo = (next(x for x in p["partidas"] if x["id"] == "estados_pago")["flujo"] for p in (self.c, n))
         self.assertAlmostEqual(nuevo[10]["proyectado"], monto(viejo[10]) / 2)
 
     def test_atrasar_cobros_no_pierde_plata(self):
-        n = con_riesgos(self.c, {"pago_atrasado": {"supuesto": 28, "actual": 49}})
+        n = con_riesgos(self.c, {"pago_atrasado": {"supuesto": 30, "actual": 52}})
         self.assertAlmostEqual(total(n, "estados_pago"), total(self.c, "estados_pago"))
 
     def test_lo_cerrado_no_cambia(self):
@@ -98,7 +98,7 @@ class TestFaltaCaja(unittest.TestCase):
 
     def test_con_choques_equivale_a_variables(self):
         self.assertEqual(con_choques(self.c, {"pago_atrasado": 4}),
-                         con_riesgos(self.c, {"pago_atrasado": {"supuesto": 28, "actual": 56}}))
+                         con_riesgos(self.c, {"pago_atrasado": {"supuesto": 30, "actual": 60}}))
 
     def test_fecha(self):
         self.assertEqual(fecha({"mes_inicio": "2026-03-01"}, 10), "diciembre de 2026")

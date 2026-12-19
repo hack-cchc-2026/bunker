@@ -83,6 +83,56 @@ class TestVigia(unittest.TestCase):
         self.assertEqual(vigia.revisar(self.grafo, ID)["resultado"], "sin_novedad")
         self.assertEqual(self.avisos(), [])
 
+    def test_cierra_lo_resuelto_y_avisa_si_vuelve(self):
+        id = vigia.revisar(self.grafo, ID)["aviso"]
+        cargar(cobro=110)
+        r = vigia.revisar(self.grafo, ID)
+        self.assertEqual((r["resultado"], r["cerrados"]), ("sin_novedad", [id]))
+        a, = self.avisos()
+        self.assertEqual((a["estado"], a["decidido_por"]), ("rechazado", "sistema"))
+        self.assertIn("Ya no corresponde", a["motivo"])
+        cargar(cobro=70)  # vuelve el mismo problema, con las mismas cifras
+        self.assertEqual(vigia.revisar(self.grafo, ID)["resultado"], "pendiente")
+        self.assertEqual([a["estado"] for a in self.avisos()], ["rechazado", "pendiente"])
+
+    def test_cierra_falta_de_caja_aunque_quede_un_supuesto(self):
+        with datos.conectar() as con:
+            datos.cargar(con, [obra(70, dolar_hoy=1000)])
+        id = vigia.revisar(self.grafo, ID)["aviso"]
+        cargar(cobro=110)
+        r = vigia.revisar(self.grafo, ID)
+        self.assertEqual((r["tipo"], r["cerrados"]), ("supuesto_cambio", [id]))
+        self.assertEqual([a["estado"] for a in self.avisos()], ["rechazado", "pendiente"])
+
+    def test_cierra_aunque_se_haya_cortado_al_avisar(self):
+        real = vigia.avisar
+
+        def avisar(e):
+            real(e)
+            raise KeyboardInterrupt  # el aviso quedó guardado, la pausa no
+        with patch.object(vigia, "avisar", avisar):
+            cortado = vigia.construir(self.grafo.checkpointer)
+        with self.assertRaises(KeyboardInterrupt):
+            vigia.revisar(cortado, ID)
+        a, = self.avisos()
+        cargar(cobro=110)
+        self.assertEqual(vigia.revisar(self.grafo, ID)["cerrados"], [a["id"]])
+        self.assertEqual([x["estado"] for x in self.avisos()], ["rechazado"])
+
+    def test_con_falta_de_caja_el_aviso_de_supuestos_queda_al_dia(self):
+        with datos.conectar() as con:
+            datos.cargar(con, [obra(110, dolar_hoy=1000)])
+        id = vigia.revisar(self.grafo, ID)["aviso"]
+        cargar(cobro=70)
+        with datos.conectar() as con:
+            con.execute("update bunker.supuestos set valor_hoy = 1100 where proyecto = %s", (ID,))
+        self.assertEqual(vigia.revisar(self.grafo, ID)["tipo"], "falta_caja")
+        self.assertIn("hoy está en 1100", self.avisos()[0]["mensaje"])
+        cargar(cobro=110)  # se resuelve la caja: el de supuestos sigue siendo el mismo, sin repetir
+        r = vigia.revisar(self.grafo, ID)
+        self.assertEqual((r["resultado"], r["aviso"]), ("ya_avisado", id))
+        self.assertEqual(vigia.decidir(self.grafo, id, "aprobado", "Ana")["resultado"], "aprobado")
+
     def test_cambio_de_supuesto_avisa_sin_falta_de_caja(self):
         with datos.conectar() as con:
             datos.cargar(con, [obra(110, dolar_hoy=1000)])

@@ -6,7 +6,7 @@ Agentes que cuidan la caja de un proyecto de construcción: avisan cuándo va a 
 |---|---|
 | `api/` | Motor de caja, cierre de mes y API |
 | `motor/` | Riesgos que mueven la caja y diagnóstico: cuándo falta, cuánto y por qué |
-| `agentes/` | Vigía: revisa la obra, avisa y pausa hasta que alguien decide |
+| `agentes/` | Vigía: avisa cuándo faltará caja. Consejero: compara opciones, recomienda una y sigue el caso hasta la respuesta |
 | `pantalla/` | Aviso y decisión de la persona |
 | `datos/`, `docs/` | Variables que mueven la caja y quién las sufre, con sus fuentes |
 

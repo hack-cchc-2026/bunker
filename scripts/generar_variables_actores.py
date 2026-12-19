@@ -38,6 +38,7 @@ V = {
 ("hormigon","Hormigón premezclado","+7,3 % anual (jun 2026)",MAT,"mensual",1,"Casi nulo a suma alzada","Sube el costo de la obra gruesa","Solo si pone el material"),
 ("acero","Productos de hierro y acero","-3,4 % anual (jun 2026)",MAT,"mensual",0,"Casi nulo a suma alzada","Hoy ayuda: compra más barato","Ayuda al enfierrador que pone el material"),
 ("metales_no_ferrosos","Metales no ferrosos (cobre, aluminio)","+28,9 % anual (jun 2026)",MAT,"mensual",0,"Casi nulo a suma alzada","Sube instalaciones y ventanas","Fuerte en electricidad, gasfitería y ventanas"),
+("cables","Cables y conductores eléctricos","Se cotiza; referencia: metales no ferrosos, +28,9 % anual (jun 2026)",MAT,"semanal",1,"Casi nulo a suma alzada","Indirecto: riesgo de que el eléctrico abandone","El más golpeado si cerró su precio en pesos"),
 ("pinturas","Pinturas y barnices","+11,4 % anual (jun 2026)",MAT,"mensual",0,"Casi nulo a suma alzada","Sube terminaciones, cerca del final","Fuerte para el pintor"),
 ("remuneraciones","Remuneraciones de la construcción","+11,1 % anual corregido; 6,7 % sin corregir (abr 2026)",REM,"semestral",1,"Encarece el próximo contrato","Sube mano de obra y subcontratos","El más golpeado: su costo es casi todo sueldos"),
 ("credito_inmobiliarias","Disposición de los bancos a prestar al sector","30 % de los bancos más flexible con inmobiliarias; 90 % sin cambios en constructoras (3T 2026)",CRE,"trimestral",0,"Define si parte la obra y cuánto capital pone","Define si puede tapar un atraso","Termina en factoring o crédito caro (por validar)"),
@@ -56,6 +57,16 @@ V = {
 ("inversion_construccion","Inversión en construcción","+0,8 % en 2026; +5,8 % en 2027 (proyección CChC)",MACH,"semestral",0,"Señal para partir un proyecto","Más obras, pero más competencia por mano de obra","Más trabajo y mejores precios"),
 ("iva_viviendas","IVA en viviendas nuevas (Ley 21.850)","Exención por un año desde el 1-12-2026. Según análisis legales, solo con recepción anterior al 17-10-2026",SII,"cambio legal",1,"Ayuda a vender lo terminado; un edificio en obra compite en desventaja","Indirecto","Indirecto"),
 ("ceec","Crédito tributario a constructoras (CEEC)","Termina el 31-12-2026; hay prórroga propuesta, sin confirmar",CEEC,"cambio legal",0,"Puede subir el precio de viviendas con subsidio","Pierde un beneficio en viviendas con subsidio","Indirecto")],
+"global": [
+("conflictos","Conflictos que cortan el petróleo (Medio Oriente)","Brent US$ 89,66 el 17-12-2026, con ataques en Ormuz","https://noticiassin.com/economia/2026/12/17/el-brent-sube-4-por-temores-de-suministro-en-ormuz-2190976/","diaria",1,"Llega por inflación y tasas","Sube diésel, asfalto, plásticos y fletes","Fuerte en excavación y transporte"),
+("aranceles_eeuu","Aranceles de Estados Unidos","12,5 % a Chile desde el 24-7-2026, con exenciones para metales","https://www.t13.cl/amp/noticia/negocios/alza-aranceles-eeuu-estos-son-productos-mas-afectados-chile-25-7-2026","por anuncio",1,"Llega por empleo, dólar y confianza","Indirecto: mueve el dólar, el cobre y la madera","Indirecto, por cables y metales"),
+("sobretasa_acero","Sobretasa chilena al acero importado","Investigación por alambrón chino abierta en agosto de 2026; sin resolución encontrada","https://komexchile.cl/noticia/chile-investigacion-antidumping-acero-china-41-2/","por resolución",0,"Casi nulo a suma alzada","Sube el fierro si se aplica","Golpea al enfierrador que pone el material"),
+("flete_maritimo","Flete marítimo desde Asia","US$ 5.085 por contenedor de 20 pies, Shanghái a Manzanillo (27-11-2026)","https://www.solo-rep.com/blog/informe-semanal-logistica-fletes-maritimos-2026-12-01/","semanal",0,"Poco directo","Sube y atrasa cerámicas, ventanas y ascensores","Sube y atrasa equipos importados"),
+("demanda_china","Demanda y exceso de acero de China","Sin dato verificado",None,"trimestral",0,"Llega por el cobre y el empleo","Baja el acero, pero puede traer sobretasas","Mueve cables y metales"),
+("cadena_suministro","Atrasos en la cadena mundial de suministro (índice GSCPI)","Se publica cada mes; falta cargar el valor",None,"mensual",0,"Atrasa la entrega","Atrasa la obra si falta un equipo","Cuadrilla parada por falta de material"),
+("tasas_eeuu","Tasa de la Reserva Federal","Sin dato verificado",None,"cada reunión",0,"Mueve tasas largas e hipotecarias","Llega por el dólar","Llega por el dólar"),
+("desastres","Terremotos, aluviones, lluvias y pandemias","No se predice: se detecta y se recalcula",None,"por evento",0,"Frena ventas y entregas","Para la obra y los gastos siguen","Cuadrilla parada y sin cobrar"),
+("politica_local","Paros, elecciones y cambios de ley en Chile","No se predice: se detecta y se recalcula",None,"por evento",0,"Frena decisiones de compra","Atrasa permisos y despachos","Atrasa despachos")],
 }
 A = [("comprador","Comprador","externo"),("banco","Banco","externo"),("inmobiliaria","Inmobiliaria","usuario"),("constructora","Constructora","usuario"),("contratista","Contratista","usuario"),("proveedor","Proveedor de materiales","externo"),("trabajadores","Trabajadores y cotizaciones","externo"),("factoring","Factoring","externo"),("sii","SII (IVA)","externo")]
 # paga, recibe, concepto, cuándo, variables que lo mueven
@@ -67,7 +78,7 @@ F = [
 ("inmobiliaria","constructora","Anticipo, estados de pago y retención","Al inicio, cada mes y al final",["avance_fisico","dias_pago","uf","adicionales"]),
 ("constructora","contratista","Estados de pago y retención","Cada mes y al final",["avance_fisico","dias_pago","cotizaciones_al_dia"]),
 ("constructora","proveedor","Hormigón, cemento, acero y otros","Según plazo de la factura",["cemento","hormigon","acero","dolar"]),
-("contratista","proveedor","Materiales de su especialidad","Contado o plazo corto (por validar)",["metales_no_ferrosos","pinturas","dolar"]),
+("contratista","proveedor","Materiales de su especialidad","Contado o plazo corto (por validar)",["cables","metales_no_ferrosos","pinturas","dolar"]),
 ("constructora","trabajadores","Sueldos y cotizaciones","Cada mes, sin atraso posible",["remuneraciones"]),
 ("contratista","trabajadores","Sueldos y cotizaciones","Cada mes, sin atraso posible",["remuneraciones"]),
 ("factoring","constructora","Adelanto de facturas","Cuando vende la factura",["tpm","solidez_contraparte"]),
@@ -84,7 +95,7 @@ K = ("id","nombre","valor_hoy","fuente","frecuencia","basica","inmobiliaria","co
 js = [dict(zip(K, v), grupo=g, basica=bool(v[5]), peso=None) for g, vs in V.items() for v in vs]
 (R/"datos/variables.json").write_text(json.dumps({"fecha":"2026-12-18","nota":"Efectos por actor: razonamiento del equipo, sin validar con mentores. peso se define después.","variables":js}, ensure_ascii=False, indent=1)+"\n")
 (R/"datos/actores.json").write_text(json.dumps({"nota":"La flecha va de quien paga a quien recibe. Esquema propuesto, sin validar con mentores.","nodos":[dict(zip(("id","nombre","tipo"),a)) for a in A],"pagos":[dict(zip(("paga","recibe","concepto","cuando","variables"),f)) for f in F]}, ensure_ascii=False, indent=1)+"\n")
-T = {"interno":"1. Flujo de caja (interno)","microeconomico":"2. Microeconómicas: el sector","macroeconomico":"3. Macroeconómicas: el país"}
+T = {"interno":"1. Flujo de caja (interno)","microeconomico":"2. Microeconómicas: el sector","macroeconomico":"3. Macroeconómicas: el país","global":"4. Globales: lo que pasa afuera"}
 n = sum(v[5] for g in V.values() for v in g); nom = dict((a[0],a[1]) for a in A); nv = {v[0]:v[1] for g in V.values() for v in g}
 o = [f"""# Variables y actores de la caja (T3)
 
@@ -93,7 +104,7 @@ Viernes 18-12-2026. Investigado durante el evento. **{len(ids)} variables, {n} b
 Los valores con enlace vienen de esa fuente. **Los efectos en cada actor son razonamiento nuestro, sin validar con mentores.** Los pesos quedan vacíos (`peso: null`) para después.
 
 ## Lo que cambia la demo
-- **Cemento y hormigón suben; el acero baja.** Con datos a junio, el ejemplo de «sube el fierro» no calza con el mercado: conviene usar hormigón.
+- **El acero baja; cemento, hormigón y cables suben** (datos a junio). El ejemplo de «sube el fierro» no calza con el mercado. En nuestro edificio la obra gruesa ya está casi lista: conviene usar **cables o terminaciones**.
 - **La TPM acaba de subir a 4,75 %.** Sirve como disparador real del vigía.
 - **La exención de IVA favorece a lo ya terminado.** Un edificio en obra compite contra stock sin IVA y puede vender más lento.
 - **La misma variable pega distinto.** A suma alzada, el alza del hormigón la paga la constructora y casi no toca a la inmobiliaria.
@@ -108,7 +119,7 @@ o += ["""## Cuidado con contar dos veces
 Varias variables son la misma historia en distintos pasos. Al poner pesos, se cuenta solo el último paso que toca la caja.
 - TPM e inflación → tasa hipotecaria → velocidad de venta y desistimientos → caja.
 - IPC → UF → contratos y deudas en UF.
-- Dólar, cobre y petróleo → precio de materiales → costo contra presupuesto.
+- Conflictos y aranceles → dólar, cobre, petróleo y flete → precio de materiales → costo contra presupuesto.
 
 ## Actores: quién le paga a quién
 La flecha va de quien paga a quien recibe. En azul, los tres usuarios del sistema.

@@ -46,8 +46,8 @@
       "variable_ejemplo": {
         "nombre": "Días que tarda en pagar quien nos debe",
         "unidad": "días",
-        "supuesto": 28,
-        "actual": 56
+        "supuesto": 30,
+        "actual": 60
       }
     },
     {
@@ -144,10 +144,12 @@
         "estado_pago",
         "retencion",
         "materiales",
+        "subcontratos",
         "mano_obra"
       ],
       "precio": [
-        "materiales"
+        "materiales",
+        "subcontratos"
       ],
       "venta_lenta": "atrasa_cobros",
       "multa": -1,

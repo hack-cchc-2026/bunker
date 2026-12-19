@@ -16,5 +16,10 @@ Todo el código de este repositorio: motor de caja, riesgos, API, agente Vigía 
 
 El trabajo del viernes partió en el repositorio privado. Al crear este, pasamos esos commits con su autor, fecha y contenido; solo cambiamos los correos personales.
 
+## Datos externos, bajados durante el evento
+- Mercado Público: montos por mes de dos ofertas públicas por un cuartel de bomberos, sin nombres (`motor/cuartel.json`).
+- mindicador.cl: UF, dólar, cobre y tasa.
+- Las fuentes de las variables de mercado están enlazadas en `docs/variables-y-actores.md`.
+
 ## Componentes de terceros
 Python, PostgreSQL, FastAPI, psycopg, LangGraph y la tipografía Barlow. Usamos Claude Code como asistente de programación.

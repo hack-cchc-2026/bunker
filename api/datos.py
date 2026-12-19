@@ -1,15 +1,20 @@
 """Lee y carga proyectos en Postgres (esquema bunker).
 
-  python datos.py     crea las tablas y recarga SOLO los proyectos de ejemplo.json
+  python datos.py          crea las tablas y recarga SOLO los proyectos de ejemplo.json
+  python datos.py --demo   deja como al inicio SOLO la obra de la demo (constructora y contratista)
+
+Recargar una obra borra sus cierres, avisos y casos pendientes de los agentes.
 """
 import json
 import os
+import sys
 from pathlib import Path
 
 import psycopg
 from psycopg.rows import dict_row
 
 AQUI = Path(__file__).parent
+DEMO = ("edificio-t3-constructora", "edificio-t3-contratista")
 DSN = os.environ.get("BUNKER_DB", "dbname=hackcchc")
 
 
@@ -40,10 +45,19 @@ def leer(con, id):
     return p
 
 
+def olvidar(con, id):
+    """Borra la memoria de los agentes sobre una obra: sin su aviso, un caso en pausa no sirve."""
+    for t in ("checkpoints", "checkpoint_blobs", "checkpoint_writes"):
+        if con.execute("select to_regclass(%s) as t", (f"bunker_grafo.{t}",)).fetchone()["t"]:
+            con.execute(f"delete from bunker_grafo.{t} where starts_with(thread_id, %s) or starts_with(thread_id, %s)",
+                        (f"vigia:{id}:", f"consejero:{id}:"))
+
+
 def cargar(con, proyectos):
     con.execute((AQUI / "esquema.sql").read_text(encoding="utf-8"))
     for p in proyectos:
         con.execute("delete from bunker.proyectos where id = %s", (p["id"],))
+        olvidar(con, p["id"])
         con.execute("insert into bunker.proyectos (id, nombre, rol, mes_inicio, mes_actual, caja_inicial, nota) "
                     "values (%(id)s, %(nombre)s, %(rol)s, %(mes_inicio)s, %(mes_actual)s, %(caja_inicial)s, %(nota)s)", p)
         for x in p["partidas"]:
@@ -72,7 +86,13 @@ def guardar_cierre(con, p):
 
 
 if __name__ == "__main__":
-    ejemplo = json.loads((AQUI / "ejemplo.json").read_text(encoding="utf-8"))
+    if sys.argv[1:] not in ([], ["--demo"]):
+        sys.exit(__doc__)
+    if sys.argv[1:]:
+        obras = json.loads((AQUI.parent / "datos" / "edificio-api.json").read_text(encoding="utf-8"))
+        obras = [p for p in obras if p["id"] in DEMO]
+    else:
+        obras = json.loads((AQUI / "ejemplo.json").read_text(encoding="utf-8"))
     with conectar() as con:
-        cargar(con, ejemplo)
-    print("cargados:", ", ".join(p["id"] for p in ejemplo))
+        cargar(con, obras)
+    print("cargados:", ", ".join(p["id"] for p in obras))
