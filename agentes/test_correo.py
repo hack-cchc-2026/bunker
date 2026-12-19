@@ -70,13 +70,51 @@ class TestCorreo(unittest.TestCase):
                   "Haremos lo posible por pagar el 14 de febrero.",
                   "Pagamos el 14 de febrero, descontando las multas.",
                   "Pagamos entre el 1 y el 14 de febrero.",
-                  "¿Les acomoda si pagamos el 14 de febrero?"):
+                  "¿Les acomoda si pagamos el 14 de febrero?",
+                  "¿Pueden confirmar que están de acuerdo? Pagamos el 14 de febrero, ¿bien?",
+                  "Esperamos poder pagar el 14 de febrero.", "Esperamos que el pago salga el 14 de febrero.",
+                  "El pago lo esperamos para el 14 de febrero.", "Estamos esperando tener los fondos el 14 de febrero.",
+                  "Tratamos de pagar el 14 de febrero.", "Trataremos de pagar el 14 de febrero.",
+                  "Pagamos el 14 de febrero, previo visto bueno de la gerencia.",
+                  "Pagamos el 14 de febrero, con un descuento por multas.",
+                  "En principio pagamos el 14 de febrero.", "La idea es pagar el 14 de febrero.",
+                  "Ojalá podamos pagar el 14 de febrero.", "Queremos pagar el 14 de febrero.",
+                  "Esperando la aprobación del banco, pagamos el 14 de febrero.",
+                  "Esperamos el crédito del banco y pagamos el 14 de febrero.",
+                  "Esperamos ponernos al día el 14 de febrero.", "Esperamos que les llegue el 14 de febrero.",
+                  "Pagamos el 14 de febrero, previa presentación del F30-1.",
+                  "Pagamos el 14 de febrero, previo VB de gerencia.",
+                  "Pagamos el 14 de febrero, previa\naprobación del directorio.",
+                  "Esperando la respuesta del banco, pagamos el 14 de febrero.",
+                  "Esperamos su respuesta para pagar el 14 de febrero.",
+                  "Pagamos el 14 de febrero, fecha que esperamos cumplir.",
+                  "Esperamos su comprensión y la aprobación del banco para pagar el 14 de febrero.",
+                  "Esperando su confirmación de recepción conforme, pagamos el 14 de febrero.",
+                  "Tratamos que el pago salga el 14 de febrero."):
             with self.assertRaisesRegex(ValueError, "no deja clara", msg=t):
                 self.leer(t, fecha="14 de febrero")
         with self.assertRaisesRegex(ValueError, "no deja clara"):  # la duda viene en otra oración
             t = "Pagamos el 14 de febrero."
             with patch.object(correo, "pedir", return_value={"cobro": "EP 10", "frase": t, "fecha": "14 de febrero"}):
                 correo.interpretar(t + " El banco aún no confirma los fondos.", UNO, HOY)
+        for otra in (" Falta que el banco apruebe el giro.", " El EP 10 todavía no está aprobado.", " Todavía no está aprobado.",
+                     " Aún no\nse aprueba el giro.", " El banco aún no libera los fondos, igual que con el EP 9."):
+            with self.assertRaisesRegex(ValueError, "no deja clara", msg=otra), \
+                    patch.object(correo, "pedir", return_value={"cobro": "EP 10", "frase": t, "fecha": "14 de febrero"}):
+                correo.interpretar(t + otra, UNO, HOY)
+
+    def test_la_cortesia_no_es_una_duda(self):
+        for t in ("Pagaremos el 14 de febrero, esperamos su comprensión.",
+                  "El pago será el 14 de febrero, esperando contar con su comprensión.",
+                  "Tal como conversamos en la reunión previa, pagaremos el 14 de febrero.",
+                  "Según el correo previo, pagaremos el 14 de febrero.",
+                  "Una vez más pedimos disculpas: el pago se hará el 14 de febrero.",
+                  "Ya lo tratamos con tesorería y pagamos el 14 de febrero.",
+                  "Se paga completo y sin descuentos el 14 de febrero.",
+                  "El pago que esperan se hará el 14 de febrero.",
+                  "Queremos informarles que pagaremos el 14 de febrero.",
+                  "Pagamos el 14 de febrero, ¿me confirman recepción?"):
+            self.assertEqual(str(self.leer(t, fecha="14 de febrero")[1]), "2027-02-14", t)
 
     def test_lo_claro_sigue_pasando(self):
         for t, f in (("Sí, pagamos el 14 de febrero.", "14 de febrero"), ("El pago se posterga hasta el 14 de febrero.", "14 de febrero"),
