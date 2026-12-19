@@ -35,6 +35,11 @@ python backend/probar.py       # pruebas de cada servicio y de todos juntos
 ```
 Usa las dependencias de `agentes/requirements.txt` y `httpx`. No usa Postgres.
 
+## Cómo se relaciona con la demo
+- **Vigía y Consejero** son los agentes de la demo: siguen un solo problema, el atraso del pago, de principio a fin.
+- **Los cuatro de aquí** miran más causas, cada uno la suya. `agente-caja` usa el mismo cálculo y la misma comparación de salidas que la demo.
+- **Por qué hay dos cifras:** por el atraso del pago faltan $314,9 millones, los 315 de la demo. Si además se suman el material sin explicar y los días de atraso de la obra inventada, en el peor caso faltan $350,4 millones.
+
 ## Reglas
 1. **El código calcula y decide.** Hoy ningún servicio de esta carpeta llama a un modelo. Si un agente usa IA para leer un documento, el código comprueba lo leído y los montos salen del código.
 2. **Sin evidencia no hay aviso.** Cada hallazgo cita un dato que se puede volver a pedir.
