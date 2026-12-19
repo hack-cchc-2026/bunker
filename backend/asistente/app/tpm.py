@@ -73,7 +73,7 @@ def ventas(d, s):
     iban = s["ejemplo_crecimiento_pct"]
     return (f"Con el alza sola no puedo pronosticar una baja. Si la tasa hipotecaria subiera los mismos {f'{alza:.2f}'.replace('.', ',')} puntos, las ventas de vivienda nueva en Chile crecerían unos {menos} puntos menos al año, "
             f"entre {poco} y {mucho}. Por ejemplo, si iban a crecer {iban} %, crecerían cerca de {iban - menos} %. "
-            f"Es un escenario con datos del país de {p['desde']} a {p['hasta']}, sin {' ni '.join(map(str, p['sin']))}; no una proyección de tu obra."), None
+            f"Es un escenario con datos del país de {p['desde']} a {p['hasta']}, sin {' ni '.join(map(str, p['sin']))}. Si se suman, el efecto no es claro. No es una proyección de tu obra."), None
 
 
 def de_donde_salen_las_ventas(s):
@@ -100,5 +100,4 @@ def contestar(a, texto):
         if e.codigo not in (409, 422):
             raise
         return f"{cambio} No tengo los datos de la línea del banco de {o['nombre']}, así que no puedo calcular cuánto te afecta. {aparte}".strip(), None
-    a.e["ofrece"] = "tpm_ventas"
-    return f"{cambio} {efecto(hoy, con, o['nombre'], d['ahora_pct'] > d['antes_pct'])} {aparte}".strip() + " ¿Quieres ver qué pasaría con las ventas?", {"tipo": "tpm", "datos": {"obra_id": o["obra_id"], "obra": o["nombre"], "tpm": d, "hoy": hoy, "con_el_cambio": con}}
+    return f"{cambio} {efecto(hoy, con, o['nombre'], d['ahora_pct'] > d['antes_pct'])} {aparte}".strip(), {"tipo": "tpm", "datos": {"obra_id": o["obra_id"], "obra": o["nombre"], "tpm": d, "hoy": hoy, "con_el_cambio": con}}

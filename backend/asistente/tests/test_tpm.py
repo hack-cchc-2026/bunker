@@ -70,7 +70,7 @@ class Ventas(unittest.TestCase):
     def test_son_puntos_de_crecimiento_y_no_porcentaje_de_ventas(self):
         r, tarjeta = tpm.ventas(TPM, TPM_VENTAS)
         self.assertEqual(r, "Con el alza sola no puedo pronosticar una baja. Si la tasa hipotecaria subiera los mismos 0,25 puntos, las ventas de vivienda nueva en Chile crecerían unos 4 puntos menos al año, entre 2 y 6. "
-                            "Por ejemplo, si iban a crecer 5 %, crecerían cerca de 1 %. Es un escenario con datos del país de 2019 a 2025, sin 2020 ni 2021; no una proyección de tu obra.")
+                            "Por ejemplo, si iban a crecer 5 %, crecerían cerca de 1 %. Es un escenario con datos del país de 2019 a 2025, sin 2020 ni 2021. Si se suman, el efecto no es claro. No es una proyección de tu obra.")
         self.assertNotRegex(r, r"\d ?% (menos|menores)|\$|departamento|descuento|detect")
         self.assertIsNone(tarjeta)
 
@@ -96,9 +96,10 @@ class Conversa(unittest.TestCase):
         self.hablar("sí")
         self.assertEqual(self.decidido(), [])
 
-    def test_ofrece_las_ventas_y_dice_de_donde_salen(self):
-        self.assertTrue(self.hablar("¿Cómo me afecta el alza de la TPM?").endswith("¿Quieres ver qué pasaría con las ventas?"))
-        self.assertIn("unos 4 puntos menos al año", self.hablar("sí"))
+    def test_las_ventas_solo_si_las_preguntan_y_dice_de_donde_salen(self):
+        self.assertNotIn("ventas", self.hablar("¿Cómo me afecta el alza de la TPM?"))
+        self.assertEqual(self.hablar("sí"), "No hay nada esperando tu confirmación.")
+        self.assertIn("unos 4 puntos menos al año", self.hablar("¿cómo afecta la TPM a las ventas?"))
         self.assertIn("con series públicas: CChC", self.hablar("¿de dónde salió ese dato?"))
         self.assertIn("¿Cuál?", self.hablar("¿Cómo van mis obras?", "¿cómo afecta la TPM a las ventas?", "apruébalo"))
         self.assertEqual(self.decidido(), [])
@@ -106,7 +107,6 @@ class Conversa(unittest.TestCase):
     def test_simular_y_preguntar_por_la_tpm_no_se_mezclan(self):
         self.assertIn("simulación con datos inventados", self.hablar("¿Cómo me afecta el alza de la TPM?", "simula un edificio de 10 pisos"))
         self.assertIn("en Edificio T3", self.hablar("simula un edificio de 10 pisos", "¿Cómo me afecta el alza de la TPM?"))
-        self.assertIn("unos 4 puntos menos al año", self.hablar("sí"))
 
     def test_otra_tasa_o_una_baja_no_se_calculan(self):
         for f in ("¿y si la TPM baja?", "¿y si la TPM sube a 6 %?", "¿cómo me afecta la TPM si me pagan a 60 días?"):
