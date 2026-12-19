@@ -5,6 +5,7 @@
 Un dato dudoso queda en cuarentena: se sigue usando el último válido hasta que una persona lo acepte.
 La historia solo crece: guarda qué se sabía y cuándo, para poder repetir una decisión pasada.
 """
+import html
 import http.client
 import json
 import math
@@ -59,6 +60,33 @@ def _bcch(codigo):
     return v, f.isoformat()
 
 
+def _bcch_mes(codigo):
+    """Igual que _bcch, para encuestas: el cuadro dice solo el mes, y la de este mes ya se puede usar."""
+    ruta, serie = codigo
+    hoy = date.today()
+    f, v = max(x for x in tabla_bcch(_bajar("https://si3.bcentral.cl/Siete/ES/Siete/Cuadro/" + ruta, 20).decode("utf-8"), serie)
+               if (x[0].year, x[0].month) <= (hoy.year, hoy.month))
+    return v, min(f, hoy).isoformat()
+
+
+def tabla_diaria(pagina, ano):
+    """[(fecha, valor)] de la tabla día por mes de «Indicadores diarios» del Banco Central."""
+    salida = []
+    for fila, mes, texto in re.findall(r'id="gr_ctl(\d\d)_([A-Z][a-z]+)"[^>]*>([^<]*)<', pagina):
+        if mes.lower()[:3] in MESES and re.fullmatch(r"[\d.]+(,\d+)?", texto.strip()):
+            salida.append((date(ano, MESES[mes.lower()[:3]], int(fila) - 1), float(texto.strip().replace(".", "").replace(",", "."))))
+    return salida
+
+
+def _bcch_diario(codigo):
+    base = "https://si3.bcentral.cl/indicadoressiete/secure/"
+    inicio = _bajar(base + "IndicadoresDiarios.aspx", 20).decode("utf-8", "replace")
+    enlace = html.unescape(re.search(rf'href="(Serie\.aspx\?gcode={codigo}&[^"]+)"', inicio)[1])
+    hoy = date.today()
+    f, v = max(x for x in tabla_diaria(_bajar(base + enlace, 20).decode("utf-8", "replace"), hoy.year) if x[0] <= hoy)
+    return v, f.isoformat()
+
+
 def _mindicador(codigo):
     x = _json(f"https://mindicador.cl/api/{codigo}")["serie"][0]
     return x["valor"], x["fecha"][:10]
@@ -80,7 +108,7 @@ def _usgs(_):
     return (x[0]["properties"]["mag"] if x else 0), date.today().isoformat()
 
 
-LECTORES = {"bcch": _bcch, "mindicador": _mindicador, "uf_12m": _uf_12m, "usgs": _usgs}
+LECTORES = {"bcch": _bcch, "bcch_mes": _bcch_mes, "bcch_diario": _bcch_diario, "mindicador": _mindicador, "uf_12m": _uf_12m, "usgs": _usgs}
 
 
 def leer(i, cual="lector"):
@@ -196,3 +224,28 @@ def poner_al_dia(h, agente=None, hoy=None):
         fuente = i["fuente"] if uno or not dos else f"respaldo: {i['respaldo']['tipo']}"
         out.append(registrar(h, i["id"], valor, fecha, hoy, segunda=dos[0] if uno and dos else None, fuente=fuente))
     return out
+
+
+def expectativas(hoy=None):
+    """Lo que esperan los expertos, según el Banco Central. Es referencia: no entra sola al cálculo ni genera avisos."""
+    salida = []
+    for i in REGISTRO["expectativas"]:
+        valor, fecha = leer(i) or (None, None)
+        estado, motivos = revisar(i, valor, fecha, hoy)
+        salida.append({**{k: i[k] for k in ("id", "nombre", "unidad", "parametro", "fuente")}, "valor": valor, "fecha": fecha, "estado": estado, "motivos": motivos})
+    return salida
+
+
+if __name__ == "__main__":  # estado de cada fuente, ahora. No guarda nada
+    for i in IND.values():
+        if not i.get("lector"):
+            continue
+        uno, dos = leer(i), leer(i, "respaldo")
+        valor, fecha = uno or dos or (None, None)
+        estado, motivos = revisar(i, valor, fecha, segunda=dos[0] if uno and dos else None)
+        print(f"{i['nombre']:<34}{valor if valor is not None else '-':>9} {i['unidad']:<20}{fecha or '-':<12}{estado:<9}"
+              f"{'respaldo OK' if dos else 'respaldo caído' if i.get('respaldo') else 'sin respaldo'}  {'; '.join(motivos)}")
+    print("\nLo que esperan los expertos (referencia):")
+    for x in expectativas():
+        print(f"{x['nombre']:<34}{x['valor'] if x['valor'] is not None else '-':>9} {x['unidad']:<20}{x['fecha'] or '-':<12}{x['estado']}")
+    print("\nA mano:", ", ".join(i["nombre"] for i in IND.values() if not i.get("lector")))

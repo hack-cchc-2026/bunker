@@ -88,16 +88,24 @@
    "max_dias": 4,
    "como_afecta": "Llega al precio del cable",
    "accion": "Pedir precio firme del cable que falta.",
-   "fuente": "https://mindicador.cl/api/libra_cobre",
+   "fuente": "https://si3.bcentral.cl/indicadoressiete/secure/IndicadoresDiarios.aspx",
    "lector": {
-    "tipo": "mindicador",
-    "codigo": "libra_cobre"
+    "tipo": "bcch_diario",
+    "codigo": "LIBRA_COBRE"
    },
    "base": 5.25,
    "salto_max": 10,
    "salto_en": "%",
    "adverso": 7.36,
-   "adverso_porque": "Año malo: solo 1 de cada 10 días desde 2013 tuvo un alza mayor en 12 meses (motor/macro.json)"
+   "adverso_porque": "Año malo: solo 1 de cada 10 días desde 2013 tuvo un alza mayor en 12 meses (motor/macro.json)",
+   "respaldo": {
+    "tipo": "mindicador",
+    "codigo": "libra_cobre"
+   },
+   "tolerancia": {
+    "valor": 8,
+    "en": "%"
+   }
   },
   {
    "id": "petroleo",
@@ -181,15 +189,26 @@
    "max_dias": 4,
    "como_afecta": "Encarece el crédito de la obra, que paga la inmobiliaria",
    "accion": "Recalcular los intereses y avisar a la inmobiliaria.",
-   "fuente": "https://mindicador.cl/api/tpm",
+   "fuente": "https://si3.bcentral.cl/Siete/ES/Siete/Cuadro/CAP_BDP/MN_EST_MACRO_IV/PEM_TPMyTASAS/PEM_TPMyTASAS",
    "lector": {
-    "tipo": "mindicador",
-    "codigo": "tpm"
+    "tipo": "bcch",
+    "codigo": [
+     "CAP_BDP/MN_EST_MACRO_IV/PEM_TPMyTASAS/PEM_TPMyTASAS",
+     "F022.TPM.TIN.D001.NO.Z.D"
+    ]
    },
    "salto_max": 1,
    "salto_en": "unidades",
    "adverso": 8.25,
-   "adverso_porque": "Año malo: solo 1 de cada 10 días desde 2013 tuvo un alza mayor en 12 meses (motor/macro.json)"
+   "adverso_porque": "Año malo: solo 1 de cada 10 días desde 2013 tuvo un alza mayor en 12 meses (motor/macro.json)",
+   "respaldo": {
+    "tipo": "mindicador",
+    "codigo": "tpm"
+   },
+   "tolerancia": {
+    "valor": 0.01,
+    "en": "unidades"
+   }
   },
   {
    "id": "hipotecaria",
@@ -639,6 +658,65 @@
    "id": "cotizaciones",
    "valor": 0,
    "fecha": "2026-12-18"
+  }
+ ],
+ "expectativas": [
+  {
+   "id": "inflacion_11m",
+   "nombre": "Inflación esperada en 11 meses",
+   "unidad": "% en 12 meses",
+   "parametro": "ipc",
+   "rango": [
+    -2,
+    20
+   ],
+   "max_dias": 45,
+   "fuente": "https://si3.bcentral.cl/Siete/ES/Siete/Cuadro/CAP_EXP_ECO/MN_EXP_EC11/EXE_BCCH_01",
+   "lector": {
+    "tipo": "bcch_mes",
+    "codigo": [
+     "CAP_EXP_ECO/MN_EXP_EC11/EXE_BCCH_01",
+     "F089.IPC.V12.14.M"
+    ]
+   }
+  },
+  {
+   "id": "tpm_11m",
+   "nombre": "Tasa esperada en 11 meses",
+   "unidad": "%",
+   "parametro": "tpm",
+   "rango": [
+    0,
+    15
+   ],
+   "max_dias": 45,
+   "fuente": "https://si3.bcentral.cl/Siete/ES/Siete/Cuadro/CAP_EXP_ECO/MN_EXP_EC11/EXE_BCCH_02",
+   "lector": {
+    "tipo": "bcch_mes",
+    "codigo": [
+     "CAP_EXP_ECO/MN_EXP_EC11/EXE_BCCH_02",
+     "F089.TPM.TAS.14.M"
+    ]
+   }
+  },
+  {
+   "id": "dolar_11m",
+   "nombre": "Dólar esperado en 11 meses",
+   "unidad": "pesos",
+   "parametro": "g_dolar",
+   "rango": [
+    500,
+    1800
+   ],
+   "max_dias": 45,
+   "fuente": "https://si3.bcentral.cl/Siete/ES/Siete/Cuadro/CAP_EXP_ECO/MN_EXP_EC11/EXE_BCCH_04",
+   "lector": {
+    "tipo": "bcch_mes",
+    "codigo": [
+     "CAP_EXP_ECO/MN_EXP_EC11/EXE_BCCH_04",
+     "F089.TCN.PRE.14.M"
+    ]
+   }
   }
  ]
 }
