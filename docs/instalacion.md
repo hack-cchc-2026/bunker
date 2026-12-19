@@ -69,7 +69,7 @@ Abre **http://127.0.0.1:19006/mando.html**. Es el centro de mando: a la izquierd
 2. Abre «Prefiero escribir los días», deja 75 y aprieta «Ver qué pasa». Con un modelo conectado también puedes usar el correo de ejemplo.
 3. Bunker responde: falta caja desde enero de 2027 y en marzo faltan **$315 millones**. Recomienda un calendario a 45 días.
 4. Escribe un nombre y aprueba. Queda un mensaje listo. Nada se envía y la caja no cambia.
-5. Aprieta «Aceptaron». Recién ahí cambia la proyección: la caja no baja de $190 millones.
+5. Escribe tu nombre otra vez y aprieta «Aceptaron». Recién ahí cambia la proyección: la caja no baja de $190 millones.
 
 **Alba funciona sin claves.** Sin un servicio de voz usa la del navegador y, si no hay, muestra subtítulos. Sin 3D, muestra una esfera. También puedes escribirle en vez de hablar. Para darle otra voz, mira [alba/](../alba/README.md#voz).
 
