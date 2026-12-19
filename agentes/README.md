@@ -119,3 +119,46 @@ Son pocos casos y ninguno es un correo real: sirve para encontrar fallas, no par
 - Ollama saca el modelo de la memoria tras unos 5 minutos sin uso. Al abrir una obra con un cobro sin fecha de pago, se carga de nuevo en segundo plano (`redactor.despertar`). La lectura del correo espera 15 segundos; si no alcanza, la persona escribe los días.
 - Sin login ni llaves, `persona` no se verifica.
 - Recargar una obra con `api/datos.py` borra sus avisos.
+
+## Cobrador: sigue solo una promesa de pago (T107)
+
+`cobrador.py` es un proceso que corre sin que nadie lo llame. Guarda todo en Postgres, en el esquema `bunker_cobranza`. No usa IA y todavía no está conectado a la demo.
+
+1. Lee las cartolas que llegan a `CARPETA/<empresa>/*.csv` (`id;fecha;glosa;monto`) y calza cada abono con la factura que nombra. Si no está claro, lo deja por identificar y avisa: no cuenta esa plata además del cobro que espera. Con un abono así no recomienda nada hasta que una persona diga de qué factura es, o que no es de ninguna.
+2. Revisa si cada promesa se cumplió y si alcanza para los sueldos.
+3. Deja un aviso con la salida recomendada y el mensaje escrito. No repite un aviso si nada cambió y lo cierra si ya no hace falta.
+
+No envía, no paga y no firma: decide una persona. Si el cliente no contesta en 2 días (supuesto), pasa a otra salida.
+
+```
+python cobrador.py ejemplos/cartola --ejemplo --ensayo-desde 2027-01-28   # empresa y cartola inventadas
+python cobrador.py CARPETA              # una revisión, con la fecha de hoy
+python cobrador.py CARPETA --cada 300   # queda mirando, cada 300 segundos
+BUNKER_DB=... python -m unittest test_cobrador   # usar una base de prueba
+```
+
+Límites: la cartola llega como archivo, no desde un banco. Las promesas, las decisiones y los movimientos por identificar se anotan por código; falta su pantalla.
+
+## Lector de contratos escaneados (T111)
+
+`contrato.py` lee un contrato en PDF, aunque sea una foto, y calcula cuánto cambia la caja. Es una herramienta, no otro agente. Todavía no está conectado a la API ni a la demo.
+
+| Paso | Quién |
+|---|---|
+| Pasa la imagen a texto, con su grado de certeza | `pdftoppm` y `tesseract`, en el servidor |
+| Señala en qué frase está el plazo, el anticipo, la retención, la multa y su tope | La IA local |
+| Comprueba que la frase exista, lee la cifra y marca dudas: borrosa, mal leída, con condición, días hábiles, dos cifras en la frase o dos cláusulas que no coinciden | El código |
+| Acepta, corrige o descarta cada dato | Una persona |
+| Calcula el efecto en la caja | El motor |
+
+```
+python contrato.py ejemplos/contrato-ejemplo.pdf    # pide tesseract con español, poppler-utils y el modelo local
+python ejemplos/crear_contrato.py                   # vuelve a crear el contrato inventado
+python -m unittest test_contrato                    # no usa el modelo; sin esos programas, se salta la lectura del escaneo
+```
+
+**Sin RAG, a propósito:** las condiciones que mueven la caja son pocas y conocidas, y se lee el contrato completo. Buscar por semejanza podría saltarse un anexo. RAG serviría para preguntas abiertas sobre muchos contratos.
+
+El contrato del ejemplo es solo de prueba: cambia el plazo a 60 días a propósito, para ver si lo detecta. No es el de la demo, que parte de 30 días pactados.
+
+Límites: probado con un solo contrato inventado y de letra clara. No lee manuscritos ni tablas, y una frase cortada entre dos páginas queda como no encontrada. «No la encontré» no significa que el contrato no lo diga.

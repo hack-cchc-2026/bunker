@@ -7,6 +7,7 @@ from unittest import mock
 
 import curar
 import gestor
+import proyeccion
 
 HOY = date(2026, 12, 18)
 DOLAR = curar.IND["dolar"]
@@ -68,6 +69,63 @@ class Calidad(Base):
             curar.tabla_bcch(t, "OTRA")
         with self.assertRaises(ValueError):
             curar.tabla_bcch(t.replace("<th>17.Dic.2026</th>", ""), "F1")
+
+
+class Fuentes(unittest.TestCase):
+    """Sin red: las páginas del Banco Central se reemplazan por un trozo con la misma forma."""
+    TABLA = ('<span id="gr_ctl02_Noviembre">6,61</span><span id="gr_ctl19_Diciembre">5,25</span>'
+             '<span id="gr_ctl20_Diciembre"></span><span id="gr_ctl23_Diciembre">9,99</span>')
+
+    def test_cobre_diario_toma_el_ultimo_dia_publicado(self):
+        self.assertEqual(curar.tabla_diaria(self.TABLA, 2026)[1], (date(2026, 12, 18), 5.25))
+        paginas = [b'<a href="Serie.aspx?gcode=LIBRA_COBRE&amp;param=x">', self.TABLA.encode()]
+        with mock.patch.object(curar, "_bajar", side_effect=paginas), mock.patch.object(curar, "date", wraps=date) as d:
+            d.today.return_value = date(2026, 12, 19)  # el 22 todavía no llega
+            self.assertEqual(curar._bcch_diario("LIBRA_COBRE"), (5.25, "2026-12-18"))
+
+    def test_si_cambia_la_pagina_no_inventa(self):
+        for pagina in (b"", b'<a href="Serie.aspx?gcode=ONZA_ORO&amp;param=x">'):
+            with mock.patch.object(curar, "_bajar", return_value=pagina):
+                self.assertIsNone(curar.leer(curar.IND["cobre"]))
+
+    def test_encuesta_del_mes_en_curso(self):
+        filas = [(date(2026, 11, 30), 3.5), (date(2026, 12, 31), 3.3), (date(2027, 1, 31), 9)]
+        with mock.patch.object(curar, "_bajar", return_value=b""), mock.patch.object(curar, "tabla_bcch", return_value=filas), \
+                mock.patch.object(curar, "date", wraps=date) as d:
+            d.today.return_value = date(2026, 12, 19)
+            self.assertEqual(curar._bcch_mes(["", ""]), (3.3, "2026-12-19"))
+
+    def test_las_expectativas_no_entran_solas_al_calculo(self):
+        self.assertFalse({i["id"] for i in curar.REGISTRO["expectativas"]} & set(curar.IND))
+
+    def test_cada_fuente_diaria_que_mueve_la_caja_tiene_respaldo(self):
+        for i in curar.IND.values():
+            if i.get("lector") and i["cada_dias"] == 1 and i["parametro"]:
+                self.assertTrue(i.get("respaldo"), i["id"])
+
+
+class Proyeccion(unittest.TestCase):
+    def test_el_peso_lo_gana_quien_acierta(self):
+        meses = [proyeccion.mas("2020-01", n) for n in range(40)]
+        real = {m: float(n) for n, m in enumerate(meses)}
+        aciertan = {m: real[proyeccion.mas(m, 11)] for m in meses if proyeccion.mas(m, 11) in real}
+        self.assertEqual(proyeccion.medir(proyeccion.casos(aciertan, real), False)["peso_expertos"], 1)
+        fallan = {m: v - 100 for m, v in aciertan.items()}  # yerran hacia el mismo lado que «sigue igual», pero más
+        self.assertEqual(proyeccion.medir(proyeccion.casos(fallan, real), False)["peso_expertos"], 0)
+
+    def test_no_mira_el_futuro(self):
+        """«Sigue igual» usa el mes anterior a la encuesta, no el mes en curso."""
+        self.assertEqual(proyeccion.casos({"2020-02": 5}, {"2020-01": 1, "2020-02": 2, "2021-01": 9}), [("2020-02", 9, 5, 1)])
+
+    def test_mezcla_y_rango(self):
+        pesos = {"g_dolar": {"peso_expertos": .5, "bajo": -10, "alto": 20, "error_en": "%"}}
+        p = proyeccion.proyectar({"g_dolar": 1000}, {"g_dolar": 900}, pesos)
+        self.assertEqual((p["g_dolar"]["esperado"], p["g_dolar"]["bajo"], p["g_dolar"]["alto"]), (950, 855, 1140))
+        self.assertEqual(proyeccion.parametros(p, "alto"), {"g_dolar": 14})
+
+    def test_con_un_dato_malo_no_proyecta(self):
+        with mock.patch.object(curar, "leer", return_value=None), self.assertRaises(LookupError):
+            proyeccion.leer()
 
 
 class Gestor(Base):

@@ -54,6 +54,12 @@ class Cobranza(unittest.TestCase):
         e["cobros"][0]["comprometida"] = "2027-01-15"
         self.assertEqual(c.revisar(e, HOY)["vencidas"], ["Factura 101"])
 
+    def test_adelanta_aunque_rompieran_una_promesa_antes_del_vencimiento(self):
+        e = {"nombre": "x", "caja": 1_000_000, "compromisos": [{"id": "S", "tipo": "sueldos", "monto": 10_000_000, "vence": "2027-01-25"}],
+             "cobros": [{"id": "F1", "cliente": "A", "monto": 30_000_000, "vence": "2027-02-10", "comprometida": "2027-01-20"}]}
+        for hoy in ("2027-01-21", "2027-01-25"):  # antes se caía el día en que ya faltaba caja
+            self.assertIn("adelantar", [o["id"] for o in c.comparar(e, hoy)["opciones"] if o["alcanza"]], hoy)
+
     def test_el_mensaje_no_revela_la_falta_de_caja(self):
         for texto in c.abrir(E, HOY)["mensajes"].values():
             for palabra in ("caja", "sueldo", "10.000.000", "14.000.000"):
