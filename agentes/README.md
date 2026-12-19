@@ -87,6 +87,7 @@ Medido el 18-12-2026 con `evaluar.py`, sobre casos inventados por nosotros: 4 me
 | Primera, 16 | 15 | Adivinaba el cobro si había dos pendientes |
 | Segunda, 6 | 4 | Leía mal «no alcanzamos a pagar el…» y los pagos en partes |
 | Tercera, 7 | 7 | – |
+| Cuarta, 6 | No medido | Parte de 4 errores que hallamos rompiendo la demo: condición, retención, plazo «desde hoy» y fecha ya pasada. Suma 2 frases claras |
 
 Son pocos casos y ninguno es un correo real: sirve para encontrar fallas, no para prometer un porcentaje.
 
