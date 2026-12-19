@@ -5,6 +5,7 @@ import os
 import re
 import threading
 import time
+import unicodedata
 
 from openai import OpenAI
 
@@ -15,6 +16,7 @@ CAMPOS = ("rol", "meses_seguidos_gastando_mas", "mayores_gastos", "mayores_ingre
 INSTRUCCION = (
     "Explicas a un gerente de la construcción, en español de Chile, por qué falta caja. "
     "Usa SOLO los datos entregados: no agregues causas, supuestos, montos ni consejos. "
+    "No digas que algo subió, bajó, es alto o pesa: eso no está en los datos. "
     'Máximo 30 palabras, frases simples. Responde JSON: {"causa": "..."}')
 
 
@@ -26,12 +28,36 @@ def plantilla(h):
 
 PALABRAS = {w: n for n, w in enumerate(
     "dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince".split(), 2)}
+_NUMEROS = set(PALABRAS)
 CANTIDADES = (r"[$%]|\b(?:cien\w*|\w*cient[oa]s|quinient[oa]s|mil|mill\w+|mitad|doble|triple|tercio|quincen\w*|dieci\w+|veint\w*|"
               r"treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa)\b")
 
 
+# Con qué palabras se puede contar que se gasta más de lo que se cobra. Cualquier otra sería un motivo o una tendencia que nadie calculó.
+CONOCIDAS = set("""a al con cada de del durante e el en entre es ese esos esta este esto estos ha hace han hay la las le les lo los mas mientras ni no nos
+    o para pero por porque que se ser si sin sobre son su sus te tu tus un una y ya asi aunque como cual cuando
+    mes meses seguido seguidos consecutivo consecutivos obra empresa total totales principal principales mayor mayores menos
+    gasto gastos gasta gastas gastan gastamos gastaste gastar gastando gastado egresos llevas lleva llevan llevamos
+    ingreso ingresos ingresa ingresan ingresado cobro cobros cobra cobras cobran cobramos cobrar cobrado entra entran entro entrado recibe recibes recibimos
+    supera superan superando superaron cubre cubren cubrir alcanza alcanzan""".split())
+
+
+def _palabras(texto):
+    sin_tildes = "".join(c for c in unicodedata.normalize("NFD", texto.lower()) if not unicodedata.combining(c))
+    return set(re.findall(r"[a-z]+", sin_tildes))
+
+
+def ajenas(texto, h):
+    """Palabras que no vienen de los datos ni sirven para contarlos: «huelga», «subieron», «altos»."""
+    raiz = lambda w: w.rstrip("s")
+    datos = {raiz(w) for c in ("mayores_gastos", "mayores_ingresos") for x in h.get(c, ()) for w in _palabras(x)}
+    return {w for w in _palabras(texto) if w not in CONOCIDAS and w not in _NUMEROS and raiz(w) not in datos}
+
+
 def valida(texto, h):
-    """La única cifra permitida son los meses seguidos, en número o en palabra."""
+    """La única cifra permitida son los meses seguidos, en número o en palabra. Y ningún motivo que no venga en los datos."""
+    if ajenas(texto, h):
+        return False
     t = texto.lower()
     numeros = set(re.findall(r"\d+(?:[.,]\d+)*", t)) | {str(PALABRAS[w]) for w in re.findall(r"\w+", t) if w in PALABRAS}
     return 0 < len(t) <= 300 and numeros <= {str(h["meses_seguidos_gastando_mas"])} and not re.search(CANTIDADES, t)
