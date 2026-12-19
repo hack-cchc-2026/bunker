@@ -78,3 +78,6 @@ Dos ofertas reales por el mismo cuartel de bomberos (licitación pública), sin 
 - Los datos malos dan `ValueError` con un mensaje claro, igual que `api/cierre.py`.
 - El primer escenario se llama `normal` en `falta_caja` y `hoy` en `macro`.
 - Un egreso ya pactado, como devolver una retención, no debe llevar tipo `subcontratos`: subiría con el alza de costos. Usa `retencion` con sentido `egreso`.
+
+## Lámina del pitch
+`python3 motor/grafico.py` dibuja la caja de la constructora con y sin Bunker en `docs/img/`. Ninguna cifra está escrita a mano: si cambia el motor o el edificio, `test_grafico.py` falla hasta que se vuelve a dibujar. La curva con Bunker supone que la inmobiliaria acepta el acuerdo.
