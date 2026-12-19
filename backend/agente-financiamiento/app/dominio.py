@@ -194,6 +194,6 @@ def revisar(datos):
         evidencia=[Evidencia(tipo="documento", ref="financiamiento/pago/dias_avisados", valor=pago["dias_avisados"], fecha=pago["fecha_aviso"]),
                    Evidencia(tipo="documento", ref="financiamiento/factoring/descuento_mensual_pct", valor=datos["factoring"]["descuento_mensual_pct"],
                              fecha=datos["factoring"]["fecha_cotizacion"])],
-        accion_recomendada=accion, decide="Gerente de finanzas", deriva_por=["pago"], confianza=0.8,
+        accion_recomendada=accion, decide="Gerente general", deriva_por=["pago"], confianza=0.8,
         efecto_caja=EfectoCaja(costo_clp=0, dias_atraso_min=0, dias_atraso_max=0),  # es una salida, no un problema más: no se suma
     )]

@@ -110,8 +110,7 @@ class Asistente:
         self.e["cambios"] = cambios
         aviso = next((a for a in avisos if a["obra_id"] == o and a["clave"].startswith("financiamiento/")), None)
         self.e["ultimo"] = [o, aviso["clave"]] if aviso else [o, ""]
-        texto, tarjeta = dominio.financiamiento(f, cambios, base)
-        return (f"En {obras[o]}. " if len(obras) > 1 and not cambios else "") + texto, tarjeta
+        return dominio.financiamiento(f, cambios, base, obras[o] if len(obras) > 1 else None)
 
     def _pedir_decision(self, tema, texto):
         a = self._ultimo(self._avisos())
@@ -123,7 +122,7 @@ class Asistente:
         self.e["pendiente"] = {"obra_id": a["obra_id"], "clave": a["clave"], "huella": a["huella"], "decision": decision, "motivo": ""}
         if decision == "rechazado":
             return f"Vas a rechazar: {a['titulo']}. ¿Por qué? Así se corrige la regla.", dominio.tarjeta_aviso(a)
-        return dominio.pedir_confirmacion(a, decision)
+        return dominio.pedir_confirmacion(a, decision, probado=self.e["cambios"])
 
     def _seguir_decision(self, texto):
         """None si el gerente cambió de tema: la decisión se suelta, no se toma."""

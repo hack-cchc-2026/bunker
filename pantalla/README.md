@@ -35,13 +35,15 @@ Cómo vería cada cargo los avisos del backend por agentes (`backend/`): urgenci
 - **Para conectarla** se cambia solo `avisos-datos.js`. La llave de la empresa no puede llegar al navegador: la agrega el servidor, igual que el cargo, según la sesión.
 - **Límites:** el cargo se elige en la lista; debe salir de la sesión. Al recargar, se pierden las decisiones del ejemplo.
 
-## Gerente general: `gerente.html` (T196, diseño sin conectar)
-Lo que vería el gerente general: cómo está cada obra, qué avisos subieron porque nadie los decidió y si conviene factoring o caja propia cuando la inmobiliaria no paga. **Los datos son inventados y la demo no la enlaza.**
+## Gerente general: `gerente.html` (T196 y T202)
+A la izquierda, cómo está cada obra. Al centro, una conversación con Alba: habla primero si hay algo grave, compara factoring, banco y caja propia, y registra una decisión solo después de un «sí».
 
-- **Semáforo:** rojo, con atención, sin revisar y en orden, con la razón en una línea. Una obra sin datos nuevos se muestra «sin revisar», nunca en verde.
-- **Factoring o caja propia:** costo de cada salida, cuánto se recibe hoy, la caja en el peor mes y desde qué día cambia la más barata. Los supuestos van a la vista. Bunker compara; no contrata.
-- `?ejemplo=` muestra los otros estados: `propia`, `ninguna`, `tranquilo`, `vacio` y `error`.
-- **Para conectarla** se cambia solo `gerente-datos.js`, que dice qué campos espera.
+Ver: `python backend/levantar.py --pantalla` y abrir la dirección que muestra. **Los datos son inventados** y la demo anterior no la enlaza.
+
+- Habla solo con `backend/puerta`, que guarda la llave de la empresa. Todavía no tiene ingreso con clave.
+- El texto sale del asistente. Aquí se dibuja el detalle: la línea de días, la tabla de salidas, el aviso y las cifras de la Cámara con su página.
+- Cada 15 segundos mira si hay algo nuevo. Si un servicio se cae, lo dice; nunca muestra un ejemplo en su lugar.
+- `?ejemplo=` muestra una conversación grabada y los otros estados: `todos`, `tranquilo`, `vacio` y `error`.
 
 ## Cierre de mes: `index.html` (T6 y T16)
 

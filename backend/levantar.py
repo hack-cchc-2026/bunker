@@ -2,13 +2,16 @@
 
   python backend/levantar.py              levanta, revisa la obra de ejemplo, muestra el resultado y se apaga
   python backend/levantar.py --quedar     además queda andando; Ctrl+C lo apaga
+  python backend/levantar.py --pantalla   revisa las tres obras de ejemplo y queda andando con la vista del gerente
+                                          (BUNKER_PANTALLA=dirección:puerto para abrirla en otra parte)
 
-Escucha solo en 127.0.0.1, en puertos libres. Las llaves se crean al partir y no se guardan. Los datos son inventados.
+Escucha solo en 127.0.0.1, en puertos libres, salvo la pantalla si se pide otra dirección. No tiene ingreso con clave. Las llaves se crean al partir y no se guardan. Los datos son inventados.
 Un agente entra cuando existe su app/main.py: no hay que editar este archivo.
 """
 import json
 import os
 import secrets
+import signal
 import socket
 import subprocess
 import sys
@@ -23,23 +26,25 @@ from bunker_shared.cliente import FallaVecino, llamar  # noqa: E402
 DEMO, OBRA = "constructora-demo", "edificio"
 
 
-def _reservar():
+def _reservar(donde=("127.0.0.1", 0)):
     """Un puerto libre, tomado desde ya. Si se soltara antes de partir el servicio, otro programa podría ocuparlo."""
     s = socket.socket()
-    s.bind(("127.0.0.1", 0))
+    if donde[1]:
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)  # volver a partir sin esperar al sistema
+    s.bind(donde)
     return s
 
 
 class Backend:
     """with Backend() as b: b.urls, b.llave(empresa), b.apagar(servicio)"""
 
-    def __init__(self, sin=(), empresas=(DEMO, "constructora-dos"), silencio=True):
+    def __init__(self, sin=(), empresas=(DEMO, "constructora-dos"), silencio=True, pantalla=("127.0.0.1", 0)):
         catalogo = json.loads((AQUI / "orquestador" / "agentes.json").read_text(encoding="utf-8"))
-        self.carpetas = {"datos": "datos", "supervisor": "supervisor", "notificaciones": "notificaciones", "orquestador": "orquestador", "asistente": "asistente"}
+        self.carpetas = {"datos": "datos", "supervisor": "supervisor", "notificaciones": "notificaciones", "orquestador": "orquestador", "asistente": "asistente", "puerta": "puerta"}
         self.carpetas |= {a["nombre"]: f"agente-{a['nombre']}" for a in catalogo}
         self.carpetas = {n: c for n, c in self.carpetas.items() if n not in sin and (AQUI / c / "app" / "main.py").exists()}
-        self._puertos = {n: _reservar() for n in self.carpetas}
-        self.urls = {n: f"http://127.0.0.1:{s.getsockname()[1]}" for n, s in self._puertos.items()}
+        self._puertos = {n: _reservar(pantalla) if n == "puerta" else _reservar() for n in self.carpetas}
+        self.urls = {n: "http://{}:{}".format(*s.getsockname()) for n, s in self._puertos.items()}
         self._servicio = {n: secrets.token_urlsafe(32) for n in self.carpetas}
         self._empresa = {e: secrets.token_urlsafe(32) for e in empresas}
         self._salida = subprocess.DEVNULL if silencio else None
@@ -54,17 +59,19 @@ class Backend:
         e["PYTHONPATH"] = str(AQUI / "bunker-shared")
         e["PYTHONDONTWRITEBYTECODE"] = "1"
         e["BUNKER_LLAVES"] = f"orquestador:{self._servicio[nombre]}"
-        if nombre not in ("datos", "notificaciones", "asistente"):
+        if nombre not in ("datos", "notificaciones", "asistente", "puerta"):
             e["BUNKER_DATOS_URL"] = self.urls["datos"]
         if nombre in ("orquestador", "notificaciones", "asistente"):
             e["BUNKER_LLAVES_EMPRESA"] = ",".join(f"{t}:{s}" for t, s in self._empresa.items())
         if nombre == "orquestador":
             for n in self.carpetas:
-                if n not in ("orquestador", "asistente"):
+                if n not in ("orquestador", "asistente", "puerta"):
                     e[f"BUNKER_{n.upper()}_URL"], e[f"BUNKER_{n.upper()}_LLAVE"] = self.urls[n], self._servicio[n]
         if nombre == "asistente":  # sin llaves de servicio: usa la de la empresa que le pregunta
             e["BUNKER_ORQUESTADOR_URL"], e["BUNKER_NOTIFICACIONES_URL"] = self.urls["orquestador"], self.urls["notificaciones"]
             e |= {k: v for k, v in os.environ.items() if k.startswith("BUNKER_LLM_")}
+        if nombre == "puerta":  # atiende a una sola empresa: la de ejemplo
+            e["BUNKER_ASISTENTE_URL"], e["BUNKER_NOTIFICACIONES_URL"], e["BUNKER_LLAVE_EMPRESA"] = self.urls["asistente"], self.urls["notificaciones"], self._empresa[DEMO]
         return e
 
     def __enter__(self):
@@ -128,7 +135,28 @@ class Backend:
                       cuerpo={"tenant_id": empresa, "ahora": ahora.isoformat()})["escalados"]
 
 
+def quedar():
+    try:
+        while True:
+            time.sleep(3600)
+    except KeyboardInterrupt:
+        pass
+
+
+def con_pantalla():
+    direccion, _, puerto = os.environ.get("BUNKER_PANTALLA", "127.0.0.1:0").rpartition(":")
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))  # al detenerlo, apaga también los servicios
+    with Backend(pantalla=(direccion, int(puerto))) as b:
+        for obra in (OBRA, "edificio-norte", "mall-poniente"):
+            b.revisar(obra=obra)
+        b.escalar(datetime.now(timezone.utc) + timedelta(hours=5))
+        print(f"Vista del gerente, con datos inventados: {b.urls['puerta']}/gerente.html", flush=True)
+        quedar()
+
+
 def main():
+    if "--pantalla" in sys.argv:
+        return con_pantalla()
     with Backend(silencio="--ver" not in sys.argv) as b:
         r = b.revisar()
         print("Obra inventada. Agentes:", ", ".join(f"{k} {v}" for k, v in r["agentes"].items()))
@@ -153,11 +181,7 @@ def main():
             print(f"  Gerente: {frase}\n  Alba: {b.decir(frase)['texto']}")
         if "--quedar" in sys.argv:
             print("\nServicios:", json.dumps(b.urls, indent=2), "\nLlave de la empresa de ejemplo (dura hasta apagar):", b.llave(DEMO))
-            try:
-                while True:
-                    time.sleep(3600)
-            except KeyboardInterrupt:
-                pass
+            quedar()
 
 
 if __name__ == "__main__":

@@ -161,6 +161,16 @@ class Conversar(unittest.TestCase):
         self.v.lista = []
         self.assertIn("no puedo decir que estén bien", self.decir("¿cómo van mis obras?"))
 
+    def test_aprobar_despues_de_un_supuesto_aclara_que_se_aprueba(self):
+        self.v.lista = [aviso(clave="financiamiento/opciones", severidad="media", para="Gerente general", texto="Combinar banco y factoring")]
+        self.decir("¿factoring o caja propia?")
+        self.assertNotIn("probamos", self.decir("apruébalo"))
+        self.decir("no")
+        self.decir("¿y si me pagan a 60 días?")
+        r = self.decir("apruébalo")
+        self.assertIn("Combinar banco y factoring", r)
+        self.assertIn("Lo que probamos con el pago a 60 días no cambia el aviso", r)
+
     def test_cuenta_como_van_todas(self):
         r = self.alba().responder("¿cómo van mis obras?")
         self.assertEqual(r["tarjeta"]["tipo"], "semaforo")

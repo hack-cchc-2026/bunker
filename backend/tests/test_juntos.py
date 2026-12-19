@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import httpx  # noqa: E402
 from bunker_shared.cliente import FallaVecino, llamar  # noqa: E402
 from levantar import DEMO, OBRA, Backend  # noqa: E402
 
@@ -32,6 +33,9 @@ class Juntos(unittest.TestCase):
             b.revisar(obra="edificio-norte")
             b.revisar(obra="mall-poniente")
             self.assertEqual([o["color"] for o in b.semaforo()], ["rojo", "amarillo", "verde"])
+            por_la_puerta = lambda ruta, **c: httpx.get(b.urls["puerta"] + ruta, headers=c, trust_env=False)
+            self.assertEqual(por_la_puerta("/v1/semaforo", **{"X-Bunker-Pantalla": "1"}).json(), b.semaforo())
+            self.assertEqual(por_la_puerta("/v1/semaforo").status_code, 403)
             primero = b.conversacion()
             self.assertEqual([m["de"] for m in primero], ["asistente"])
             self.assertIn("$314,9 millones", primero[0]["texto"])

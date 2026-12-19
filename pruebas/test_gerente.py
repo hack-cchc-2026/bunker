@@ -1,103 +1,126 @@
-"""La vista del gerente general. Es un diseño con datos inventados: aquí se cuida que las cifras calcen entre sí y que no prometa de más."""
-import functools
-import http.server
+"""La vista del gerente general: el semáforo y la conversación con Alba, con todos los servicios de verdad andando y datos inventados."""
 import json
-import threading
+import sys
 import unittest
+from datetime import datetime, timedelta, timezone
 
 from servicios import RAIZ
 from test_pantalla import CHROME, expect, sync_playwright
 
-EJEMPLOS = json.loads((RAIZ / "pantalla" / "gerente-ejemplo.json").read_text(encoding="utf-8"))
+sys.path.insert(0, str(RAIZ / "backend"))
+from levantar import OBRA, Backend  # noqa: E402
 
-
-class Cifras(unittest.TestCase):
-    def test_el_factoring_calza(self):
-        for nombre, d in EJEMPLOS.items():
-            f = d["financiamiento"]
-            if not f:
-                continue
-            with self.subTest(ejemplo=nombre):
-                o = {x["id"]: x for x in f["opciones"]}
-                self.assertEqual(o["factoring"]["recibe_hoy_clp"], f["monto_clp"] - o["factoring"]["costo_clp"])
-                for x in o.values():
-                    self.assertEqual(x["alcanza"], x["caja_minima_clp"] >= 0)
-                # Antes del día de equilibrio cuesta menos la caja propia; después, el factoring.
-                self.assertEqual(o["factoring"]["costo_clp"] < o["caja_propia"]["costo_clp"], f["dias_espera"] > f["equilibrio_dias"])
-                if f["recomendada"]:
-                    self.assertTrue(o[f["recomendada"]]["alcanza"])
-                else:
-                    self.assertFalse(any(x["alcanza"] for x in o.values()))
+GRABADO = json.loads((RAIZ / "pantalla" / "gerente-ejemplo.json").read_text(encoding="utf-8"))
 
 
 @unittest.skipUnless(sync_playwright and CHROME, "Falta playwright o Chrome para probar la pantalla")
 class Vista(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        class Quieto(http.server.SimpleHTTPRequestHandler):
-            def log_message(self, *_):
-                pass
-        web = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quieto, directory=str(RAIZ / "pantalla")))
-        cls.addClassCleanup(web.server_close)
-        cls.addClassCleanup(web.shutdown)
-        threading.Thread(target=web.serve_forever, daemon=True).start()
-        cls.url = f"http://127.0.0.1:{web.server_port}/gerente.html"
-        p = sync_playwright().start()
-        cls.addClassCleanup(p.stop)
-        cls.navegador = p.chromium.launch(executable_path=CHROME)
+        cls.p = sync_playwright().start()
+        cls.addClassCleanup(cls.p.stop)
+        cls.navegador = cls.p.chromium.launch(executable_path=CHROME)
         cls.addClassCleanup(cls.navegador.close)
 
-    def abrir(self, ejemplo="todos", datos=None):
-        self.pg = self.navegador.new_page(viewport={"width": 1366, "height": 768})
+    def setUp(self):
+        self.b = Backend()
+        self.b.__enter__()
+        self.addCleanup(self.b.__exit__)
+        self.b.revisar(obra=OBRA)
+        self.b.revisar(obra="edificio-norte")
+        self.b.escalar(datetime.now(timezone.utc) + timedelta(hours=5))
+
+    def abrir(self, ancho=1366, alto=768):
+        self.pg = self.navegador.new_page(viewport={"width": ancho, "height": alto})
         self.addCleanup(self.pg.close)
         self.fallas = []
         self.pg.on("pageerror", lambda e: self.fallas.append(str(e)))
-        if datos:
-            self.pg.route("**/gerente-ejemplo.json", lambda r: r.fulfill(json={"todos": datos}))
-        self.pg.goto(f"{self.url}?ejemplo={ejemplo}")
+        return self.pg
 
-    def ve(self, donde, *textos):
+    def ir(self, mas=""):
+        self.pg.goto(f"{self.b.urls['puerta']}/gerente.html{mas}")
+
+    def decir(self, texto):
+        self.pg.fill("#texto", texto)
+        self.pg.keyboard.press("Enter")
+
+    def ultimo(self, *textos):
         for t in textos:
-            expect(self.pg.locator(donde)).to_contain_text(t)
+            expect(self.pg.locator("#hilo .alba:not(.pensando)").last).to_contain_text(t)
 
-    def test_el_semaforo_parte_por_lo_rojo_y_no_esconde_lo_que_no_se_reviso(self):
+    def test_alba_habla_primero_compara_y_registra_solo_con_un_si(self):
         self.abrir()
-        self.ve(".obras h1", "2 obras están en rojo")
-        self.assertEqual([x.get_attribute("data-luz") for x in self.pg.locator(".obras li").all()], ["rojo", "rojo", "amarillo", "sin_revisar", "verde"])
-        self.ve(".obras [data-luz=sin_revisar]", "Sin revisar", "No llegaron los datos", "Últimos datos: 11 de diciembre")
-        for ancho in (1920, 1366, 390):
-            self.pg.set_viewport_size({"width": ancho, "height": 800})
-            self.assertLessEqual(self.pg.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
+        self.ir()
+        expect(self.pg.locator(".obras h1")).to_have_text("Una obra está en rojo")
+        self.assertEqual([x.get_attribute("data-luz") for x in self.pg.locator(".obras li").all()], ["rojo", "sin_revisar", "verde"])
+        self.ultimo("Revisé Edificio T3 y la plata no va a alcanzar", "Día 56", "Pago, día 75")
+        self.decir("¿Hago factoring o pongo caja propia?")
+        self.ultimo("lo más barato que alcanza es combinar la línea del banco y factoring", "$35,7 millones", "$53,5 millones", "No alcanza")
+        expect(self.pg.locator(".t-financiamiento .elegida").last).to_contain_text("Recomendada")
+        self.decir("¿Y si me pagan a 60 días?")
+        self.ultimo("Cambia la recomendación")
+        self.decir("apruébalo")
+        self.ultimo("Lo que probamos con el pago a 60 días no cambia el aviso", "¿Confirmas?")
+        pendiente = lambda: next(a for a in self.b.avisos() if a["clave"].startswith("financiamiento/") and a["obra_id"] == OBRA)
+        self.assertEqual(pendiente()["estado"], "por_decidir")
+        self.pg.get_by_role("button", name="Sí, registrar").click()
+        self.ultimo("Quedó aprobado y registrado", "No envié ni pagué nada")
+        self.assertEqual((pendiente()["estado"], pendiente()["enviado"]), ("aprobado", False))
+        expect(self.pg.get_by_role("button", name="Sí, registrar")).to_have_count(0)  # no se puede confirmar dos veces
+        self.pg.reload()
+        expect(self.pg.locator("#hilo article")).to_have_count(9)  # la conversación sigue donde quedó
         self.assertEqual(self.fallas, [])
 
-    def test_primero_lo_que_nadie_decidio(self):
+    def test_la_llave_no_llega_al_navegador(self):
         self.abrir()
-        self.ve(".pide > :first-child", "2 avisos subieron a ti: nadie los decidió", "6 horas sin decidir", "Le tocaba a: Administrador de contrato", "2 días sin decidir")
-        self.ve(".pide > :last-child", "¿factoring o caja propia?")
+        vistos = []
+        self.pg.on("response", lambda r: vistos.append(str(r.request.headers) + str(r.headers)))
+        self.ir()
+        self.ultimo("Revisé")
+        self.assertNotIn(self.b.llave("constructora-demo"), "".join(vistos) + self.pg.content())
 
-    def test_factoring_o_caja_propia(self):
-        for ejemplo, textos in (("todos", ("Conviene: factoring", "$8.550.000", "$9.000.000", "$171.450.000", "−$28.000.000", "No alcanza", "Desde el día 60 cuesta menos: factoring", "75 días")),
-                                ("propia", ("Conviene: caja propia", "$5.400.000", "Desde el día 60 cuesta menos: factoring", "45 días")),
-                                ("ninguna", ("Ninguna alcanza por sí sola", "Con las dos salidas la caja queda en rojo"))):
-            with self.subTest(ejemplo=ejemplo):
-                self.abrir(ejemplo)
-                self.ve(".plata", *textos, "Supuestos:", "Bunker no contrata el factoring")
-                expect(self.pg.locator(".plata thead .elegida")).to_have_count(0 if ejemplo == "ninguna" else 1)
+    def test_si_se_cae_no_parece_que_todo_esta_bien(self):
+        self.b.apagar("notificaciones")
+        self.abrir()
+        self.ir()
+        expect(self.pg.locator(".obras")).to_contain_text("No significa que estén bien")
+        self.ultimo("No pude ver los avisos de tus obras")
+        self.b.apagar("asistente")
+        self.decir("¿cómo van mis obras?")
+        expect(self.pg.locator("#aviso")).to_contain_text("Tu mensaje no llegó")
+        self.assertEqual(self.pg.input_value("#texto"), "¿cómo van mis obras?")
 
-    def test_sin_datos_no_parece_que_todo_esta_bien(self):
-        for ejemplo, donde, dice in (("error", "#gerente", "No significa que estén bien"), ("vacio", "#gerente", "Todavía no hay obras"), ("tranquilo", "#gerente", "Nada espera por ti")):
-            with self.subTest(ejemplo=ejemplo):
-                self.abrir(ejemplo)
-                self.ve(donde, dice)
-
-    def test_sin_equilibrio_y_con_texto_malicioso(self):
-        d = json.loads(json.dumps(EJEMPLOS["todos"]))
-        d["financiamiento"]["equilibrio_dias"] = None
-        d["obras"][0]["razon"] = d["escalados"][0]["titulo"] = d["financiamiento"]["por_que"] = "<img src=x onerror=alert(1)>"
-        self.abrir(datos=d)
-        self.ve(".plata", "No hay un día en que cambie la salida más barata")
+    def test_todo_texto_ajeno_se_muestra_como_texto(self):
+        malo = "<img src=x onerror=alert(1)>"
+        d = json.loads(json.dumps(GRABADO["todos"]))
+        d["obras"][0]["nombre"] = d["obras"][0]["razon"] = malo
+        d["mensajes"][-1]["texto"] = d["mensajes"][-1]["tarjeta"]["datos"]["supuestos"][0] = malo
+        self.abrir()
+        self.pg.route("**/gerente-ejemplo.json", lambda r: r.fulfill(json={"todos": d}))
+        self.ir("?ejemplo=todos")
+        expect(self.pg.locator(".obras li").first).to_contain_text("<img")
+        self.ultimo("<img")
         expect(self.pg.locator("#gerente img")).to_have_count(0)
-        self.assertEqual(self.fallas, [])
+
+    def test_grabado_y_vacio(self):
+        self.abrir()
+        for ejemplo, donde, dice in (("todos", ".ejemplo", "Conversación grabada"), ("vacio", ".obras", "Todavía no hay obras"),
+                                     ("tranquilo", "#hilo", "Nada urgente por ahora"), ("error", "#hilo", "No significa que tus obras estén bien")):
+            with self.subTest(ejemplo=ejemplo):
+                self.ir(f"?ejemplo={ejemplo}")
+                expect(self.pg.locator(donde)).to_contain_text(dice)
+        expect(self.pg.locator("#texto")).to_be_disabled()
+
+    def test_cabe_en_cada_pantalla(self):
+        for ancho, alto in ((1920, 1080), (1366, 768), (390, 844)):
+            with self.subTest(ancho=ancho):
+                self.abrir(ancho, alto)
+                self.ir()
+                expect(self.pg.locator("#hilo .alba").first).to_contain_text("Revisé")  # la conversación es una sola y sigue entre pantallas
+                self.pg.get_by_role("button", name="¿Hago factoring o pongo caja propia?").click()
+                self.ultimo("lo más barato")
+                self.assertLessEqual(self.pg.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
+                expect(self.pg.locator("#hilo .alba .dice").last).to_be_in_viewport()
 
 
 if __name__ == "__main__":

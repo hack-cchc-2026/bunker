@@ -16,7 +16,8 @@ flowchart LR
   O --> N[notificaciones<br/>borradores]
   N --> H[Una persona decide]
   N -->|si nadie decide a tiempo| G[Gerente general]
-  G <-->|una conversación| A[asistente<br/>Alba]
+  G <-->|navegador| P[puerta]
+  P <-->|una conversación| A[asistente<br/>Alba]
   A --> O & N
 ```
 
@@ -32,7 +33,8 @@ flowchart LR
 | `supervisor` | Compara cada dato citado con una segunda fuente, sin ver lo que concluyó el agente | Listo |
 | `orquestador` | Corre a los agentes a la vez, junta sus efectos, recalcula la meta, ordena por prioridad y decide si vigilar, notificar o escalar | Listo |
 | `notificaciones` | Deja borradores por cargo y urgencia, guarda la decisión y sube al gerente general lo que nadie decidió a tiempo | Listo. No envía nada |
-| `asistente` | Alba conversa con el gerente: habla primero, explica, compara con otro supuesto y pide confirmar | Listo, sin pantalla conectada |
+| `asistente` | Alba conversa con el gerente: habla primero, explica, compara con otro supuesto y pide confirmar | Listo. Se ve en `pantalla/gerente.html` |
+| `puerta` | Lo único que ve el navegador: entrega la pantalla y deja pasar tres pedidos. Guarda la llave de la empresa | Listo, sin ingreso con clave |
 
 ## Probarlo
 ```bash
