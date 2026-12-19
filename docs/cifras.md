@@ -24,15 +24,15 @@ Lo genera `scripts/cifras.py` desde el motor y el modelo. No editar a mano. Una 
 | Acordar un calendario de pago con la inmobiliaria | $190 millones | $21 millones | Sin costo financiero |
 | Pagar más tarde a contratistas y proveedores | $60 millones | −$36 millones | Sin costo financiero |
 | Comprar por anticipado | −$474 millones | $21 millones | Ahorra $4 millones |
-| Usar una línea de crédito | $0 millones | $21 millones | $29 millones |
+| Usar una línea de crédito | $0 millones | $21 millones | $15 millones |
 
-- La línea es de $323 millones y no de $315 millones, porque también cubre los intereses de los primeros meses.
+- La línea es de $319 millones y no de $315 millones, porque también cubre los intereses de los primeros meses.
 - Seguir igual supone que todos los pagos se hacen aunque falte caja. Con saldo negativo eso no ocurre: alguien deja de cobrar.
 - Al contratista se le simula solo el atraso que le traspasa la constructora.
 
 ## Impacto: cómo decirlo
 
-- **Sí:** «En este edificio, el acuerdo evita que falten $315 millones y evita pagar $29 millones por una línea de crédito».
+- **Sí:** «En este edificio, el acuerdo evita que falten $315 millones y evita pagar $15 millones por una línea de crédito».
 - **No:** «Bunker ahorra $315 millones». Es plata que falta en un mes, no una pérdida: la caja final es la misma con el acuerdo.
 - **No:** sumar las dos cifras. Son dos salidas al mismo problema.
 
@@ -65,7 +65,7 @@ En 2 casos no aguantaría 45 días: sin anticipo (39 días); gastos generales de
 | 1,0 % | $19 millones | No: supera el máximo legal |
 | 1,5 % | $29 millones | No: supera el máximo legal |
 
-- La demo usa 1,5 % mensual, un supuesto del equipo. La línea equivale a unas 7.800 UF.
+- La demo usa 0,8 % mensual, un supuesto del equipo. La línea equivale a unas 7.700 UF.
 - Sobre 5.000 UF, el máximo es 10,05 % anual, cerca de 0,84 % mensual, para operaciones en pesos de 90 días o más ([CMF, 15-12-2026](https://www.diariooficial.interior.gob.cl/publicaciones/2026/12/15/44624/01/2918444.pdf)). Cambia cada mes.
 - El costo es solo interés. No incluye impuesto de timbres, comisiones ni garantías.
 - La recomendación no cambia con ninguna de estas tasas.
