@@ -48,7 +48,7 @@ def financiamiento(obra_id: str, tenant: str = Depends(empresa), dias_avisados: 
     inicio, vecinos = time.time(), _obra(tenant, obra_id)
     try:
         r = vecinos.financiamiento(dias_avisados=dias_avisados, tasa_linea_pct=tasa_linea_pct, descuento_factoring_pct=descuento_factoring_pct)
-        registro.anotar(tenant, lambda: [relato.de_comparacion(r, obra_id, inicio)])
+        registro.anotar(tenant, lambda: [relato.de_comparacion(r, obra_id, inicio, tasa_linea_pct)])
         return r
     except FallaVecino as e:
         falla = e

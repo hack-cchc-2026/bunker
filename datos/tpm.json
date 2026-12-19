@@ -1,0 +1,14 @@
+{
+  "indicador": "TPM",
+  "nombre": "Tasa de política monetaria del Banco Central de Chile",
+  "unidad": "% anual",
+  "antes_pct": 4.5,
+  "ahora_pct": 4.75,
+  "desde": "2026-12-16",
+  "cargado": "2026-12-19",
+  "como_se_cargo": "A mano, durante el evento. Bunker no lo busca ni lo actualiza solo.",
+  "fuentes": [
+    {"nombre": "Banco Central de Chile, comunicado de la reunión de política monetaria de diciembre de 2026", "url": "https://www.bcentral.cl/contenido/-/detalle/prensa/comunicados-rpm/comunicado-rpm-diciembre-2026"},
+    {"nombre": "serie diaria de mindicador.cl: 4,5 el 15-12-2026 y 4,75 desde el 16-12-2026", "url": "https://mindicador.cl/api/tpm"}
+  ]
+}
