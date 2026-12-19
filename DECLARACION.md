@@ -19,19 +19,19 @@ En la presentación pueden aparecer dos datos de esa investigación: el caso de 
 La investigación orientó el problema que elegimos. No está en este repositorio, porque incluye datos de contacto de terceros. Está disponible para la organización y el jurado si la piden.
 
 ## Qué se construyó durante el evento
-Todo el código de este repositorio: motor de caja, riesgos, modelo del edificio, gestor de riesgo, API, permisos y registro de acciones, los agentes Vigía y Consejero, la lectura del correo, la detección de cobros atrasados, la pantalla y Alba, la voz que la explica. Las obras de ejemplo son inventadas.
+Todo el código de este repositorio: motor de caja, riesgos, modelo del edificio, gestor de riesgo, API, permisos y registro de acciones, los agentes Vigía y Consejero, la lectura del correo, la detección de cobros atrasados, el seguimiento de promesas de pago, la lectura de contratos escaneados y la proyección económica (estas tres, todavía sin conectar a la pantalla), la pantalla y Alba, la voz que la explica. Las obras, los contratos y las cartolas de ejemplo son inventados.
 
 El trabajo del viernes partió en el repositorio privado. Al crear este, pasamos esos commits con su autor, fecha y contenido; solo cambiamos los correos personales.
 
 ## Datos externos, bajados durante el evento
 - Mercado Público: montos por mes de dos ofertas públicas por un cuartel de bomberos, sin nombres (`motor/cuartel.json`).
 - mindicador.cl: UF, dólar, cobre y tasa.
-- Banco Central de Chile, CChC y USGS: indicadores del gestor de riesgo (`riesgo/indicadores.json`, con enlaces).
+- Banco Central de Chile, CChC y USGS: indicadores del gestor de riesgo (`riesgo/indicadores.json`, con enlaces). Del Banco Central usamos también la Encuesta de Expectativas Económicas, para la proyección a 11 meses (`docs/fuentes-macro.md`).
 - Las fuentes de las variables de mercado están enlazadas en `docs/variables-y-actores.md`.
 
 ## Componentes de terceros
-- Programas y bibliotecas: Python, PostgreSQL, FastAPI, Uvicorn, Pydantic, psycopg, LangGraph, openpyxl, httpx2 (solo en las pruebas) y el cliente de OpenAI, que aquí solo se conecta al modelo local. Tipografías Barlow, Outfit y Roboto (las tres OFL).
-- Modelo de IA del producto: Qwen 3.6 de 27B, abierto, en un servidor propio con Ollama. Lee el correo de la inmobiliaria y redacta; no calcula ni elige. Alba, cuando conversa por voz, usa Claude Haiku 5.5 a través de ElevenLabs: elige qué dato pedir y cómo decirlo; las cifras salen del motor. Si un atraso deja sin caja, guarda una propuesta pendiente; no puede aprobarla, enviarla ni pagar.
+- Programas y bibliotecas: Python, PostgreSQL, FastAPI, Uvicorn, Pydantic, psycopg, LangGraph, openpyxl, httpx2 (solo en las pruebas) y el cliente de OpenAI, que aquí solo se conecta al modelo local. Para leer contratos escaneados, dos programas externos que se instalan aparte: Tesseract (Apache 2.0) y poppler-utils (GPL). Tipografías Barlow, Outfit y Roboto (las tres OFL).
+- Modelo de IA del producto: Qwen 3.6 de 27B, abierto, en un servidor propio con Ollama. Lee el correo de la inmobiliaria, ubica cláusulas en un contrato y redacta; no calcula ni elige. Alba, cuando conversa por voz, usa Claude Haiku 5.5 a través de ElevenLabs: elige qué dato pedir y cómo decirlo; las cifras salen del motor. Si un atraso deja sin caja, guarda una propuesta pendiente; no puede aprobarla, enviarla ni pagar.
 - Avatar de Alba: figuras 3D `Business_Female_01` a `04` de [Microsoft RocketBox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT), que redujimos para la web, y [three.js](https://threejs.org) r180 (MIT) para dibujarla. Vienen en `pantalla/avatar/`, bajados durante el evento. El movimiento de labios, ojos y cabeza es código nuestro.
 - Foto de la portada de la planilla (`pantalla/obra.jpg`): obra en Santiago, de Oreo Priest, dominio público, [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Costanera_Center_dec_24_2007.JPG). Bajada durante el evento, recortada y sin marcas. Solo ilustra.
 - Voz de Alba, opcional: **ElevenLabs**, un servicio externo, es la que usamos en la demo. De respaldo, en nuestro servidor: Piper (GPL-3.0) o Kokoro, con voces ya entrenadas por terceros. Los servicios y las voces no vienen en este repositorio. Sí vienen, en `pantalla/voz/`, el cliente de ElevenLabs para el navegador (MIT, incluye livekit-client, Apache 2.0) y libsamplerate (MIT, con código original BSD de 2 cláusulas), bajados durante el evento; sus licencias están en `LICENCIAS.txt`. En la conversación por voz, el audio del micrófono y los datos de la obra que Alba consulta van a ElevenLabs. Fuera de esa conversación, el micrófono usa el reconocimiento de voz del navegador, que en Chrome es de Google.
