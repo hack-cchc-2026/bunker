@@ -20,10 +20,10 @@ class Formato(unittest.TestCase):
         sys.path.insert(0, ruta)
         self.addCleanup(sys.path.remove, ruta)
         from bunker_shared.contratos import Aviso
-        for lista in EJEMPLOS.values():
-            for a in lista:
+        for ejemplo in EJEMPLOS.values():
+            for a in ejemplo["avisos"]:
                 Aviso(**{k: a[k] for k in Aviso.model_fields})
-                self.assertEqual(a.keys() - Aviso.model_fields.keys(), {"estado", "actualizado", "canal_previsto", "plazo", "enviado"})
+                self.assertEqual(a.keys() - Aviso.model_fields.keys(), {"estado", "actualizado", "huella", "decision", "canal_previsto", "plazo", "enviado"})
                 self.assertFalse(a["enviado"])
 
 
@@ -55,17 +55,24 @@ class Vista(unittest.TestCase):
         for t in textos:
             expect(self.pg.locator(donde)).to_contain_text(t)
 
+    def como(self, cargo):
+        self.pg.select_option("#cargo", cargo)
+
     def test_cada_aviso_dice_cargo_urgencia_respaldo_y_que_hacer(self):
         self.pg.goto(self.url)
-        self.ve("#lista h1", "4 avisos esperan una decisión")
-        self.ve("#detalle", "Actuar a la brevedad", "Urgencia crítica", "$314.900.000", "Para: Gerente de finanzas", "Acordar un calendario de pago", "45 días",
-                "Otra fuente lo confirma", "Correo de la inmobiliaria", "Aprobar no envía nada", "Sin enviar")
+        self.ve("#lista h1", "2 avisos esperan tu decisión")
+        self.ve("#detalle", "Actuar a la brevedad", "Urgencia crítica", "$314.900.000", "Para: Gerente de finanzas", "Acordar un calendario de pago", "con fechas fijas",
+                "podrían faltar $66.600.000", "Otra fuente lo confirma", "Correo de la inmobiliaria", "Aprobar no envía nada", "Sin enviar", "Datos del 19 de diciembre")
+        self.como("Encargado de compras")
         self.pg.click(f"#lista a[href='{CEMENTO}']")
         self.ve("#detalle", "Dos fuentes no calzan", "1.240", "1.180", "Revisa cuál es la correcta antes de aprobar")
+        self.pg.click("#lista a:has-text('Fierro')")
+        self.ve(".decidir", "Resuelto", "ya no apareció")
+        self.como("Administrador de obra")
         self.pg.click("#lista a:has-text('eléctrica')")
         self.ve(".respaldo", "Sin una segunda fuente", "Compruébalo antes de aprobar")
         expect(self.pg.locator(".respaldo")).to_have_css("opacity", "1")  # mando.css apaga la clase «falta» de los gráficos
-        self.pg.click("#lista a:has-text('silicona')")
+        self.pg.click("#lista a:has-text('pintura')")
         self.ve(".decidir", "No hay nada que aprobar")
         expect(self.pg.locator("form.decidir")).to_have_count(0)
         for ancho in (1920, 1366, 390):
@@ -73,24 +80,58 @@ class Vista(unittest.TestCase):
             self.assertLessEqual(self.pg.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
         self.assertEqual(self.fallas, [])
 
-    def test_decidir_pide_cargo_y_motivo_y_no_envia(self):
+    def test_decide_solo_el_cargo_indicado(self):
+        self.pg.goto(self.url)
+        self.pg.click(f"#lista a[href='{CEMENTO}']")
+        self.ve(".decidir", "Esta decisión le toca a: Encargado de compras")
+        expect(self.pg.locator("form.decidir")).to_have_count(0)
+        self.como("Encargado de compras")
+        self.pg.click(f"#lista a[href='{CEMENTO}']")
+        self.ve("form.decidir", "Queda a nombre de: Encargado de compras")
+
+    def test_decidir_no_envia_y_queda_en_el_historial(self):
         self.pg.goto(self.url)
         self.pg.click("form.decidir .pri")
-        self.ve("#falta", "Escribe tu cargo")
-        self.pg.fill("#cargo", "Gerente de finanzas")
-        self.pg.press("#cargo", "Enter")
-        self.ve(".decidir", "Aprobado", "Gerente de finanzas", "Bunker no envió nada")
-        self.ve("#lista h1", "3 avisos esperan una decisión")
+        self.ve(".decidir", "Aprobado", "Decidió: Gerente de finanzas", "Bunker no envió nada")
+        self.ve(".historial", "Gerente de finanzas lo aprobó", "Bunker lo avisó")
+        self.ve("#lista h1", "1 aviso espera tu decisión")
         self.pg.click("text=Ver el siguiente")
-        self.ve(".titular", "retuvieron $8.000.000")
+        expect(self.pg.locator("form.decidir .pri")).to_have_text("Aprobar")  # este aviso no trae recomendación
+        self.como("Administrador de contrato")
+        self.ve(".titular", "retuvieron $21.493.600")
+        self.ve(".historial", "lo rechazó: «Ya se pidió por teléfono»", "Bunker lo actualizó", "Qué decía entonces")
         self.pg.click("#rechazar")
         self.pg.click("form.decidir .pri")
         self.ve("#falta", "Escribe el motivo")
-        self.pg.fill("#motivo", "Ya se pidió")
+        self.pg.fill("#motivo", "Ya lo corrigieron")
         self.pg.click("form.decidir .pri")
-        self.ve(".decidir", "Rechazado", "Ya se pidió", "No se hará nada")
+        self.ve(".decidir", "Rechazado", "Ya lo corrigieron", "No se hará nada")
+        self.pg.click("text=Ver el siguiente")
+        self.ve(".titular", "Adicional 2")
         self.assertEqual({m for m, _ in self.pedidos}, {"GET"})  # la vista no está conectada: nada sale de la página
         self.assertEqual(self.fallas, [])
+
+    def test_si_el_aviso_cambio_hay_que_leerlo_de_nuevo(self):
+        self.pg.goto(f"{self.url}?ejemplo=cambia")
+        self.ve(".titular", "$314.900.000")
+        self.pg.click("form.decidir .pri")
+        self.ve(".noticia", "Este aviso cambió, léelo de nuevo", "Tu decisión no se guardó")
+        self.ve(".titular", "$338.200.000")
+        self.ve("#lista h1", "1 aviso espera tu decisión")
+        expect(self.pg.locator("form.decidir")).to_have_count(1)  # no se aprobó solo: hay que decidir otra vez
+
+    def test_si_el_servicio_dice_que_no_la_decision_no_parece_guardada(self):
+        for codigo, dice in ((403, "Esta decisión le toca a: Gerente de finanzas"), (500, "No se guardó tu decisión")):
+            with self.subTest(codigo=codigo):
+                falso = (RAIZ / "pantalla" / "avisos-datos.js").read_text(encoding="utf-8").replace(
+                    "  if (todo.despues)", f"  no({codigo}, 'x');\n  if (todo.despues)")
+                self.pg.route("**/avisos-datos.js", lambda r: r.fulfill(body=falso, content_type="text/javascript"))
+                self.pg.goto("about:blank")
+                self.pg.goto(self.url)
+                self.pg.click("form.decidir .pri")
+                self.ve("#falta", dice)
+                expect(self.pg.locator("form.decidir .pri")).to_be_enabled()
+                self.ve("#lista h1", "2 avisos esperan tu decisión")
 
     def test_no_poder_revisar_no_parece_que_todo_esta_bien(self):
         for ejemplo, donde, dice in (("error", "#lista", "No significa que esté todo bien"), ("vacio", "#detalle", "Sin avisos por ahora"),
@@ -101,8 +142,8 @@ class Vista(unittest.TestCase):
                 self.ve(donde, dice)
 
     def test_el_texto_de_un_aviso_no_se_ejecuta(self):
-        malo = [{**EJEMPLOS["todos"][0], "titulo": "<img src=x onerror=alert(1)>", "para": "<b>x</b>", "texto": "<script>alert(1)</script>"}]
-        self.pg.route("**/avisos-ejemplo.json", lambda r: r.fulfill(json={"todos": malo}))
+        malo = [{**EJEMPLOS["todos"]["avisos"][0], "titulo": "<img src=x onerror=alert(1)>", "para": "<b>x</b>", "texto": "<script>alert(1)</script>"}]
+        self.pg.route("**/avisos-ejemplo.json", lambda r: r.fulfill(json={"todos": {"avisos": malo, "registro": []}}))
         self.pg.goto(self.url)
         self.ve(".titular", "<img src=x onerror=alert(1)>")
         self.ve(".recomienda", "<script>alert(1)</script>")
