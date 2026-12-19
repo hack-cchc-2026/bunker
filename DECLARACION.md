@@ -10,6 +10,8 @@ Investigación propia del 11 al 17 de diciembre, en un repositorio privado y en 
 - Búsqueda de contactos para entrevistas, con sus scripts.
 - Documentos de la postulación.
 
+Alba por teléfono: la idea, la experiencia y la línea telefónica vienen de un trabajo anterior de Francisco Ponce, ajeno a este proyecto. Durante el evento hicimos una primera versión que reutilizaba material de ese trabajo. La descartamos y no es parte de esta entrega. Quedó visible en el pull request #14, que cerramos sin unir.
+
 Además, este repositorio tiene un commit del jueves 17 de diciembre (`11c6276`): un README de 5 líneas con el nombre del equipo y el track, sin código.
 
 En la presentación pueden aparecer dos datos de esa investigación: el caso de Demotron, que sale de su expediente, y el número de constructoras medianas y grandes, que sale de nuestra base.
