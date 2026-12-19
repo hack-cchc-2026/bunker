@@ -8,7 +8,7 @@ const ROJO = '#c2410c', VERDE = '#008066', GRIS = '#6b7a75';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
-const plata = n => `${Math.round(n) < 0 ? '−' : ''}$${Math.abs(Math.round(n)).toLocaleString('es-CL')} M`;
+const plata = n => `${n <= -.5 ? '−' : ''}$${Math.round(Math.abs(n)).toLocaleString('es-CL')} M`;
 let obra, aviso, elegida, corregido = null, ocupado = false;   // corregido: mensaje que la persona editó
 
 const mes = m => {
@@ -16,7 +16,7 @@ const mes = m => {
   return new Date(a, mm - 2 + m, 1).toLocaleDateString('es-CL', {month: 'short'}).replace('.', '');
 };
 
-const millones = n => `$${Math.abs(Math.round(n)).toLocaleString('es-CL')} millones`;
+const millones = n => `$${Math.round(Math.abs(n)).toLocaleString('es-CL')} millones`;
 const quieto = matchMedia('(prefers-reduced-motion: reduce)'), angosto = matchMedia('(max-width: 820px)');
 let MESES = 9; const G = {};   // G: lo que cada gráfico necesita para moverse sin volver a dibujarse
 // Se muestran 9 meses, o los que hagan falta para que se vea el peor de cada serie: la cifra del título siempre está en el gráfico.
@@ -63,7 +63,7 @@ function trazar(caja, g, v) {
   caja.querySelector('.con-area').setAttribute('d', g.area(v));
 }
 function marcar(caja, g) {
-  const i = peor(g.v), m = caja.querySelector('.mia'), t = m.querySelector('text'), n = g.v[i], color = Math.round(n) < 0 ? ROJO : VERDE;
+  const i = peor(g.v), m = caja.querySelector('.mia'), t = m.querySelector('text'), n = g.v[i], color = n <= -.5 ? ROJO : VERDE;
   m.querySelector('circle').setAttribute('cx', g.x(i)); m.querySelector('circle').setAttribute('cy', g.y(n)); m.querySelector('circle').setAttribute('fill', color);
   t.setAttribute('x', g.x(i)); t.setAttribute('y', g.y(n) + (n < 0 && g.y(n) + 26 < g.fondo ? 24 : -13)); t.style.fill = color; t.setAttribute('text-anchor', i === MESES - 1 ? 'end' : 'middle');
   t.textContent = plata(n);

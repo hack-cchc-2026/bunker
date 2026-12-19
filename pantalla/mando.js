@@ -3,7 +3,7 @@ import {API, AGENTES, OBRA as ID, pedir as leer} from './sesion.js';
 const OBRA = encodeURIComponent(ID);
 const $ = s => document.querySelector(s), quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
-const plata = n => `$${Math.abs(Math.round(n)).toLocaleString('es-CL')} millones`;
+const plata = n => `$${Math.round(Math.abs(n)).toLocaleString('es-CL')} millones`;
 const DESTINO = {calendario: 'la inmobiliaria', traspaso: 'los contratistas', compra: 'el proveedor', linea: 'el banco'};
 
 // --- Lo que hizo ---

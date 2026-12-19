@@ -36,7 +36,7 @@ const EFECTO = {siguiente: 'Pasa al mes siguiente', redistribuir: 'Se reparte en
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
-const plata = n => `${Math.round(n) < 0 ? '−' : ''}$${Math.abs(Math.round(n)).toLocaleString('es-CL')} M`;
+const plata = n => `${n <= -.5 ? '−' : ''}$${Math.round(Math.abs(n)).toLocaleString('es-CL')} M`;
 const pct = n => n == null ? 's/d' : `${n.toLocaleString('es-CL')} %`;
 
 let obra, sinActuar, actual, ultimo = 0;

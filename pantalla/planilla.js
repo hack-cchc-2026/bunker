@@ -7,7 +7,7 @@ const EJEMPLO = 'Estimados: por el cierre de año, el estado de pago 10 se pagar
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
-const plata = n => `${Math.round(n) < 0 ? '−' : ''}$${Math.abs(Math.round(n)).toLocaleString('es-CL')} M`;
+const plata = n => `${n <= -.5 ? '−' : ''}$${Math.round(Math.abs(n)).toLocaleString('es-CL')} M`;
 let obra, aviso, elegida, corregido = null, ocupado = false;   // corregido: mensaje que la persona editó
 
 const mes = m => {
@@ -15,7 +15,7 @@ const mes = m => {
   return new Date(a, mm - 2 + m, 1).toLocaleDateString('es-CL', {month: 'short'}).replace('.', '');
 };
 
-const millones = n => `$${Math.abs(Math.round(n)).toLocaleString('es-CL')} millones`;
+const millones = n => `$${Math.round(Math.abs(n)).toLocaleString('es-CL')} millones`;
 let MESES = 9; const G = {};
 // Se muestran 9 meses, o los que hagan falta para que se vea el peor de cada serie: la cifra del título siempre está en el gráfico.
 const alcanzar = (...series) => { MESES = Math.max(9, ...series.map(s => { const v = s.filter(x => x.mes > obra.mes_actual); return v.length ? v.reduce((a, b) => b.saldo < a.saldo ? b : a).mes - obra.mes_actual + 1 : 0; })); };
@@ -25,7 +25,7 @@ const serie = meses => Array.from({length: MESES}, (_, i) => (meses.find(x => x.
 const peor = v => v.indexOf(Math.min(...v.slice(1)), 1);   // el primer mes ya está cerrado
 
 const DESTINO_CORTO = {calendario: 'la inmobiliaria', traspaso: 'los contratistas', compra: 'el proveedor', linea: 'el banco'};
-const celda = (n, i, v) => `<span class="${Math.round(n) < 0 ? 'neg' : ''}${i === peor(v) ? ' peor' : ''}${i ? '' : ' cerrado'}">${Math.round(n) < 0 ? '−' : ''}${Math.abs(Math.round(n)).toLocaleString('es-CL')}</span>`;
+const celda = (n, i, v) => `<span class="${n <= -.5 ? 'neg' : ''}${i === peor(v) ? ' peor' : ''}${i ? '' : ' cerrado'}">${n <= -.5 ? '−' : ''}${Math.round(Math.abs(n)).toLocaleString('es-CL')}</span>`;
 const barra = (n, g) => `top:${100 * (g.tope - Math.max(n, 0)) / g.alto}%;height:${100 * Math.abs(n) / g.alto}%`;
 
 // filas: [nombre, meses, clase]. «con» es la que cambia al elegir. eje: todas las opciones, para que la escala no se mueva.
