@@ -25,7 +25,8 @@ class Avisos(unittest.TestCase):
         return self.web.get("/v1/avisos", headers={"X-Bunker-Llave": llave}).json()
 
     def decidir(self, llave=A, **mas):
-        return self.web.post("/v1/avisos/decision", json={**DECISION, **mas}, headers={"X-Bunker-Llave": llave}).status_code
+        leida = next((a["huella"] for a in self.ver() if a["clave"] == mas.get("clave", "caja/falta")), "0" * 64)
+        return self.web.post("/v1/avisos/decision", json={**DECISION, "huella": leida, **mas}, headers={"X-Bunker-Llave": llave}).status_code
 
     def test_repetir_no_duplica(self):
         self.assertEqual([self.guardar(), self.guardar(), self.guardar(texto="y")], ["creado", "sin_cambios", "actualizado"])
@@ -44,6 +45,44 @@ class Avisos(unittest.TestCase):
         self.assertEqual(self.guardar(), "sin_cambios")
         self.guardar(texto="cambió")
         self.assertEqual(self.ver()[0]["estado"], "por_decidir")
+
+    def test_lo_resuelto_se_cierra_solo_si_su_agente_reviso(self):
+        self.guardar()
+        self.guardar(clave="otro/1")
+        cerrar = lambda **c: self.web.post("/v1/avisos/cerrar", headers={"X-Bunker-Llave": S},
+                                           json={"tenant_id": "uno", "obra_id": "o", "vigentes": [], "revisados": ["caja"], **c}).json()["cerrados"]
+        self.assertEqual(cerrar(vigentes=["caja/falta"]), [])
+        self.assertEqual(cerrar(tenant_id="dos"), [])
+        self.assertEqual(cerrar(), ["caja/falta"])
+        self.assertEqual(self.guardar(), "actualizado")  # si vuelve, queda otra vez por decidir
+        self.assertEqual({a["estado"] for a in self.ver()}, {"por_decidir"})
+
+    def test_no_se_aprueba_lo_que_cambio_despues_de_leerlo(self):
+        self.guardar(texto="faltan 100")
+        leida = self.ver()[0]["huella"]
+        self.guardar(texto="faltan 900")
+        self.assertEqual(self.decidir(huella=leida), 409)
+        self.assertEqual(self.ver()[0]["estado"], "por_decidir")
+
+    def test_decide_el_cargo_que_corresponde(self):
+        self.guardar()
+        self.assertEqual([self.decidir(cargo="Jefe de bodega"), self.decidir(cargo="Cualquiera")], [403, 422])
+
+    def test_queda_registrado_que_se_aprobo(self):
+        self.guardar(texto="faltan 100")
+        self.decidir(motivo="de acuerdo")
+        self.guardar(texto="faltan 900")
+        r = self.web.get("/v1/registro", headers={"X-Bunker-Llave": A}).json()
+        self.assertEqual([(x["que"], x["contenido"]["texto"]) for x in r], [("creado", "faltan 100"), ("aprobado", "faltan 100"), ("actualizado", "faltan 900")])
+        self.assertEqual((r[1]["cargo"], r[1]["motivo"]), ("Gerente de finanzas", "de acuerdo"))
+        self.assertEqual(self.web.get("/v1/registro", headers={"X-Bunker-Llave": B}).json(), [])
+
+    def test_datos_mas_nuevos_no_reabren_una_decision(self):
+        self.guardar(datos_al="2026-12-18T09:00:00Z")
+        self.decidir()
+        self.assertEqual(self.guardar(datos_al="2026-12-19T09:00:00Z"), "sin_cambios")
+        a, = self.ver()
+        self.assertEqual((a["estado"], a["datos_al"][:10]), ("aprobado", "2026-12-19"))
 
     def test_lo_critico_va_primero(self):
         self.guardar(clave="b", severidad="baja", requiere_decision=False)

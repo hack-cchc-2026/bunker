@@ -4,7 +4,7 @@
     "fecha": "2026-12-19",
     "proyecto": {"proyecto_del_edificio": "constructora"},
     "contratista": {"proyecto_del_edificio": "contratista"},
-    "pago": {"dias_pactados": 30, "dias_avisados": 75},
+    "pago": {"fecha_aviso": "2026-12-18", "dias_pactados": 30, "dias_avisados": 75},
     "linea_roja_clp": 0,
     "horizonte_meses": 6
   },

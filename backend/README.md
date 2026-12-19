@@ -21,7 +21,7 @@ flowchart LR
 | `bunker-shared` | Contrato común, llaves entre servicios y borde igual para todos | Listo |
 | `datos` | Único dueño de los datos. Abre permisos de cinco minutos: una empresa, una obra, un agente | Listo, con casos inventados en JSON |
 | `agente-caja` | Cuándo falta caja, cuánto y qué salida conviene, con el motor de Bunker | Listo |
-| `agente-materiales` | Material de más y material por acabarse | Por construir |
+| `agente-materiales` | Material de más y material por acabarse | Listo |
 | `agente-contratos` | Pagos, retenciones y plazos contra lo que dice el contrato | Por construir |
 | `agente-planificacion` | Días de atraso de las partidas críticas | Por construir |
 | `supervisor` | Compara cada dato citado con una segunda fuente, sin ver lo que concluyó el agente | Listo |
@@ -40,7 +40,7 @@ Usa las dependencias de `agentes/requirements.txt` y `httpx`. No usa Postgres.
 2. **Sin evidencia no hay aviso.** Cada hallazgo cita un dato que se puede volver a pedir.
 3. **La empresa sale del permiso o de la llave,** nunca del texto del pedido.
 4. **Los agentes no se hablan entre sí** ni entran a los datos de otro tema.
-5. **Lo que mueve plata, es crítico o no calza va a una persona.** Está en código: un agente puede pedir más atención, nunca menos.
+5. **Lo que mueve plata, atrasa la obra, es crítico, toca un contrato o no calza va a una persona.** Está en código: un agente puede pedir más atención, nunca menos.
 6. **Si uno falla, los demás siguen** y el resultado dice qué quedó sin revisar.
 7. **Nada se envía.** Aprobar un borrador tampoco lo envía.
 
@@ -57,7 +57,8 @@ Si no está en `orquestador/agentes.json`, se agrega ahí. `levantar.py` lo cone
 - pasa `probar.py agente-<nombre>` y `probar.py juntos`;
 - tiene pruebas de: hallazgo correcto, obra sin problemas, datos incompletos y mismo `id` al repetir;
 - `efecto_caja` trae solo lo que la proyección de caja no tiene. Si ya está ahí, va en cero;
-- no inventa: `impacto_clp` vacío cuando no se sabe.
+- no inventa: `impacto_clp` y `efecto_caja` vacíos cuando no se sabe. Cero significa que no hay efecto;
+- cada `id` parte con el nombre del agente, y `decide` es uno de los cargos del contrato común.
 
 ## Límites conocidos
 - Los datos son inventados y están en JSON. Falta el adaptador a Postgres con separación por empresa en la propia base.
