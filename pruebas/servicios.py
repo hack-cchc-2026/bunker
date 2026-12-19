@@ -1,20 +1,24 @@
 """Postgres y servicios de Bunker solo para la prueba: puertos libres en 127.0.0.1, y se borran al final.
 
-No usa la base ni los servicios del equipo. Va sin modelo de IA: los mensajes salen de la plantilla.
+No usa la base ni los servicios del equipo, ni el modelo de IA: uno simulado ubica la fecha en el correo, y los
+mensajes salen de la plantilla.
 """
 import atexit
 import glob
 import json
 import os
 import random
+import re
 import shutil
 import signal
 import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
@@ -30,7 +34,7 @@ AVISO_1 = (AVISO + "Recomiendo: acordar un calendario de pago con la inmobiliari
 AVISO_2 = ("No aceptaron: acordar un calendario de pago con la inmobiliaria. " + AVISO +
            "Recomiendo: usar una línea de crédito. La caja llega justo a cero. Cuesta $29 millones.")
 MENSAJE_INMOBILIARIA = ("Nos informaron que los estados de pago de Edificio T3 se pagarán a 75 días. Para mantener el ritmo de la obra, "
-                        "les proponemos un calendario con pago a 45 días como máximo. ¿Podemos coordinar una reunión para revisarlo?")
+                        "les proponemos un calendario con pago a 45 días como máximo desde que presentamos cada estado de pago: hasta 15 para aprobarlo y 30 desde que reciben la factura. ¿Podemos coordinar una reunión para revisarlo?")
 # 323 y no 315: la línea también cubre los intereses de los primeros meses.
 MENSAJE_BANCO = ("Necesitamos evaluar una línea de crédito de hasta 323 millones de pesos para el capital de trabajo de Edificio T3. "
                  "¿Qué condiciones y antecedentes necesitan para revisarla?")
@@ -49,6 +53,35 @@ def puerto_libre():
                 return puerto
 
 
+CORREO = "Estimados: por el cierre de año, el estado de pago 10 se pagará el 14 de febrero. Saludos."
+# Lo que el aviso dice antes, cuando el caso partió con el correo.
+ORIGEN = ("Estado de pago 10, presentado el 01-12-2026 a 30 días. La inmobiliaria anunció que lo pagará el 14-02-2027. "
+          "Su correo dice: «Estimados: por el cierre de año, el estado de pago 10 se pagará el 14 de febrero». ")
+
+
+class ModeloSimulado(BaseHTTPRequestHandler):
+    """Responde como el modelo al leer un correo: copia la frase y la fecha. Lo demás falla, y va la plantilla."""
+    caido = False
+
+    def do_POST(self):
+        pregunta = json.loads(json.loads(self.rfile.read(int(self.headers["content-length"])))["messages"][-1]["content"])
+        if self.caido or "correo" not in pregunta:
+            return self.send_error(500)
+        fecha = re.search(r"\d{1,2} de [a-z]+", pregunta["correo"])
+        frase = fecha and next(f for f in re.split(r"(?<=[.!?])\s+", pregunta["correo"]) if fecha[0] in f)
+        r = {"cobro": pregunta["pendientes"][0], "frase": frase, "fecha": fecha and fecha[0]}
+        cuerpo = json.dumps({"id": "x", "object": "chat.completion", "created": 0, "model": "x", "choices": [
+            {"index": 0, "finish_reason": "stop", "message": {"role": "assistant", "content": json.dumps(r)}}]}).encode()
+        self.send_response(200)
+        self.send_header("content-type", "application/json")
+        self.send_header("content-length", str(len(cuerpo)))
+        self.end_headers()
+        self.wfile.write(cuerpo)
+
+    def log_message(self, *_):
+        pass
+
+
 class ConServicios(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -58,6 +91,8 @@ class ConServicios(unittest.TestCase):
         # unittest no limpia si se corta la prueba: con Ctrl+C o TERM, esto igual apaga y borra todo.
         signal.signal(signal.SIGTERM, signal.default_int_handler)
         atexit.register(cls.doClassCleanups)
+        for s in (signal.SIGINT, signal.SIGTERM):  # un segundo corte no interrumpe la limpieza; atexit parte por lo último
+            atexit.register(signal.signal, s, signal.SIG_IGN)
         os.environ["no_proxy"] = "127.0.0.1"
         # Sin variables PG*: PGHOSTADDR, por ejemplo, llevaría la prueba a otra base.
         cls.entorno = {k: v for k, v in os.environ.items() if not k.startswith("PG") and k != "BUNKER_LLAVES"}  # sin llaves: modo demostración
@@ -69,10 +104,14 @@ class ConServicios(unittest.TestCase):
         subprocess.run([pg_ctl, "-D", base, "-w", "-l", f"{cls.carpeta}/base.log", "-o",
                         f"-c listen_addresses='' -k {cls.carpeta}", "start"], env=cls.entorno, check=True, stdout=subprocess.DEVNULL)
 
+        modelo = ThreadingHTTPServer(("127.0.0.1", 0), ModeloSimulado)
+        cls.addClassCleanup(modelo.server_close)
+        cls.addClassCleanup(modelo.shutdown)
+        threading.Thread(target=modelo.serve_forever, daemon=True).start()
         api, agentes = puerto_libre(), puerto_libre()
         cls.API, cls.AGENTES = f"http://127.0.0.1:{api}", f"http://127.0.0.1:{agentes}"
         cls.entorno.update({"BUNKER_DB": f"host={cls.carpeta} dbname=postgres user=bunker",
-                       "BUNKER_AGENTES_URL": cls.AGENTES, "BUNKER_LLM_URL": "http://127.0.0.1:9/v1"})
+                       "BUNKER_AGENTES_URL": cls.AGENTES, "BUNKER_LLM_URL": f"http://127.0.0.1:{modelo.server_port}/v1"})
         cls.reiniciar()
         cls.servicio("api", "main:app", api)
         cls.partir_agentes = lambda: cls.servicio("agentes", "servidor:app", agentes)
@@ -100,6 +139,7 @@ class ConServicios(unittest.TestCase):
         subprocess.run([sys.executable, "datos.py", "--demo"], cwd=RAIZ / "api", env=cls.entorno, check=True, capture_output=True)
 
     def setUp(self):
+        ModeloSimulado.caido = False
         self.reiniciar()
 
     # --- Lo que hace la pantalla ---
@@ -119,6 +159,9 @@ class ConServicios(unittest.TestCase):
 
     def ultimo(self):
         return next(a for a in self.pedir(f"{self.AGENTES}/avisos?proyecto={OBRA}") if a["propuesta"].get("agente") == "consejero")
+
+    def correo(self, texto=CORREO, espera=200):
+        return self.pedir(f"{self.AGENTES}/proyectos/{OBRA}/correos", {"texto": texto}, espera)
 
     def avisar(self, dias):
         return self.pedir(f"{self.AGENTES}/proyectos/{OBRA}/consejero", {

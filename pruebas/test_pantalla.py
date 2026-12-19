@@ -10,7 +10,8 @@ import unittest
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
-from servicios import AVISO_1, AVISO_2, MENSAJE_BANCO, MENSAJE_INMOBILIARIA, RAIZ, ConServicios
+from servicios import (AVISO_1, AVISO_2, CORREO, MENSAJE_BANCO, MENSAJE_INMOBILIARIA, ORIGEN, RAIZ, ConServicios,
+                       ModeloSimulado)
 
 try:
     from playwright.sync_api import expect, sync_playwright
@@ -97,6 +98,11 @@ class Pantalla(ConServicios):
                 for mes, obtenido, esperado in zip(MESES, v, saldos):
                     self.assertAlmostEqual(obtenido, esperado, delta=1.1, msg=f"{titulo}, {nombre}, {donde}, {mes}")
 
+    def dias_a_mano(self, pagina, dias="75"):
+        pagina.click("text=Prefiero escribir los días")
+        pagina.fill("#dias", dias)
+        pagina.click("#evento button")
+
     def test_el_guion_en_la_pantalla(self):
         pg = self.abrir()
         main, opcion = pg.locator("#consejo"), lambda id: pg.locator(".opcion", has=pg.locator(f"input[value={id}]"))
@@ -104,10 +110,11 @@ class Pantalla(ConServicios):
         self.curvas(pg, "Caja de la constructora", VERDE=("Proyección vigente", A_30))
         self.foto(pg, "1-calma")
 
-        pg.fill("#dias", "75")
-        pg.click("#evento button")
+        pg.click("#ejemplo")
+        self.assertEqual(pg.input_value("#texto"), CORREO)
+        pg.click("#correo button.pri")
         self.ve(pg.locator("h1"), "Falta caja desde enero de 2027")
-        self.ve(main, AVISO_1)
+        self.ve(main, ORIGEN + AVISO_1)
         fijas = {"GRIS": ("Pago a 30 días", A_30), "ROJO": ("Pago a 75 días, sin actuar", A_75)}
         electrico = {"GRIS": ("Como estaba", [47, 36, 25, 21, 21, 25, 32, 45, 55])}
         self.curvas(pg, "Caja de la constructora", **fijas, VERDE=("Con esta opción", A_45))
@@ -139,7 +146,7 @@ class Pantalla(ConServicios):
         pg.click("button[value=no]")
         self.ve(opcion("linea"), "Recomendada", "Cuesta $29 M")
         expect(opcion("calendario")).to_have_count(0)
-        self.ve(main, AVISO_2)
+        self.ve(main, ORIGEN + AVISO_2)
         self.assertEqual(pg.input_value("#mensaje"), MENSAJE_BANCO)
         self.curvas(pg, "Caja de la constructora", **fijas, VERDE=("Con esta opción", A_LINEA))
         self.foto(pg, "5-linea")
@@ -153,10 +160,19 @@ class Pantalla(ConServicios):
         self.foto(pg, "6-aplicado")
         self.saldo(self.caja(), 0)
 
+    def test_si_el_modelo_se_cae_se_sigue_a_mano(self):
+        ModeloSimulado.caido = True
+        pg = self.abrir()
+        pg.click("#ejemplo")
+        pg.click("#correo button.pri")
+        self.ve(pg.locator("#error"), "Escribe los días a mano")
+        self.dias_a_mano(pg)
+        self.ve(pg.locator("h1"), "Falta caja desde enero de 2027")
+        self.ve(pg.locator("#consejo"), AVISO_1)
+
     def test_rechazar_exige_un_motivo(self):
         pg = self.abrir()
-        pg.fill("#dias", "75")
-        pg.click("#evento button")
+        self.dias_a_mano(pg)
         pg.fill("#persona", "Gerencia")
         pg.click("button[value=rechazar]")
         self.ve(pg.locator("#error"), "motivo")
@@ -167,8 +183,7 @@ class Pantalla(ConServicios):
 
     def test_en_el_celular_nada_se_sale(self):
         pg = self.abrir(390, 844)
-        pg.fill("#dias", "75")
-        pg.click("#evento button")
+        self.dias_a_mano(pg)
         self.ve(pg.locator("h1"), "Falta caja")
         self.assertLessEqual(pg.evaluate("document.documentElement.scrollWidth"), 390)
         self.foto(pg, "celular")

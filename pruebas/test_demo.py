@@ -6,7 +6,8 @@ Si una cifra de aquí cambia, hay que cambiarla también en el guion y en las l�
 """
 import unittest
 
-from servicios import AVISO_1, AVISO_2, ELECTRICO, MENSAJE_BANCO, MENSAJE_INMOBILIARIA, OBRA, RAIZ, ConServicios
+from servicios import (AVISO_1, AVISO_2, ELECTRICO, MENSAJE_BANCO, MENSAJE_INMOBILIARIA, OBRA, ORIGEN, RAIZ, ConServicios,
+                       ModeloSimulado)
 
 
 class Demo(ConServicios):
@@ -18,14 +19,15 @@ class Demo(ConServicios):
         self.assertIsNone(inicio["mes_sin_caja"])
 
         # «Falta caja desde enero, y en marzo faltan 315 millones.»
-        r = self.avisar(75)
+        r = self.correo()  # presentado el 1 de diciembre y pagado el 14 de febrero: 75 días
         self.assertEqual((r["resultado"], r["recomendada"]), ("pendiente", "calendario"))
+        self.assertEqual((r["cobro"], r["pago_anunciado"], r["dias_pago"]), ("Estado de pago 10", "2027-02-14", 75))
         a = self.ultimo()
         p = a["propuesta"]
         self.assertEqual((a["id"], a["estado"], p["seguimiento"]), (r["aviso"], "pendiente", "espera_decision"))
         self.saldo(p["sin_actuar"], -315, "marzo de 2027")
         self.assertEqual(p["sin_actuar"]["sin_caja"], "enero de 2027")
-        self.assertEqual(a["mensaje"], AVISO_1)
+        self.assertEqual(a["mensaje"], ORIGEN + AVISO_1)
 
         # «La constructora se salva. Pero el contratista eléctrico queda sin caja en enero.»
         o = {x["id"]: x for x in p["opciones"]}
@@ -63,7 +65,7 @@ class Demo(ConServicios):
         p = b["propuesta"]
         self.assertGreater(b["id"], a["id"])
         self.assertEqual((b["estado"], p["opcion"], p["seguimiento"]), ("pendiente", "linea", "espera_decision"))
-        self.assertEqual((b["mensaje"], p["mensaje"]), (AVISO_2, MENSAJE_BANCO))
+        self.assertEqual((b["mensaje"], p["mensaje"]), (ORIGEN + AVISO_2, MENSAJE_BANCO))
         self.assertNotIn("calendario", [x["id"] for x in p["opciones"]])
         self.assertEqual(round(next(x for x in p["opciones"] if x["id"] == "linea")["costo"]), 29)
         self.assertEqual(self.caja(), inicio)
@@ -76,6 +78,27 @@ class Demo(ConServicios):
         self.assertIsNone(final["mes_sin_caja"])
         self.assertEqual(round(inicio["saldo_final"] - final["saldo_final"]), 29)
         self.assertEqual(self.ultimo()["propuesta"]["seguimiento"], "aplicado")
+
+    def test_el_correo_y_los_dias_a_mano_llegan_a_lo_mismo(self):
+        self.correo()
+        con_correo = self.ultimo()["propuesta"]
+        self.reiniciar()
+        ModeloSimulado.caido = True
+        self.correo(espera=503)  # el respaldo del pitch: si el modelo se cae, se escriben los días
+        self.assertEqual(self.pedir(f"{self.AGENTES}/avisos?proyecto={OBRA}"), [])
+        self.avisar(75)
+        a = self.ultimo()
+        self.assertEqual(a["mensaje"], AVISO_1)
+        for k in ("sin_actuar", "opciones", "opcion", "mensaje"):
+            self.assertEqual(a["propuesta"][k], con_correo[k], k)
+
+    def test_un_correo_dudoso_no_mueve_nada(self):
+        inicio = self.caja()
+        for texto in ("Les confirmaremos pronto.", "No alcanzamos a pagar el 14 de febrero.", "Pagaremos la mitad el 14 de febrero."):
+            self.correo(texto, espera=422)
+        self.assertEqual(self.pedir(f"{self.AGENTES}/avisos?proyecto={OBRA}"), [])
+        self.assertEqual(self.caja(), inicio)
+        self.assertEqual(self.correo()["dias_pago"], 75)  # y el correo bueno igual se lee después
 
     def test_si_la_inmobiliaria_acepta_la_curva_cambia(self):
         inicio = self.caja()
