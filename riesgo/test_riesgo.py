@@ -70,6 +70,39 @@ class Calidad(Base):
             curar.tabla_bcch(t.replace("<th>17.Dic.2026</th>", ""), "F1")
 
 
+class Fuentes(unittest.TestCase):
+    """Sin red: las páginas del Banco Central se reemplazan por un trozo con la misma forma."""
+    TABLA = ('<span id="gr_ctl02_Noviembre">6,61</span><span id="gr_ctl19_Diciembre">5,25</span>'
+             '<span id="gr_ctl20_Diciembre"></span><span id="gr_ctl23_Diciembre">9,99</span>')
+
+    def test_cobre_diario_toma_el_ultimo_dia_publicado(self):
+        self.assertEqual(curar.tabla_diaria(self.TABLA, 2026)[1], (date(2026, 12, 18), 5.25))
+        paginas = [b'<a href="Serie.aspx?gcode=LIBRA_COBRE&amp;param=x">', self.TABLA.encode()]
+        with mock.patch.object(curar, "_bajar", side_effect=paginas), mock.patch.object(curar, "date", wraps=date) as d:
+            d.today.return_value = date(2026, 12, 19)  # el 22 todavía no llega
+            self.assertEqual(curar._bcch_diario("LIBRA_COBRE"), (5.25, "2026-12-18"))
+
+    def test_si_cambia_la_pagina_no_inventa(self):
+        for pagina in (b"", b'<a href="Serie.aspx?gcode=ONZA_ORO&amp;param=x">'):
+            with mock.patch.object(curar, "_bajar", return_value=pagina):
+                self.assertIsNone(curar.leer(curar.IND["cobre"]))
+
+    def test_encuesta_del_mes_en_curso(self):
+        filas = [(date(2026, 11, 30), 3.5), (date(2026, 12, 31), 3.3), (date(2027, 1, 31), 9)]
+        with mock.patch.object(curar, "_bajar", return_value=b""), mock.patch.object(curar, "tabla_bcch", return_value=filas), \
+                mock.patch.object(curar, "date", wraps=date) as d:
+            d.today.return_value = date(2026, 12, 19)
+            self.assertEqual(curar._bcch_mes(["", ""]), (3.3, "2026-12-19"))
+
+    def test_las_expectativas_no_entran_solas_al_calculo(self):
+        self.assertFalse({i["id"] for i in curar.REGISTRO["expectativas"]} & set(curar.IND))
+
+    def test_cada_fuente_diaria_que_mueve_la_caja_tiene_respaldo(self):
+        for i in curar.IND.values():
+            if i.get("lector") and i["cada_dias"] == 1 and i["parametro"]:
+                self.assertTrue(i.get("respaldo"), i["id"])
+
+
 class Gestor(Base):
     def setUp(self):
         super().setUp()
