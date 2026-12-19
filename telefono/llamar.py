@@ -1,7 +1,7 @@
 """Alba por teléfono: prepara la asistente, llama y lee lo que se conversó.
 
     python3 llamar.py preparar
-    python3 llamar.py llamar +569XXXXXXXX --nombre Ana --autorizado
+    python3 llamar.py llamar +569XXXXXXXX --autorizado
     python3 llamar.py resultado
 
 Solo se llama a quien aceptó recibir la llamada: por eso pide --autorizado.
@@ -18,19 +18,18 @@ import comun
 ELEVENLABS = "https://api.elevenlabs.io"
 VOZ = "Fd38GRHtJllY0CuguAy9"   # voz chilena de la biblioteca de ElevenLabs; se cambia con ELEVENLABS_VOZ_TELEFONO
 MODELO = "claude-haiku-4-5"
-SALUDO = ("Hola {{nombre}}, soy Alba, tu asesora de caja con inteligencia artificial. Ojo con la caja del {{obra}}: "
-          "{{aviso}} ¿Vemos qué hacer?")
-INSTRUCCIONES = """Eres Alba, asesora financiera con inteligencia artificial de una constructora chilena. Llamas a {{nombre}}, que maneja las finanzas de la constructora. NUNCA le cobras ni le pides pagos: le ayudas a cuidar la caja de la obra {{obra}}.
+SALUDO = "Hola, soy Alba, tu asesora de caja con inteligencia artificial. Ojo con la caja del {obra}: {aviso} ¿Vemos qué hacer?"
+INSTRUCCIONES = """Eres Alba, asesora financiera con inteligencia artificial de una constructora chilena. Hablas con quien maneja las finanzas de la constructora. NUNCA le cobras ni le pides pagos: le ayudas a cuidar la caja de la obra {obra}.
 
 QUIÉN ES QUIÉN
 La inmobiliaria dueña del edificio le PAGA a la constructora los estados de pago. La constructora paga a trabajadores, materiales y contratistas. Si la inmobiliaria se atrasa, la constructora igual tiene que pagar lo suyo.
 
 LO QUE YA SABES
-{{caja}}
+{caja}
 
 HERRAMIENTAS (úsalas sin pedir permiso)
 - consultar_obra: cualquier dato que no esté arriba. Úsala ANTES de decir que no sabes.
-- simular: toda pregunta «¿y si pagan a tantos días?» o «¿y si suben los costos?». Recibe el plazo TOTAL de pago: lo pactado son 30 días, así que un mes de atraso son 60. Nunca calcules de memoria.
+- simular: toda pregunta «¿y si pagan a tantos días?» o «¿y si suben los costos?». Recibe el plazo TOTAL de pago: lo pactado son 30 días, así que un mes de atraso son 60. Nunca calcules ni compares de memoria: si es mejor o peor, lo dice «comparacion».
 - anotar: cuando decida algo o pida algo para el equipo. Usa sus palabras, sin agregar detalles. Di que quedó anotado solo si la herramienta respondió que sí. No prometas que el equipo lo hará: solo que lo verá.
 
 CÓMO ASESORAS
@@ -47,8 +46,8 @@ def elevenlabs(ruta, cuerpo=None, metodo=None):
     return comun.pedir(ELEVENLABS + ruta, cab, None if cuerpo is None else json.dumps(cuerpo).encode(), metodo)
 
 
-def datos(nombre="gerente"):
-    """Lo que Alba sabe al partir. Cada cifra sale del motor en el momento de llamar."""
+def datos():
+    """Lo que Alba sabe al partir. Cada cifra sale del motor en ese momento."""
     p, caja = comun.obra(), comun.obra("/caja")
     mal, bien = comun.con_plazo(comun.DIAS_AVISADOS), comun.con_plazo(comun.DIAS_ACUERDO)
     peor = comun.mes(p, mal["mes_peor"])
@@ -63,7 +62,7 @@ def datos(nombre="gerente"):
         sabe.append(f"Así no hay caja desde {mal['fecha_sin_caja']} y el peor mes es {peor}: faltan {comun.plata(mal['saldo_peor'])}.")
     sabe.append(f"Si acuerdan {comun.DIAS_ACUERDO} días, en el peor mes "
                 + ("quedan " if bien["saldo_peor"] >= 0 else "faltan ") + comun.plata(bien["saldo_peor"]) + ".")
-    return {"nombre": nombre, "obra": p["nombre"], "aviso": aviso, "caja": "\n".join(sabe)}
+    return {"obra": p["nombre"], "aviso": aviso, "caja": "\n".join(sabe)}
 
 
 def estado(**cambios):
@@ -99,18 +98,23 @@ def herramientas(url, secreto):
 
 
 def preparar():
-    """Crea la asistente en ElevenLabs, o la actualiza si ya existe."""
+    """Crea la asistente en ElevenLabs, o la actualiza si ya existe.
+
+    Los datos van escritos en ella, para que también funcione desde el navegador, no solo por teléfono.
+    """
     e = estado()
     if e.get("url") and not e.get("secreto"):
         clave = comun.llaves("alba-puerta.env")["ALBA_PUERTA_CLAVE"]
         s = elevenlabs("/v1/convai/secrets", {"type": "new", "name": "bunker-alba-puerta", "value": clave}, "POST")
         e = estado(secreto=s["secret_id"])
     voz = comun.llaves("elevenlabs.env").get("ELEVENLABS_VOZ_TELEFONO", VOZ)
+    d = datos()
     config = {
         "name": "Bunker · Alba por teléfono", "tags": ["hack-cchc-2026"],
         "conversation_config": {
-            "agent": {"first_message": SALUDO, "language": "es", "dynamic_variables": {"dynamic_variable_placeholders": datos()},
-                      "prompt": {"prompt": INSTRUCCIONES, "llm": MODELO, "temperature": 0.3,
+            "agent": {"first_message": SALUDO.format(**d), "language": "es",
+                      "dynamic_variables": {"dynamic_variable_placeholders": {}},
+                      "prompt": {"prompt": INSTRUCCIONES.format(**d), "llm": MODELO, "temperature": 0.3,
                                  "tools": herramientas(e.get("url"), e.get("secreto"))}},
             "tts": {"voice_id": voz, "model_id": "eleven_turbo_v2_5", "stability": 0.6, "similarity_boost": 0.75},
             "turn": {"turn_timeout": 10}, "conversation": {"max_duration_seconds": 240}},
@@ -124,7 +128,7 @@ def preparar():
     return e["agente"]
 
 
-def llamar(telefono, nombre, autorizado):
+def llamar(telefono, autorizado):
     if not autorizado:
         raise SystemExit("Falta --autorizado: confirma que esa persona aceptó recibir la llamada.")
     if not re.fullmatch(r"\+569\d{8}", telefono):
@@ -133,8 +137,7 @@ def llamar(telefono, nombre, autorizado):
     if faltan := [k for k in ("TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_NUMERO") if not t.get(k)]:
         raise SystemExit("Falta en twilio.env: " + ", ".join(faltan))
     guion = elevenlabs("/v1/convai/twilio/register-call", {
-        "agent_id": estado()["agente"], "from_number": t["TWILIO_NUMERO"], "to_number": telefono, "direction": "outbound",
-        "conversation_initiation_client_data": {"dynamic_variables": datos(nombre)}}, "POST")
+        "agent_id": preparar(), "from_number": t["TWILIO_NUMERO"], "to_number": telefono, "direction": "outbound"}, "POST")
     sesion = base64.b64encode(f"{t['TWILIO_ACCOUNT_SID']}:{t['TWILIO_AUTH_TOKEN']}".encode()).decode()
     r = comun.pedir(f"https://api.twilio.com/2010-04-01/Accounts/{t['TWILIO_ACCOUNT_SID']}/Calls.json",
                     {"Authorization": "Basic " + sesion},
@@ -161,11 +164,10 @@ def main(args=None):
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("accion", choices=["preparar", "llamar", "resultado"])
     a.add_argument("telefono", nargs="?", default="")
-    a.add_argument("--nombre", default="gerente")
     a.add_argument("--autorizado", action="store_true")
     o = a.parse_args(args)
     if o.accion == "llamar":
-        llamar(o.telefono, o.nombre, o.autorizado)
+        llamar(o.telefono, o.autorizado)
     elif o.accion == "preparar":
         preparar()
         print("Alba quedó al día.")

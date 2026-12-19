@@ -67,9 +67,14 @@ def consultar(_: Consulta, x_bunker_clave: str = Header(None)):
 def simular(s: Simulacion, x_bunker_clave: str = Header(None)):
     entrar(x_bunker_clave)
     p, r = comun.obra(), comun.con_plazo(s.dias_pago, s.alza_costos_pct)
+    aviso = comun.con_plazo(comun.DIAS_AVISADOS)["saldo_peor"]
+    diferencia = round(r["saldo_peor"] - aviso, 1)
+    comparado = "igual que" if not diferencia else "MEJOR que" if diferencia > 0 else "PEOR que"
     return {"pago_a_dias": s.dias_pago, "alza_costos_pct": s.alza_costos_pct, "unidad": "millones de pesos",
             "falta_caja": r["mes_sin_caja"] is not None, "primer_mes_sin_caja": r["fecha_sin_caja"],
             "peor_mes": comun.mes(p, r["mes_peor"]), "saldo_en_el_peor_mes": r["saldo_peor"],
+            "comparacion": f"{comparado} el pago a {comun.DIAS_AVISADOS} días que avisó la inmobiliaria"
+                           + (f", por {comun.plata(diferencia)}" if diferencia else ""),
             "aviso": "Es una simulación: no cambia la obra."}
 
 

@@ -34,9 +34,11 @@ Desde `telefono/`:
 ```
 uvicorn puerta:app --host 127.0.0.1 --port 19011
 python3 tunel.py                                        # publica solo la puerta y prepara a Alba
-python3 llamar.py llamar +569XXXXXXXX --nombre Ana --autorizado
+python3 llamar.py llamar +569XXXXXXXX --autorizado
 python3 llamar.py resultado                             # la conversación escrita
 ```
+También se puede conversar desde el navegador, con el enlace de prueba que da ElevenLabs para la asistente. Cada conversación gasta saldo: no lo publiques.
+
 `BUNKER_API` y `BUNKER_OBRA` cambian la dirección de la API y la obra. `BUNKER_TELEFONO_PAGINA=<archivo.html>` muestra lo anotado en una página.
 
 ## Cuidados

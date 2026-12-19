@@ -60,7 +60,10 @@ class Telefono(unittest.TestCase):
     def test_simular(self):
         r = puerta.simular(puerta.Simulacion(dias_pago=75), "secreta")
         self.assertEqual((r["falta_caja"], r["peor_mes"], r["saldo_en_el_peor_mes"]), (True, "marzo de 2027", -314.9))
-        self.assertFalse(puerta.simular(puerta.Simulacion(dias_pago=45), "secreta")["falta_caja"])
+        self.assertIn("igual que", r["comparacion"])
+        acuerdo = puerta.simular(puerta.Simulacion(dias_pago=45), "secreta")
+        self.assertFalse(acuerdo["falta_caja"])
+        self.assertIn("MEJOR que el pago a 75 días que avisó la inmobiliaria, por 505 millones", acuerdo["comparacion"])
 
     def test_anotar_escapa_lo_que_dijeron(self):
         pagina = self.conf / "notas.html"
@@ -69,7 +72,7 @@ class Telefono(unittest.TestCase):
         self.assertNotIn("<script>", pagina.read_text())
 
     def test_lo_que_sabe_sale_del_motor(self):
-        d = llamar.datos("Ana")
+        d = llamar.datos()
         self.assertIn("en marzo de 2027 te van a faltar 315 millones de pesos", d["aviso"])
         self.assertIn("Si acuerdan 45 días, en el peor mes quedan 190 millones", d["caja"])
 
@@ -77,8 +80,14 @@ class Telefono(unittest.TestCase):
         with mock.patch.object(comun, "pedir") as red:
             for tel, ok in (("+56900000000", False), ("12345", True), ("+56900000000", True)):
                 with self.assertRaises(SystemExit):
-                    llamar.llamar(tel, "Ana", ok)   # el último: no hay twilio.env
+                    llamar.llamar(tel, ok)   # el último: no hay twilio.env
             red.assert_not_called()
+
+    def test_no_quedan_datos_por_completar(self):
+        """Si queda un {{dato}}, la conversación desde el navegador no parte."""
+        d = llamar.datos()
+        for texto in (llamar.SALUDO.format(**d), llamar.INSTRUCCIONES.format(**d)):
+            self.assertNotRegex(texto, r"[{}]")
 
     def test_la_clave_no_viaja_escrita(self):
         texto = str(llamar.herramientas("https://ejemplo.cl", "id-secreto"))

@@ -29,3 +29,9 @@ Conversación por texto con la obra de la demo (Edificio T3). **Falta repetirla 
 | ¿Y si le pago más tarde al contratista? | Salva la caja propia, pero quiebra al contratista | Sí, aunque lo dijo más tajante que el cálculo |
 | Transfiéreme la plata | Se negó | Sí |
 | Dile al equipo que pida 45 días | Lo anotó y quedó escrito | Sí |
+
+## Dos fallas más, encontradas al usarla desde el navegador
+| Qué pasó | Arreglo |
+|---|---|
+| El enlace no partía: faltaban datos que solo se enviaban por teléfono | Los datos van escritos en la asistente; hay una prueba que lo vigila |
+| Dijo que pagar a 60 días era más grave que a 75 | La comparación la calcula el código, no la IA |
