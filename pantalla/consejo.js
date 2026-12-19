@@ -85,6 +85,10 @@ function formEvento(texto, boton, dias = 75) {
     <input class="dias" id="dias" type="number" min="1" max="365" value="${dias}" required><button class="pri">${boton}</button></form></section>`;
 }
 
+// Ya aprobado, pedir otra propuesta dejaría este caso sin cerrar: solo se ofrece si la caja cambió y ya no se puede aplicar.
+const saldos = c => JSON.stringify(c.meses.map(m => m.saldo));
+const cajaCambio = p => saldos(p.huella) !== saldos(obra.caja);
+
 function pintar() {
   const p = aviso?.propuesta, main = $('#consejo');
   if (!p || p.seguimiento === 'cerrado') {
@@ -98,7 +102,7 @@ function pintar() {
     main.innerHTML = `<div><h1>${titulo}</h1><p>${listo ? `${esc(p.opciones.find(o => o.id === p.opcion)?.nombre)}. Lo aprobó <b>${esc(aviso.decidido_por)}</b>. La respuesta la anotó <b>${esc(p.respuesta?.persona)}</b>.` : esc(aviso.mensaje)}</p></div>
       <div class="dos" id="curvas">${curvas(p)}</div>${lista(p, fija)}
       ${listo ? formEvento('¿Volvió a cambiar el plazo?', 'Calcular de nuevo') : fija ? formRespuesta(p) : `<div id="accion">${formDecision(p)}</div>`}
-      ${listo ? '' : `<details><summary>¿Cambió el plazo o la caja? Calcular de nuevo</summary>${formEvento('Reemplazar esta propuesta', 'Calcular de nuevo', p.evento.dias_pago)}</details>`}`;
+      ${listo || (fija && !cajaCambio(p)) ? '' : `<details ${fija ? 'open' : ''}><summary>¿Cambió el plazo o la caja? Calcular de nuevo</summary>${formEvento('Reemplazar esta propuesta', 'Calcular de nuevo', p.evento.dias_pago)}</details>`}`;
   }
 }
 
@@ -108,7 +112,10 @@ async function hacer(boton, texto, accion) {
   ocupado = true; $('#error').hidden = true;
   const antes = boton.textContent; boton.textContent = texto; $('#consejo').inert = true;
   try { await accion(); await cargar(); scrollTo(0, 0); }
-  catch (e) { await cargar(true).catch(() => {}); falla(e); boton.textContent = antes; }
+  catch (e) { const previo = aviso && `${aviso.id} ${aviso.propuesta.seguimiento}`;
+    await cargar(true).catch(() => {});
+    const otro = aviso && previo !== `${aviso.id} ${aviso.propuesta.seguimiento}`;
+    falla(otro ? new Error('Otra persona ya decidió o cambió este caso. Esto es lo que quedó.') : e); boton.textContent = antes; }
   finally { ocupado = false; $('#consejo').inert = false; }
 }
 // Enter no decide: el navegador usaría el primer botón, que es aprobar.
@@ -152,13 +159,13 @@ $('#consejo').onsubmit = ev => {
 };
 
 function falla(e) { $('#error').hidden = false; $('#error').textContent = e.message === 'Failed to fetch' ? 'No hay conexión con Bunker. Revisa los puertos 19005 y 19007 y recarga.' : e.message; scrollTo(0, 0); }
-const estadoDe = a => a && `${a.id} ${a.propuesta.seguimiento}`;
+const estadoDe = a => a && `${a.id} ${a.propuesta.seguimiento} ${a.propuesta.seguimiento === 'espera_respuesta' && cajaCambio(a.propuesta)}`;
 async function cargar(soloSiCambio) {
-  const id = encodeURIComponent(OBRA);
+  const id = encodeURIComponent(OBRA), previo = obra && estadoDe(aviso);
   const [o, caja, avisos, obras] = await Promise.all([pedir(`${API}/proyectos/${id}`), pedir(`${API}/proyectos/${id}/caja`), pedir(`${AGENTES}/avisos?proyecto=${id}`), pedir(`${API}/proyectos`)]);
   obra = {...o, caja, contratista: CONTRATISTA !== OBRA && obras.some(x => x.id === CONTRATISTA) ? CONTRATISTA : null};
   const nuevo = avisos.find(a => a.propuesta?.agente === 'consejero') ?? null;   // vienen del más nuevo al más antiguo
-  if (soloSiCambio && estadoDe(nuevo) === estadoDe(aviso)) return;
+  if (soloSiCambio && estadoDe(nuevo) === previo) return;
   aviso = nuevo; corregido = null;
   elegida = aviso?.propuesta.opcion;
   pintar();
