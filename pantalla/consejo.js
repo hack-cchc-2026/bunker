@@ -45,7 +45,7 @@ function grafico(id, titulo, alto, fijas, con, eje = []) {
   const area = w => `${linea(w)}L${x(MESES - 1)} ${y(0)}L${x(0)} ${y(0)}Z`;
   const marcas = []; for (let n = piso; n <= tope; n += paso) marcas.push(n);
   const todas = [...quietas, ...(con ? [{nombre: con[0], color: VERDE, v}] : [])];
-  G[id] = {A, x, y, linea, area, iz, de, v, quietas, nombre: con?.[0]};
+  G[id] = {A, fondo: H - ab, x, y, linea, area, iz, de, v, quietas, nombre: con?.[0]};
   return `<section class="grafico" data-g="${id}"><h2>${titulo}</h2><div class="lienzo"><svg viewBox="0 0 ${A} ${H}" role="img" aria-label="${titulo}. Las cifras están en la tabla.">
     <defs><clipPath id="${id}-sobre"><rect x="0" y="-20" width="${A}" height="${y(0) + 20}"/></clipPath><clipPath id="${id}-bajo"><rect x="0" y="${y(0)}" width="${A}" height="${H}"/></clipPath></defs>
     ${marcas.map(n => `<line class="${n ? 'guia' : 'cero'}" x1="${iz}" x2="${A - de}" y1="${y(n)}" y2="${y(n)}"/><text class="eje" x="${iz - 8}" y="${y(n) + 5}" text-anchor="end">${n < 0 ? '−' : ''}$${Math.abs(n).toLocaleString('es-CL')}</text>`).join('')}
@@ -71,16 +71,16 @@ function trazar(caja, g, v) {
 function marcar(caja, g) {
   const i = peor(g.v), m = caja.querySelector('.mia'), t = m.querySelector('text'), n = g.v[i], color = Math.round(n) < 0 ? ROJO : VERDE;
   m.querySelector('circle').setAttribute('cx', g.x(i)); m.querySelector('circle').setAttribute('cy', g.y(n)); m.querySelector('circle').setAttribute('fill', color);
-  t.setAttribute('x', g.x(i)); t.setAttribute('y', g.y(n) + (n < 0 ? 24 : -13)); t.style.fill = color; t.setAttribute('text-anchor', i === MESES - 1 ? 'end' : 'middle');
+  t.setAttribute('x', g.x(i)); t.setAttribute('y', g.y(n) + (n < 0 && g.y(n) + 26 < g.fondo ? 24 : -13)); t.style.fill = color; t.setAttribute('text-anchor', i === MESES - 1 ? 'end' : 'middle');
   t.textContent = plata(n);
   const sin = g.quietas.find(d => d.clase === 'sin');   // si mi curva va por debajo, su etiqueta taparía la otra
   caja.querySelector('.marca.sin')?.toggleAttribute('hidden', !!sin && g.v[peor(sin.v)] < sin.v[peor(sin.v)]);
 }
 // Da vida a los gráficos recién puestos en la página: curva, marca del peor mes y lectura al pasar el cursor.
-function activar() {
+function activar(entrada = true) {
   document.querySelectorAll('[data-g]').forEach(caja => {
     const g = G[caja.dataset.g], svg = caja.querySelector('svg'), dato = caja.querySelector('.dato'), cursor = caja.querySelector('.cursor');
-    if (g.v) { const sin = g.quietas.find(d => d.clase === 'sin'); marcar(caja, g); if (sin) { g.vista = sin.v; animar(caja, g); } else trazar(caja, g, g.v); }   // al abrir, la curva sube desde «sin actuar»
+    if (g.v) { const sin = g.quietas.find(d => d.clase === 'sin'); marcar(caja, g); if (sin && entrada) { g.vista = sin.v; animar(caja, g); } else trazar(caja, g, g.v); }   // al abrir, la curva sube desde «sin actuar»
     svg.onpointermove = ev => {
       const c = svg.getBoundingClientRect(), k = c.width / g.A, i = Math.max(0, Math.min(MESES - 1, Math.round(((ev.clientX - c.left) / k - g.iz) / (g.A - g.iz - g.de) * (MESES - 1))));
       cursor.removeAttribute('hidden'); cursor.setAttribute('x1', g.x(i)); cursor.setAttribute('x2', g.x(i));
@@ -99,6 +99,7 @@ function animar(caja, g) {
   const de = g.vista, turno = g.turno = (g.turno ?? 0) + 1, inicio = performance.now();
   if (quieto.matches || document.hidden) { g.vista = g.v; return trazar(caja, g, g.v); }
   trazar(caja, g, de);
+  setTimeout(() => { if (turno === g.turno) { g.turno++; g.vista = g.v; trazar(caja, g, g.v); } }, 800);   // si el navegador va lento, igual termina en la cifra real
   requestAnimationFrame(function paso(ahora) {
     if (turno !== g.turno) return;
     const t = Math.min(1, Math.max(0, (ahora - inicio) / 700)), e = 1 - (1 - t) ** 4;
@@ -109,7 +110,9 @@ function animar(caja, g) {
 function contar(el) {
   const fin = Number(el.dataset.n), inicio = performance.now();
   if (quieto.matches || document.hidden) return;
+  let listo = false; setTimeout(() => { listo = true; el.textContent = millones(fin); }, 1000);
   requestAnimationFrame(function paso(ahora) {
+    if (listo) return;
     const t = Math.min(1, Math.max(0, (ahora - inicio) / 900));
     el.textContent = millones(fin * (1 - (1 - t) ** 4));
     if (t < 1 && el.isConnected) requestAnimationFrame(paso);
@@ -172,7 +175,7 @@ function formEvento(texto, boton, dias = 75) {
 
 // El agente lee el correo y saca la fecha. Los días a mano quedan de respaldo.
 function formCorreo(cobro) {
-  return `<section class="panel"><h2>¿Escribió la inmobiliaria?</h2><p>${esc(cobro.id)}, por ${plata(cobro.monto)}, sigue sin fecha de pago.</p>
+  return `<section class="panel"><h2>¿Escribió la inmobiliaria?</h2><p>${esc(cobro.id)}, por ${plata(cobro.monto)}, ${cobro.pago_anunciado ? `tiene pago anunciado para el ${esc(cobro.pago_anunciado.split('-').reverse().join('-'))}. Si volvieron a escribir, pega el correo nuevo` : 'sigue sin fecha de pago'}.</p>
     <form id="correo"><label for="texto">Pega aquí su correo</label><textarea id="texto" maxlength="5000" required></textarea>
     <div class="botones"><button class="pri">Que lo lea Bunker</button><button type="button" id="ejemplo">Usar un correo de ejemplo</button></div></form>
     <details><summary>Prefiero escribir los días</summary>${formEvento('¿Cambió el plazo de pago?', 'Ver qué pasa')}</details></section>`;
@@ -183,7 +186,12 @@ const cajaCambio = a => a.vigente === false;   // lo dice el agente: compara la 
 
 const PASOS = ['Aviso', 'Tu decisión', 'Respuesta', 'Caja actualizada'];
 const pasos = n => `<ol class="pasos" aria-label="Avance del caso">${PASOS.map((t, i) => `<li class="${i < n ? 'hecho' : ''}" ${i === n ? 'aria-current="step"' : ''}>${t}${i < n ? '<span class="oculto">, listo</span>' : ''}</li>`).join('')}</ol>`;
-const portada = (clase, paso, titulo, bajada, lado = '') => `<section class="portada ${clase}"><div class="ancho"><div><p class="obra">${esc(obra.nombre)}</p><h1>${titulo}</h1><p class="bajada">${bajada}</p></div>${lado}${paso == null ? '' : pasos(paso)}</div></section>`;
+const portada = (clase, paso, titulo, bajada, lado = '', prueba = '') => `<section class="portada ${clase}"><div class="ancho"><div><p class="obra">${esc(obra.nombre)}</p><h1>${titulo}</h1><p class="bajada">${bajada}</p>${prueba}</div>${lado}${paso == null ? '' : pasos(paso)}</div></section>`;
+// Lo que leyó el agente en el correo, o el cobro que detectó solo: es la prueba de la alerta.
+function evidencia(o) {
+  if (!o?.texto) return '';
+  return `<div class="leido">${o.cita ? `<small>Lo que leí en el correo</small><q>${esc(o.cita)}</q>` : '<small>Lo que detecté</small>'}<p>${esc(o.cita ? `${o.texto.split('. Su correo dice:')[0]}.` : o.texto)}</p></div>`;
+}
 const contador = n => `<span class="cifra" data-n="${Math.abs(n)}">${millones(n)}</span>`;
 
 function recomendacion(p) {
@@ -197,16 +205,20 @@ function recomendacion(p) {
 function pintar() {
   const p = aviso?.propuesta, main = $('#consejo');
   if (!p || p.seguimiento === 'cerrado') {
-    const c = obra.caja, rechazo = p ? ` <b>${esc(aviso.decidido_por)}</b> rechazó la última propuesta: ${esc(aviso.motivo)}` : '';
-    main.innerHTML = portada(c.mes_sin_caja ? 'alerta' : 'calma', null, c.mes_sin_caja ? `Te faltan ${contador(c.saldo_peor)}` : 'La caja alcanza', `En el peor mes queda en ${plata(c.saldo_peor)}.${rechazo}`)
-      + `<div class="ancho mesa">${obra.cobro ? formCorreo(obra.cobro) : formEvento('¿Cambió el plazo de pago?', 'Ver qué pasa')}<div class="dos">${grafico('empresa', 'La caja de tu empresa', 320, [], ['Proyección vigente', c.meses])}</div></div>`;
+    // Rechazar no hace desaparecer el atraso: mientras la caja sea la misma, se sigue alertando.
+    const c = obra.caja, sigue = p && aviso.vigente !== false && p.sin_actuar?.sin_caja ? p.sin_actuar : null;
+    const rechazo = p ? ` <b>${esc(aviso.decidido_por)}</b> rechazó la última propuesta: «${esc(aviso.motivo)}».` : '';
+    main.innerHTML = (sigue ? portada('alerta sola', null, `Si pagan a ${p.evento.dias_pago} días, te faltan ${contador(sigue.saldo_peor)}`, `El peor mes es ${esc(sigue.mes_peor)} y la caja queda en rojo desde ${esc(sigue.sin_caja)}.${rechazo}`)
+      : portada(c.mes_sin_caja ? 'alerta sola' : 'calma', null, c.mes_sin_caja ? `Te faltan ${contador(c.saldo_peor)}` : 'La caja alcanza', `En el peor mes queda en ${plata(c.saldo_peor)}.${rechazo}`))
+      + `<div class="ancho mesa">${obra.cobro ? formCorreo(obra.cobro) : formEvento('¿Cambió el plazo de pago?', 'Ver qué pasa')}<div class="dos">${grafico('empresa', 'La caja de tu empresa', 320,
+        sigue ? [[`Pago a ${p.evento.dias_pago} días, sin actuar`, ROJO, sigue.meses, 'sin']] : [], ['Proyección vigente', c.meses])}</div></div>`;
   } else {
     const fija = p.seguimiento !== 'espera_decision', listo = p.seguimiento === 'aplicado', s = p.sin_actuar, o = opcion(p);
-    const plazo = `La inmobiliaria avisó que pagará a ${p.evento.dias_pago} días en vez de ${p.evento.dias_pactados}.`;
+    const plazo = p.origen && !p.origen.cita && !/anunció/.test(p.origen.texto) ? `El pago se atrasó. Calculé con ${p.evento.dias_pago} días en vez de ${p.evento.dias_pactados}.` : `La inmobiliaria avisó que pagará a ${p.evento.dias_pago} días en vez de ${p.evento.dias_pactados}.`;
     main.innerHTML = (listo ? portada(o?.constructora.sin_caja ? 'alerta' : 'calma', 4, o?.constructora.sin_caja ? `Acuerdo aplicado, pero te faltan ${contador(o.constructora.saldo_peor)}` : 'Acuerdo aplicado a la caja',
           `${esc(o?.nombre)}. Lo aprobó <b>${esc(aviso.decidido_por)}</b>. La respuesta la anotó <b>${esc(p.respuesta?.persona)}</b>.`)
       : fija ? portada('espera', 2, `Falta la respuesta ${`de ${DESTINO[p.opcion]}`.replace('de el ', 'del ')}`, `Aprobó <b>${esc(aviso.decidido_por)}</b>. La caja no cambia hasta que anotes qué respondieron.`)
-      : portada('alerta', 1, `En ${esc(s.mes_peor)} te faltan ${contador(s.saldo_peor)}`, `${p.ronda ? 'No aceptaron la propuesta anterior; esta es la siguiente. ' : ''}${plazo} Tu caja queda en rojo desde ${esc(s.sin_caja)}.`, recomendacion(p)))
+      : portada('alerta', 1, `En ${esc(s.mes_peor)} te faltan ${contador(s.saldo_peor)}`, `${p.ronda ? 'No aceptaron la propuesta anterior; esta es la siguiente. ' : ''}${plazo} Tu caja queda en rojo desde ${esc(s.sin_caja)}.`, recomendacion(p), evidencia(p.origen)))
       + (fija && !listo ? `<div class="ancho">${formRespuesta(p)}</div>` : '')
       + `<div class="ancho mesa">${lista(p, fija)}<div class="vista"><div id="veredicto" aria-live="polite">${veredicto(p)}</div><div id="curvas">${curvas(p)}</div></div></div>
       <div class="ancho">${listo ? formEvento('¿Volvió a cambiar el plazo?', 'Calcular de nuevo') : fija ? '' : `<div id="accion">${formDecision(p)}</div>`}
@@ -214,7 +226,7 @@ function pintar() {
   }
   activar(); document.querySelectorAll('[data-n]').forEach(contar);
 }
-angosto.onchange = () => { if (!obra) return; if ($('#curvas')) { $('#curvas').innerHTML = curvas(aviso.propuesta); activar(); } };
+angosto.onchange = () => { if (!obra) return; if ($('#curvas')) { $('#curvas').innerHTML = curvas(aviso.propuesta); activar(false); } };
 
 // Una sola acción a la vez. Si algo falla, se lee el estado real: si otra persona ya decidió, se muestra; si no, queda lo escrito.
 async function hacer(boton, texto, accion) {
@@ -287,7 +299,7 @@ async function cargar(soloSiCambio) {
   const [o, caja, avisos, obras, cobros] = await Promise.all([pedir(`${API}/proyectos/${id}`), pedir(`${API}/proyectos/${id}/caja`), pedir(`${AGENTES}/avisos?proyecto=${id}`), pedir(`${API}/proyectos`),
     pedir(`${AGENTES}/proyectos/${id}/cobros`).catch(() => [])]);   // sin cobros anotados, queda el formulario de días
   obra = {...o, caja, contratista: CONTRATISTA !== OBRA && obras.some(x => x.id === CONTRATISTA) ? CONTRATISTA : null,
-    cobro: cobros.find(x => !x.pagado && !x.pago_anunciado) ?? null};
+    cobro: cobros.find(x => !x.pagado) ?? null};
   const nuevo = avisos.find(a => a.propuesta?.agente === 'consejero') ?? null;   // vienen del más nuevo al más antiguo
   if (soloSiCambio && estadoDe(nuevo) === previo) return;
   aviso = nuevo; corregido = null;

@@ -13,6 +13,8 @@ html{scroll-behavior:smooth;scroll-padding-top:16px}
 .obra{font-weight:600;color:#b9cdc7;margin-bottom:10px}.bajada{font-size:20px;max-width:52ch;margin-top:18px;color:#e3ebe8}
 .cifra{color:#ff9a62;white-space:nowrap}.junto{white-space:nowrap}
 .portada>.ancho>div:last-child{padding-bottom:36px}
+.leido{margin-top:22px;padding-left:16px;border-left:3px solid #5fc3a6;max-width:56ch}.leido small{display:block;color:#b9cdc7;font-size:15px}.leido q{display:block;quotes:"«" "»";font-size:19px;font-weight:600}.leido p{color:#e3ebe8;font-size:16px;margin-top:4px}
+.portada.sola h1{max-width:20ch;font-size:clamp(38px,4.6vw,60px)}
 .consejo{background:#fff;color:var(--ink);padding:22px 24px;display:grid;gap:10px}
 .consejo h2{font-size:30px;line-height:1.1}
 .cambio{display:grid;grid-template-columns:1fr 1fr;border-block:1px solid var(--ln);padding:12px 0;margin:4px 0}
@@ -36,6 +38,7 @@ html{scroll-behavior:smooth;scroll-padding-top:16px}
 .dato{position:absolute;top:0;background:var(--dk);color:#fff;padding:8px 12px;font-size:15px;pointer-events:none;display:grid;grid-template-columns:auto auto;gap:2px 14px;max-width:100%;z-index:2}
 .dato b{grid-column:1/-1}.dato span:nth-of-type(even){text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
 .leyenda{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:15px;margin-top:6px}.leyenda i{display:inline-block;width:24px;border-top:3px solid;margin-right:6px;vertical-align:middle}
+#correo+details summary{font-weight:600;text-decoration:underline;text-underline-offset:3px}
 summary{cursor:pointer;min-height:32px;width:fit-content}.tabla{overflow-x:auto}.tabla td{font-variant-numeric:tabular-nums}
 
 .opciones{display:grid;gap:10px;border:0;padding:0}.opciones legend{font:700 30px/1.2 BC}.ayuda{color:var(--mut);margin-bottom:4px}
