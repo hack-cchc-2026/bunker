@@ -200,7 +200,7 @@ class TestSesiones(unittest.TestCase):
 
     def test_detras_del_reenvio_el_origen_ya_viene_revisado(self):
         api = TestClient(main.app, base_url="http://127.0.0.1:19115", cookies={sesiones.COOKIE: self.ana.cookies[sesiones.COOKIE]})
-        r = api.post(f"/proyectos/{A}/cierre", json=CIERRE, headers={"Origin": "http://100.65.253.46:19009"})
+        r = api.post(f"/proyectos/{A}/cierre", json=CIERRE, headers={"Origin": "http://192.0.2.10:19009"})
         self.assertEqual(r.status_code, 201, r.text)
 
     def test_un_caracter_roto_no_es_un_error_interno(self):
