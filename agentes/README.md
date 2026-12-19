@@ -119,3 +119,21 @@ Son pocos casos y ninguno es un correo real: sirve para encontrar fallas, no par
 - Ollama saca el modelo de la memoria tras unos 5 minutos sin uso. Al abrir una obra con un cobro sin fecha de pago, se carga de nuevo en segundo plano (`redactor.despertar`). La lectura del correo espera 15 segundos; si no alcanza, la persona escribe los días.
 - Sin llaves activas, `persona` no se verifica.
 - Recargar una obra con `api/datos.py` borra sus avisos.
+
+## Cobrador: sigue solo una promesa de pago (T107)
+
+`cobrador.py` es un proceso que corre sin que nadie lo llame. Guarda todo en Postgres, en el esquema `bunker_cobranza`. No usa IA y todavía no está conectado a la demo.
+
+1. Lee las cartolas que llegan a `CARPETA/<empresa>/*.csv` (`id;fecha;glosa;monto`) y calza cada abono con la factura que nombra. Si no está claro, lo deja por identificar.
+2. Revisa si cada promesa se cumplió y si alcanza para los sueldos.
+3. Deja un aviso con la salida recomendada y el mensaje escrito. No repite un aviso si nada cambió y lo cierra si ya no hace falta.
+
+No envía, no paga y no firma: decide una persona. Si el cliente no contesta en 2 días (supuesto), pasa a otra salida.
+
+```
+python cobrador.py CARPETA              # una revisión, con la fecha de hoy
+python cobrador.py CARPETA --cada 300   # queda mirando, cada 300 segundos
+BUNKER_DB=... python -m unittest test_cobrador   # usar una base de prueba
+```
+
+Límites: la cartola llega como archivo, no desde un banco. Las promesas y las decisiones se anotan por código; falta su pantalla.
