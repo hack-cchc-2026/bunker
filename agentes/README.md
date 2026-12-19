@@ -37,7 +37,7 @@ comparar → redactar → proponer → [decide el gerente] → [responde la cont
 
 ## Decisiones de diseño
 - **Por qué LangGraph:** el caso queda en pausa hasta que alguien responde, quizás días después. La memoria está en Postgres (`bunker_grafo`) y resiste un reinicio.
-- **La IA no pone cifras.** Escribe el mensaje con casilleros, como `{dias_propuestos}`, y el código los completa. Si agrega un número, falta un casillero o menciona problemas de caja, se usa un texto fijo.
+- **La IA no pone cifras.** Escribe el mensaje con casilleros, como `{dias_propuestos}`, y el código los completa. Si agrega un número, cambia los casilleros o menciona problemas de caja, se usa un texto fijo. El control es una lista de palabras: reduce el riesgo, no lo elimina. Por eso una persona lee el mensaje antes de usarlo.
 - **Si la IA falla,** el cálculo, la recomendación y el mensaje salen igual.
 - **Aprobar no cambia la caja.** La proyección cambia solo cuando una persona anota que la contraparte aceptó.
 - **Propuesta vencida:** si la caja cambió después de calcularla, no se puede aprobar. Hay que pedir otra.
@@ -67,6 +67,8 @@ Archivos: `acciones.py` (opciones y regla, sin IA), `consejero.py` y `vigia.py` 
 - El plazo nuevo se carga a mano: el Vigía todavía no detecta solo un pago atrasado.
 - La tasa de la línea (1,5 % mensual) y el alza de las compras (7,7 % anual) son supuestos por validar con mentores.
 - El Consejero trabaja solo para la constructora, con un contratista a la vez, y no combina opciones.
-- La línea supone que el banco la aprueba.
+- La línea supone que el banco la aprueba. El monto que se pide incluye girar para pagar intereses: a 75 días son $323 millones, para un déficit de $315 millones.
+- Si la inmobiliaria cambia el plazo otra vez, se cuenta el atraso completo desde los cobros originales. Si entre medio se cerró un mes o cambió la caja, se cuenta desde la caja vigente, y con medios meses el resultado es aproximado.
+- Solo hay un consejo vivo por obra: pedir otro reemplaza al anterior, aunque esperara respuesta.
 - `persona` no se verifica: los permisos son T25.
 - Recargar una obra con `api/datos.py` borra sus avisos.
