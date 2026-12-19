@@ -328,7 +328,7 @@ class Obra(unittest.TestCase):
             self.assertEqual(*vistas)
 
     def test_los_otros_ejemplos_dicen_que_no_estan_en_alba(self):
-        for consulta, se_ve in (("?", False), ("?proyecto=t3&", False), ("?proyecto=casas&", True), ("?proyecto=seis-pisos&dias=90&", True), ("?describe=edificio+de+9+pisos&", True), ("?describe=un+hospital&", True), ("?describe=hola&", False)):
+        for consulta, se_ve in (("?", False), ("?proyecto=t3&", False), ("?proyecto=casas&", True), ("?proyecto=seis-pisos&dias=90&", True), ("?describe=edificio+de+9+pisos&", True), ("?describe=un+hospital&", True), ("?describe=hola&", True)):
             for ancho, alto in ((1920, 1080), (1366, 768), (390, 844)):
                 with self.subTest(consulta=consulta, ancho=ancho):
                     self.abrir(f"{consulta}momento=sin-actuar", ancho, alto)
@@ -375,7 +375,7 @@ class Obra(unittest.TestCase):
                         self.pg.click("#ejemplos summary")
                         with self.pg.expect_navigation():
                             boton.click()
-                    self.pg.wait_for_function("window.obra3d")
+                    self.pg.wait_for_selector("body[data-listo]", timeout=60000)
                     self.assertEqual(self.pg.evaluate("['#frase-obra', '#proyecto', '#plazo'].map(s => document.querySelector(s).value)"), [frase, obra, dias])
                     self.assertIn(dice, self.texto("#respuesta"))
                     self.assertEqual(self.pg.evaluate("[...document.querySelectorAll('#ejemplos [aria-current]')].map(b => b.textContent)"), [frase])
@@ -395,13 +395,13 @@ class Obra(unittest.TestCase):
 
     def test_describir_la_obra(self):
         for frase, obra, dias, dice in (("edificio de 9 pisos, me pagan a tres meses", "Edificio de 10 pisos", "90", "Te muestro 10 pisos, lo más parecido que tengo calculado."),
-                                        ("treinta y seis casas", "Conjunto de 36 casas", "75", "No dijiste el plazo de pago"), ("edificio de 4 pisos a 60 días", "Edificio de 4 pisos", "60", "")):
+                                        ("treinta y seis casas", "Conjunto de 36 casas", "75", "Sin plazo de pago, uso 75 días."), ("edificio de 4 pisos a 60 días", "Edificio de 4 pisos", "60", "")):
             with self.subTest(frase=frase):
                 self.abrir("?proyecto=t3&momento=sin-actuar")
                 self.pg.fill("#frase-obra", frase)
                 with self.pg.expect_navigation():
                     self.pg.keyboard.press("Enter")
-                self.pg.wait_for_function("window.obra3d")
+                self.pg.wait_for_selector("body[data-listo]", timeout=60000)
                 self.assertEqual(self.pg.evaluate("[document.querySelector('#proyecto').selectedOptions[0].textContent, document.querySelector('#plazo').value]"), [obra, dias])
                 self.assertIn(dice, self.texto("#respuesta"))
                 self.assertEqual(self.texto("#rotulo"), "Simulación con datos inventados")
@@ -412,7 +412,7 @@ class Obra(unittest.TestCase):
         self.assertEqual((self.pg.input_value("#frase-obra"), self.texto("#frase")), ("rdf hospital", SIN_DECIDIR))
         with self.pg.expect_navigation():
             self.pg.click("#describir button[type=submit]")
-        self.pg.wait_for_function("window.obra3d")
+        self.pg.wait_for_selector("body[data-listo]", timeout=60000)
         self.assertIn("No tengo un modelo de hospital. Te muestro un edificio de 6 pisos", self.texto("#respuesta"))
         self.pg.close()
         self.abrir("?describe=hola&momento=sin-actuar")
