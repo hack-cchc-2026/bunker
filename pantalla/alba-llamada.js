@@ -35,7 +35,7 @@ export function iniciar({elemento, obra = OBRA, mostrar = alba.senalar}) {
   const alDia = () => poner(consultas ? 'pensando' : escrita ? 'escrita' : hablando ? 'hablando' : 'escuchando');
   const avisar = texto => { de('error').textContent = texto; de('error').hidden = !texto; };
   function anotar(quien, texto) {
-    if (!texto?.trim()) return;
+    if (!/[\p{L}\d]/u.test(texto ?? '')) return;   // a veces llega solo «...»
     const li = document.createElement('li'), b = document.createElement('b'); li.className = quien; b.textContent = quien === 'alba' ? 'Alba' : 'Tú';
     li.append(b, ` ${texto.trim()}`); lista.append(li); lista.hidden = false; lista.scrollTop = lista.scrollHeight;
   }
