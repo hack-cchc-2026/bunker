@@ -88,3 +88,25 @@ def revisar(grafo, proyecto, hoy=None, pedido_por=None):
             con.execute("update bunker.cobros set dias_consultados = %s where proyecto = %s and id = %s",
                         (d, proyecto, otro["id"]))
     return {**r, "cobro": c["id"], "dias_pago": dias}
+
+
+def mejorar(grafo, proyecto, cobro, hoy, pedido_por=None):
+    """La inmobiliaria anunció una fecha mejor. Si el último caso espera decisión o se rechazó, se calcula con ella."""
+    with datos.conectar() as con:
+        con.execute("select pg_advisory_xact_lock(hashtext(%s))", (f"{proyecto}:cobros",))
+        p = datos.leer(con, proyecto)
+        vigente = int(next((s["valor"] for s in p["supuestos"] if s["id"] == "dias_pago"), 30))
+        a = con.execute("select propuesta->>'seguimiento' as paso, (propuesta->'evento'->>'dias_pago')::int as dias from bunker.avisos "
+                        "where proyecto = %s and propuesta->>'agente' = 'consejero' order by id desc limit 1", (proyecto,)).fetchone()
+        filas = {c["id"]: c for c in con.execute("select * from bunker.cobros where proyecto = %s and pagado is null", (proyecto,))}
+        # Manda el cobro que más tarda: si otro sigue igual de atrasado, la alerta no cambia.
+        dias = max([vigente, *(dias_de(c, hoy) for c in filas.values())])
+        if not a or a["paso"] not in ("espera_decision", "cerrado") or dias >= a["dias"] or cobro not in filas:
+            return {"proyecto": proyecto, "resultado": "sin_novedad"}
+        c = filas[cobro]
+        r = consejero.aconsejar(grafo, proyecto, dias, contratista=c["contratista"],
+                                parametros={"compra_partida": c["compra_partida"]} if c["compra_partida"] else {},
+                                origen=_origen(c, hoy, dias, vigente), pedido_por=pedido_por)
+        # Desde aquí se cuenta de nuevo: si después vuelve a atrasarse, avisa otra vez.
+        con.execute("update bunker.cobros set dias_consultados = %s where proyecto = %s and id = %s", (dias, proyecto, cobro))
+    return {**r, "dias_pago": dias}

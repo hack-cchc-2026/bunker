@@ -297,6 +297,51 @@ class Pantalla(ConServicios):
         pg.click("button[value=no]")
         self.ve(pg.locator("#consejo"), "No aceptaron la propuesta anterior", "línea de crédito", "$319 M")
 
+    def rechazar(self):
+        pg = self.abrir()
+        self.dias_a_mano(pg)
+        pg.fill("#persona", "Gerencia")
+        pg.fill("#motivo", "Prefiero hablarlo antes")
+        pg.click("button[value=rechazar]")
+        self.ve(pg.locator("h1"), "Si pagan a 75 días, te faltan $315 millones")
+        return pg
+
+    def test_tras_rechazar_si_la_caja_cambio_no_muestra_cifras_viejas(self):
+        pg = self.rechazar()
+        self.cerrar_mes(menos=20)
+        pg.reload()
+        self.ve(pg.locator("h1"), "La caja cambió: hay que calcular de nuevo")
+        self.ve(pg.locator(".bajada"), "75 días", "Prefiero hablarlo antes")
+        self.assertNotIn("315", pg.locator("#consejo").inner_text())
+        self.assertEqual(pg.input_value("#dias"), "75")
+        pg.click("#evento button")
+        expect(pg.locator("button[value=aprobar]")).to_be_enabled()
+
+    def test_tras_rechazar_si_con_otro_plazo_alcanza_deja_de_alertar(self):
+        pg = self.rechazar()
+        self.dias_a_mano(pg, "40")
+        self.ve(pg.locator("#error"), "Con pago a 40 días la caja igual alcanza")
+        for _ in range(2):
+            self.ve(pg.locator("h1"), "La caja alcanza")
+            self.assertNotIn("rechazó", pg.locator("#consejo").inner_text())
+            pg.reload()
+
+    def test_preguntar_por_otro_plazo_no_apaga_un_atraso_anunciado(self):
+        self.correo()
+        pg = self.abrir()
+        pg.fill("#persona", "Gerencia")
+        pg.fill("#motivo", "Prefiero hablarlo antes")
+        pg.click("button[value=rechazar]")
+        self.ve(pg.locator("h1"), "Si pagan a 75 días, te faltan $315 millones")
+        self.dias_a_mano(pg, "40")
+        self.ve(pg.locator("#error"), "La alerta sigue")
+        self.ve(pg.locator("h1"), "Si pagan a 75 días, te faltan $315 millones")
+        self.cerrar_mes(menos=20)
+        pg.reload()
+        self.ve(pg.locator("h1"), "La caja cambió: hay que calcular de nuevo")
+        expect(pg.locator("#texto")).to_be_visible()  # aquí también se puede pegar el correo nuevo
+        self.foto(pg, "caja-cambiada-tras-rechazar")
+
     def test_en_el_celular_nada_se_sale(self):
         pg = self.abrir(390, 844)
         self.dias_a_mano(pg)
