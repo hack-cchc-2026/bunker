@@ -136,7 +136,7 @@ class Oficina(unittest.TestCase):
         self.levantar()
         for ancho, alto in ((1920, 1080), (1366, 768), (390, 844)):
             self.abrir(ancho, alto)
-            expect(self.pg.locator("[data-rapida]:visible")).to_have_count(2)
+            expect(self.pg.locator("[data-rapida]:visible")).to_have_count(3)
             self.assertLessEqual(self.pg.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
             if ancho > 980:
                 self.assertGreater(self.pg.locator("#relato").bounding_box()["height"], 150)
@@ -171,11 +171,43 @@ class Oficina(unittest.TestCase):
         expect(self.pg.locator("#aviso")).to_have_text("Alba no respondió. Intenta de nuevo.")
         expect(caja).not_to_have_attribute("aria-disabled", "true")
 
+    def test_la_tpm_la_muestra_economia_y_solo_financiamiento_recalcula(self):
+        self.levantar()
+        self.b.correo("Pagaremos a 75 días.")
+        for ancho, alto in ((1920, 1080), (1366, 768), (390, 844)):
+            with self.subTest(ancho=ancho):
+                self.abrir(ancho, alto)
+                economia = self.pg.locator("[data-quien=economia]")
+                expect(economia).to_have_attribute("data-estado", "quieto")
+                expect(economia.locator("span")).to_have_text("Información pública")  # no es un agente que descansa
+                boton, relato = self.pg.get_by_role("button", name="¿Cómo me afecta el alza de la TPM?"), self.pg.locator("#relato")
+                for vez in range(2 if ancho == 1920 else 1):
+                    boton.click()
+                    boton.click(force=True)
+                    expect(self.pg.locator("body[data-reproduce]")).to_have_count(1, timeout=20000)
+                    parte = time.monotonic()
+                    expect(economia).to_have_attribute("data-estado", "trabaja", timeout=8000)
+                    expect(economia.locator("span")).to_have_text(re.compile(r"^TPM: \d,\d\d\s% → \d,\d\d\s%$"), timeout=5000)
+                    if ancho > 980:
+                        self.assertEqual(self.tapadas(), [])
+                    expect(boton).not_to_have_attribute("aria-disabled", "true", timeout=40000)
+                    print(f"\nTPM en {ancho}: {time.monotonic() - parte:.1f} s")
+                    self.assertLess(time.monotonic() - parte, 13)
+                    self.assertEqual(self.estados(), {q: "hecho" if q == "financiamiento" else "quieto" for q in CINCO})
+                    expect(relato).to_contain_text(re.compile(r"Economía mostró la TPM: de \d,\d\d\s% a \d,\d\d\s%, al \d\d-\d\d-20\d\d.*recalculó la línea del banco con esa TPM.*Alba le respondió", re.S))
+                    self.assertNotIn("en vivo", relato.inner_text().lower())
+                    expect(self.pg.locator("#aviso")).to_contain_text("Alba respondió: «")
+                self.assertLessEqual(self.pg.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
+                if ancho > 980:
+                    self.assertEqual(self.tapadas(), [])
+                    self.assertGreater(relato.bounding_box()["height"], 120)
+                self.assertEqual(self.fallas, [])
+
     def test_sin_datos_de_ejemplo_no_se_ofrece_el_correo(self):
         self.levantar(demo=False)
         self.abrir()
         self.pg.wait_for_timeout(1500)
-        expect(self.pg.locator("[data-rapida]:visible")).to_have_text(["¿Factoring o caja propia?"])
+        expect(self.pg.locator("[data-rapida]:visible")).to_have_text(["¿Factoring o caja propia?", "¿Cómo me afecta el alza de la TPM?"])
 
     def test_sin_movimiento_el_relato_cuenta_lo_mismo(self):
         self.levantar()

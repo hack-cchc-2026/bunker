@@ -11,7 +11,8 @@ const PUESTOS = {
   caja: {c: 1, f: 12, cara: 1, visita: [3, 14]}, financiamiento: {c: 4, f: 8, cara: 2}, contratos: {c: 8, f: 5, cara: 6}, materiales: {c: 11, f: 1, cara: 9},
   planificacion: {c: 16, f: 7, cara: 3}, buzon: {c: 5, f: 16, cara: 8}, orquestador: {c: 11, f: 11, cara: 10, jefe: true, visita: [8, 12]},
   gerente: {c: 11, f: 21, cara: 0, jefe: true, visita: [14, 22]}, alba: {c: 14, f: 18, cara: 4, visita: [12, 19]},
-  notificaciones: {c: 17, f: 14, cara: 5, visita: [14, 15]}, supervisor: {c: 21, f: 11, cara: 7, visita: [18, 12]}};
+  notificaciones: {c: 17, f: 14, cara: 5, visita: [14, 15]}, supervisor: {c: 21, f: 11, cara: 7, visita: [18, 12]},
+  economia: {c: 22, f: 17, cara: 6, polera: 205}};
 const CAJAS = {escritorio: ['DESK_FRONT', 2, 1], escritorioJefe: ['EXEC_DESK_FRONT', 3, 2], silla: ['CUSHIONED_CHAIR_FRONT', 1, 1], sillaJefe: ['EXEC_CHAIR_FRONT', 1, 1], pc: ['PC_RIGHT_OFF', 1, 1, 2],
   sofa: ['SOFA_FRONT', 2, 1], sofaLado: ['SOFA_RIGHT', 1, 2], arbol: ['LARGE_PLANT', 1, 1], planta: ['PLANT', 1, 1], planta2: ['PLANT_2', 1, 1], gantt: ['KANBAN_BOARD_FRONT', 3, 1],
   pizarra: ['WHITEBOARD_RIGHT', 1, 2, 2], libros: ['DOUBLE_BOOKSHELF_FRONT', 2, 1], librosLado: ['BOOKSHELF_RIGHT', 1, 2], tele: ['WALL_TV_FRONT_OFF', 2, 1], cuadroLado: ['LARGE_PAINTING_RIGHT', 1, 2, 2], cuadro: ['LARGE_PAINTING_FRONT', 2, 1, 2],
@@ -22,13 +23,17 @@ const MUEBLES = [
   ['arbol', 8, 8], ['planta', 0, 14], ['arbol', 20, 4], ['planta2', 6, 12], ['agua', 7, 14], ['lampara', 9, 23], ['sofaLado', 1, 21], ['mesita', 3, 21], ['planta', 8, 20], ['planta2', 17, 22],
   ['arbol', 17, 18], ['sofa', 13, 23], ['basurero', 20, 13], ['planta', 23, 14], ['planta2', 13, 14], ['basurero', 2, 10]];
 const OBJETOS = {cajaFuerte: [2, 11], monedas: [5, 9, 12], pallet: [12, 0], ladrillos: [13, 1], buzonRojo: [6, 15], casillero: [18, 13], papeles: [22, 12, 12], telefono: [15, 19, 12]};
-const hueco = (c, f) => c < 0 || f < 0 || c >= LADO || f >= LADO || (c > 18 && f > 14);
-const piso = (c, f) => c < 9 && f > 13 ? 'loza' : c > 8 && f > 16 ? 'gerencia' : 'madera';
+// El balcón de Economía está aparte: es lo único que Bunker mantiene para todas las empresas. Nadie llega caminando desde la oficina.
+const balcon = (c, f) => c > 19 && c < 24 && f > 15 && f < 20;
+const hueco = (c, f) => c < 0 || f < 0 || c >= LADO || f >= LADO || (c > 18 && f > 14 && !balcon(c, f));
+const piso = (c, f) => balcon(c, f) ? 'publico' : c < 9 && f > 13 ? 'loza' : c > 8 && f > 16 ? 'gerencia' : 'madera';
 // Vidrios: lado de arriba de la baldosa (fila fija) o lado izquierdo (columna fija). Los espacios son puertas.
 const VIDRIOS = [];
 for (let c = 0; c < 9; c++) if (c !== 7 && c !== 8) VIDRIOS.push([c, 14, 'fila']);
 for (let f = 15; f < LADO; f++) if (f !== 15 && f !== 18) VIDRIOS.push([9, f, 'columna']);
 for (let c = 9; c < 19; c++) if (c !== 12 && c !== 13) VIDRIOS.push([c, 17, 'fila']);
+for (let c = 20; c < 24; c++) VIDRIOS.push([c, 16, 'fila']);
+VIDRIOS.push([20, 16, 'columna']);
 
 const lienzo = (w, h) => Object.assign(document.createElement('canvas'), {width: w, height: h});
 const azar = n => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
@@ -73,6 +78,23 @@ const HOJA = pintar(11, 13, g => { g.fillStyle = '#1a1426'; g.fillRect(0, 0, 11,
 const SOBRE = pintar(14, 11, g => { g.fillStyle = '#1a1426'; g.fillRect(0, 0, 14, 11); g.fillStyle = '#fffdf2'; g.fillRect(1, 1, 12, 9); g.fillStyle = '#ff6f1f'; for (let i = 0; i < 6; i++) { g.fillRect(1 + i, 1 + i, 1, 1); g.fillRect(12 - i, 1 + i, 1, 1); } });
 const SUENO = pintar(11, 11, g => { g.fillStyle = '#1a1426'; g.fillRect(0, 0, 11, 11); g.fillStyle = '#8c96bd'; g.fillRect(1, 1, 9, 9); g.fillStyle = '#fff'; g.fillRect(3, 3, 5, 1); g.fillRect(3, 7, 5, 1); [[6, 4], [5, 5], [4, 6]].forEach(([x, y]) => g.fillRect(x, y, 1, 1)); });
 
+const PANEL = {x: 3, y: 321, ancho: 47, alto: 33};   // el monitor de Economía, de pie junto al borde izquierdo de su balcón. Idea de los monitores: Benjamín Figueroa, en su sala de economía
+const MONITOR = pintar(51, 70, g => {
+  for (const x of [5, 43]) { g.fillStyle = '#2b2a33'; g.fillRect(x, 52 - x / 2, 3, 14); }
+  for (let x = 0; x < 51; x++) { const y = Math.floor(26 - x / 2); g.fillStyle = '#1a1426'; g.fillRect(x, y - 1, 1, 37); if (x > 1 && x < 48) { g.fillStyle = '#0b1f2e'; g.fillRect(x, y + 1, 1, 32); } if (x > 48) { g.fillStyle = '#3a4048'; g.fillRect(x, y, 1, 35); } }
+});
+// La misma persona con la polera de otro color: cambia solo los morados de la ropa.
+function conPolera(hoja, tono) {
+  return pintar(hoja.width, hoja.height, g => {
+    g.drawImage(hoja, 0, 0); const d = g.getImageData(0, 0, hoja.width, hoja.height), p = d.data;
+    for (let i = 0; i < p.length; i += 4) if (p[i + 3] && p[i + 2] > p[i] && p[i] > p[i + 1] * 1.1 && p[i + 2] > p[i + 1] * 1.4) {
+      const l = (p[i] + p[i + 1] + p[i + 2]) / 765, a = tono / 60, c = (1 - Math.abs(2 * l - 1)) * .7, m = l - c / 2, medio = c * (1 - Math.abs(a % 2 - 1));
+      p[i] = m * 255; p[i + 1] = (m + (a < 4 ? medio : 0)) * 255; p[i + 2] = (m + c) * 255;
+    }
+    g.putImageData(d, 0, 0);
+  });
+}
+
 function vidrio(alLado) {   // 16 de ancho: marco oscuro, hoja clara y dos reflejos
   return pintar(16, 40, g => {
     for (let x = 0; x < 16; x++) {
@@ -86,6 +108,7 @@ function vidrio(alLado) {   // 16 de ancho: marco oscuro, hoja clara y dos refle
   });
 }
 
+export const DESPIERTOS = ['gerente', 'economia'];   // no son agentes: una persona que decide y la información pública
 export async function oficina(canvas, etiquetas, {quieto = false, ritmo = 1} = {}) {
   const g = canvas.getContext('2d'), img = {};
   const nombres = [...new Set([...Object.values(CAJAS).map(x => x[0]), 'PC_RIGHT_ON_1', 'PC_RIGHT_ON_2', 'PC_RIGHT_ON_3', 'WALL_TV_FRONT_ON_1', 'WALL_TV_FRONT_ON_2', 'WALL_TV_FRONT_ON_3', 'floor_1', 'floor_4', ...Object.values(PUESTOS).map(p => `char_${p.cara}`)])];
@@ -99,6 +122,7 @@ export async function oficina(canvas, etiquetas, {quieto = false, ritmo = 1} = {
       p.drawImage(original, 0, 0);
     });
   }
+  const hojas = Object.fromEntries(Object.entries(PUESTOS).map(([id, p]) => [id, p.polera ? conPolera(img[`char_${p.cara}`], p.polera) : img[`char_${p.cara}`]]));
   const vidrios = {fila: vidrio(false), columna: vidrio(true)};
 
   // Lo que no se mueve: piso, muros del fondo y canto de la losa.
@@ -113,7 +137,7 @@ export async function oficina(canvas, etiquetas, {quieto = false, ritmo = 1} = {
         p.fillStyle = '#2b2a33'; p.fillRect(x, y - 44, 1, 1); p.fillStyle = '#6d6a66'; p.fillRect(x, y - 3, 1, 4);
       }
     }
-    const pisos = {madera: rombo(img.floor_4, [35, 42, .1, .45]), gerencia: rombo(img.floor_4, [20, 46, -.16, .5]), loza: rombo(img.floor_1, [40, 12, .22, .7])};
+    const pisos = {madera: rombo(img.floor_4, [35, 42, .1, .45]), gerencia: rombo(img.floor_4, [20, 46, -.16, .5]), loza: rombo(img.floor_1, [40, 12, .22, .7]), publico: rombo(img.floor_1, [205, 34, -.06, .7])};
     for (let f = 0; f < LADO; f++) for (let c = 0; c < LADO; c++) {
       if (hueco(c, f)) continue;
       const [x, y] = iso(c, f);
@@ -135,6 +159,8 @@ export async function oficina(canvas, etiquetas, {quieto = false, ritmo = 1} = {
     const [x, y] = iso(c, f);
     cosas.push({dibujo: () => vidrios[lado], x: lado === 'fila' ? x : x - T, y: y - 31, caja: lado === 'fila' ? [c, f - .02, c + 1, f + .02] : [c - .02, f, c + .02, f + 1], capa: 0});
   }
+  cosas.push({dibujo: () => MONITOR, x: PANEL.x - 2, y: PANEL.y - 64, caja: [20, 17, 20.1, 20], capa: 0});
+  const panel = {titulo: 'TPM', valor: '', nota: ''};
   const gente = {};
   let reloj = 0;
   for (const [id, p] of Object.entries(PUESTOS)) {
@@ -171,9 +197,9 @@ export async function oficina(canvas, etiquetas, {quieto = false, ritmo = 1} = {
     const r = canvas.parentElement.getBoundingClientRect();
     ancho = r.width; alto = r.height;
     canvas.width = Math.round(ancho * dpr); canvas.height = Math.round(alto * dpr);
-    const cabe = Math.min(ancho / 486, alto / 288);
+    const cabe = Math.min(ancho / 500, alto / 340);
     z = cabe >= 1.25 ? Math.floor(cabe * 4) / 4 : cabe;
-    ox = ancho / 2; oy = alto / 2 - (cabe >= 1.25 ? 158 : 150) * z;
+    ox = ancho / 2; oy = alto / 2 - 170 * z;
     canvas.parentElement.style.setProperty('--z', z);
     ciudad = pintar(Math.ceil(ancho / z) + 2, Math.ceil(alto / z) + 2, p => {
       const w = p.canvas.width, h = p.canvas.height;
@@ -223,7 +249,7 @@ export async function oficina(canvas, etiquetas, {quieto = false, ritmo = 1} = {
 
   function cuadro(p) {
     const [marcos, dura] = PASOS[p.pose], n = marcos[quieto ? 0 : Math.floor((reloj + p.fase) / dura) % marcos.length];
-    const [x, y] = iso(p.c, p.f), hoja = img[`char_${PUESTOS[p.id].cara}`], volteado = p.mira === IZQUIERDA;
+    const [x, y] = iso(p.c, p.f), hoja = hojas[p.id], volteado = p.mira === IZQUIERDA;
     const fila = volteado ? ARRIBA : p.mira;
     return {caja: [p.c - .01, p.f - .01, p.c + .01, p.f + .01], capa: 1, pinta() {
       const px = Math.round(x) - 12, py = Math.round(y) - 40;
@@ -238,6 +264,14 @@ export async function oficina(canvas, etiquetas, {quieto = false, ritmo = 1} = {
     g.fillStyle = r; g.beginPath(); g.arc(0, 0, 50, 0, 7); g.fill(); g.restore();
   }
   const cabeza = id => { const p = gente[id], [x, y] = iso(p.c, p.f); return [x, y - 30]; };
+  // Lo que dice el monitor se escribe a la resolución de la pantalla, para que se lea de lejos.
+  function letras() {
+    g.save(); g.transform(1, -.5, 0, 1, PANEL.x, PANEL.y - PANEL.alto - 4);
+    const linea = (texto, y, alto, color, letra) => { g.fillStyle = color; g.font = `${letra === 'Barlow' ? 600 : 700} ${alto}px "${letra}", sans-serif`; g.fillText(texto, 3, y, PANEL.ancho - 6); };
+    linea(panel.titulo, panel.valor ? 8 : 19, panel.valor ? 7.5 : 15, '#8dcaff', 'Barlow');
+    if (panel.valor) { linea(panel.valor, 21.5, 14, '#fff', 'Barlow Condensed'); linea(panel.nota, 29.5, 6.5, '#b8cccf', 'Barlow'); }
+    g.restore();
+  }
   function dibujar() {
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.imageSmoothingEnabled = false;
     g.drawImage(ciudad, 0, 0, ciudad.width * z, ciudad.height * z);
@@ -245,6 +279,7 @@ export async function oficina(canvas, etiquetas, {quieto = false, ritmo = 1} = {
     g.drawImage(fondo, -X0, -Y0);
     for (const p of Object.values(gente)) if (p.luz) halo(p, p.luz);
     for (const x of enOrden(Object.values(gente).map(cuadro))) x.pinta ? x.pinta() : g.drawImage(x.dibujo(), x.x, x.y);
+    letras();
     for (const p of Object.values(gente)) if (p.duerme) { const [x, y] = iso(p.c, p.f); g.drawImage(SUENO, Math.round(x) + 12, Math.round(y) - 37 + (quieto ? 0 : Math.round(Math.sin(reloj * 1.6 + p.fase)))); }
     for (const v of vuelos) {
       const [ax, ay] = v.de, [bx, by] = v.a, t = v.t, x = ax + (bx - ax) * t, y = ay + (by - ay) * t - Math.sin(Math.PI * t) * 46;
@@ -293,6 +328,8 @@ export async function oficina(canvas, etiquetas, {quieto = false, ritmo = 1} = {
   return {
     /** Cómo se ve alguien: trabaja (pantalla encendida), pose, duerme y el color de su puesto. */
     poner(id, que) { Object.assign(gente[id], que); },
+    /** Lo que muestra el monitor de Economía: {valor, nota}. Solo cifras que vienen en un evento. */
+    monitor(que) { Object.assign(panel, que); },
     async ir(id, donde, lleva = 'hoja') {
       const p = gente[id]; p.lleva = lleva; p.etiqueta.classList.add('anda'); p.etiqueta.classList.remove('visita');
       await caminar(p, PUESTOS[donde].visita);
@@ -312,10 +349,10 @@ export async function oficina(canvas, etiquetas, {quieto = false, ritmo = 1} = {
     },
     apurar(si) { rapido = si; },
     reiniciar() {
-      for (const p of Object.values(gente)) { p.ruta && (p.ruta = null, p.llego()); Object.assign(p, {c: PUESTOS[p.id].c + .5, f: PUESTOS[p.id].f + .5, mira: ABAJO, pose: 'descansa', sentado: true, lleva: null, trabaja: false, duerme: p.id !== 'gerente', luz: null, aparte: false}); p.etiqueta.classList.remove('anda', 'visita'); }
+      for (const p of Object.values(gente)) { p.ruta && (p.ruta = null, p.llego()); Object.assign(p, {c: PUESTOS[p.id].c + .5, f: PUESTOS[p.id].f + .5, mira: ABAJO, pose: 'descansa', sentado: true, lleva: null, trabaja: false, duerme: !DESPIERTOS.includes(p.id), luz: null, aparte: false}); p.etiqueta.classList.remove('anda', 'visita'); }
       for (const v of vuelos.splice(0)) v.llego();
     },
     /** Para las pruebas: las visitas que alguien no puede alcanzar caminando. */
-    sinCamino: () => Object.entries(PUESTOS).flatMap(([a, p]) => p.visita ? Object.entries(PUESTOS).filter(([, q]) => q !== p && camino([q.c, q.f], p.visita).length < 2).map(([b]) => `${b} a ${a}`) : []),
+    sinCamino: () => Object.entries(PUESTOS).flatMap(([a, p]) => p.visita ? Object.entries(PUESTOS).filter(([b, q]) => q !== p && b !== 'economia' && camino([q.c, q.f], p.visita).length < 2).map(([b]) => `${b} a ${a}`) : []),
   };
 }

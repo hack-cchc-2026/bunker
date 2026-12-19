@@ -18,4 +18,5 @@ Todos los PNG de esta carpeta, sin cambios, desde `webview-ui/public/assets/`:
 - Las salas, los vidrios, los muros y la ciudad del fondo.
 - Los objetos de cada oficio: caja fuerte, monedas, pallet, buzón, casillero, papeles y teléfono.
 - Las caminatas, los papeles que viajan y las etiquetas.
+- El balcón de Economía y su monitor. La idea de los monitores con datos económicos es de Benjamín Figueroa, de su sala de economía (rama `benjamin/sala-economia`, 19-dic).
 - El registro de eventos del backend, la conexión con los agentes y el relato.
