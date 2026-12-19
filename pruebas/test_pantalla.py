@@ -24,6 +24,7 @@ A_30 = [460, 449, 441, 447, 440, 431, 435, 436, 419]
 A_75 = [460, 10, -256, -305, -315, -289, -281, -229, -132]
 TRASPASO = [460, 317, 86, 70, 60, 61, 77, 93, 124]
 ELECTRICO_TRASPASO = [47, 7, -16, -32, -36, -32, -21, 0, 26]
+A_LINEA = [460, 10, 0, 0, 0, 0, 0, 0, 0]
 A_45 = [460, 230, 202, 190, 191, 195, 195, 223, 250]
 # Lee un gráfico como el ojo: la altura de cada punto contra los montos del eje, y su color contra la leyenda.
 LEER = """s => {
@@ -86,7 +87,7 @@ class Pantalla(ConServicios):
 
     def curvas(self, pagina, titulo, **esperadas):
         """esperadas: color -> (nombre en la leyenda, saldo de cada mes). Admite 1 millón por redondeo."""
-        g = pagina.locator("#curvas section", has=pagina.get_by_role("heading", name=titulo, exact=True)).evaluate(LEER)
+        g = pagina.locator("#consejo section", has=pagina.get_by_role("heading", name=titulo, exact=True)).evaluate(LEER)
         self.assertEqual(g["meses"], MESES)
         self.assertEqual(g["leyenda"], {nombre: globals()[color] for color, (nombre, _) in esperadas.items()})
         self.assertEqual(len(g["curvas"]), len(esperadas))
@@ -100,6 +101,7 @@ class Pantalla(ConServicios):
         pg = self.abrir()
         main, opcion = pg.locator("#consejo"), lambda id: pg.locator(".opcion", has=pg.locator(f"input[value={id}]"))
         self.ve(main, "la caja alcanza", "$419 M")
+        self.curvas(pg, "Caja de la constructora", VERDE=("Proyección vigente", A_30))
         self.foto(pg, "1-calma")
 
         pg.fill("#dias", "75")
@@ -139,6 +141,7 @@ class Pantalla(ConServicios):
         expect(opcion("calendario")).to_have_count(0)
         self.ve(main, AVISO_2)
         self.assertEqual(pg.input_value("#mensaje"), MENSAJE_BANCO)
+        self.curvas(pg, "Caja de la constructora", **fijas, VERDE=("Con esta opción", A_LINEA))
         self.foto(pg, "5-linea")
         pg.fill("#persona", "Gerencia")
         pg.click("button[value=aprobar]")
@@ -146,6 +149,7 @@ class Pantalla(ConServicios):
         pg.fill("#persona", "Gerencia")
         pg.click("button[value=si]")
         self.ve(pg.locator("h1"), "Acuerdo aplicado")
+        self.curvas(pg, "Caja de la constructora", **fijas, VERDE=("Con lo acordado", A_LINEA))
         self.foto(pg, "6-aplicado")
         self.saldo(self.caja(), 0)
 

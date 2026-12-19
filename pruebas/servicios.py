@@ -6,6 +6,7 @@ import atexit
 import glob
 import json
 import os
+import random
 import shutil
 import signal
 import socket
@@ -40,9 +41,12 @@ def programa(nombre):
 
 
 def puerto_libre():
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
+    """Al azar entre 20000 y 30000: los que reparte el sistema se los puede llevar otro programa antes de usarlos."""
+    while True:
+        puerto = random.randrange(20000, 30000)
+        with socket.socket() as s:
+            if s.connect_ex(("127.0.0.1", puerto)):
+                return puerto
 
 
 class ConServicios(unittest.TestCase):
