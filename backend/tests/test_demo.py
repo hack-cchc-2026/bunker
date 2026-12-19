@@ -25,7 +25,7 @@ class Demo(unittest.TestCase):
         """Lo que leen caja y financiamiento, y lo que su respaldo le dice al supervisor."""
         def pedir(agente, ruta, **params):
             c = llamar("POST", b.urls["datos"] + "/v1/corridas", "datos", llave=b._servicio["datos"], cuerpo={"tenant_id": b.empresa, "obra_id": OBRA, "agente": agente})
-            return llamar("GET", b.urls["datos"] + ruta, "datos", permiso=c["permiso"], params=params)
+            return llamar("GET", b.urls["datos"] + ruta, "datos", permiso=c["permiso"], llave=b._hacia_datos[agente], params=params)
         temas = ("caja", "financiamiento")
         return [pedir(t, "/v1/tema")["datos"]["pago"]["dias_avisados"] for t in temas] + \
             [pedir("supervisor", "/v1/respaldo", ref=f"{t}/pago/dias_avisados")["respaldo"]["valor"] for t in temas]
@@ -65,8 +65,10 @@ class Demo(unittest.TestCase):
             b.correo("Pagaremos a 80 días.")  # otro plazo se nota como aviso nuevo
             for clave in DEL_PAGO:
                 self.assertNotEqual(self.abiertos(b)[clave]["huella"], despues[clave]["huella"])
-            b.correo("Pagaremos a 30 días.")  # si se arregla, el problema se cierra solo
-            self.assertEqual((self.abiertos(b).keys(), self.color(b)), (antes.keys(), "amarillo"))
+            mejor = b.correo("Pagaremos a 30 días.")  # una buena noticia sin confirmar no baja la alerta
+            self.assertEqual((mejor["leido"], mejor["dias_avisados"]), (False, None))
+            self.assertIn("una persona debe confirmarlo", mejor["motivo"])
+            self.assertEqual((self.dias_en_cada_tema(b), self.color(b)), ([80] * 4, "rojo"))
 
             self.assertEqual((b.correos("constructora-dos"), b.avisos("constructora-dos")), ([], otra))
             with self.assertRaises(FallaVecino) as e:
@@ -78,7 +80,8 @@ class Demo(unittest.TestCase):
         for s in b._puertos.values():
             self.addCleanup(s.close)
         con = lambda secreto: {n for n in b.carpetas if any(secreto in v for v in b._entorno(n).values())}
-        self.assertEqual(con(b._llave_buzon), {"datos", "buzon"})
+        for n, secreto in b._hacia_datos.items():
+            self.assertEqual(con(secreto), {"datos", n})
         self.assertEqual(con(b.llave("constructora-dos")), {"orquestador", "notificaciones", "asistente", "buzon"})
         self.assertFalse(any(s in v for s in b._servicio.values() for v in b._entorno("buzon").values()))
         self.assertEqual([n for n in b.carpetas if b._entorno(n).get("BUNKER_DEMO") == "1"], ["puerta"])

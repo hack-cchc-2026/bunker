@@ -50,9 +50,10 @@ def recibir(c: Correo, tenant: str = Depends(empresa), x_bunker_llave: str = Hea
             if dias:
                 guardar(tenant, c.obra_id, dias, ahora)
         except FallaVecino as e:
-            if e.codigo != 409:
+            if e.codigo not in (409, 422):
                 raise HTTPException(502, "No se pudo guardar el correo. Intenta de nuevo") from e
-            dias, motivo = None, "La obra no tiene un plan de caja que actualizar"
+            motivo = "La obra no tiene un plan de caja que actualizar" if e.codigo == 409 else f"Dice que pagarán a {dias} días, antes de lo avisado. Nada cambió: una persona debe confirmarlo"
+            dias = None
         if dias:
             try:  # con la llave de la empresa que llegó: el buzón no tiene una propia para revisar
                 llamar("POST", os.environ["BUNKER_ORQUESTADOR_URL"] + "/v1/revisar", "orquestador", llave=x_bunker_llave, reintentos=1, espera=60,

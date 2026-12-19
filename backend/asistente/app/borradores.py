@@ -82,4 +82,5 @@ def _banco(obra, mejor):
     return _correo("Banco", f"{obra}: cupo y tasa de la línea de crédito",
                    f"Estamos evaluando usar nuestra línea de crédito N.º [número de la línea] en {obra}, por hasta {pesos(monto)}. Es solo una consulta: todavía no pedimos girar.",
                    "Por favor, confirmen por escrito:\n1. Qué cupo tenemos aprobado y cuánto está disponible hoy.\n2. Qué tasa mensual está vigente y qué comisiones se suman.\n"
-                   "3. Hasta cuándo está vigente la línea y en qué plazo hay que pagar lo que se use.")
+                   "3. Hasta cuándo está comprometido el cupo, si lo pueden bajar o cerrar antes y en qué plazo hay que pagar lo que se use.\n"
+                   "4. Si podemos ceder facturas a una empresa de factoring sin que se suspenda o cambie la línea.")
