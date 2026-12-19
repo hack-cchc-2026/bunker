@@ -31,6 +31,8 @@ export function iniciar({elemento, obra = OBRA, mostrar = alba.senalar}) {
     de('partir').hidden = viva; de('cortar').hidden = !viva; document.body.classList.toggle('en-llamada', viva);
     const a = $('#alba'); if (a) a.dataset.estado = {escuchando: 'escucha', hablando: 'habla', conectando: 'piensa', pensando: 'piensa'}[e] ?? 'lista';
     const campo = propio?.querySelector('input'); if (campo) campo.placeholder = viva ? 'También puedes escribirle aquí' : antes;
+    // Mientras conecta no hay quién responda: lo escrito se guarda y se manda después. En cualquier otro estado se puede escribir.
+    for (const c of propio?.querySelectorAll('input, button:not([type=button])') ?? []) c.disabled = e === 'conectando';
   };
   const alDia = () => poner(consultas ? 'pensando' : escrita ? 'escrita' : hablando ? 'hablando' : 'escuchando');
   const avisar = texto => { de('error').textContent = texto; de('error').hidden = !texto; };
@@ -46,7 +48,10 @@ export function iniciar({elemento, obra = OBRA, mostrar = alba.senalar}) {
     if (aparato) { alba.cara.nivel = aparato; aparato = null; }
     c?.endSession().catch(() => {});
   }
-  function cortar() { soltar(); poner('quieta'); }
+  function cortar() {
+    if (caja.dataset.estado === 'conectando') $('#alba')?.classList.add('activa');   // no alcanzó a conectar: queda el campo para escribir
+    soltar(); poner('quieta');
+  }
 
   async function partir(porEscrito = false) {
     const n = ++turno; borrar(); escrita = porEscrito; poner('conectando');

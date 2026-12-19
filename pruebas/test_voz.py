@@ -214,6 +214,78 @@ class Voz(UnOrigen):
         expect(pg.locator("#alba-texto")).to_be_visible()
         return dicho()
 
+    def test_en_un_notebook_el_campo_para_escribir_queda_a_la_vista(self):
+        """Es la salida si falla el micrófono: cede la figura de Alba, no el campo. 650 es lo que deja la barra del navegador."""
+        campo = lambda: expect(pg.locator("#alba-form")).to_be_in_viewport(ratio=1)
+        for alto in (768, 650):
+            with self.subTest(alto=alto, como="conversando"):
+                pg = self.abrir()
+                pg.set_viewport_size({"width": 1366, "height": alto})
+                expect(pg.locator(".llamada-texto li")).to_have_count(2)
+                for _ in range(4):
+                    self.agente.decir("Si la inmobiliaria paga a 75 días, en marzo de 2027 te faltan $315 millones.")
+                expect(pg.locator(".llamada-texto li")).to_have_count(6)
+                campo()
+            with self.subTest(alto=alto, como="por escrito"):
+                pg = self.abrir(microfono=False)
+                pg.set_viewport_size({"width": 1366, "height": alto})
+                self.salida(pg)
+                campo()
+            with self.subTest(alto=alto, como="sin ElevenLabs"):
+                self.sesion = (503, {"detail": "La voz no está disponible"})
+                pg = self.abrir()
+                pg.set_viewport_size({"width": 1366, "height": alto})
+                self.salida(pg)
+                self.sesion = (200, None)
+                campo()
+                pg.fill("#alba-texto", "¿Y si me pagan a 75 días?")
+                pg.press("#alba-texto", "Enter")
+                expect(pg.locator("#alba-linea")).to_contain_text("75 días", timeout=20000)
+                pg.evaluate("scrollTo(0, 0)")
+                campo()
+
+    def test_mientras_conecta_no_recibe_texto_y_despues_si(self):
+        """Dos preguntas seguidas no pueden quedar una en la pantalla y otra en la llamada. Pase lo que pase, el campo vuelve."""
+        for final in ("conecta", "falla", "sin micrófono", "la cortan"):
+            with self.subTest(final=final):
+                self.sesion, self.errores, frenados = (503, {"detail": "La voz no está disponible"}), [], []
+                pg = self.abrir()
+                campo, enviar = pg.locator("#alba-texto"), pg.get_by_role("button", name="Preguntar")
+                self.salida(pg)
+                campo.fill("¿Y si me pagan a 75 días?")
+                self.sesion = (503 if final == "falla" else 200, None)
+                if final == "sin micrófono":
+                    pg.evaluate(SIN_MICROFONO)
+                pg.route("**/api/voz/sesion", frenados.append)
+                self.boton(pg).click()
+                self.hasta(pg, lambda: frenados, "pide la sesión de voz")
+                expect(campo).to_be_disabled()
+                expect(enviar).to_be_disabled()
+                if final == "la cortan":
+                    pg.locator("#alba-llamada .llamada-cortar").click()
+                else:
+                    self.firmar(frenados[0])
+                expect(campo).to_be_editable()
+                expect(enviar).to_be_enabled()
+                expect(campo).to_have_value("¿Y si me pagan a 75 días?")
+                enviar.click()
+                if final in ("conecta", "sin micrófono"):
+                    self.hasta(pg, lambda: any("75 días" in str(m) for m in self.agente.recibido), "la pregunta llega a la llamada")
+                    expect(pg.locator("#alba-oido")).to_have_text("")
+                else:
+                    expect(pg.locator("#alba-linea")).to_contain_text("75 días", timeout=20000)
+                self.assertEqual(self.errores, [])
+
+    def test_si_la_cortan_al_conectar_por_primera_vez_se_puede_escribir(self):
+        pg = self.contexto().new_page()
+        pg.route("**/api/voz/sesion", lambda r: None)  # la red no responde
+        self.entrar(pg)
+        self.boton(pg).click()
+        expect(pg.locator("#alba-texto")).to_be_disabled()
+        pg.locator("#alba-llamada .llamada-cortar").click()
+        expect(pg.locator("#alba-texto")).to_be_editable()
+        expect(pg.locator("#alba-texto")).to_be_visible()
+
     def test_sin_permiso_de_microfono_lo_dice(self):
         pg = self.abrir(microfono=False)
         self.assertRegex(self.salida(pg).lower(), "micr[oó]fono")

@@ -9,7 +9,7 @@
 /* La agente */
 .mando #alba{position:sticky;inset:0 auto auto;height:calc(100vh - 60px);align-self:start;background:none;border-right:1px solid var(--ln);display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:8px 24px 18px;min-height:0;z-index:1}
 .mando #alba-cara{display:block;position:absolute;width:1px;height:1px;margin:0;opacity:0;pointer-events:none}
-#presencia{position:relative;height:min(46vh,480px);margin:-8px -24px 0;flex:none;transition:height .4s}.mando #alba.activa #presencia{height:min(40vh,430px)}
+#presencia{position:relative;height:min(46vh,480px);margin:-8px -24px 0;flex:0 1 auto;min-height:110px;transition:height .4s}.mando #alba.activa #presencia{height:min(40vh,430px)}
 #presencia canvas{position:absolute;inset:0;width:100%;height:100%}#avatar{opacity:0;transition:opacity .6s;-webkit-mask:linear-gradient(#000 82%,transparent);mask:linear-gradient(#000 82%,transparent)}
 .con-avatar #avatar{opacity:1}#esfera{transition:opacity .6s}.con-avatar #esfera{opacity:.28}
 #estado i{font-style:normal;display:block;font-size:15px;color:var(--mut)}
@@ -60,5 +60,7 @@
 .mando .nombre>b{font-size:18px;line-height:1.2}.mando .opcion .sello{position:absolute;right:10px;top:-10px;margin:0}.mando .opcion{position:relative}
 @media(max-width:1300px){.mando .opciones{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:980px){.sala{display:flex;flex-direction:column}.sala>*{width:100%}.mando #alba{order:2;position:static;height:auto;border:0;border-top:1px solid var(--ln)}.mando #presencia,.mando #alba.activa #presencia{height:300px;margin-top:0}.mando #curvas,.mando .mesa:has(>.panel,>.pila){grid-template-columns:minmax(0,1fr)}#hizo{overflow:visible}.mando .ancho{padding:0 16px}}
+/* Pantalla baja, como un notebook con la barra del navegador: escribirle a Alba queda siempre a la vista */
+@media(min-width:981px) and (max-height:720px){.mando #alba-form{grid-template-columns:repeat(4,auto)}.mando #alba-form button{padding:8px 2px}.mando #alba-mic{grid-column:auto}.mando #figuras{grid-template-columns:auto auto}}
 @media(max-width:620px){.mando .opciones{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){#hizo li,#hizo .ahora::before{animation:none}}
