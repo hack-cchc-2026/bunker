@@ -328,18 +328,21 @@ def aconsejar(grafo, proyecto, dias_pago, dias_pactados=None, contratista=None, 
                 return {"proyecto": proyecto, "resultado": "espera_respuesta", "aviso": a["id"], "recomendada": None}
         p = _leer(con, proyecto)
         vigente = next((s["valor"] for s in p["supuestos"] if s["id"] == "dias_pago"), 30)
+        evento = {"dias_pago": dias_pago, "dias_pactados": int(dias_pactados or vigente)}
+        # Si un cobro sigue anunciado para más tarde, esto es solo una pregunta: se responde, y la alerta no cambia.
+        u = con.execute("select propuesta->>'seguimiento' as paso from bunker.avisos where proyecto = %s "
+                        "and propuesta->>'agente' = 'consejero' order by id desc limit 1", (proyecto,)).fetchone()
+        if not origen and u and u["paso"] in ("cerrado", "espera_decision") and con.execute(
+                "select 1 from bunker.cobros where proyecto = %s and pagado is null and pago_anunciado - presentado > %s limit 1",
+                (proyecto, dias_pago)).fetchone():
+            c = comparar({"proyecto": proyecto, "contratista": contratista, "parametros": parametros or {}, "descartadas": [], "evento": evento})
+            return {"proyecto": proyecto, "resultado": "solo_pregunta", "aviso": None, "recomendada": None,
+                    "sin_actuar": {k: c["comparacion"]["sin_actuar"][k] for k in ("saldo_peor", "mes_peor", "sin_caja")}}
         hilo = f"consejero:{proyecto}:{uuid.uuid4()}"
         e = grafo.invoke({"proyecto": proyecto, "hilo": hilo, "contratista": contratista, "parametros": parametros or {},
-                          "origen": origen, "pedido_por": pedido_por, "descartadas": [], "evento": {"dias_pago": dias_pago, "dias_pactados": int(dias_pactados or vigente)}},
+                          "origen": origen, "pedido_por": pedido_por, "descartadas": [], "evento": evento},
                          {"configurable": {"thread_id": hilo}})
         if e["resultado"] == "sin_problema":
-            # Si un cobro sigue anunciado para más tarde, esto fue solo una pregunta: la alerta se queda.
-            u = con.execute("select propuesta->>'seguimiento' as paso from bunker.avisos where proyecto = %s "
-                            "and propuesta->>'agente' = 'consejero' order by id desc limit 1", (proyecto,)).fetchone()
-            if u and u["paso"] in ("cerrado", "espera_decision") and con.execute(
-                    "select 1 from bunker.cobros where proyecto = %s and pagado is null and pago_anunciado - presentado > %s limit 1",
-                    (proyecto, dias_pago)).fetchone():
-                return {"proyecto": proyecto, "resultado": "sin_problema", "aviso": None, "recomendada": None, "sigue_anunciado": True}
             cerrar_todo(con, proyecto)
     return {"proyecto": proyecto, "resultado": e["resultado"], "aviso": e.get("aviso"),
             "recomendada": e["opcion"] if e["resultado"] == "pendiente" else None}

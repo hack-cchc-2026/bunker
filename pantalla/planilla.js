@@ -240,7 +240,7 @@ $('#consejo').onsubmit = ev => {
       const compra = obra.partidas.some(x => x.id === COMPRA) ? COMPRA : null;
       const r = await pedir(`${AGENTES}/proyectos/${encodeURIComponent(OBRA)}/consejero`, {dias_pago: dias, contratista: obra.contratista, compra_partida: compra,
         visto: aviso ? `${aviso.id} ${aviso.propuesta.seguimiento}` : ''});   // si el caso ya cambió, el agente responde 409
-      if (r.sigue_anunciado) throw final(`Con pago a ${dias} días la caja alcanza, pero la inmobiliaria anunció una fecha más tardía. La alerta sigue. Si cambió la fecha, ${p?.seguimiento === 'espera_decision' ? 'rechaza esta propuesta y pega su correo' : 'pega su correo'}.`);
+      if (r.resultado === 'solo_pregunta') throw final(`Con pago a ${dias} días ${r.sin_actuar.sin_caja ? `faltarían ${millones(r.sin_actuar.saldo_peor)} en ${r.sin_actuar.mes_peor}` : 'la caja alcanza'}, pero la inmobiliaria anunció una fecha más tardía. La alerta sigue. Si cambió la fecha, ${p?.seguimiento === 'espera_decision' ? 'rechaza esta propuesta y pega su correo' : 'pega su correo'}.`);
       if (r.resultado === 'sin_problema') throw final(`Con pago a ${dias} días la caja igual alcanza. No hay nada que decidir.`);
     });
   }

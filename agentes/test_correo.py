@@ -175,7 +175,7 @@ class TestRecibir(unittest.TestCase):
         a = self.recibir("Pagaremos el 30 de enero.", "30 de enero")["aviso"]
         consejero.decidir(self.grafo, a, "rechazado", "Ana", "No sirve")
         # Preguntar «¿y si…?» no quita un atraso que sigue anunciado.
-        self.assertTrue(consejero.aconsejar(self.grafo, C, 31)["sigue_anunciado"])
+        self.assertEqual(consejero.aconsejar(self.grafo, C, 31)["resultado"], "solo_pregunta")
         self.assertEqual(self.aviso(a)["propuesta"]["seguimiento"], "cerrado")
         self.assertEqual(self.recibir("Pagaremos el 30 de enero.", "30 de enero")["resultado"], "sin_novedad")
         # La fecha nueva de la inmobiliaria sí la quita, y si vuelve a atrasarse, avisa otra vez.
@@ -221,8 +221,21 @@ class TestRecibir(unittest.TestCase):
         a = self.recibir("Pagaremos el 30 de enero.", "30 de enero")["aviso"]
         consejero.decidir(self.grafo, a, "rechazado", "Ana", "No sirve")
         b = consejero.aconsejar(self.grafo, C, 60)["aviso"]
-        self.assertTrue(consejero.aconsejar(self.grafo, C, 31)["sigue_anunciado"])
+        self.assertEqual(consejero.aconsejar(self.grafo, C, 31)["resultado"], "solo_pregunta")
         self.assertEqual(self.aviso(b)["propuesta"]["seguimiento"], "espera_decision")
+
+    def test_preguntar_un_plazo_intermedio_no_rebaja_la_alerta(self):
+        C = test_consejero.C
+        cobros.anotar(C, "EP 2", 120, P, contratista=test_consejero.K)
+        a = self.recibir("Pagaremos el 1 de marzo.", "1 de marzo")["aviso"]  # 90 días
+        for rechazar in (False, True):
+            if rechazar:
+                consejero.decidir(self.grafo, a, "rechazado", "Ana", "No sirve")
+            r = consejero.aconsejar(self.grafo, C, 60, contratista=test_consejero.K)  # a 60 también falta: 80 - 100 = -20
+            self.assertEqual((r["resultado"], r["sin_actuar"]["saldo_peor"], r["aviso"]), ("solo_pregunta", -20, None))
+            with datos.conectar() as con:
+                u = con.execute("select id, propuesta->>'seguimiento' as paso from bunker.avisos where proyecto = %s order by id desc limit 1", (C,)).fetchone()
+            self.assertEqual((u["id"], u["paso"]), (a, "cerrado" if rechazar else "espera_decision"))
 
     def test_despues_de_un_acuerdo_aplicado_un_atraso_nuevo_avisa(self):
         C = test_consejero.C
