@@ -75,6 +75,6 @@ Archivos: `acciones.py` (opciones y regla, sin IA), `consejero.py` y `vigia.py` 
 - El Consejero trabaja solo para la constructora, con un contratista a la vez, y no combina opciones.
 - La línea supone que el banco la aprueba. El monto que se pide incluye girar para pagar intereses: a 75 días son $323 millones, para un déficit de $315 millones.
 - Si la inmobiliaria cambia el plazo otra vez, se cuenta el atraso completo desde los cobros originales. Si entre medio se cerró un mes o cambió la caja, se cuenta desde la caja vigente, y con medios meses el resultado es aproximado.
-- Solo hay un consejo vivo por obra: pedir otro reemplaza al anterior, aunque esperara respuesta.
+- Solo hay un consejo vivo por obra: si una persona pide otro, reemplaza al anterior, aunque esperara respuesta. Un atraso detectado solo nunca anula un acuerdo ya aprobado: queda anotado y se consulta cuando respondan.
 - `persona` no se verifica: los permisos son T25.
 - Recargar una obra con `api/datos.py` borra sus avisos.

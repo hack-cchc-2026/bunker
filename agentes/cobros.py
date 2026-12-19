@@ -77,6 +77,9 @@ def revisar(grafo, proyecto, hoy=None):
             r = consejero.aconsejar(grafo, proyecto, min(dias, 365), contratista=c["contratista"],
                                     parametros={"compra_partida": c["compra_partida"]} if c["compra_partida"] else {},
                                     origen=_origen(c, hoy, dias, vigente))
+        if r["resultado"] == "espera_respuesta":
+            # Hay un acuerdo aprobado sin respuesta: se deja constancia y se vuelve a mirar cuando respondan.
+            return {**r, "cobro": c["id"], "dias_pago": dias}
         # Se anota al final: si algo falla, mañana se vuelve a intentar.
         for d, otro in nuevos:
             con.execute("update bunker.cobros set dias_consultados = %s where proyecto = %s and id = %s",

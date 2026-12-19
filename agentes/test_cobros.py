@@ -77,6 +77,16 @@ class TestCobros(unittest.TestCase):
         b = consejero.responder(self.grafo, r["aviso"], False, "Ana")
         self.assertEqual(self.aviso(b["aviso_nuevo"])["propuesta"]["origen"]["cobro"], "EP 2")
 
+    def test_no_anula_un_acuerdo_aprobado_que_espera_respuesta(self):
+        self.anotar()
+        a = self.revisar(date(2027, 1, 16))["aviso"]  # 60 días
+        consejero.decidir(self.grafo, a, "aprobado", "Ana")
+        r = self.revisar(date(2027, 1, 31))  # ya son 75
+        self.assertEqual((r["resultado"], r["aviso"]), ("espera_respuesta", a))
+        self.assertEqual(self.aviso(a)["propuesta"]["atraso_mayor"]["dias"], 75)
+        self.assertEqual(consejero.responder(self.grafo, a, True, "Ana")["resultado"], "aplicado")
+        self.assertEqual(self.revisar(date(2027, 1, 31))["dias_pago"], 75)  # respondieron: ahora sí lo consulta
+
     def test_datos_malos(self):
         with self.assertRaises(ValueError):
             self.anotar(pago_anunciado=date(2026, 11, 1))
