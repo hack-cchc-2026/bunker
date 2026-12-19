@@ -58,6 +58,19 @@ def cargar(con, proyectos):
                          s["valor_hoy"], s["fecha_hoy"], s["fuente_hoy"]))
 
 
+
+def guardar_cierre(con, p):
+    """Guarda lo real del mes cerrado y la proyección nueva. La columna `original` no se toca."""
+    for x in p["partidas"]:
+        for mes, c in x["flujo"].items():
+            if mes >= p["mes_actual"]:
+                con.execute("insert into bunker.flujo (proyecto, partida, mes, proyectado, real) values (%s, %s, %s, %s, %s) "
+                            "on conflict (proyecto, partida, mes) do update "
+                            "set proyectado = excluded.proyectado, real = excluded.real",
+                            (p["id"], x["id"], mes, c["proyectado"], c["real"]))
+    con.execute("update bunker.proyectos set mes_actual = %s where id = %s", (p["mes_actual"], p["id"]))
+
+
 if __name__ == "__main__":
     ejemplo = json.loads((AQUI / "ejemplo.json").read_text(encoding="utf-8"))
     with conectar() as con:

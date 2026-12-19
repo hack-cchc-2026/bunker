@@ -13,6 +13,9 @@ Todo se escribió durante el evento. **Los datos de ejemplo son inventados**; la
 | `GET /proyectos/{id}/caja` | Saldo por mes, primer mes sin caja, TIR y ROI |
 | `GET /proyectos/{id}/alertas` | Falta de caja y supuestos que cambiaron |
 | `POST /proyectos/{id}/cierre/simular` | Cierre del mes siguiente: cambios, preguntas, antes y después. **No guarda** |
+| `POST /proyectos/{id}/cierre` | Igual, pero lo deja **pendiente** de aprobación. La proyección no cambia |
+| `POST /cierres/{aviso}/decidir` | Aprueba, edita o rechaza. Al aprobar o editar, guarda el mes |
+| `GET /proyectos/{id}/cierres` | Historial: qué se propuso, quién decidió, cuándo y por qué |
 
 ```bash
 curl -X POST http://100.65.253.46:19005/proyectos/edificio-inmobiliaria/cierre/simular \
@@ -31,15 +34,23 @@ Si falta el dato real de una partida con monto en el mes, es un error: no se tom
 
 `preguntar: true` marca los desvíos de 5 % y 5 millones o más: ahí decide una persona. Ese umbral es un supuesto nuestro.
 
+## Aprobación
+`{"estado": "aprobado|editado|rechazado", "persona": "...", "motivo": "...", "decisiones": {"pies": "quitar"}}`
+
+- `decisiones` va solo al editar. Rechazar exige un motivo y no cambia nada.
+- Cada propuesta guarda los montos reales, las cifras del motor y los supuestos con su fuente y fecha.
+- Si la proyección cambió después de proponer, responde 409 y hay que proponer de nuevo: nadie aprueba cifras que no vio.
+- Una propuesta nueva reemplaza a la pendiente. La planilla original se conserva siempre.
+
 ## Límites
 - Montos en millones de pesos, sin IVA ni conversión de UF.
 - TIR sin crédito ni aportes de socios, pero con gastos financieros. Es `null` si no existe o no es única.
 - En la constructora la TIR sale muy alta porque casi no invierte capital propio: mirar caja y ROI.
 - `valor_hoy` de los supuestos es una copia del 18-12-2026, todavía no se actualiza sola.
-- Actualizar un supuesto aún no recalcula las partidas. Aprobar y guardar un cierre es T20. No hay usuarios ni permisos: es T25.
+- Actualizar un supuesto aún no recalcula las partidas. `persona` no se verifica: los permisos son T25.
 
 ## Para el equipo
-- Pruebas: `cd api && python -m unittest`
-- Recargar el ejemplo: `python datos.py` (solo reemplaza los proyectos de `ejemplo.json`, que sale de `generar_ejemplo.py`).
+- Pruebas: `cd api && python -m unittest` (necesita Postgres; borra su proyecto de prueba)
+- Recargar el ejemplo: `python datos.py` (solo reemplaza los proyectos de `ejemplo.json`, que sale de `generar_ejemplo.py`). Borra los avisos y cierres de esos proyectos.
 - Tablas: `psql hackcchc`, esquema `bunker`. Los `tipo` de la constructora son los mismos de `motor/riesgos.py`.
 - Servicio: `systemctl --user restart hack-api`; registro: `journalctl --user -u hack-api`.
