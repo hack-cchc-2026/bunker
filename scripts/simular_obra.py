@@ -152,7 +152,7 @@ def programa(inicio, entrega, hoy):
 def programa_de(proyecto, hoy):
     """Las tareas de un proyecto de scripts/proyectos_3d.py. Lo que ya debía terminar se da por terminado."""
     tareas = {}
-    for x in proyectos_3d.PROYECTOS[proyecto]["tareas"]:
+    for x in proyectos_3d.proyecto(proyecto)["tareas"]:
         plan = [date.fromisoformat(x["inicio"]), date.fromisoformat(x["termino"])]
         medido = (x["avance_programado_pct"] / 100, x["avance_pct"] / 100) if x["avance_pct"] is not None else (1, 1) if plan[1] < hoy else (0, 0)
         tareas[x["id"]] = {**{k: x[k] for k in ("id", "nombre", "partida", "pisos", "critica", "depende")}, "supuesta": True, "plan": plan, "medido": medido}
@@ -260,9 +260,18 @@ def cajas_del_motor(p, datos):
     return mejor, cierres(motor.atrasar(p, datos["pago"]["dias_avisados"] - datos["pago"]["dias_pactados"])), cierres(con), con
 
 
+def grilla(clave):
+    """Los tres plazos de una obra de la grilla, en un solo archivo. Una línea por plazo, para que pese poco."""
+    return "{\n" + ",\n".join(f'"{plazo}":' + json.dumps(simular(plazo, clave), ensure_ascii=False, separators=(",", ":")) for plazo in PLAZOS) + "\n}\n"
+
+
+def archivo_grilla(clave):
+    return RAIZ / f"pantalla/obra3d-datos-grilla-{clave}.json"
+
+
 def simular(avisado=DIAS_AVISADOS, proyecto=None):
     """Los dos futuros de la obra si avisan que pagarán a `avisado` días. Sin `proyecto`, es el Edificio T3."""
-    otro, datos = proyectos_3d.PROYECTOS.get(proyecto), caso(avisado, proyecto)
+    otro, datos = proyectos_3d.proyecto(proyecto) if proyecto else None, caso(avisado, proyecto)
     plan = {"fecha": proyectos_3d.HOY, "fecha_avance": proyectos_3d.MEDIDO, "partidas": [x for x in otro["tareas"] if x["avance_pct"] is not None]} if otro else leer("planificacion")
     nombre, pisos = (otro["nombre"], otro["pisos"]) if otro else ("Edificio T3", PISOS)
     p, hoy = motor.preparar(datos["proyecto"]), date.fromisoformat(plan["fecha"])
@@ -321,7 +330,7 @@ def simular(avisado=DIAS_AVISADOS, proyecto=None):
                 "caja_falta_clp": faltaria(k, d), "pago": "atrasado" if d >= hoy else "al_dia", "flujo": entra(k, d),
                 **({"linea_disponible_clp": disponible(d)} if k == "rescate" else {})}
 
-    cortes = {dia(inicio, n) for n in range(0, (fin - inicio).days + 1, 7)} | {dia(hoy, -1), hoy, dia(plata, -1), plata, entrega, fin} | {e.entrega for e in casos.values()}
+    cortes = {dia(inicio, n) for n in range(0, (fin - inicio).days + 1, 14 if otro and otro.get("escala") else 7)} | {dia(hoy, -1), hoy, dia(plata, -1), plata, entrega, fin} | {e.entrega for e in casos.values()}
     for m in range(1, 60):  # el motor cierra por mes: ahí la cifra es exacta. El flujo cambia el día 1
         cortes |= {d for d in (motor.fecha_de(p, m), fin_de_mes(p, m)) if d <= fin}
     dias = [{"fecha": d.isoformat(), "plan": {t["id"]: round(interpolar(curva(t, hoy), (d - hoy).days), 4) for t in tareas.values()},
@@ -384,6 +393,9 @@ def simular(avisado=DIAS_AVISADOS, proyecto=None):
     salida["supuestos"] = [x for x in salida["supuestos"] if not x.startswith(fuera)] + [
         f"El contrato, el presupuesto, el programa, la caja y la línea de este proyecto son propios. La caja parte con {miles(valor['caja_constructora_uf'])} UF y el contrato es de {miles(precio)} UF.",
         "La plata de cada mes sale del mismo modelo del Edificio T3 y las salidas, del agente de financiamiento."]
+    if otro.get("escala"):
+        base = proyectos_3d.PROYECTOS[otro["escala"]]
+        salida["supuestos"].append(f"Es una escala de «{base['nombre']}»: contrato, caja inicial y línea crecen en proporción al tamaño, el presupuesto en % es el mismo y la obra dura {otro['meses']} meses.")
     if alcanza:
         salida["textos"]["atraso"] = "La caja alcanza: pagar más tarde no frena la obra."
         salida["supuestos"].insert(1, f"Con pagos a {avisado} días, en el peor mes la caja queda en ${miles(mejor['caja_minima_clp'] / motor.MILLON)} millones. No hace falta pedir plata.")
@@ -409,3 +421,6 @@ if __name__ == "__main__":
         for proyecto in proyectos_3d.PROYECTOS:
             archivo(plazo, proyecto).write_text(texto(simular(plazo, proyecto)), encoding="utf-8")
         print(f"Listo: pago a {plazo} días")
+    for clave in proyectos_3d.CLAVES:
+        archivo_grilla(clave).write_text(grilla(clave), encoding="utf-8")
+    print(f"Listo: {len(proyectos_3d.CLAVES)} obras de la grilla")

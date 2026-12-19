@@ -7,6 +7,7 @@ import os
 import re
 import threading
 import unittest
+from urllib.parse import quote
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
@@ -49,7 +50,7 @@ class Archivos(unittest.TestCase):
             self.assertNotRegex(codigo, rf"(?<![\d.]){re.escape(str(n))}(?!\d)")
 
     def test_no_pide_nada_a_internet_y_trae_su_licencia(self):
-        for nombre in ("obra3d.html", "obra3d.css", "obra3d.js", "obra3d-escena.js"):
+        for nombre in ("obra3d.html", "obra3d.css", "obra3d.js", "obra3d-pedido.js", "obra3d-escena.js"):
             texto = (RAIZ / "pantalla" / nombre).read_text(encoding="utf-8").replace("http://www.w3.org/2000/svg", "")
             self.assertNotRegex(texto, r"https?://|innerHTML|\beval\b", nombre)
         self.assertIn("MIT", (RAIZ / "pantalla/obra3d/LICENSE").read_text(encoding="utf-8"))
@@ -259,7 +260,7 @@ class Obra(unittest.TestCase):
                     with self.subTest(proyecto=clave, dias=dias, ancho=ancho):
                         self.abrir(f"{enlace}&momento=sin-actuar", ancho, alto)
                         self.assertEqual(self.pg.evaluate("[document.querySelector('#proyecto').selectedOptions[0].text, document.querySelector('#plazo').selectedOptions[0].text]"), [nombre, f"{dias} días"])
-                        self.assertEqual(self.texto("#rotulo"), "Proyecto inventado, simulación aproximada")
+                        self.assertEqual(self.texto("#rotulo"), "Simulación con datos inventados")
                         expect(self.pg.locator("#rotulo")).to_be_in_viewport()
                         self.assertEqual(self.revisar(ancho), ([], []))
                         self.foto(f"{clave}-{dias}-sin-{ancho}")
@@ -291,7 +292,7 @@ class Obra(unittest.TestCase):
         self.pg.wait_for_url("**/obra3d.html?proyecto=casas&dias=90")
         for malo in ("?proyecto=torre", "?proyecto=constructor", "?proyecto=casas&dias=105"):
             self.abrir(malo)
-            self.assertEqual(self.texto("#elegir span"), "Eso no está. Elige un proyecto")
+            self.assertEqual(self.texto("#respuesta"), "Eso no está. Elige un proyecto o describe tu obra.")
 
     def test_la_obra_no_queda_bajo_las_cifras(self):
         """El borde de la obra, proyectado con todos los giros de la cámara, contra la columna de la derecha."""
@@ -308,6 +309,127 @@ class Obra(unittest.TestCase):
                             self.assertLessEqual(b["derecha"], (lado["x"] if ancho > 900 else ancho) - 8)
                             self.assertLess(b["abajo"], frase["y"])
                         self.pg.close()
+
+    def test_con_el_selector_la_obra_t3_se_ve_igual(self):
+        """El enlace del gerente: solo se agregan el selector y el campo."""
+        ver = """() => [...['#hueco', '#lado', '#frase', '#plata', '#gantt', '#ver-supuestos'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round); }),
+                       ...['#frase', '#senal', '#avance', '#atraso', '#linea', '#rotulo'].map(s => document.querySelector(s).textContent), ...Object.values(window.obra3d.escena().bordes()).map(Math.round)]"""
+        for ancho, alto in ((1920, 1080), (1366, 768)):
+            vistas = []
+            for inicio in ("?", "?proyecto=t3&"):
+                self.abrir(f"{inicio}momento=sin-actuar", ancho, alto, "3d")
+                self.asentar()
+                vistas.append(self.pg.evaluate(ver))
+                if inicio != "?":
+                    cajas = [self.pg.locator(s).bounding_box() for s in (".marca", "#proyecto", "#plazo", "#frase-obra", "#describir button[type=submit]", "#ver-supuestos")]
+                    for a, b in zip(cajas, cajas[1:]):
+                        self.assertLessEqual(a["x"] + a["width"], b["x"])
+                self.pg.close()
+            self.assertEqual(*vistas)
+
+    def test_los_otros_ejemplos_dicen_que_no_estan_en_alba(self):
+        for consulta, se_ve in (("?", False), ("?proyecto=t3&", False), ("?proyecto=casas&", True), ("?proyecto=seis-pisos&dias=90&", True), ("?describe=edificio+de+9+pisos&", True), ("?describe=un+hospital&", True), ("?describe=hola&", False)):
+            for ancho, alto in ((1920, 1080), (1366, 768), (390, 844)):
+                with self.subTest(consulta=consulta, ancho=ancho):
+                    self.abrir(f"{consulta}momento=sin-actuar", ancho, alto)
+                    letrero = self.pg.locator("#sin-alba")
+                    self.assertEqual(letrero.is_visible(), se_ve)
+                    if se_ve:
+                        self.assertEqual(letrero.text_content(), "Este ejemplo no está conectado a Alba")
+                        a = letrero.bounding_box()
+                        for s in ("#proyecto", "#plazo", "#frase-obra", "#describir button[type=submit]", "#ejemplos summary", "#respuesta", "#ver-supuestos", "#quien", "#hueco" if ancho < 900 else "#senal"):
+                            b = self.pg.locator(s).bounding_box()
+                            if b:
+                                self.assertFalse(a["x"] < b["x"] + b["width"] and b["x"] < a["x"] + a["width"] and a["y"] < b["y"] + b["height"] and b["y"] < a["y"] + a["height"], s)
+                    self.pg.close()
+
+    def test_el_aviso_mas_largo_no_tapa_las_cifras(self):
+        for frase in ("edificio de 1000 pisos a 10 días", "hospital de 9 pisos a 10 días", "hola"):
+            for ancho, alto in ((1920, 1080), (1366, 768), (390, 844)):
+                with self.subTest(frase=frase, ancho=ancho):
+                    self.abrir(f"?describe={quote(frase)}&momento=sin-actuar", ancho, alto)
+                    a = self.pg.locator("#respuesta").bounding_box()
+                    self.assertTrue(a["x"] >= 0 and a["x"] + a["width"] <= ancho)
+                    for s in ("#proyecto", "#plazo", "#frase-obra", "#ejemplos summary", "#ver-supuestos", "#quien", "#senal", "#avance", "#atraso", "#rescatar", "#frase", *(["#hueco"] if ancho < 900 else [])):
+                        b = self.pg.locator(s).bounding_box()
+                        self.assertFalse(a["x"] < b["x"] + b["width"] and b["x"] < a["x"] + a["width"] and a["y"] < b["y"] + b["height"] and b["y"] < a["y"] + a["height"], s)
+                    self.pg.close()
+
+    def test_los_ejemplos_se_abren_con_un_clic_o_con_el_teclado(self):
+        esperado = (("Edificio de 20 pisos a 90 días", "edificio-20", "90", ""), ("Condominio de 40 casas", "casas-36", "75", "Te muestro 36 casas, lo más parecido que tengo calculado."),
+                    ("Un hospital", "seis-pisos", "75", "No tengo un modelo de hospital. Te muestro un edificio de 6 pisos"), ("Un puente", "edificio-10", "75", "No simulo puentes. El problema del pago tardío"))
+        for i, (frase, obra, dias, dice) in enumerate(esperado):
+            for ancho, alto in ((1366, 768), (390, 844)):
+                with self.subTest(frase=frase, ancho=ancho):
+                    self.abrir("?proyecto=t3&momento=sin-actuar", ancho, alto)
+                    boton = self.pg.locator("#ejemplos button", has_text=frase)
+                    self.assertFalse(boton.is_visible())
+                    if i % 2:
+                        self.pg.focus("#ejemplos summary")
+                        self.pg.keyboard.press("Enter")
+                        boton.focus()
+                        self.assertTrue(boton.is_visible())
+                        with self.pg.expect_navigation():
+                            self.pg.keyboard.press("Enter")
+                    else:
+                        self.pg.click("#ejemplos summary")
+                        with self.pg.expect_navigation():
+                            boton.click()
+                    self.pg.wait_for_function("window.obra3d")
+                    self.assertEqual(self.pg.evaluate("['#frase-obra', '#proyecto', '#plazo'].map(s => document.querySelector(s).value)"), [frase, obra, dias])
+                    self.assertIn(dice, self.texto("#respuesta"))
+                    self.assertEqual(self.pg.evaluate("[...document.querySelectorAll('#ejemplos [aria-current]')].map(b => b.textContent)"), [frase])
+                    self.pg.close()
+        self.abrir("?momento=sin-actuar")
+        self.assertFalse(self.pg.locator("#ejemplos").is_visible())
+
+    def test_describir_la_obra(self):
+        for frase, obra, dias, dice in (("edificio de 9 pisos, me pagan a tres meses", "Edificio de 10 pisos", "90", "Te muestro 10 pisos, lo más parecido que tengo calculado."),
+                                        ("treinta y seis casas", "Conjunto de 36 casas", "75", "No dijiste el plazo de pago"), ("edificio de 4 pisos a 60 días", "Edificio de 4 pisos", "60", "")):
+            with self.subTest(frase=frase):
+                self.abrir("?proyecto=t3&momento=sin-actuar")
+                self.pg.fill("#frase-obra", frase)
+                with self.pg.expect_navigation():
+                    self.pg.keyboard.press("Enter")
+                self.pg.wait_for_function("window.obra3d")
+                self.assertEqual(self.pg.evaluate("[document.querySelector('#proyecto').selectedOptions[0].textContent, document.querySelector('#plazo').value]"), [obra, dias])
+                self.assertIn(dice, self.texto("#respuesta"))
+                self.assertEqual(self.texto("#rotulo"), "Simulación con datos inventados")
+                self.assertEqual(self.pg.input_value("#frase-obra"), frase)
+                self.pg.close()
+        self.abrir("?proyecto=casas&dias=75&momento=sin-actuar")
+        self.pg.locator("#frase-obra").press_sequentially("rdf hospital")  # las letras no disparan los atajos de la obra
+        self.assertEqual((self.pg.input_value("#frase-obra"), self.texto("#frase")), ("rdf hospital", SIN_DECIDIR))
+        with self.pg.expect_navigation():
+            self.pg.click("#describir button[type=submit]")
+        self.pg.wait_for_function("window.obra3d")
+        self.assertIn("No tengo un modelo de hospital. Te muestro un edificio de 6 pisos", self.texto("#respuesta"))
+        self.pg.close()
+        self.abrir("?describe=hola&momento=sin-actuar")
+        self.assertEqual(self.pg.evaluate("document.querySelector('#proyecto').value"), "t3")
+        self.assertIn("No reconocí una obra en la frase. Te muestro el Edificio T3.", self.texto("#respuesta"))
+        self.pg.close()
+        for frase in ("edificio de 10 pisos, me pagan a 90 días <img src=x onerror=alert(1)>", "12 casas a 60 días " + "x" * 300):
+            self.abrir("?describe=" + quote(frase) + "&momento=sin-actuar")  # el enlace que arma Alba
+            self.assertEqual(self.pg.input_value("#frase-obra"), frase[:160])
+            self.assertEqual(self.pg.locator("main img").count(), 0)
+            self.assertIn(self.pg.evaluate("document.querySelector('#proyecto').value"), ("edificio-10", "casas-12"))
+            self.pg.close()
+
+    def test_la_grilla_no_queda_bajo_las_cifras(self):
+        for clave in ("casas-6", "casas-12", "casas-18", "casas-36", "casas-48", "casas-60", "edificio-4", "edificio-8", "edificio-10", "edificio-12", "edificio-18", "edificio-20", "edificio-24"):
+            for ancho, alto in ((1920, 1080), (1366, 768), (390, 844)):
+                with self.subTest(clave=clave, ancho=ancho):
+                    self.abrir(f"?proyecto={clave}&dias=90&momento=sin-actuar", ancho, alto, "3d")
+                    self.asentar()
+                    lado, frase = (self.pg.locator(s).bounding_box() for s in ("#lado", "#frase"))
+                    for g in (.22, .38) if clave.startswith("casas") else (.22, .5, .62):
+                        b = self.pg.evaluate("g => window.obra3d.escena().bordes(g)", g)
+                        self.assertGreater(b["izquierda"], 0)
+                        self.assertLessEqual(b["derecha"], (lado["x"] if ancho > 900 else ancho) - 8)
+                        self.assertLess(b["abajo"], frase["y"])
+                    self.assertEqual(self.pg.evaluate("document.documentElement.scrollWidth > innerWidth"), False)
+                    self.pg.close()
 
     def test_las_casas_son_casas_y_avanzan_por_etapas(self):
         self.abrir("?proyecto=casas&dias=75&momento=sin-actuar", 1920, 1080, "3d")
