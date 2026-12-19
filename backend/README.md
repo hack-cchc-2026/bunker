@@ -40,6 +40,7 @@ flowchart LR
 | `notificaciones` | Deja borradores por cargo y urgencia, guarda la decisión y sube al gerente general lo que nadie decidió a tiempo | Listo. No envía nada |
 | `asistente` | Alba conversa con el gerente: habla primero, explica, compara con otro supuesto y pide confirmar | Listo. Se ve en `pantalla/gerente.html` |
 | `puerta` | Lo único que ve el navegador: entrega la pantalla y deja pasar cuatro pedidos. Guarda la llave de la empresa | Listo, sin ingreso con clave |
+| `biblioteca` | Documentos de cada obra por sección, con cita y con permiso. Cada agente lee lo de su tema; los contratos, completos | Aparte, con documentos inventados. No está conectada a los agentes ni a la demo |
 | `conector-ejemplo` | Trae datos de un software **simulado**, los traduce al tema `contratos` y rechaza lo dudoso | Ejemplo aparte, se corre desde la terminal |
 
 ## Probarlo
