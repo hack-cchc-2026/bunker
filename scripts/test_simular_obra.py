@@ -93,6 +93,32 @@ class Simulacion(unittest.TestCase):
         self.assertEqual(DIAS[-1]["rescate"]["multa_uf"], r["multa_sin_uf"])  # nadie ha aceptado todavía
         self.assertEqual(r["multa_con_uf"], 75 * 7)  # el atraso propio no se borra
 
+    def test_el_flujo_calza_con_lo_que_entra_a_la_caja(self):
+        plan, frenada = s.flujo(P, s.COBRO, "ingreso"), s.frenar(P, 45)
+        for m in frenada:
+            for x in DIAS:
+                if x["fecha"] >= F["hoy"] and x["fecha"][:7] == s.motor.fecha_de(P, m["mes"]).isoformat()[:7] and m["mes"] in plan:
+                    self.assertAlmostEqual(x["sin_actuar"]["flujo"], min(1, m["cobro"] / plan[m["mes"]]), delta=1e-4)
+            if s.motor.fecha_de(P, m["mes"]).isoformat() <= F["fin"]:  # «atrasado»: siempre ha cobrado menos que en el plan
+                self.assertLess(sum(y["cobro"] for y in frenada if y["mes"] <= m["mes"]), sum(v for k, v in plan.items() if 9 < k <= m["mes"]))
+        for x in DIAS:
+            for k in CASOS:
+                tarde = x["fecha"] >= F["hoy"]
+                self.assertEqual(x[k]["pago"], "atrasado" if tarde else "al_dia")
+                self.assertTrue(0 <= x[k]["flujo"] <= 1 and (tarde or x[k]["flujo"] == 1))
+
+    def test_el_rescate_parte_cuando_llega_la_plata(self):
+        plata = s.dia(date.fromisoformat(F["hoy"]), s.DIAS_TRAMITE).isoformat()
+        for x in DIAS:
+            a, b = x["sin_actuar"], x["rescate"]
+            if x["fecha"] < plata:
+                self.assertEqual((a["caja_clp"], a["caja_falta_clp"], 0), (b["caja_clp"], b["caja_falta_clp"], b["linea_disponible_clp"]))
+            else:
+                self.assertEqual(b["caja_falta_clp"], 0)
+                self.assertGreater(b["linea_disponible_clp"], 0)
+        mixta = next(o for o in s.agente("agente-financiamiento").comparar(s.caso())["opciones"] if o["id"] == "mixta")
+        self.assertAlmostEqual(min(x["rescate"]["linea_disponible_clp"] for x in DIAS if x["fecha"] >= plata), 200_000_000 - mixta["deuda_clp"], delta=2)
+
     def test_la_carta_no_cuenta_la_caja_ni_cita_leyes(self):
         c = D["carta"]["texto"]
         dias = (D["rescate"]["multa_sin_uf"] - D["rescate"]["multa_con_uf"]) // 75

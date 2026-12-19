@@ -19,7 +19,8 @@ from bunker_shared import motor  # noqa: E402
 
 PISOS, PISO_CORTE = 14, 8
 DIAS_AVISADOS = 75
-DIAS_TRAMITE = 30  # supuesto: lo que demoran el banco y el factoring en entregar la plata
+DIAS_TRAMITE = 30  # supuesto prudente y sin fuente: lo que demoran el banco y el factoring en entregar la plata
+COBRO = {"estado_pago", "retencion"}  # lo que paga la inmobiliaria
 OBRA = {"materiales", "mano_obra", "subcontratos"}  # lo que se gasta solo si la obra avanza
 PARTIDA = {"obra_gruesa": "obra_gruesa", "instalacion_electrica": "instalaciones", "tabiques": "terminaciones", "terminaciones": "terminaciones"}
 DEPENDE = {"terminaciones": ["obra_gruesa"], "tabiques_9_14": ["tabiques", "obra_gruesa"],
@@ -66,29 +67,32 @@ def interpolar(puntos, x):
 
 # --- caja y freno
 
+def flujo(p, tipos, sentido):
+    """Millones proyectados por mes."""
+    por_mes = {}
+    for x in p["partidas"]:
+        if x["tipo"] in tipos and x["sentido"] == sentido:
+            for m, c in x["flujo"].items():
+                por_mes[m] = por_mes.get(m, 0) + c["proyectado"]
+    return por_mes
+
+
 def frenar(p, demora_dias, extra=None):
-    """[{mes, ritmo, caja, hecho}] desde hoy, en millones: la obra avanza solo lo que puede pagar.
+    """[{mes, ritmo, caja, cobro, hecho}] desde hoy, en millones: la obra avanza solo lo que puede pagar.
 
     Cada mes entran los cobros y se pagan los gastos generales y el IVA. Con lo que queda se paga la obra del mes: si alcanza para la
     mitad, avanza la mitad. Lo no hecho se corre: no se paga ni se cobra todavía. `extra` es plata de afuera por mes.
     """
-    def flujo(tipos, sentido):
-        por_mes = {}
-        for x in p["partidas"]:
-            if x["tipo"] in tipos and x["sentido"] == sentido:
-                for m, c in x["flujo"].items():
-                    por_mes[m] = por_mes.get(m, 0) + c["proyectado"]
-        return por_mes
-    obra, generales, iva, cobro = flujo(OBRA, "egreso"), flujo({"gastos_generales"}, "egreso"), flujo({"iva"}, "egreso"), flujo({"estado_pago"}, "ingreso")
-    retenido, retenemos = flujo({"retencion"}, "ingreso"), flujo({"retencion"}, "egreso")
+    obra, generales, iva, cobro = flujo(p, OBRA, "egreso"), flujo(p, {"gastos_generales"}, "egreso"), flujo(p, {"iva"}, "egreso"), flujo(p, {"estado_pago"}, "ingreso")
+    retenido, retenemos = flujo(p, {"retencion"}, "ingreso"), flujo(p, {"retencion"}, "egreso")
     hoy, ultimo, demora = p["mes_actual"], max(obra), demora_dias / 30
     caja = next(m["saldo"] for m in motor.falta_caja.indicadores(p)["meses"] if m["mes"] == hoy)
-    entra, debe_iva, salida, hecho = {}, {hoy + 1: iva[hoy + 1]}, [], float(hoy + 1)  # `hecho`: en qué mes del programa va la obra
+    entra, devuelve, debe_iva, salida, hecho = {}, {}, {hoy + 1: iva[hoy + 1]}, [], float(hoy + 1)  # `hecho`: en qué mes del programa va la obra
     motor.repartir(entra, hoy + 1 + demora, cobro[hoy + 1])
     termino, mes = None, hoy
     while mes < 60 and (termino is None or mes < termino + 6):
         mes += 1
-        caja += entra.get(mes, 0) + (extra or {}).get(mes, 0) - debe_iva.get(mes, 0)
+        caja += entra.get(mes, 0) + (extra or {}).get(mes, 0) - debe_iva.get(mes, 0) - devuelve.get(mes, 0)
         if hecho < max(generales) + 1 - 1e-9:
             caja -= generales[min(mes, max(generales))]
         resto, partio = 1.0, hecho
@@ -102,14 +106,14 @@ def frenar(p, demora_dias, extra=None):
             motor.repartir(entra, mes + 1 + demora, cobro.get(k + 1, 0) * paso)
             if alcanza < 1:
                 break
-        ritmo = 1 if termino else hecho - partio
+        ritmo = 1 if hecho >= ultimo + 1 - 1e-9 else hecho - partio
         if termino is None and hecho >= ultimo + 1 - 1e-9:
             termino = mes
             for m, monto in retenido.items():
                 motor.repartir(entra, m + mes - ultimo + demora, monto)
             for m, monto in retenemos.items():
-                entra[m + mes - ultimo] = entra.get(m + mes - ultimo, 0) - monto
-        salida.append({"mes": mes, "ritmo": ritmo, "caja": caja, "hecho": hecho})
+                devuelve[m + mes - ultimo] = monto
+        salida.append({"mes": mes, "ritmo": ritmo, "caja": caja, "cobro": entra.get(mes, 0), "hecho": hecho})
     return salida
 
 
@@ -196,9 +200,9 @@ Estimados:
 
 Recibimos su aviso: los estados de pago del Edificio T3 se pagarán a {DIAS_AVISADOS} días y no a 30, como se pactó.
 
-Ese cambio nos obliga a reordenar el programa de la obra. Mientras lo hacemos, el avance de enero será menor al previsto.
+Ese cambio nos obliga a reorganizar el financiamiento de la obra. Esa gestión toma tiempo y, mientras la hacemos, el avance será menor al programado.
 
-Por esta causa solicitamos un aumento de plazo de {dias} días corridos. La fecha de entrega pasaría del {hablada(entrega_plan)} al {hablada(dia(entrega_plan, dias))}.
+Por eso solicitamos un aumento de plazo de {dias} días corridos [revisar con el contrato]. La fecha de entrega pasaría del {hablada(entrega_plan)} al {hablada(dia(entrega_plan, dias))}.
 
 Adjuntaremos el programa actualizado. Agradecemos una respuesta por escrito antes del [fecha] y quedamos disponibles para revisarlo en una reunión.
 
@@ -222,7 +226,7 @@ def cierres(proyecto):
 
 
 def cajas_del_motor(p, datos):
-    """(salida recomendada, caja con pago tardío, caja con esa salida), las dos con la obra a ritmo normal."""
+    """(salida recomendada, caja con pago tardío, caja con esa salida, el proyecto con esa salida), con la obra a ritmo normal."""
     financiamiento = agente("agente-financiamiento")
     c = financiamiento.comparar(datos)
     mejor = next(o for o in c["opciones"] if o["id"] == c["recomendada"])
@@ -230,7 +234,7 @@ def cajas_del_motor(p, datos):
     ceder = {m for m in motor.meses_de_cobro(p, datos["horizonte_meses"]) if motor.fecha_de(p, m).isoformat() in meses}
     con = financiamiento.con_factoring(p, datos, ceder)[0]
     con = motor.con_linea(con, datos["linea"]["tasa_mensual_pct"], datos["linea_roja_clp"], datos["horizonte_meses"])[0]
-    return mejor, cierres(motor.atrasar(p, DIAS_AVISADOS - datos["pago"]["dias_pactados"])), cierres(con)
+    return mejor, cierres(motor.atrasar(p, DIAS_AVISADOS - datos["pago"]["dias_pactados"])), cierres(con), con
 
 
 def simular():
@@ -247,7 +251,7 @@ def simular():
     atrasada = max((x for x in plan["partidas"] if x["critica"]), key=medir)
     propio, parte = medir(atrasada), date.fromisoformat(atrasada["inicio"])
 
-    mejor, normal, rescatada = cajas_del_motor(p, datos)
+    mejor, normal, rescatada, con = cajas_del_motor(p, datos)
     ayuda = {m: rescatada[m] - normal[m] for m in normal}
     ayuda = {m: x - ayuda.get(m - 1, 0) for m, x in ayuda.items()}  # por mes, no acumulada
     demora = DIAS_AVISADOS - datos["pago"]["dias_pactados"]
@@ -259,7 +263,24 @@ def simular():
              "rescate": Escenario(lambda d: ritmo(frenada if d <= plata else sigue, d), tareas, hoy, propio)}
     linea = lambda cierre: [(fin_de_mes(p, m).toordinal(), motor.a_pesos(v)) for m, v in sorted(cierre.items())]
     caja = {"sin_actuar": linea({**{m: v for m, v in normal.items() if m <= p["mes_actual"]}, **{m: x["caja"] for m, x in frenada.items()}}), "rescate": linea(rescatada)}
-    a_ritmo_normal = {"sin_actuar": linea(normal), "rescate": linea(rescatada)}
+    sin_plata = [x for x in caja["sin_actuar"] if x[0] <= plata.toordinal()] + [(plata.toordinal(), interpolar(caja["sin_actuar"], plata.toordinal()))]
+    caja["rescate"] = sin_plata + [x for x in caja["rescate"] if x[0] > plata.toordinal()]  # sube recién cuando llega la plata
+    faltaria = lambda k, d: 0 if k == "rescate" and d >= plata else max(0, -round(interpolar(linea(normal), d.toordinal())))
+
+    de_la_linea = {k: next((x["flujo"] for x in con["partidas"] if x["id"] == f"linea_{k}_1"), {}) for k in ("giro", "pago")}
+    deuda, cupo = {}, datos["linea"]["cupo_clp"] / motor.MILLON
+    for m in range(p["mes_actual"] + 1, max(rescatada) + 1):
+        giro, pago = (de_la_linea[k].get(m, {"proyectado": 0})["proyectado"] for k in ("giro", "pago"))
+        deuda[m] = deuda.get(m - 1, 0) + giro - pago
+    disponible = lambda d: round(interpolar(linea({m: cupo - x for m, x in deuda.items()}), d.toordinal())) if d >= plata else 0
+
+    cobros = {"plan": flujo(p, COBRO, "ingreso"), "sin_actuar": {m: x["cobro"] for m, x in frenada.items()}, "rescate": flujo(con, COBRO, "ingreso")}
+    quedan = [x for m, x in cobros["plan"].items() if m > p["mes_actual"]]
+
+    def entra(k, d):
+        """Lo que paga la inmobiliaria ese mes contra lo que tocaba en el plan. Sin cobros en el plan, contra el promedio."""
+        m = mes_de(d)
+        return 1 if d < hoy else round(min(1, cobros[k].get(m, 0) / cobros["plan"].get(m, sum(quedan) / len(quedan))), 4)
     fin = dia(max(e.entrega for e in casos.values()), 14)
 
     precio, pct = valor["contrato_uf"], leer("contratos")["condiciones"]["multa"]["valor"]
@@ -267,21 +288,21 @@ def simular():
     multa = lambda dias: round(min(uf_dia * max(0, dias), tope))
     pide = (casos["rescate"].entrega - entrega).days - propio  # solo lo que causó el cambio de pago
 
-    ultimo = max(date.fromisoformat(x["presentado"]) for x in leer("contratos")["estados_de_pago"])
-    llega = dia(ultimo, DIAS_AVISADOS)  # el primer pago con el plazo nuevo
-
     def foto(k, d):
         e, x = casos[k], d.toordinal()
         return {"avance": {t["id"]: round(e.avance(t, d), 4) for t in tareas.values()}, "atraso_dias": e.atraso(d, parte),
                 "multa_uf": multa((min(d, e.entrega) - entrega).days), "caja_clp": round(interpolar(caja[k], x)),
-                "caja_falta_clp": max(0, -round(interpolar(a_ritmo_normal[k], x))), "pago": "cortado" if hoy <= d < llega else "al_dia"}
+                "caja_falta_clp": faltaria(k, d), "pago": "atrasado" if d >= hoy else "al_dia", "flujo": entra(k, d),
+                **({"linea_disponible_clp": disponible(d)} if k == "rescate" else {})}
 
-    cortes = {dia(inicio, n) for n in range(0, (fin - inicio).days + 1, 7)} | {hoy, dia(llega, -1), llega, entrega, fin} | {e.entrega for e in casos.values()}
-    cortes |= {d for m in range(1, 60) if (d := fin_de_mes(p, m)) <= fin}  # el motor cierra por mes: ahí la cifra es exacta
+    cortes = {dia(inicio, n) for n in range(0, (fin - inicio).days + 1, 7)} | {dia(hoy, -1), hoy, dia(plata, -1), plata, entrega, fin} | {e.entrega for e in casos.values()}
+    for m in range(1, 60):  # el motor cierra por mes: ahí la cifra es exacta. El flujo cambia el día 1
+        cortes |= {d for d in (motor.fecha_de(p, m), fin_de_mes(p, m)) if d <= fin}
     dias = [{"fecha": d.isoformat(), "plan": {t["id"]: round(interpolar(curva(t, hoy), (d - hoy).days), 4) for t in tareas.values()},
              "sin_actuar": foto("sin_actuar", d), "rescate": foto("rescate", d)} for d in sorted(cortes)]
 
     iso = lambda par: [x.isoformat() for x in par]
+    meses_tarde, cerca = round((casos["sin_actuar"].entrega - entrega).days / 30), round(multa((casos["sin_actuar"].entrega - entrega).days), -3)
     millones = f"{mejor['costo_clp'] / motor.MILLON:.1f}".replace(".", ",")
     return {
         "rotulo": "Simulación con datos inventados", "obra": "Edificio T3", "pisos": PISOS, "uf_clp": uf["valor"], "uf_fecha": uf["fecha"],
@@ -292,10 +313,12 @@ def simular():
         "tareas": [{**{k: t[k] for k in ("id", "nombre", "partida", "pisos", "critica", "supuesta")}, "plan": iso(t["plan"]),
                     **{k: iso(e.fechas[t["id"]]) for k, e in casos.items()}} for t in tareas.values()],
         "dias": dias,
+        "textos": {"atraso": f"Si nadie decide, la entrega se atrasa unos {meses_tarde} meses.",
+                   "multa": f"Multa: cerca de {miles(cerca)} UF, proyectada y por confirmar."},
         "rescate": {"titulo": "Banco y factoring: la obra sigue",
                     "mensaje": f"La obra retoma su ritmo. Nueva entrega: {hablada(casos['rescate'].entrega)}.",
                     "costo_clp": mejor["costo_clp"], "multa_sin_uf": multa(propio + pide), "multa_con_uf": multa(propio),
-                    "condicion": f"Solo si la inmobiliaria acepta {pide} días más, la multa baja de {miles(multa(propio + pide))} a {miles(multa(propio))} UF. Aún no responde."},
+                    "condicion": f"Solo si aceptan {pide} días más, la multa baja de {miles(multa(propio + pide))} a {miles(multa(propio))} UF. Aún no responde."},
         "carta": carta(pide, entrega, hoy),
         "supuestos": [
             "Todo es inventado: la obra, el programa y las cifras.",
@@ -308,9 +331,10 @@ def simular():
             f"La obra gruesa de los pisos 1 al {PISO_CORTE} se da por terminada. Sus fechas son supuestas.",
             f"La fecha de entrega es supuesta: {hablada(entrega)}, el último día de la obra en el modelo de caja.",
             f"Multa por confirmar: {str(pct).replace('.', ',')} % diario de {miles(precio)} UF, el precio del contrato sin IVA. Son {miles(uf_dia)} UF por día desde la entrega. El tope de {valor['tope_multa']} % es supuesto: el contrato del caso no trae tope.",
-            f"«Cortado» va desde el aviso hasta el {hablada(llega)}, cuando llega el primer pago a {DIAS_AVISADOS} días. Después los pagos llegan con ese plazo. El rescate no cambia cuándo paga la inmobiliaria.",
-            f"Rescate: usar la línea del banco y ceder {mejor['facturas']} facturas cuando se presenten. Cuesta ${millones} millones y en los meses más justos la caja queda en ${miles(max(0, mejor['caja_minima_clp']))}.",
-            f"El banco y el factoring demoran {DIAS_TRAMITE} días en entregar la plata. Hasta entonces la obra se frena igual: de ahí salen los {pide} días que se piden. La caja y el costo del rescate no incluyen esa demora.",
+            "Desde el aviso los pagos van atrasados hasta el final. `flujo` es lo que paga la inmobiliaria a la constructora cada mes, comparado con el plan: 1 es completo. Sin actuar también baja porque la obra frenada cobra menos. En el rescate baja más cuando paga una factura cedida, porque esa plata va al factoring.",
+            f"La cuenta es mensual: reparte cada pago a {DIAS_AVISADOS} días entre dos meses. Si llega entero en el segundo, falta más plata y hay que recalcular el rescate.",
+            f"Rescate: usar la línea del banco y ceder {mejor['facturas']} facturas cuando se presenten. Cuesta ${millones} millones y en los meses más justos la caja queda en ${miles(max(0, mejor['caja_minima_clp']))}: ahí cubre la línea. `linea_disponible_clp` es lo que queda del cupo.",
+            f"El banco y el factoring demoran {DIAS_TRAMITE} días en entregar la plata, hasta el {hablada(plata)}. Es un supuesto prudente y sin fuente. Hasta entonces la obra se frena igual: de ahí salen los {pide} días que se piden. El costo del rescate y los cierres de mes no incluyen esa demora.",
         ],
     }
 
