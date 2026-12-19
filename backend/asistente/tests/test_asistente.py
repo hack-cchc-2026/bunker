@@ -70,7 +70,7 @@ class Conversar(unittest.TestCase):
 
     def test_dice_solo_lo_que_le_toca_al_gerente(self):
         otro = aviso("materiales/x", "critica")  # le toca a otro cargo
-        for avisos, dice in (([aviso()], None), ([aviso(), otro], None), ([aviso(subio=True), otro], "Te toca una decisión."),
+        for avisos, dice in (([aviso()], None), ([aviso(), otro], None), ([aviso(subio=True), otro], None),
                              ([aviso(subio=True), aviso("financiamiento/pago/salida", "media", "Gerente general"), otro], "Te tocan 2 decisiones: 1 crítica y 1 más."),
                              ([aviso(subio=True), aviso("materiales/x", subio=True)], "Te tocan 2 decisiones, todas críticas.")):
             self.m, self.v = Memoria(), Vecinos(*avisos)

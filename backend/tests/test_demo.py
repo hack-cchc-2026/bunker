@@ -56,7 +56,7 @@ class Demo(unittest.TestCase):
             self.assertIn("56 días", despues["financiamiento/pago/salida"]["titulo"])
             self.assertIn("Calza con: Correo de la inmobiliaria", despues["caja/falta"]["respaldo"])
             self.assertIn("$314.900.000", next(o for o in b.semaforo() if o["obra_id"] == OBRA)["razon"])
-            self.assertIn("la plata no va a alcanzar", b.conversacion()[-1]["texto"])
+            self.assertIn("Te van a faltar $314,9 millones en Edificio T3", b.conversacion()[-1]["texto"])
             self.assertEqual(self.por_la_puerta(b, "GET", "/v1/correos").json(), b.correos())
 
             self.assertFalse(b.correo("Pagaremos 45 días más tarde.")["leido"])
