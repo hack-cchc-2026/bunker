@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es-CL"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="data:,"><title>Bunker: centro de mando</title><link rel="stylesheet" href="estilo.css"><link rel="stylesheet" href="consejo.css"><link rel="stylesheet" href="alba.css"><link rel="stylesheet" href="mando.css"></head><body class="mando">
+<link rel="icon" href="data:,"><title>Bunker: centro de mando</title><link rel="stylesheet" href="estilo.css"><link rel="stylesheet" href="consejo.css"><link rel="stylesheet" href="alba.css"><link rel="stylesheet" href="mando.css"><link rel="stylesheet" href="sesion.css"></head><body class="mando">
 <header><b>Bunker</b><nav aria-label="Vistas"><a href="mando.html" aria-current="page">Atraso de pago</a><a href="planilla.html">Planilla</a><a href="index.html">Cierre de mes</a><a href="cargar.html">Cargar obra</a><a href="flujo.html">Cómo funciona</a></nav></header>
 <p id="error" role="alert" hidden></p>
 <div class="sala">
@@ -24,6 +24,7 @@
       </g></g>
   </svg>
   <div id="alba-voz"><p id="alba-linea"><span id="alba-dicho"></span><span id="alba-resto"></span></p><p id="alba-pie"><span id="alba-oido" role="status"></span><span id="alba-fuente"></span></p></div>
+  <div id="alba-llamada"></div>
   <div id="alba-inicio"><button id="alba-partir" class="pri">Hablar con Alba</button><button id="alba-sigueme">Sígueme mientras hablo</button></div>
   <div id="hizo"><h2>Lo que hice</h2><ol></ol></div>
   <form id="alba-form"><button id="alba-vivo" type="button" aria-pressed="false" title="Cuenta el caso y la pantalla te sigue">En vivo</button><button id="alba-mic" type="button" aria-pressed="false" title="Hazle una pregunta">Hablar</button><input id="alba-texto" aria-label="Escríbele a Alba" placeholder="¿Y si nos pagan a 75 días?" maxlength="300" autocomplete="off"><button>Preguntar</button><button id="alba-callar" type="button">Callar</button></form>
@@ -32,4 +33,4 @@
 </div>
 <footer>Edificio ficticio, en millones de pesos. Supuestos sin validar. Bunker no envía mensajes: los envía una persona.</footer>
 
-<script type="module" src="consejo.js"></script><script type="module" src="alba.js"></script><script type="module" src="mando.js"></script><script type="module" src="avatar.js"></script></body></html>
+<script type="module" src="consejo.js"></script><script type="module" src="alba.js"></script><script type="module" src="alba-llamada.js"></script><script type="module" src="mando.js"></script><script type="module" src="avatar.js"></script></body></html>

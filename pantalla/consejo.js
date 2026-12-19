@@ -1,6 +1,5 @@
 // Opciones del Consejero ante un pago más tardío. Toda cifra sale de las API; aquí no se calcula la caja.
-const BASE = `http://${location.hostname}`, API = `${BASE}:19005`, AGENTES = `${BASE}:19007`;
-const OBRA = new URLSearchParams(location.search).get('obra') || 'edificio-t3-constructora';
+import {API, AGENTES, OBRA, sesion, obras, pedir, campoNombre} from './sesion.js';
 const CONTRATISTA = OBRA.replace(/constructora$/, 'contratista');
 const COMPRA = 'materiales__terminaciones_out';
 const DESTINO = {calendario: 'la inmobiliaria', traspaso: 'los contratistas y proveedores', compra: 'el proveedor', linea: 'el banco'};
@@ -12,14 +11,6 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&
 const plata = n => `${Math.round(n) < 0 ? '−' : ''}$${Math.abs(Math.round(n)).toLocaleString('es-CL')} M`;
 let obra, aviso, elegida, corregido = null, ocupado = false;   // corregido: mensaje que la persona editó
 
-async function pedir(url, cuerpo) {
-  const r = await fetch(url, cuerpo && {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(cuerpo)});
-  if (!r.ok) {
-    const {detail} = await r.json().catch(() => ({}));
-    throw new Error(typeof detail === 'string' ? detail : `el servidor respondió ${r.status}`);
-  }
-  return r.json();
-}
 const mes = m => {
   const [a, mm] = obra.mes_inicio.split('-').map(Number);
   return new Date(a, mm - 2 + m, 1).toLocaleDateString('es-CL', {month: 'short'}).replace('.', '');
@@ -152,7 +143,6 @@ function veredicto(p) {
   const el = !k ? '.' : k.sin_caja ? `${c.sin_caja ? ' y' : ', pero'} tu contratista queda sin caja en ${k.sin_caja}.` : c.sin_caja ? '. Tu contratista no queda en rojo.' : ' y tu contratista tampoco queda en rojo.';
   return `<p class="veredicto ${c.sin_caja || k?.sin_caja ? 'mal' : ''}">${esc((p.seguimiento === 'espera_respuesta' ? `Si aceptan, ${yo[0].toLowerCase()}${yo.slice(1)}` : yo) + el)}</p>`;
 }
-const campoNombre = '<label for="persona">Tu nombre</label><input id="persona" required maxlength="80" autocomplete="name">';
 
 function formDecision(p) {
   const propia = elegida && elegida === p.opcion;
@@ -261,12 +251,12 @@ $('#consejo').oninput = ev => { if (ev.target.id === 'mensaje') corregido = ev.t
 $('#consejo').onchange = ev => {
   if (ev.target.name !== 'opcion') return;
   elegida = ev.target.value;
-  const nombre = $('#persona').value, motivo = $('#motivo').value;
+  const nombre = $('#persona')?.value, motivo = $('#motivo').value;
   const p = aviso.propuesta, o = opcion(p), faltaba = !G.empresa?.v || (o.contratista && G.contratista && !G.contratista.v);
   if (faltaba) { $('#curvas').innerHTML = curvas(p); activar(); }   // no había opción elegida: aún no existe la curva
   else { mover('empresa', o.constructora.meses); if (o.contratista) mover('contratista', o.contratista.meses); }
   $('#veredicto').innerHTML = veredicto(p); $('#accion').innerHTML = formDecision(p);
-  $('#persona').value = nombre; $('#motivo').value = motivo;
+  if (!sesion) $('#persona').value = nombre; $('#motivo').value = motivo;
 };
 $('#consejo').onclick = async ev => {
   if (ev.target.id === 'ejemplo') { $('#texto').value = EJEMPLO; return $('#texto').focus(); }
@@ -296,7 +286,7 @@ $('#consejo').onsubmit = ev => {
       if (r.resultado === 'sin_problema') throw final(`Con pago a ${dias} días la caja igual alcanza. No hay nada que decidir.`);
     });
   }
-  if (!persona) return falla(new Error('Escribe tu nombre.'));
+  if (!sesion && !persona) return falla(new Error('Escribe tu nombre.'));
   if (ev.target.id === 'responder') return hacer(b, 'Guardando…', () => pedir(`${AGENTES}/avisos/${aviso.id}/respuesta`, {acepta: b.value === 'si', persona}));
   const motivo = $('#motivo').value.trim() || null;
   if (b.value === 'rechazar') {
@@ -309,11 +299,11 @@ $('#consejo').onsubmit = ev => {
   return hacer(b, 'Guardando…', () => pedir(`${AGENTES}/avisos/${aviso.id}/decidir`, {estado: Object.keys(cambios).length ? 'editado' : 'aprobado', persona, motivo, ...cambios}));
 };
 
-function falla(e) { $('#error').hidden = false; $('#error').textContent = e.message === 'Failed to fetch' ? 'No hay conexión con Bunker. Revisa los puertos 19005 y 19007 y recarga.' : e.message; scrollTo(0, 0); }
+function falla(e) { $('#error').hidden = false; $('#error').textContent = e.message === 'Failed to fetch' ? 'No hay conexión con Bunker. Recarga la página.' : e.message; scrollTo(0, 0); }
 const estadoDe = a => a && `${a.id} ${a.propuesta.seguimiento} ${cajaCambio(a)}`;
 async function cargar(soloSiCambio) {
   const id = encodeURIComponent(OBRA), previo = obra && estadoDe(aviso);
-  const [o, caja, avisos, obras, cobros] = await Promise.all([pedir(`${API}/proyectos/${id}`), pedir(`${API}/proyectos/${id}/caja`), pedir(`${AGENTES}/avisos?proyecto=${id}`), pedir(`${API}/proyectos`),
+  const [o, caja, avisos, cobros] = await Promise.all([pedir(`${API}/proyectos/${id}`), pedir(`${API}/proyectos/${id}/caja`), pedir(`${AGENTES}/avisos?proyecto=${id}`),
     pedir(`${AGENTES}/proyectos/${id}/cobros`).catch(() => [])]);   // sin cobros anotados, queda el formulario de días
   obra = {...o, caja, contratista: CONTRATISTA !== OBRA && obras.some(x => x.id === CONTRATISTA) ? CONTRATISTA : null,
     cobro: cobros.find(x => !x.pagado) ?? null};
@@ -321,10 +311,12 @@ async function cargar(soloSiCambio) {
   if (soloSiCambio && estadoDe(nuevo) === previo) return;
   // Si es la misma propuesta y solo cambió la caja, lo que la persona escribió sigue ahí.
   const misma = nuevo?.id === aviso?.id && nuevo?.propuesta.seguimiento === 'espera_decision' && $('#decidir');
-  const escrito = misma && [$('#persona').value, $('#motivo').value];
+  const escrito = misma && [$('#persona')?.value, $('#motivo').value];
   aviso = nuevo;
   if (!misma) { corregido = null; elegida = aviso?.propuesta.opcion; }
   pintar();
-  if (escrito) [$('#persona').value, $('#motivo').value] = escrito;
+  if (escrito) { if (!sesion) $('#persona').value = escrito[0]; $('#motivo').value = escrito[1]; }
 }
 cargar().catch(e => { $('#consejo').innerHTML = ''; falla(e); });
+// La voz puede cambiar el caso: entonces se vuelve a leer, sin borrar lo que la persona escribe.
+addEventListener('bunker:actualizar', ev => { if (!ocupado) ev.detail?.hecho(cargar(true).catch(() => {})); });
