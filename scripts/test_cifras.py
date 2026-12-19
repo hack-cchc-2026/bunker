@@ -21,6 +21,11 @@ class Cifras(unittest.TestCase):
         for tasa in cifras.TASAS:
             self.assertEqual(cifras.opciones(tasa_linea_mensual_pct=tasa)["recomendada"], "calendario")
 
+    def test_avisa_que_45_dias_dependen_de_la_fecha(self):
+        acuerdo = next(x for x in cifras.opciones()["opciones"] if x["id"] == "calendario")["constructora"]["saldo_peor"]
+        self.assertLess(cifras.pago_entero(2), 0)
+        self.assertTrue(cifras.pago_entero(2) < acuerdo < cifras.pago_entero(1))
+
     def test_la_tasa_maxima_depende_del_monto(self):
         self.assertAlmostEqual(cifras.maxima_mensual(320), 0.8375)  # unas 7.700 UF
         self.assertAlmostEqual(cifras.maxima_mensual(200), 2.5025)  # unas 4.800 UF
