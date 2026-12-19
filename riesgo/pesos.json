@@ -1,0 +1,38 @@
+{
+ "ipc": {
+  "peso_expertos": 1.0,
+  "casos": 179,
+  "desde": "2011-02",
+  "hasta": "2025-12",
+  "error_expertos": 1.54,
+  "error_sigue_igual": 2.02,
+  "error_elegido": 1.54,
+  "bajo": -1.1,
+  "alto": 3.7,
+  "error_en": "puntos"
+ },
+ "tpm": {
+  "peso_expertos": 1.0,
+  "casos": 191,
+  "desde": "2010-02",
+  "hasta": "2025-12",
+  "error_expertos": 1.06,
+  "error_sigue_igual": 1.7,
+  "error_elegido": 1.06,
+  "bajo": -1.1,
+  "alto": 2.7,
+  "error_en": "puntos"
+ },
+ "g_dolar": {
+  "peso_expertos": 0.5,
+  "casos": 191,
+  "desde": "2010-02",
+  "hasta": "2025-12",
+  "error_expertos": 8.56,
+  "error_sigue_igual": 8.63,
+  "error_elegido": 8.49,
+  "bajo": -7.97,
+  "alto": 16.38,
+  "error_en": "%"
+ }
+}

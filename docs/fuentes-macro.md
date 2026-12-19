@@ -16,8 +16,23 @@
 
 mindicador.cl republica datos del Banco Central: sirve si se cae la página, no como segunda opinión.
 
-## Lo que esperan los expertos
-Encuesta de Expectativas Económicas del Banco Central, diciembre de 2026, a 11 meses: inflación 3,3 %, tasa 4,5 % y dólar $950. Es una referencia para comparar escenarios. No entra sola al cálculo ni genera avisos.
+## Proyección a 11 meses: cuánto pesa cada fuente
+El peso no es una opinión: es el que menos se equivocó al comparar la Encuesta de Expectativas Económicas del Banco Central con lo que pasó 11 meses después, desde 2010 (`riesgo/proyeccion.py`, resultados en `riesgo/pesos.json`).
+
+| Dato | Error medio de los expertos | Error medio de «sigue igual» | Peso de los expertos |
+|---|---|---|---|
+| Inflación | 1,54 puntos | 2,02 puntos | 100 % |
+| Tasa | 1,06 puntos | 1,70 puntos | 100 % |
+| Dólar | 8,56 % | 8,63 % | 50 %, es un empate |
+
+El rango bajo y alto deja afuera el 10 % de los errores más grandes hacia cada lado. Es un escenario para comparar: no guarda nada ni cambia la caja sola.
+
+**Límites.** Los pesos se eligieron con la misma historia en que se miden. Los casos son mensuales y se traslapan, así que hay menos evidencia de la que sugiere el número. Entre 2018 y 2022 los expertos fallaron mucho más (2,6 puntos en inflación). Juntar los tres valores altos es un extremo, no lo más probable.
+
+**Otras fuentes**
+- Cochilco: cobre a US$ 5,95 la libra en promedio para 2027, del [30 de octubre de 2026](https://www.cochilco.cl/web/cochilco-eleva-proyeccion-del-precio-del-cobre-a-us595-para-2027/). Es referencia sin peso: falta medir sus aciertos.
+- Informe de Política Monetaria del Banco Central: sirve para contexto. No tiene peso propio todavía.
+- La prensa, como el Diario Financiero: sirve para enterarse. Si cita al Banco Central no se cuenta aparte, porque sería contar dos veces la misma proyección.
 
 ## A mano
 | Dato | De dónde | Por qué no es automático |
@@ -34,3 +49,15 @@ Encuesta de Expectativas Económicas del Banco Central, diciembre de 2026, a 11 
 4. **Sueldos de la construcción.** Usamos el índice de toda la economía.
 
 **Uso permitido:** el Banco Central deja reproducir y adaptar sus datos si se lo menciona como dueño. [Condiciones](https://si3.bcentral.cl/estadisticas/Principal1/Web_Services/terminos_condiciones.html).
+
+## Efecto en la obra de ejemplo, 19-12-2026
+Peor caja de la constructora, en $ millones, si los tres datos se mueven juntos:
+
+| Escenario | Inflación | Tasa | Dólar | Pago a 30 días | Pago a 75 días |
+|---|---|---|---|---|---|
+| Como hoy | 4,8 % | 4,75 % | $1.013 | 419 | −315 |
+| Bajo | 2,2 % | 3,4 % | $903 | 441 | −302 |
+| Esperado | 3,3 % | 4,5 % | $981 | 426 | −311 |
+| Alto | 7,0 % | 7,2 % | $1.142 | 384 | −330 |
+
+La economía mueve la peor caja de la constructora en unas decenas de millones; pasar de 30 a 75 días, en 734. Depende de los pesos de cada dato en el costo, que son supuestos por validar.

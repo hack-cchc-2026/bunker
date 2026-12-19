@@ -7,6 +7,7 @@ from unittest import mock
 
 import curar
 import gestor
+import proyeccion
 
 HOY = date(2026, 12, 18)
 DOLAR = curar.IND["dolar"]
@@ -101,6 +102,30 @@ class Fuentes(unittest.TestCase):
         for i in curar.IND.values():
             if i.get("lector") and i["cada_dias"] == 1 and i["parametro"]:
                 self.assertTrue(i.get("respaldo"), i["id"])
+
+
+class Proyeccion(unittest.TestCase):
+    def test_el_peso_lo_gana_quien_acierta(self):
+        meses = [proyeccion.mas("2020-01", n) for n in range(40)]
+        real = {m: float(n) for n, m in enumerate(meses)}
+        aciertan = {m: real[proyeccion.mas(m, 11)] for m in meses if proyeccion.mas(m, 11) in real}
+        self.assertEqual(proyeccion.medir(proyeccion.casos(aciertan, real), False)["peso_expertos"], 1)
+        fallan = {m: v - 100 for m, v in aciertan.items()}  # yerran hacia el mismo lado que «sigue igual», pero más
+        self.assertEqual(proyeccion.medir(proyeccion.casos(fallan, real), False)["peso_expertos"], 0)
+
+    def test_no_mira_el_futuro(self):
+        """«Sigue igual» usa el mes anterior a la encuesta, no el mes en curso."""
+        self.assertEqual(proyeccion.casos({"2020-02": 5}, {"2020-01": 1, "2020-02": 2, "2021-01": 9}), [("2020-02", 9, 5, 1)])
+
+    def test_mezcla_y_rango(self):
+        pesos = {"g_dolar": {"peso_expertos": .5, "bajo": -10, "alto": 20, "error_en": "%"}}
+        p = proyeccion.proyectar({"g_dolar": 1000}, {"g_dolar": 900}, pesos)
+        self.assertEqual((p["g_dolar"]["esperado"], p["g_dolar"]["bajo"], p["g_dolar"]["alto"]), (950, 855, 1140))
+        self.assertEqual(proyeccion.parametros(p, "alto"), {"g_dolar": 14})
+
+    def test_con_un_dato_malo_no_proyecta(self):
+        with mock.patch.object(curar, "leer", return_value=None), self.assertRaises(LookupError):
+            proyeccion.leer()
 
 
 class Gestor(Base):
