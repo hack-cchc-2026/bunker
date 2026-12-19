@@ -65,6 +65,7 @@ export function iniciar({elemento, obra = OBRA, mostrar = alba.senalar}) {
       const [{Conversation}, {conexion}] = await Promise.all([cargar(), pedir('/api/voz/sesion', {})]);
       if (n !== turno) return;
       const herramientas = crear({pedir, API, AGENTES, obra, senalar: vigente(mostrar), actualizar: async () => { if (n === turno) await alba.actualizar(); },
+        mensajeVisible: () => !!document.querySelector('#mensaje, #consejo .borrador')?.offsetParent,
         ocupada: () => ['#persona', '#motivo'].some(q => $(q)?.value.trim()) || !!$('#mensaje') && $('#mensaje').value !== $('#mensaje').defaultValue});
       const c = await Conversation.startSession({
         signedUrl: conexion, connectionType: 'websocket', libsampleratePath: REMUESTREO,

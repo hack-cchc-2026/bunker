@@ -4,6 +4,7 @@
   python alba/agente_voz.py --revisar  muestra lo que enviaría, sin salir a la red
 
 Los identificadores quedan fuera del repo, en ~/.config/hack/bunker-voz-agente.json, con permisos 600.
+Para probar sin tocar el agente en uso: BUNKER_VOZ_AGENTE=<otro archivo> python alba/agente_voz.py crea uno aparte.
 Solo toca el agente y las herramientas anotadas en ese archivo: nunca lista ni cambia otros agentes de la cuenta.
 """
 import json
@@ -86,6 +87,8 @@ if __name__ == "__main__":
     if "--revisar" in sys.argv:
         print(json.dumps(agente(d, [h["name"] for h in d["herramientas"]]), ensure_ascii=False, indent=1))
         sys.exit()
+    if "BUNKER_VOZ_AGENTE" in os.environ:
+        d["nombre"] += " (prueba)"
     llave = conversacion.llave_elevenlabs()
     if not llave:
         sys.exit(f"Falta ELEVENLABS_API_KEY en {conversacion.LLAVES}")

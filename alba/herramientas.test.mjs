@@ -10,7 +10,8 @@ const HOY = {30: CAJA, 60: {mes_sin_caja: 11, fecha_sin_caja: 'enero de 2027', m
 const propuesta = (dias, seguimiento = 'espera_decision') => ({agente: 'consejero', seguimiento, evento: {dias_pago: dias, dias_pactados: 30}, recomendada: 'calendario',
   sin_actuar: {sin_caja: 'enero de 2027', mes_peor: 'marzo de 2027', saldo_peor: -314.9},
   opciones: [{id: 'calendario', nombre: 'Acordar un calendario', datos: {dias_pago: 45}, constructora: {saldo_peor: 190.2, mes_peor: 'febrero de 2027'}, contratista: {sin_caja: null}, costo: 0.1, por_que_no: []},
-    {id: 'traspaso', nombre: 'Pagar más tarde', datos: {semanas: 4}, constructora: {saldo_peor: 60, mes_peor: 'febrero de 2027'}, contratista: {sin_caja: 'febrero de 2027', saldo_peor: -36.4}, costo: 0, por_que_no: ['Deja sin caja al contratista']}]});
+    {id: 'traspaso', nombre: 'Pagar más tarde', datos: {semanas: 4}, constructora: {saldo_peor: 60, mes_peor: 'marzo de 2027'}, contratista: {sin_caja: 'febrero de 2027', saldo_peor: -36.4}, costo: 0, por_que_no: ['Deja sin caja al contratista']},
+    {id: 'linea', nombre: 'Usar una línea de crédito', datos: {monto: 319}, constructora: {saldo_peor: 0, mes_peor: 'enero de 2027'}, contratista: {sin_caja: null}, costo: 15, por_que_no: []}]});
 
 function armar({avisos = [], fallas = {}, resultado = 'pendiente', ...resto} = {}) {
   const llamadas = [], marcas = [], estado = {avisos};
@@ -74,7 +75,7 @@ test('no pasa por encima de lo aprobado ni de quien está decidiendo', async () 
   const firmando = armar({ocupada: () => true});
   assert.match(JSON.parse(await firmando.h.simular_atraso({dias: 75})).salida, /escribiendo su decisión/);
   const igual = armar({avisos: [{id: 3, propuesta: propuesta(75)}]});
-  await igual.h.simular_atraso({dias: 75});
+  assert.match(JSON.parse(await igual.h.simular_atraso({dias: 75})).salida.estado, /^no dejé una nueva/);
   for (const x of [aprobado, firmando, igual]) assert.equal(pidioConsejo(x.llamadas), false);
 });
 
@@ -103,6 +104,21 @@ test('ver_opciones dice a quién perjudica cada una', async () => {
   assert.match(await armar().h.ver_opciones(), /No hay opciones/);
 });
 
+test('si no aceptan, la siguiente salida es la que sirve, no la que perjudica a otro', async () => {
+  const r = JSON.parse(await armar({avisos: [{id: 1, propuesta: propuesta(75)}]}).h.ver_opciones());
+  assert.deepEqual(r.si_no_aceptan, {nombre: 'Usar una línea de crédito', detalle: 'línea de hasta 319 millones de pesos', tu_caja: 'queda justo en cero en el peor mes, enero de 2027', costo: 'cuesta 15 millones de pesos'});
+  const solo = propuesta(75); solo.opciones.pop();
+  assert.equal(JSON.parse(await armar({avisos: [{id: 1, propuesta: solo}]}).h.ver_opciones()).si_no_aceptan, 'ninguna otra alcanza por sí sola');
+});
+
+test('dice que el mensaje está escrito solo si se ve en pantalla', async () => {
+  const p = {...propuesta(75), mensaje: 'Les proponemos…'}, pide = x => armar(x).h.mostrar({vista: 'decision'});
+  assert.match(await pide({avisos: [{id: 1, propuesta: p}]}), /ya está escrito en pantalla.*no se envía nada/);
+  assert.match(await pide({avisos: [{id: 1, propuesta: {...p, seguimiento: 'espera_respuesta'}}]}), /mensaje aprobado está escrito.*copiarlo/);
+  for (const x of [{}, {avisos: [{id: 1, propuesta: {...p, seguimiento: 'cerrado'}}]}, {avisos: [{id: 1, propuesta: p}], mensajeVisible: () => false}, {fallas: {'/avisos': 500}}])
+    assert.match(await pide(x), /^La decisión.*no hay un mensaje escrito/);
+});
+
 test('ver_opciones y la alerta no repiten una propuesta vieja', async () => {
   const x = armar({avisos: [{id: 1, vigente: false, propuesta: propuesta(75)}]});
   assert.match(await x.h.ver_opciones(), /cambió/);
@@ -113,6 +129,6 @@ test('mostrar solo acepta las vistas de la lista, y no existe forma de decidir',
   const {h, marcas, llamadas} = armar();
   for (const vista of ['aprobar', '__proto__', 'constructor', undefined]) assert.equal(await h.mostrar({vista}), 'Esa vista no existe.');
   await h.mostrar({vista: 'decision'});
-  assert.deepEqual(marcas, ['decision']); assert.equal(llamadas.length, 0);
+  assert.deepEqual(marcas, ['decision']); assert.equal(llamadas.some(([, cuerpo]) => cuerpo), false);
   assert.deepEqual(Object.keys(h), ['ver_obras', 'ver_caja', 'simular_atraso', 'ver_opciones', 'mostrar']);
 });

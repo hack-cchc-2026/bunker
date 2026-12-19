@@ -35,8 +35,9 @@ const caja = c => ({situacion: c.sin_caja ? `falta caja desde ${c.sin_caja}` : '
 /**
  * pedir(url, cuerpo): la llamada con la sesión de la persona; si falla, el error trae `codigo`.
  * senalar(marca): mueve la pantalla. actualizar(): la vuelve a leer. ocupada(): la persona está escribiendo su decisión.
+ * mensajeVisible(): el borrador se ve en la página.
  */
-export function crear({pedir, API, AGENTES, obra, senalar = () => {}, actualizar = async () => {}, ocupada = () => false, paciencia = 25000}) {
+export function crear({pedir, API, AGENTES, obra, senalar = () => {}, actualizar = async () => {}, ocupada = () => false, mensajeVisible = () => true, paciencia = 25000}) {
   const id = encodeURIComponent(obra);
   const ultimo = async () => (await pedir(`${AGENTES}/avisos?proyecto=${id}`)).find(a => a.propuesta?.agente === 'consejero') ?? null;   // del más nuevo al más antiguo
 
@@ -76,16 +77,32 @@ export function crear({pedir, API, AGENTES, obra, senalar = () => {}, actualizar
       if (!p || !ABIERTOS.includes(p.seguimiento)) return 'No hay opciones calculadas. Pregunta a cuántos días pagarían y usa simular_atraso.';
       if (a.vigente === false) return 'La caja cambió después de calcular las opciones. Hay que simular el atraso de nuevo.';
       senalar('opciones');
-      return {si_pagan_a_dias: p.evento.dias_pago, recomendada: corto(p.opciones.find(o => o.id === p.recomendada)?.nombre) || 'ninguna alcanza por sí sola',
+      return {si_pagan_a_dias: p.evento.dias_pago, recomendada: corto(p.opciones.find(o => o.id === p.recomendada)?.nombre) || 'ninguna alcanza por sí sola', si_no_aceptan: siguiente(p),
         opciones: p.opciones.map(o => opcion(o, p)), nota: AVISO_MENSUAL};
     },
 
     async mostrar({vista} = {}) {
       if (!Object.hasOwn(VISTAS, vista)) return 'Esa vista no existe.';
       senalar(VISTAS[vista]);
-      return vista === 'decision' ? 'Listo. La decisión la toma la persona con el botón.' : 'Listo, está en pantalla.';
+      return vista === 'decision' ? `La decisión la toma la persona con el botón. ${await mensaje()}` : 'Listo, está en pantalla.';
     },
   };
+
+  // La que propondría el Consejero si dicen que no a la recomendada: mismo orden que agentes/acciones.py.
+  function siguiente(p) {
+    const o = p.opciones.filter(x => x.id !== p.recomendada && !x.por_que_no?.length).sort((a, b) => a.costo - b.costo || b.constructora.saldo_peor - a.constructora.saldo_peor)[0];
+    if (!o) return 'ninguna otra alcanza por sí sola';
+    const {nombre, detalle, tu_caja, costo} = opcion(o, p);
+    return {nombre, detalle, tu_caja, costo};
+  }
+
+  // Dice si el mensaje está escrito de verdad en la pantalla. Enviarlo es de la persona, por su cuenta.
+  async function mensaje() {
+    const a = await ultimo().catch(() => null), p = a?.propuesta;
+    if (!p || !ABIERTOS.includes(p.seguimiento) || !p.mensaje || !mensajeVisible()) return 'Ahora no hay un mensaje escrito en pantalla, y desde aquí no se envía nada.';
+    return p.seguimiento === 'espera_respuesta' ? 'El mensaje aprobado está escrito en pantalla, con un botón para copiarlo. Lo manda la persona: desde aquí no se envía nada.'
+      : 'El mensaje ya está escrito en pantalla para que la persona lo revise. Si aprueba, aparece un botón para copiarlo, y lo manda por su cuenta: desde aquí no se envía nada.';
+  }
 
   function opcion(o, p) {
     const d = o.datos ?? {}, c = o.contratista;
@@ -99,7 +116,7 @@ export function crear({pedir, API, AGENTES, obra, senalar = () => {}, actualizar
   // Deja la propuesta en pantalla, igual que el formulario. Nunca pasa por encima de algo que una persona ya decidió o está decidiendo.
   async function proponer(dias, o) {
     const previo = await ultimo(), p = previo?.propuesta;
-    const contar = (q, nueva) => { const r = q.opciones.find(x => x.id === q.recomendada); return r ? {recomendada: `${corto(r.nombre)}: ${opcion(r, q).detalle}`, estado: nueva ? 'dejé una propuesta a nombre de la persona, para que la decida con el botón' : 'esa propuesta ya estaba guardada; decide la persona con el botón'} : 'Ninguna opción alcanza por sí sola.'; };
+    const contar = (q, nueva) => { const r = q.opciones.find(x => x.id === q.recomendada); return r ? {recomendada: `${corto(r.nombre)}: ${opcion(r, q).detalle}`, estado: nueva ? 'dejé una propuesta a nombre de la persona, para que la decida con el botón' : 'no dejé una nueva: esta propuesta ya estaba pendiente; decide la persona con el botón'} : 'Ninguna opción alcanza por sí sola.'; };
     if (p?.seguimiento === 'espera_respuesta') return 'Ya hay una salida aprobada por una persona que espera respuesta. No la cambié.';
     if (p?.seguimiento === 'espera_decision' && previo.vigente !== false && p.evento.dias_pago === dias) { senalar('aviso'); return contar(p); }
     if (ocupada()) return 'La persona está escribiendo su decisión, así que no cambié la propuesta en pantalla.';
