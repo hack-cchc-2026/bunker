@@ -82,6 +82,14 @@ def aviso_de_pago(a: AvisoDePago, _=Depends(solo("buzon"))):
     return {"estado": "guardado"}
 
 
+@app.get("/v1/avisos-de-pago")
+def plazo_vigente(tenant_id: str, obra_id: str, _=Depends(solo("buzon"))):
+    try:
+        return casos.plazo_vigente(tenant_id, obra_id)
+    except NoExiste as e:
+        raise HTTPException(404, str(e)) from None
+
+
 @app.delete("/v1/corridas/{run_id}")
 def cerrar(run_id: str, _=Depends(solo("orquestador"))):
     corridas.cerrar(run_id)

@@ -234,6 +234,8 @@ class Asistente:
                 return r
             return dominio.no_le_toca(a), dominio.tarjeta_aviso(a)
         decision = "aprobado" if tema == "aprobar" else "rechazado"
+        if decision == "aprobado" and (freno := self._mirar_plazo(a)[0]):
+            return freno, None
         self.e["pendiente"] = {"obra_id": a["obra_id"], "clave": a["clave"], "huella": a["huella"], "decision": decision, "motivo": "",
                                "aviso": {"obra": a["obra"], "texto": a["texto"]}}
         if decision == "rechazado":
@@ -244,6 +246,20 @@ class Asistente:
             correo = None
         self.e["pendiente"] |= {"correo": correo, "llegada": llegada}
         return self._confirmar(a, correo)
+
+    def _mirar_plazo(self, a):
+        """(por qué no se puede aprobar, o None; los días avisados que valen ahora). Se mira al pedir y otra vez al confirmar."""
+        if not dominio.depende_del_pago(a):
+            return None, None
+        try:
+            plazo = self.v.plazo(a["obra_id"])
+            avisos = self._avisos()
+        except FallaVecino:
+            return "No pude comprobar a cuántos días avisaron que pagarán, así que no registré nada. Prueba de nuevo en un momento.", None
+        a = next((x for x in avisos if (x["obra_id"], x["clave"]) == (a["obra_id"], a["clave"])), None)  # como está ahora
+        if a and (dias := dominio.plazo_viejo(a, avisos, plazo)):
+            return f"Llegó otro plazo ({dias} días) y todavía no lo he calculado. No apruebo con el anterior.", None
+        return None, plazo and plazo["dias_avisados"]
 
     def _primero_las_salidas(self, obra):
         """Quiso aprobar sin haber visto las salidas: se las muestra y no registra nada. None si no le toca decidirlas."""
@@ -310,9 +326,12 @@ class Asistente:
             return "No te entendí, así que no registré nada. Si quieres decidirlo, dime «apruébalo» o «recházalo».", None
         if entender.contradice(texto, p["decision"]):
             return f"Te pregunté si {'aprobabas' if p['decision'] == 'aprobado' else 'rechazabas'} y me dijiste lo contrario, así que no registré nada. Dime «apruébalo» o «recházalo».", None
+        freno, dias = self._mirar_plazo(p) if p["decision"] == "aprobado" else (None, None)
+        if freno:
+            return freno, None
         try:
             correo = p.get("correo")
-            motivo = f"Confirma el dato del {correo}" if correo else p["motivo"]  # así queda en el registro
+            motivo = f"Confirma el dato del {correo}{f': pago a {dias} días' if dias else ''}" if correo else p["motivo"]  # así queda en el registro
             self.v.decidir({**{k: v for k, v in p.items() if k not in ("mensaje", "aviso", "correo", "llegada")}, "motivo": motivo})
         except FallaVecino as e:
             if e.codigo in (403, 404, 409):

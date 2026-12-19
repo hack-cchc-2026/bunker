@@ -82,6 +82,8 @@ class Backend:
                     e[f"BUNKER_{n.upper()}_URL"], e[f"BUNKER_{n.upper()}_LLAVE"] = self.urls[n], self._servicio[n]
         if nombre == "asistente":  # sin llaves de servicio: usa la de la empresa que le pregunta
             e["BUNKER_ORQUESTADOR_URL"], e["BUNKER_NOTIFICACIONES_URL"] = self.urls["orquestador"], self.urls["notificaciones"]
+            if "buzon" in self.urls:
+                e["BUNKER_BUZON_URL"] = self.urls["buzon"]
             e |= {k: v for k, v in os.environ.items() if k.startswith("BUNKER_LLM_")}
         if nombre == "buzon":
             e["BUNKER_ORQUESTADOR_URL"], e["BUNKER_INVENTADO"] = self.urls["orquestador"], "1"

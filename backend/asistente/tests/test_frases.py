@@ -160,7 +160,7 @@ class Frases(unittest.TestCase):
         self.hablar("No")
         self.assertIn("nadie ha confirmado", self.hablar("¿Factoring o caja propia?", "Apruébalo"))  # el «no» no lo confirmó
         self.hablar("Sí")
-        self.assertEqual(self.v.decisiones[0]["motivo"], f"Confirma el dato del {correo}")
+        self.assertEqual(self.v.decisiones[0]["motivo"], f"Confirma el dato del {correo}: pago a 75 días")
         self.assertNotIn("nadie ha confirmado", self.hablar("¿Cómo van mis obras?", "Apruebo"))  # ya lo confirmó
         self.v.lista[0]["datos_al"] = "2026-12-19T18:00:00-03:00"  # llegó otro el mismo día
         self.assertIn("nadie ha confirmado", self.hablar("¿Cómo van mis obras?", "Apruebo"))

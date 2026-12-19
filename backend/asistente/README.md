@@ -29,6 +29,7 @@ Con la llave de la empresa en `X-Bunker-Llave`:
    Una pregunta nueva que no nombra obra va a la que está peor; «¿y si…?» sigue en la misma.
 3. **No tiene llave propia.** Usa la de la empresa que pregunta: no puede ver ni decidir más que ella.
 4. **Una decisión son dos pasos.** Solo sobre avisos que le tocan al gerente. «Sí, pero…» no cuenta como sí, y cambiar de tema la suelta. «Sí, rechazo» no confirma una aprobación, y el motivo de un rechazo se repite antes de registrarlo. Si el aviso cambió, no se registra.
+   Antes de pedir el «sí» y antes de registrar, mira el plazo de pago vigente en el buzón. Si llegó otro que aún no se calcula, o no puede comprobarlo, no registra.
 5. **Aprobar una salida deja el trabajo hecho.** Prepara los correos a la inmobiliaria, al factoring y al banco, según lo aprobado y con el cálculo pedido de nuevo. Si cambió o falla, la decisión queda y lo dice. Lo que no sabe va entre corchetes.
 
 ## Límites
