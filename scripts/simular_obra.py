@@ -211,8 +211,11 @@ class Escenario:
 
 # --- salida
 
+en_dias = lambda n: f"{n} día" if n == 1 else f"{n} días"
+
+
 def carta(dias, entrega_plan, hoy, avisado, nombre):
-    return {"para": "[Nombre y cargo], inmobiliaria del Edificio T3".replace("Edificio T3", nombre), "asunto": f"{nombre}: solicitud de aumento de plazo de {dias} días",
+    return {"para": "[Nombre y cargo], inmobiliaria del Edificio T3".replace("Edificio T3", nombre), "asunto": f"{nombre}: solicitud de aumento de plazo de {en_dias(dias)}",
             "texto": f"""[Ciudad], {hablada(hoy)}
 
 Estimados:
@@ -221,7 +224,7 @@ Recibimos su aviso: los estados de pago del {nombre} se pagarán a {avisado} dí
 
 Ese cambio nos obliga a reprogramar la obra.
 
-Por eso solicitamos un aumento de plazo de {dias} días corridos [revisar con el contrato]. La fecha de entrega pasaría del {hablada(entrega_plan)} al {hablada(dia(entrega_plan, dias))}.
+Por eso solicitamos un aumento de plazo de {en_dias(dias)} {'corrido' if dias == 1 else 'corridos'} [revisar con el contrato]. La fecha de entrega pasaría del {hablada(entrega_plan)} al {hablada(dia(entrega_plan, dias))}.
 
 Adjuntaremos el programa actualizado. Agradecemos una respuesta por escrito antes del [fecha] y quedamos disponibles para revisarlo en una reunión.
 
@@ -345,6 +348,7 @@ def simular(avisado=DIAS_AVISADOS, proyecto=None):
     alcanza, solo_factoring = mejor["id"] == "caja_propia", mejor["id"] == "factoring"
     if solo_factoring:
         quien, lento = "Factoring", "El factoring demora"
+    pide_plazo = pide > 0 and not alcanza  # sin días que pedir no hay carta
     millones = f"{mejor['costo_clp'] / motor.MILLON:.1f}".replace(".", ",")
     salida = {
         "rotulo": "Simulación con datos inventados", "obra": nombre, "pisos": pisos, "uf_clp": uf["valor"], "uf_fecha": uf["fecha"],
@@ -360,12 +364,12 @@ def simular(avisado=DIAS_AVISADOS, proyecto=None):
         "rescate": {"titulo": f"{quien}: la obra sigue",
                     "mensaje": f"La obra retoma su ritmo. Nueva entrega: {hablada(casos['rescate'].entrega)}.",
                     "costo_clp": mejor["costo_clp"], "multa_sin_uf": multa(propio + pide), "multa_con_uf": multa(propio),
-                    "condicion": f"Solo si aceptan {pide} días más, la multa baja de {miles(multa(propio + pide))} a {miles(multa(propio))} UF. Aún no responde."},
-        "carta": carta(pide, entrega, hoy, avisado, nombre),
+                    "condicion": f"Solo si aceptan {en_dias(pide)} más, la multa baja de {miles(multa(propio + pide))} a {miles(multa(propio))} UF. Aún no responde." if pide_plazo else "No hace falta pedir más plazo."},
+        "carta": carta(pide, entrega, hoy, avisado, nombre) if pide_plazo else None,
         "supuestos": [
             "Todo es inventado: la obra, el programa y las cifras.",
             f"Unos {cuanto} de atraso, con una regla simple: se avanza lo que se puede pagar.",
-            f"La obra ya traía {propio} días de atraso y pierde {pide} más hasta que llega la plata. No contamos días recuperados.",
+            f"La obra ya traía {propio} días de atraso y {f'pierde {pide} más hasta que llega la plata' if pide else 'no pierde más con el rescate'}. No contamos días recuperados.",
             "Multa que se arriesga si no se pide a tiempo el aumento de plazo. Depende del contrato.",
             "Freno: la obra avanza solo lo que puede pagar. Cada mes se pagan primero los gastos generales y el IVA. Si lo que queda cubre la mitad de la obra del mes, avanza la mitad. Lo no hecho se corre: no se paga ni se cobra todavía. Los días perdidos no se recuperan.",
             f"«En caja» es la plata con la obra frenada. Lo que falta para seguir al ritmo normal es otra pregunta: cuánto se necesitaría con pagos a {avisado} días. No se suman. Ninguna descuenta el atraso que la obra ya trae ni la multa.",
@@ -382,13 +386,13 @@ def simular(avisado=DIAS_AVISADOS, proyecto=None):
             + (" En el rescate bajan más cuando paga una factura cedida, porque esa plata va al factoring." if cede else ""),
             *([f"La cuenta es mensual: reparte cada pago a {avisado} días entre dos meses. Si llega entero en el segundo, falta más plata y hay que recalcular el rescate."] if demora % 30 else []),
             f"Rescate: usar la línea del banco{f' y ceder {cede} facturas cuando se presenten' if cede else ', sin ceder facturas'}. Cuesta ${millones} millones y en los meses más justos la caja queda en ${miles(max(0, mejor['caja_minima_clp']))}: ahí cubre la línea del banco, hasta su cupo.",
-            f"{lento} {DIAS_TRAMITE} días en entregar la plata, hasta el {hablada(plata)}. Es un supuesto prudente y sin fuente. Hasta entonces la obra se frena igual: de ahí salen los {pide} días que se piden. El costo del rescate y los cierres de mes no incluyen esa demora.",
+            f"{lento} {DIAS_TRAMITE} días en entregar la plata, hasta el {hablada(plata)}. Es un supuesto prudente y sin fuente. {'Hasta entonces la obra se frena igual: de ahí ' + ('sale el día que se pide' if pide == 1 else f'salen los {pide} días que se piden') if pide else 'La obra no pierde días mientras llega'}. El costo del rescate y los cierres de mes no incluyen esa demora.",
         ],
     }
     if not otro:
         return salida
     # Los otros proyectos: qué son, qué se supuso y, si la caja alcanza, que no hay nada que rescatar.
-    salida |= {"rotulo": "Proyecto inventado, simulación aproximada", "proyecto": proyecto, "tipo": otro["tipo"], "alcanza": alcanza}
+    salida |= {"proyecto": proyecto, "tipo": otro["tipo"], "alcanza": alcanza}
     fuera = ("El programa no cubre", "La obra gruesa de los pisos", *(("Rescate:", "El banco", "La obra ya traía", "Freno:", "«En caja»", "Multa que se arriesga") if alcanza else ()))
     salida["supuestos"] = [x for x in salida["supuestos"] if not x.startswith(fuera)] + [
         f"El contrato, el presupuesto, el programa, la caja y la línea de este proyecto son propios. La caja parte con {miles(valor['caja_constructora_uf'])} UF y el contrato es de {miles(precio)} UF.",

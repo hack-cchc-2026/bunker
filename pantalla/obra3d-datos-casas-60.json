@@ -1,5 +1,5 @@
 {
- "rotulo": "Proyecto inventado, simulación aproximada",
+ "rotulo": "Simulación con datos inventados",
  "obra": "Conjunto de 24 casas",
  "pisos": 24,
  "uf_clp": 41574.08,
@@ -151,13 +151,9 @@
   "costo_clp": 0,
   "multa_sin_uf": 117,
   "multa_con_uf": 117,
-  "condicion": "Solo si aceptan 0 días más, la multa baja de 117 a 117 UF. Aún no responde."
+  "condicion": "No hace falta pedir más plazo."
  },
- "carta": {
-  "para": "[Nombre y cargo], inmobiliaria del Conjunto de 24 casas",
-  "asunto": "Conjunto de 24 casas: solicitud de aumento de plazo de 0 días",
-  "texto": "[Ciudad], 19 de diciembre de 2026\n\nEstimados:\n\nRecibimos su aviso: los estados de pago del Conjunto de 24 casas se pagarán a 60 días y no a 30, como se pactó.\n\nEse cambio nos obliga a reprogramar la obra.\n\nPor eso solicitamos un aumento de plazo de 0 días corridos [revisar con el contrato]. La fecha de entrega pasaría del 30 de junio de 2027 al 30 de junio de 2027.\n\nAdjuntaremos el programa actualizado. Agradecemos una respuesta por escrito antes del [fecha] y quedamos disponibles para revisarlo en una reunión.\n\nSaluda atentamente,\n[Nombre y cargo]\n[Constructora]"
- },
+ "carta": null,
  "supuestos": [
   "Todo es inventado: la obra, el programa y las cifras.",
   "Con pagos a 60 días, en el peor mes la caja queda en $2 millones. No hace falta pedir plata.",
