@@ -44,3 +44,6 @@ Con `?obra=<id>` se usa otra obra que tenga las mismas partidas y el mes 9 cerra
 
 ## Centro de mando (`mando.html`)
 La misma lógica de `consejo.js` y `alba.js`, con otro aspecto: la agente a la izquierda, con lo que hizo, y el caso a la derecha. `mando.js` arma los pasos con lo que guardaron las API; no muestra pasos de adorno. Necesita el servidor de `alba/` para la voz. `mando-paginas.css` da el mismo aspecto a `index.html` y `flujo.html`. `consejo.html` queda de respaldo.
+
+## Planilla (`planilla.html`)
+Segunda vista del mismo caso, para quien trabaja con Excel: la caja de la empresa y la de su contratista, mes a mes, con Alba al lado. Lee y escribe en las mismas API que el centro de mando. Un caso que parte en una pantalla sigue en la otra. Se cambia desde el menú y se conserva la obra.

@@ -263,3 +263,5 @@ async function cargar(soloSiCambio) {
   if (escrito) [$('#persona').value, $('#motivo').value] = escrito;
 }
 cargar().catch(e => { $('#consejo').innerHTML = ''; falla(e); });
+// Al pasar de una pantalla a la otra se sigue en la misma obra
+document.querySelectorAll('nav a[href="mando.html"]').forEach(a => { a.href += location.search; });

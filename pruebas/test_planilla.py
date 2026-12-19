@@ -29,6 +29,7 @@ class Planilla(unittest.TestCase):
             for puerto, destino in puertos.items():
                 js = js.replace(puerto, ":" + destino.rsplit(":", 1)[1])
             return lambda r: r.fulfill(body=js, content_type="text/javascript")
+        self.con_puertos = con_puertos
         for nombre in ("planilla.js", "alba.js"):
             self.pg.route(f"**/{nombre}", con_puertos(nombre))
         self.pg.goto(self.base.url.replace("consejo.html", "planilla.html"))
@@ -83,6 +84,23 @@ class Planilla(unittest.TestCase):
         self.ve("#responder", "La caja cambió después de esta propuesta")
         expect(self.pg.locator("button[value=si]")).to_be_disabled()
         expect(self.pg.locator("#evento button")).to_be_visible()
+
+    def test_un_caso_sigue_en_la_otra_pantalla(self):
+        """Parte en la planilla, sigue en el centro de mando y vuelve, siempre en la misma obra."""
+        for nombre in ("consejo.js", "mando.js"):
+            self.pg.route(f"**/{nombre}", self.con_puertos(nombre))
+        self.p.dias_a_mano(self.pg)
+        self.ve("h1", "te faltan $315 millones")
+        obra = self.pg.url.partition("?")[2]
+        self.pg.click("nav a:has-text('Atraso de pago')")
+        self.ve("h1", "te faltan $315 millones")
+        self.assertIn("mando.html", self.pg.url)
+        self.assertEqual(self.pg.url.partition("?")[2], obra)
+        self.firmar("aprobar")
+        self.ve("h1", "Falta la respuesta de la inmobiliaria")
+        self.pg.click("nav a:has-text('Planilla')")
+        self.assertIn("planilla.html", self.pg.url)
+        self.ve("h1", "Falta la respuesta de la inmobiliaria")
 
 
 if __name__ == "__main__":
