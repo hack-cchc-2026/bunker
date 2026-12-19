@@ -73,6 +73,7 @@ class Demo(unittest.TestCase):
             mejor = b.correo("Pagaremos a 30 días.")  # una buena noticia sin confirmar no baja la alerta
             self.assertEqual((mejor["leido"], mejor["dias_avisados"]), (False, None))
             self.assertIn("una persona debe confirmarlo", mejor["motivo"])
+            self.assertTrue(mejor["por_confirmar"])
             self.assertEqual((self.dias_en_cada_tema(b), self.color(b)), ([80] * 4, "rojo"))
 
             self.assertEqual((b.correos("constructora-dos"), b.avisos("constructora-dos")), ([], otra))

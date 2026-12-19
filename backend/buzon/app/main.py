@@ -42,7 +42,7 @@ def guardar(tenant, obra, dias, ahora):
 @app.post("/v1/correos", status_code=201)
 def recibir(c: Correo, tenant: str = Depends(empresa), x_bunker_llave: str = Header()):
     with turno:
-        ahora = datetime.now(CHILE)
+        ahora, por_confirmar = datetime.now(CHILE), False
         try:
             nombres = {o["obra_id"]: o["nombre"] for o in datos("GET", "/v1/obras", params={"tenant_id": tenant})}
             if c.obra_id not in nombres:
@@ -54,14 +54,14 @@ def recibir(c: Correo, tenant: str = Depends(empresa), x_bunker_llave: str = Hea
             if e.codigo not in (409, 422):
                 raise HTTPException(502, "No se pudo guardar el correo. Intenta de nuevo") from e
             motivo = "La obra no tiene un plan de caja que actualizar" if e.codigo == 409 else f"Dice que pagarán a {dias} días, antes de lo avisado. Nada cambió: una persona debe confirmarlo"
-            dias = None
+            dias, por_confirmar = None, e.codigo == 422  # se entendió, pero mejorar el plazo lo decide una persona
         if dias:
             try:  # con la llave de la empresa que llegó: el buzón no tiene una propia para revisar
                 llamar("POST", os.environ["BUNKER_ORQUESTADOR_URL"] + "/v1/revisar", "orquestador", llave=x_bunker_llave, reintentos=1, espera=60,
                        cuerpo={"obra_id": c.obra_id, "disparador": "documento_nuevo"})
             except FallaVecino:
                 motivo += ". El dato quedó guardado, pero falta revisar la obra"
-        lectura = {"id": str(uuid.uuid4()), "leido": dias is not None, "dias_avisados": dias, "motivo": motivo}
+        lectura = {"id": str(uuid.uuid4()), "leido": dias is not None, "dias_avisados": dias, "por_confirmar": por_confirmar, "motivo": motivo}
         correos[tenant].appendleft({**c.model_dump(), **lectura, "recibido": ahora.isoformat()})
         return lectura
 
