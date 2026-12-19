@@ -15,7 +15,8 @@ def decidir(h, veredicto, deriva_siempre=frozenset()):
     if veredicto.resultado == "contradicha":
         return "escalar", "Dos fuentes dicen cosas distintas"
     if h.severidad == "critica":
-        return "escalar", "Es crítico"
+        partes = ([f"hay {pesos(h.impacto_clp)} en juego"] if h.impacto_clp else []) + ([f"pega desde el {h.fecha_impacto:%d-%m-%Y}"] if h.fecha_impacto else [])
+        return "escalar", "Es crítico" + (": " + " y ".join(partes) if partes else "")
     if h.causa in deriva_siempre or h.deriva_por:
         return "escalar", "Es un tema que siempre decide una persona"
     if h.impacto_clp or h.efecto_caja.costo_clp or h.efecto_caja.dias_atraso_max:
@@ -112,10 +113,10 @@ def armar_avisos(tenant, obra, filas, meta, sin_revisar, sin_cifra, datos_al):
             extra += f" Si algunos son el mismo problema o corren a la vez, quedaría en {pesos(meta['mejor_caso_clp'])}."
         if sin_cifra:
             extra += f" No incluye {sin_cifra} {'aviso' if sin_cifra == 1 else 'avisos'} sin cifra completa: podría ser peor."
-        avisos.append(nuevo("meta/caja", severidad="critica", para="Gerente de finanzas", requiere_decision=True, datos_al=min(filter(None, datos_al.values()), default=None),
+        avisos.append(nuevo("meta/caja", severidad="critica", para="Gerente de finanzas", requiere_decision=False, datos_al=min(filter(None, datos_al.values()), default=None),
                             titulo="Los problemas de la obra empeoran la falta de caja",
                             texto=f"Si todo lo confirmado se suma, la caja cruza la línea roja en {mes(meta['cruza_en'])} y el peor mes queda en "
-                                  f"{pesos(meta['peor_saldo_clp'])}, {pesos(meta['empeora_clp'])} menos que sin estos problemas.{extra}"))
+                                  f"{pesos(meta['peor_saldo_clp'])}, {pesos(meta['empeora_clp'])} menos que sin estos problemas.{extra} Este aviso informa: se resuelve decidiendo los demás avisos de la obra."))
     if sin_revisar:
         avisos.append(nuevo("meta/sin_revisar", severidad="critica" if "caja" in sin_revisar else "media", para="Administrador de obra",
                             requiere_decision=False, titulo="Quedó una parte sin revisar: " + ", ".join(sorted(sin_revisar)),

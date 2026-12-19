@@ -98,7 +98,8 @@ class Orquestador(unittest.TestCase):
     def test_avisa_cuando_lo_confirmado_rompe_la_meta(self):
         v = Falsos({"a": [hallazgo("a", impacto=40, costo=40)], "b": [hallazgo("b", impacto=20, costo=20)]})
         self.assertFalse(revisar_obra(v)["meta"]["cumple"])
-        self.assertTrue(v.avisos["meta/caja"].requiere_decision)
+        self.assertFalse(v.avisos["meta/caja"].requiere_decision)  # informa: se decide en cada aviso
+        self.assertEqual(v.avisos["meta/caja"].severidad, "critica")
 
     def test_lo_contradicho_no_entra_a_la_caja(self):
         v = Falsos({"a": [hallazgo("a", impacto=90, costo=90)]}, {"a/1": "contradicha"})

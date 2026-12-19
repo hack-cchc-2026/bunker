@@ -11,13 +11,18 @@ from pydantic import ValidationError
 CATALOGO = json.loads((Path(__file__).resolve().parent.parent / "agentes.json").read_text(encoding="utf-8"))
 
 
+def variable(agente, que):
+    """Nombre de la variable de entorno de cada agente: BUNKER_CAJA_URL, BUNKER_CAJA_LLAVE."""
+    return f"BUNKER_{agente.upper()}_{que}"
+
+
 class Vecinos:
     def __init__(self, tenant, obra):
         self.tenant, self.obra = tenant, obra
 
     @staticmethod
     def conectados():
-        return [a["nombre"] for a in CATALOGO if os.environ.get(a["url"])]
+        return [a["nombre"] for a in CATALOGO if os.environ.get(variable(a["nombre"], "URL"))]
 
     @staticmethod
     def deriva_siempre():
@@ -26,7 +31,7 @@ class Vecinos:
 
     @staticmethod
     def sin_conectar():
-        return [a["nombre"] for a in CATALOGO if not os.environ.get(a["url"])]
+        return [a["nombre"] for a in CATALOGO if not os.environ.get(variable(a["nombre"], "URL"))]
 
     def _datos(self, metodo, ruta, cuerpo=None):
         return llamar(metodo, os.environ["BUNKER_DATOS_URL"] + ruta, "datos", cuerpo=cuerpo, llave=os.environ["BUNKER_DATOS_LLAVE"])
@@ -50,12 +55,11 @@ class Vecinos:
         return {"tenant_id": self.tenant, "obra_id": self.obra, "run_id": run_id, **mas}
 
     def _agente(self, nombre, ruta, **mas):
-        a = next(x for x in CATALOGO if x["nombre"] == nombre)
-        if a["url"] not in os.environ:
+        if variable(nombre, "URL") not in os.environ:
             raise FallaVecino(f"agente {nombre}", "no está conectado")
         with self._permiso(nombre) as (run_id, permiso):
-            return run_id, llamar("POST", os.environ[a["url"]] + ruta, f"agente {nombre}", cuerpo=self._cuerpo(run_id, **mas),
-                                  llave=os.environ[a["llave"]], permiso=permiso)
+            return run_id, llamar("POST", os.environ[variable(nombre, "URL")] + ruta, f"agente {nombre}", cuerpo=self._cuerpo(run_id, **mas),
+                                  llave=os.environ[variable(nombre, "LLAVE")], permiso=permiso)
 
     def correr(self, nombre, disparador):
         """Una salida que no cumple el contrato se rechaza entera: no se corrige sola."""

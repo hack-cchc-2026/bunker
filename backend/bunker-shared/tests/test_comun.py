@@ -33,7 +33,7 @@ class Contrato(unittest.TestCase):
 
     def test_solo_cargos_conocidos(self):
         with self.assertRaises(ValidationError):
-            hallazgo(decide="cualquiera@afuera.cl")
+            hallazgo(decide="Cualquiera")
 
     def test_el_id_lleva_el_agente(self):
         with self.assertRaises(ValidationError):
