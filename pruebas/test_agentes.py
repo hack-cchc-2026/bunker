@@ -268,8 +268,9 @@ class Oficina(unittest.TestCase):
                     self.sala("economia")  # la cámara acompaña a Alba
                     expect(chile).to_have_attribute("data-estado", "trabaja", timeout=8000)
                     expect(chile.locator("span")).to_have_text(re.compile(r"^TPM: \d,\d\d\s% → \d,\d\d\s%$"), timeout=5000)
-                    expect(self.pg.locator("[data-quien=visita]")).to_be_visible()
-                    if ancho > 980:
+                    expect(relato).to_contain_text("Alba pasó a la sala de Economía")
+                    if ancho > 980:  # en el teléfono el rótulo de Alba no se muestra: lo cuenta el relato
+                        expect(self.pg.locator("[data-quien=visita]")).to_be_visible()
                         self.assertEqual(self.tapadas(), [])
                     self.sala("obra")
                     expect(boton).not_to_have_attribute("aria-disabled", "true", timeout=40000)
