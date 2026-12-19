@@ -64,6 +64,7 @@ class TestSinAgentes(Base):
                 antes = self.mes_actual()
                 r = self.cerrar({"mo": 100, "ep": 50} if antes == 0 else {"mo": 100})
                 self.assertEqual((r["estado"], r["vigia"]["revision"]), ("aprobado", "pendiente"))
+                self.assertIn(f"/proyectos/{ID}/vigia", r["vigia"]["mensaje"])
                 self.assertEqual(self.mes_actual(), antes + 1)
 
     def test_rechazar_no_llama_al_vigia(self):
@@ -86,6 +87,13 @@ class TestSinAgentes(Base):
         with datos.conectar() as con:  # la obra parte recién el mes 3
             con.execute("delete from bunker.flujo where proyecto = %s and partida = 'mo' and mes < 3", (ID,))
         self.assertEqual(pedir({"atraso_obra": {"supuesto": 30, "actual": 20}}).status_code, 422)
+
+    def test_nan_es_un_422(self):
+        for ruta, cuerpo in (("diagnostico", '{"variables":{"pago_atrasado":{"supuesto":NaN,"actual":56}}}'),
+                             ("cierre/simular", '{"reales":{"mo":NaN,"ep":Infinity}}')):
+            r = self.api.post(f"/proyectos/{ID}/{ruta}", content=cuerpo, headers={"content-type": "application/json"})
+            self.assertEqual(r.status_code, 422, r.text)
+            self.assertEqual(r.json()["detail"][0]["input"], "NaN")
 
     def test_escenarios(self):
         r = self.api.get(f"/proyectos/{ID}/escenarios").json()

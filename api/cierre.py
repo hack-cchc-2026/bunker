@@ -5,6 +5,7 @@ Cada partida: id, nombre, sentido (ingreso|egreso), tipo y flujo {mes: {proyecta
 Los montos son siempre positivos; el signo lo da `sentido`.
 """
 import copy
+from itertools import accumulate
 
 # Mueven la caja, pero no son resultado del proyecto: fuera de TIR y ROI.
 FINANCIAMIENTO = {"credito", "aporte"}
@@ -33,13 +34,21 @@ def flujo_mensual(proyecto, operacional=False):
     return neto
 
 
-def tir_anual(flujos):
-    """TIR anual en %, o None si no existe o no es única (más de un cambio de signo)."""
-    signos = [f > 0 for f in flujos if abs(f) > 1e-9]
-    if sum(a != b for a, b in zip(signos, signos[1:])) != 1:
-        return None
-    van = lambda r: sum(f / (1 + r) ** i for i, f in enumerate(flujos))
+def tir_anual(flujos, decimales=1):
+    """TIR anual en %, o None si no existe o no es única.
+
+    Con más de un cambio de signo (por ejemplo, IVA que se paga al final) vale el criterio de Norstrom:
+    si lo acumulado parte negativo, cambia de signo una sola vez y termina positivo, hay una única TIR positiva.
+    """
+    def signos(serie):
+        s = [x > 0 for x in serie if abs(x) > 1e-9]
+        return [a for a, b in zip(s, s[1:] + [None]) if a != b]  # sin repetidos seguidos
     bajo, alto = -0.5, 1.0
+    if len(signos(flujos)) != 2:
+        if signos(accumulate(flujos)) != [False, True]:
+            return None
+        bajo = 0.0
+    van = lambda r: sum(f / (1 + r) ** i for i, f in enumerate(flujos))
     if van(bajo) * van(alto) > 0:
         return None
     for _ in range(100):
@@ -48,7 +57,7 @@ def tir_anual(flujos):
             alto = medio
         else:
             bajo = medio
-    return round(((1 + medio) ** 12 - 1) * 100, 1)
+    return round(((1 + medio) ** 12 - 1) * 100, decimales)
 
 
 def indicadores(proyecto):

@@ -66,6 +66,12 @@ class TestCierre(unittest.TestCase):
         self.assertIsNone(tir_anual([100, 50]))
         self.assertIsNone(tir_anual([-100, 300, -100]))
 
+    def test_tir_unica_con_mas_de_un_cambio_de_signo(self):
+        # 115 un año después y 5,5 de IVA al año siguiente. Con x = 1 / (1 + TIR): 5,5x² - 115x + 100 = 0, x = 0,9088
+        self.assertAlmostEqual(tir_anual([-100] + [0] * 11 + [115] + [0] * 11 + [-5.5]), 10.0, places=1)
+        self.assertIsNone(tir_anual([-100, 230, -132]))  # lo acumulado vuelve a negativo: dos TIR, 10 y 20 % mensual
+        self.assertIsNone(tir_anual([50, -10, 50]))
+
     def test_se_puede_cerrar_hasta_el_final(self):
         p = chico()
         for _ in range(3):

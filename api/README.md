@@ -62,7 +62,7 @@ Por qué así: una sola llamada, sin cola ni tabla nueva. La API no carga LangGr
 
 ## Límites
 - Montos en millones de pesos, sin IVA ni conversión de UF.
-- TIR sin crédito ni aportes de socios, pero con gastos financieros. Es `null` si no existe o no es única.
+- TIR sin crédito ni aportes de socios, pero con gastos financieros. Con más de un cambio de signo (por ejemplo, IVA al final) se calcula si lo acumulado pasa de negativo a positivo una sola vez (criterio de Norstrom). Si no, es `null`: no existe o no se puede asegurar que sea única.
 - En la constructora la TIR sale muy alta porque casi no invierte capital propio: mirar caja y ROI.
 - `valor_hoy` de los supuestos es una copia del 18-12-2026, todavía no se actualiza sola.
 - Actualizar un supuesto aún no recalcula las partidas. `persona` no se verifica: los permisos son T25.

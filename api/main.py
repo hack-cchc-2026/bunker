@@ -9,8 +9,11 @@ from urllib.parse import quote
 from urllib.request import Request, urlopen
 
 from fastapi import FastAPI, HTTPException
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field, FiniteFloat
 
 import aprobacion
 import cierre
@@ -29,8 +32,15 @@ app.add_middleware(CORSMiddleware, allow_origin_regex=r"http://(100\.65\.253\.46
                    allow_methods=["GET", "POST"], allow_headers=["content-type"])
 
 
+@app.exception_handler(RequestValidationError)
+def datos_invalidos(_, e):
+    """El 422 de siempre. El error repite lo recibido, y un NaN no se puede escribir en JSON: va como texto."""
+    detalle = json.loads(json.dumps(jsonable_encoder(e.errors())), parse_constant=str)
+    return JSONResponse({"detail": detalle}, 422)
+
+
 class Cierre(BaseModel):
-    reales: dict[str, float] = Field(description="Monto real del mes por partida, en millones")
+    reales: dict[str, FiniteFloat] = Field(description="Monto real del mes por partida, en millones")
     decisiones: dict[str, str] = Field(default={}, description="Regla elegida por la persona, por partida")
 
 
@@ -78,7 +88,8 @@ def revisar_vigia(id):
     except Exception as e:
         logging.warning("Revisión del Vigía pendiente en %s: %s", id, e)
         return {"revision": "pendiente", "mensaje": "El cierre quedó guardado, pero el Vigía no confirmó la revisión: "
-                "sus avisos pueden tener cifras anteriores. Se revisa solo a las 7:00, o antes con POST /proyectos/{id}/vigia "
+                "sus avisos pueden tener cifras anteriores. Se revisa solo a las 7:00, o antes con "
+                f"POST /proyectos/{id}/vigia "
                 "en el servicio de agentes."}
 
 

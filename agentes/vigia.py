@@ -156,8 +156,19 @@ def revisar(grafo, proyecto):
         # Una revisión a la vez por obra: una lenta no puede pisar con cifras viejas a una más nueva.
         con.execute("select pg_advisory_xact_lock(1, hashtext(%s))", (proyecto,))
         e = grafo.invoke({"proyecto": proyecto, "hilo": hilo}, {"configurable": {"thread_id": hilo}})
+        if e["tipo"] == "falta_caja" and e["hechos"]["supuestos"]:
+            corregir_supuestos(proyecto, e["hechos"])
         cerrados = cerrar_resueltos(grafo, proyecto, e["hechos"])
     return {**{k: e.get(k) for k in ("proyecto", "resultado", "tipo", "aviso", "redactado_por")}, "cerrados": cerrados}
+
+
+def corregir_supuestos(proyecto, h):
+    """Con falta de caja el grafo solo avisa eso. Si ya había un aviso de supuestos pendiente, se deja al día."""
+    h = {k: h[k] for k in ("obra", "rol", "supuestos")}
+    with datos.conectar() as con:
+        con.execute("update bunker.avisos set mensaje = %s, propuesta = propuesta || %s where proyecto = %s "
+                    "and tipo = 'supuesto_cambio' and estado = 'pendiente' and propuesta->>'agente' = 'vigia'",
+                    (mensaje("supuesto_cambio", h, ""), Jsonb({"hechos": h}), proyecto))
 
 
 def cerrar_resueltos(grafo, proyecto, h):
@@ -190,8 +201,11 @@ def decidir(grafo, aviso, estado, persona, motivo=None):
             raise LookupError(f"No existe el aviso {aviso} del Vigía")
         if a["estado"] != "pendiente":
             raise RuntimeError(f"El aviso {aviso} ya fue {a['estado']}")
-        e = grafo.invoke(Command(resume={"estado": estado, "persona": persona, "motivo": motivo}),
-                         {"configurable": {"thread_id": a["propuesta"]["hilo"]}})
+        retomar = lambda: grafo.invoke(Command(resume={"estado": estado, "persona": persona, "motivo": motivo}),
+                                       {"configurable": {"thread_id": a["propuesta"]["hilo"]}})
+        e = retomar()
+        if e["resultado"] == "pendiente":  # se cortó al avisar, antes de la pausa: recién ahora quedó esperando
+            e = retomar()
     return {"aviso": aviso, "resultado": e["resultado"]}
 
 
