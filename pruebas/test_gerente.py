@@ -4,6 +4,7 @@ import re
 import sys
 import unittest
 from datetime import datetime, timedelta, timezone
+from urllib.parse import quote
 
 from servicios import RAIZ
 from test_pantalla import CHROME, expect, sync_playwright
@@ -337,6 +338,42 @@ class Vista(unittest.TestCase):
         self.pg.get_by_role("button", name="Sí, registrar").click()
         expect(self.pg.locator(".t-borradores [data-copiar]")).to_have_count(3, timeout=60000)
         self.assertEqual(self.fallas, [])
+
+    def test_pide_una_simulacion_y_se_abre_con_su_frase(self):
+        self.abrir()
+        self.ir()
+        self.tarjeta(".aguante")
+        frase = "simula un edificio de 10 pisos si me pagan a 90 días"
+        self.decir(frase)
+        self.tarjeta(".t-simulacion .ver3d")
+        enlace = self.pg.locator("#hilo .ver3d")
+        expect(enlace).to_have_count(1)
+        expect(enlace).to_have_text("Ver la simulación en 3D")
+        self.assertEqual(enlace.get_attribute("href"), f"obra3d.html?describe={quote(frase)}")
+        self.ultimo("datos inventados", "No es una de tus obras")
+        self.decir("simula un hospital")
+        self.ultimo("edificios y conjuntos de casas")
+        expect(self.pg.locator("#hilo .ver3d")).to_have_count(0)
+        # Una frase con código no se vuelve parte de la página: viaja entera en la dirección.
+        mala = 'simula 24 casas "><img src=x onerror=alert(1)> & <b>'
+        self.pg.unroute_all()
+        self.puerta_fija([{"id": 1, "de": "gerente", "texto": mala, "cuando": "2026-12-19T12:00:00+00:00", "tarjeta": None},
+                          {"id": 2, "de": "asistente", "texto": "Te abro una simulación.", "cuando": "2026-12-19T12:00:01+00:00", "tarjeta": {"tipo": "simulacion", "datos": {"frase": mala}}}])
+        self.ir()
+        expect(enlace).to_have_count(1)
+        self.assertEqual(self.pg.locator("#hilo img, #hilo article b:not(header b)").count(), 0)
+        self.assertEqual(enlace.evaluate("e => new URL(e.href).searchParams.get('describe')"), mala)
+        self.assertEqual(self.fallas, [])
+
+    def test_una_simulacion_no_corta_lo_que_se_decidia(self):
+        mensajes, mas = GRABADO["todos"]["mensajes"], GRABADO["borradores"]["mas"]
+        simula = [{"id": 901, "de": "gerente", "texto": "simula 24 casas", "cuando": mas[1]["cuando"], "tarjeta": None},
+                  {"id": 902, "de": "asistente", "texto": "Te abro una simulación.", "cuando": mas[1]["cuando"], "tarjeta": {"tipo": "simulacion", "datos": {"frase": "simula 24 casas"}}}]
+        self.abrir()
+        self.puerta_fija([*mensajes, *mas[:2], *simula, *mas[2:]], GRABADO["borradores"]["obras"])
+        self.ir()
+        expect(self.pg.locator("#hilo .ver3d")).to_have_text("Ver cómo sigue la obra")
+        expect(self.pg.locator("body>header a")).to_have_attribute("href", "obra3d.html?momento=rescate&decidido=1")
 
     def test_al_volver_del_3d_la_conversacion_sigue_donde_estaba(self):
         for ancho, alto in ((1366, 768), (390, 844)):
