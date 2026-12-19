@@ -58,6 +58,7 @@ python3 modelo/edificio.py
 | [`motor/`](motor/README.md) | Riesgos que mueven la caja: cuándo falta, cuánto y por qué |
 | [`agentes/`](agentes/README.md) | **Vigía** avisa si faltará caja. **Consejero** compara opciones y sigue el caso hasta la respuesta |
 | [`pantalla/`](pantalla/README.md) | Lo que ve y decide la persona |
+| [`alba/`](alba/README.md) | Opcional. **Alba**, una voz que explica el caso y mueve la pantalla mientras la persona habla. No aprueba ni rechaza |
 | [`modelo/`](modelo/README.md) | El edificio inventado: sus parámetros y la caja de cada empresa |
 | [`riesgo/`](docs/gestor-de-riesgo.md) | Revisión de datos de economía y de obra. Funciona aparte: todavía no alimenta a los agentes |
 | `datos/` | La obra de la demo y las variables que mueven la caja |

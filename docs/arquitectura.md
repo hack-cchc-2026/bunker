@@ -21,6 +21,8 @@ flowchart TD
   S -->|aceptaron| B
   S -->|no aceptaron| K
   G -.->|quién, qué y cuándo| Z[(Registro de acciones)]
+  H[Persona que habla] -->|micrófono| AL[Alba, voz opcional<br/>reconoce una lista cerrada de señales]
+  AL -->|muestra, elige opciones y pide calcular| K
 ```
 
 Los cilindros son tablas que viven en la misma base, Postgres. La pantalla muestra el cierre y los consejos; los avisos del Vigía, por ahora, se ven solo por la API (`GET /avisos`). En la pantalla del cierre los montos reales vienen fijos, con datos inventados; los de otra obra o mes se mandan por la API.
@@ -46,6 +48,15 @@ Los cilindros son tablas que viven en la misma base, Postgres. La pantalla muest
 | Dos agentes, Vigía y Consejero | Uno vigila y el otro sigue un caso. Cada uno se prueba por separado | Un agente único con muchas herramientas |
 | Modelo abierto en servidor propio | Las finanzas de la obra no salen a un tercero, y no hay costo por consulta | Un modelo externo. Se puede cambiar con tres variables |
 | Aprobar un consejo no cambia la caja | La proyección cambia solo cuando la contraparte acepta. El cierre de mes sí la cambia al aprobarse, porque son montos que ya ocurrieron | Dar por hecho lo que aún no se acuerda |
+
+## Alba, el avatar que mueve la pantalla
+Alba es opcional: una capa sobre la pantalla, no un tercer agente de caja. Mientras la persona habla, la pantalla cambia:
+
+1. El navegador pasa la voz a texto.
+2. El código busca señales conocidas. «Pagará a 75 días» pide el cálculo; «pagar más tarde a los contratistas» elige esa opción y redibuja las dos cajas.
+3. Si la nombran («Alba, ¿qué me recomiendas?»), contesta en voz alta. Si las reglas no entienden la pregunta, la IA local elige una acción de una lista cerrada.
+
+Las cifras que dice salen de la API. Alba no aprueba, no rechaza y no anota respuestas: eso lo hace una persona. Si falla, la pantalla funciona igual sin ella. Más detalle en [alba/](../alba/README.md).
 
 ## Cómo se elige la recomendación
 1. Se descarta lo que deja sin caja a la constructora o al contratista.
@@ -122,6 +133,8 @@ Es una lectura nuestra de la ley, no asesoría legal. Supone que la factura se e
 - Aprobar un aviso del Vigía solo lo da por visto. Si pregunta «¿Lo actualizo?» por el dólar o la UF, aprobarlo no cambia el supuesto ni recalcula la caja.
 - Cuando la contraparte acepta, la caja cambia, pero el Vigía la revisa recién a las 7:00 o si alguien se lo pide.
 - Si la persona edita el mensaje del Consejero, el aviso guarda el texto nuevo, no el anterior.
+- Alba reconoce las frases del guion y otras parecidas. Falta probarla con un micrófono real.
+- En Chrome, el audio del micrófono se procesa en Google. La voz de Alba se genera en nuestro servidor; solo si alguien configura ElevenLabs, los textos que dice salen a ese servicio.
 - El correo se pega o llega por la API. Falta conectar una casilla, el banco o el ERP.
 - El edificio de la demo es ficticio. La tasa de la línea de crédito y el alza de los materiales son supuestos sin validar con mentores.
 - El control del texto de la IA es una lista de palabras: reduce el riesgo, no lo elimina. Por eso lo lee una persona.

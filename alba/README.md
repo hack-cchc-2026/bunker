@@ -1,0 +1,45 @@
+# Alba: voz para la pantalla de Bunker (T31)
+
+Le preguntas algo, lo explica hablando y la pantalla cambia en la palabra justa. Página aparte: `pantalla/consejo.html` sigue funcionando sin ella.
+
+```
+uvicorn servidor:app --host 127.0.0.1 --port 19008     # desde alba/, con las API en 19005 y 19007
+```
+Ver: http://127.0.0.1:19008/alba.html
+
+| Dile | Hace |
+|---|---|
+| «¿Cómo estamos?» | Cuenta el estado del caso |
+| «¿Y si nos pagan a 75 días?» | Pide el cálculo al Consejero y cuenta el resultado |
+| «¿Y si les pagamos más tarde a los contratistas?» | Elige esa opción y muestra a quién perjudica |
+| «¿Y una línea de crédito?», «¿qué me recomiendas?», «léeme el mensaje» | Muestra y explica |
+| «Aprueba», «envía», «rechaza» | Se niega: **eso lo hace una persona con el botón** |
+
+## Sígueme mientras hablo (en vivo)
+Cuentas el caso con tus palabras y la pantalla cambia a medida que hablas, sin que Alba te interrumpa. «Avisa que pagará a 75 días» calcula; «pagar más tarde a los contratistas» elige esa opción; «el contratista queda sin caja» muestra su gráfico. Las señales están en `SENALES`, en `pantalla/alba-guion.js`, y siguen el guion del pitch.
+Para que conteste en voz alta, nómbrala: «Alba, ¿qué me recomiendas?». Con «Parar» deja de escuchar.
+
+## Cómo funciona
+- **Entender** (`pantalla/alba-guion.js`): primero reglas. Si no calzan, el modelo local elige una acción de una lista cerrada; no escribe lo que Alba dice.
+- **Decir:** frases con las cifras que entregan las API. Las marcas `[[contratista]]` indican en qué palabra cambia la pantalla.
+- **Mover:** usa los mismos controles que una persona. No toca Aprobar, Rechazar, Aceptaron ni No aceptaron.
+- **Avisar sola:** si el caso cambia en la pantalla, lo cuenta sin que le pregunten.
+
+## Voz
+- **Voz local, la que se usa hoy:** `voz_local.py`, con Piper (voz mexicana o argentina) o Kokoro. Corre en el procesador, sin llave, y ningún texto sale del servidor. Se elige con `BUNKER_VOZ_LOCAL`. Instalación: un entorno de Python 3.11 con `piper-tts kokoro-onnx fastapi uvicorn`, los modelos en `BUNKER_VOZ_MODELOS` y `uvicorn voz_local:app --uds <socket>`; el socket va en `BUNKER_VOZ_SOCKET`. Modelos: [piper-voices](https://huggingface.co/rhasspy/piper-voices) y [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx). Piper es GPL-3.0 y la voz argentina se entrenó con datos CC BY-SA 4.0: el repo no incluye ninguno.
+- ElevenLabs, opcional: `~/.config/hack/elevenlabs.env` (permisos 600) con `ELEVENLABS_API_KEY` y `ELEVENLABS_VOICE_ID`. Si está, se usa primero, y los textos que dice Alba se envían a ElevenLabs.
+- Lo ya dicho queda en `.cache-voz/` y no se genera de nuevo.
+- Sin llave, usa la voz del navegador. Si no hay, muestra subtítulos.
+
+## Micrófono
+Chrome reconoce la voz con un servicio de Google: el audio sale del computador. Además exige HTTPS o `localhost`. Desde otro computador, abre un túnel y entra por http://localhost:19008/alba.html:
+```
+ssh -N -L 19008:SERVIDOR:19008 -L 19005:SERVIDOR:19005 -L 19007:SERVIDOR:19007 USUARIO@SERVIDOR
+```
+Siempre se puede escribir en vez de hablar.
+
+## Pruebas y límites
+`node --test alba.test.mjs` · `python -m unittest`. No escriben en la base.
+- En vivo reconoce las frases del guion y otras parecidas, no cualquier forma de decirlo. El reconocimiento con micrófono real está por probar.
+- Preguntar por un plazo nuevo crea una propuesta en esa obra, igual que el botón. Para ensayar usa `?obra=<copia>`.
+- Si alguien decide desde otro computador, se entera al recargar o al preguntarle.

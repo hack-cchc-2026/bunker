@@ -14,7 +14,7 @@ Además, este repositorio tiene un commit del jueves 17 de diciembre (`11c6276`)
 La investigación orientó el problema que elegimos. No está en este repositorio, porque incluye datos de contacto de terceros. Está disponible para la organización y el jurado si la piden.
 
 ## Qué se construyó durante el evento
-Todo el código de este repositorio: motor de caja, riesgos, modelo del edificio, gestor de riesgo, API, permisos y registro de acciones, los agentes Vigía y Consejero, la lectura del correo, la detección de cobros atrasados y la pantalla. Las obras de ejemplo son inventadas.
+Todo el código de este repositorio: motor de caja, riesgos, modelo del edificio, gestor de riesgo, API, permisos y registro de acciones, los agentes Vigía y Consejero, la lectura del correo, la detección de cobros atrasados, la pantalla y Alba, la voz que la explica. Las obras de ejemplo son inventadas.
 
 El trabajo del viernes partió en el repositorio privado. Al crear este, pasamos esos commits con su autor, fecha y contenido; solo cambiamos los correos personales.
 
@@ -27,4 +27,5 @@ El trabajo del viernes partió en el repositorio privado. Al crear este, pasamos
 ## Componentes de terceros
 - Programas y bibliotecas: Python, PostgreSQL, FastAPI, Uvicorn, Pydantic, psycopg, LangGraph, openpyxl, httpx2 (solo en las pruebas) y el cliente de OpenAI, que aquí solo se conecta al modelo local. Tipografía Barlow.
 - Modelo de IA del producto: Qwen 3.6 de 27B, abierto, en un servidor propio con Ollama. Lee el correo de la inmobiliaria y redacta; no calcula ni elige.
+- Voz de Alba, opcional: Piper (GPL-3.0) o Kokoro, con voces ya entrenadas por terceros. No vienen en este repositorio. El micrófono usa el reconocimiento de voz del navegador, que en Chrome es de Google. ElevenLabs se puede conectar, pero no hace falta.
 - Asistentes usados durante el evento: Claude Code para programar y Codex para revisar los modelos de cálculo.
