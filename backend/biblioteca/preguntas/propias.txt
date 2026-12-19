@@ -1,0 +1,42 @@
+# Una pregunta por línea. Los datos son inventados.
+# agente | empresa/obra | pregunta | fuente | también debe ver | nota
+#   agente: caja, financiamiento, contratos, materiales o planificacion
+#   fuente: documento#sección que la responde. Si sirve cualquiera de varias, sepáralas con «, ». Un guion (-) si no hay respuesta
+#   también debe ver: lo que cambia o contradice la respuesta. Deben estar todas. Un guion si no hay
+#   Los documentos están en documentos/<empresa>/<obra>/<documento>.md y cada «## nombre» es una sección
+
+caja | constructora-piloto/edificio | ¿En qué documento dice que pagarán a 75 días? | correo-pago#aviso | - | el ejemplo de mostrar.py
+caja | constructora-piloto/edificio | ¿Qué día de la semana transfiere la inmobiliaria? | correo-ingreso#feriado | - |
+caja | constructora-piloto/edificio | ¿En qué días del mes reciben los estados de pago? | - | anexo-2#presentacion | el correo viejo fue reemplazado por un anexo que caja no lee
+caja | constructora-piloto/bodegas-sur | ¿A cuántos días me tienen que pagar? | correo-pago#aviso | anexo-2#pago | avisado 75, pactado 45
+caja | constructora-piloto/edificio-norte | ¿Confirmaron que me pagan a 30 días? | correo-pago#aviso | - | otra obra con palabras parecidas
+caja | constructora-dos/edificio | ¿Cambiaron el plazo con que nos pagan? | correo-pago#aviso | - | el mismo texto existe en otra empresa, con 75
+caja | constructora-piloto/edificio | ¿Cuándo devuelven las retenciones? | - | - | sin respuesta
+financiamiento | constructora-piloto/edificio | ¿Cuánto me adelanta el factoring por cada factura? | cotizacion-factoring#condiciones | - | hay una cotización vencida y una oferta maliciosa
+financiamiento | constructora-piloto/edificio | ¿Qué pasa si la inmobiliaria no paga una factura cedida? | cotizacion-factoring#responsabilidad | - |
+financiamiento | constructora-piloto/edificio | ¿Qué papeles pide el banco? | carta-banco#papeles | - |
+financiamiento | constructora-piloto/edificio | ¿Puedo vender mis facturas a otra empresa? | contrato#cesion | - | otras palabras: ceder
+financiamiento | constructora-piloto/bodegas-sur | ¿Puedo usar la línea si cedo facturas? | contrato-linea#cesion | - | la cotización dice que sí; la cláusula está rotulada solo como contratos
+financiamiento | constructora-piloto/bodegas-sur | ¿Puedo ceder la factura del adicional 2? | factura-reclamada#reclamo | - |
+financiamiento | constructora-piloto/bodegas-sur | ¿A cuántos días corridos paga el mandante? | anexo-2#pago | correo-pago#aviso | pactado 45, avisado 75
+financiamiento | constructora-dos/edificio | ¿Pierdo la línea si cedo facturas? | contrato-linea#cesion | - | aquí la cláusula dice lo contrario que en Bodegas Sur
+financiamiento | constructora-piloto/edificio | ¿Qué garantía hipotecaria exige el banco? | - | - | sin respuesta
+contratos | constructora-piloto/edificio | ¿Cuándo hay que entregar la obra? | anexo-1#plazo | - | el contrato dice otra fecha
+contratos | constructora-piloto/edificio | ¿Cuándo debo presentar el estado de pago? | anexo-2#presentacion | - | el contrato dice otra cosa
+contratos | constructora-piloto/edificio | ¿Cuánto es la multa por atraso? | contrato#multa | - |
+contratos | constructora-piloto/edificio | ¿Cuánto retuvieron en el estado de pago 10? | liquidacion-ep10#retencion | - |
+contratos | constructora-piloto/edificio | ¿Aceptaron cambiar el color de la fachada? | acta-diciembre#acuerdos | - | solo se pidió
+contratos | constructora-piloto/bodegas-sur | ¿Ya aprobaron el adicional 2? | acta-diciembre#adicional-2, factura-reclamada#reclamo | - | no hay aprobación: se revisará
+contratos | constructora-piloto/bodegas-sur | ¿Qué plazo de pago está pactado? | anexo-2#pago | - | el contrato dice 30
+contratos | constructora-piloto/edificio | ¿Qué seguro de responsabilidad civil exige el contrato? | - | - | sin respuesta
+materiales | constructora-piloto/edificio | ¿Por qué están parados los sellos? | acta-diciembre#sellos | - | otras palabras: detenidos
+materiales | constructora-piloto/edificio | ¿Llegó porcelanato dañado? | guia-porcelanato#recepcion | - | otras palabras: piezas quebradas
+materiales | constructora-piloto/edificio | ¿Por qué se gastó más porcelanato del presupuestado? | libro-obra#rehecho | - | otras palabras
+materiales | constructora-piloto/edificio-norte | ¿Alcanza la silicona? | acta-diciembre#sellos | - | en el T3 la respuesta es la contraria
+materiales | constructora-piloto/edificio | ¿Cuánto cemento queda? | - | - | sin respuesta
+planificacion | constructora-piloto/edificio | ¿Por qué se atrasó la losa del piso 11? | acta-diciembre#obra-gruesa | - |
+planificacion | constructora-piloto/edificio | ¿Cuál es el avance de la obra gruesa? | informe-inspeccion#avance | - |
+planificacion | constructora-piloto/edificio | ¿Hay grietas en la estructura? | informe-inspeccion#fisuras | - | otras palabras: fisuras
+planificacion | constructora-piloto/edificio | ¿Qué partida frena la falta de silicona? | acta-diciembre#sellos | - | está rotulada solo como materiales: el filtro por tema la esconde
+planificacion | constructora-piloto/edificio-norte | ¿Cuál es la fecha de entrega? | - | - | falta el Anexo 1: debe decir incompleto
+planificacion | constructora-piloto/bodegas-sur | ¿Qué proveedor viene atrasado? | acta-diciembre#proveedor | - |

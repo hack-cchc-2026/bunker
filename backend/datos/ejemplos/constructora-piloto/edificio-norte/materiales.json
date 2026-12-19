@@ -1,0 +1,23 @@
+{
+  "actualizado": "2026-12-19T09:00:00-03:00",
+  "datos": {
+    "fecha": "2026-12-19",
+    "materiales": [
+      {
+        "id": "yeso_carton",
+        "nombre": "Yeso cartón",
+        "unidad": "planchas",
+        "partida": "tabiques",
+        "avance": 0.4,
+        "presupuesto_total": 9000,
+        "despachado": 4600,
+        "en_bodega": 1000,
+        "precio_clp": 7000,
+        "consumo_diario": 50,
+        "plazo_entrega_dias": 7,
+        "pedido_llega": null
+      }
+    ]
+  },
+  "respaldos": {}
+}

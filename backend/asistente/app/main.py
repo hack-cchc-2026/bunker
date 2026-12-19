@@ -35,6 +35,11 @@ class Vecinos:
         return llamar("GET", os.environ["BUNKER_ORQUESTADOR_URL"] + "/v1/financiamiento", "el cálculo de la caja", llave=self.llave, reintentos=1,
                       espera=30, params={"obra_id": obra, **cambios})
 
+    def plazo(self, obra):
+        """El plazo de pago que vale ahora. None si no hay buzón: entonces no puede llegar otro."""
+        url = os.environ.get("BUNKER_BUZON_URL")
+        return url and llamar("GET", url + "/v1/plazo", "el plazo de pago", llave=self.llave, reintentos=1, params={"obra_id": obra})
+
     def decidir(self, p):
         return llamar("POST", os.environ["BUNKER_NOTIFICACIONES_URL"] + "/v1/avisos/decision", "la bandeja de avisos", llave=self.llave, cuerpo={**p, "cargo": GERENTE})
 

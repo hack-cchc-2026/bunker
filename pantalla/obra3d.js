@@ -1,0 +1,209 @@
+// La obra en 3D: una fecha, dos futuros (sin decidir y con la decisión) y el mismo dato en el edificio, la Gantt, la caja y las multas.
+// Todas las cifras salen de obra3d-datos.json, que calcula scripts/simular_obra.py. Aquí solo se muestran.
+// Con ?dias= se abre la simulación de otro plazo de pago, ya calculada por el mismo programa.
+const $ = s => document.querySelector(s), nodo = (tag, clase, texto) => { const n = document.createElement(tag); if (clase) n.className = clase; if (texto !== undefined) n.textContent = texto; return n; };
+const limite = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mezcla = (a, b, p) => a + (b - a) * p, suave = x => { x = limite(x); return x * x * (3 - 2 * x); }, tramo = (s, a, b) => suave((s - a) / (b - a));
+const DIA = 864e5, dia = f => Math.round(Date.parse(`${f}T00:00:00Z`) / DIA), num = new Intl.NumberFormat('es-CL', {maximumFractionDigits: 0, useGrouping: 'always'});
+const MESES = 'ene feb mar abr may jun jul ago sep oct nov dic'.split(' '), PARTIDAS = {obra_gruesa: 'Obra gruesa', instalaciones: 'Instalaciones', terminaciones: 'Terminaciones'};
+const TOLERANCIA = .07; // hasta 7 puntos bajo el plan se muestra verde; se dice en los supuestos
+const LENTO = matchMedia('(prefers-reduced-motion: reduce)'), ANGOSTO = matchMedia('(max-width:900px)');
+
+const OTROS_PLAZOS = ['60', '90']; // cada uno es un archivo aparte
+
+async function iniciar() {
+  const p = new URLSearchParams(location.search), pedido = p.get('dias'), D = await (await fetch(`obra3d-datos${OTROS_PLAZOS.includes(pedido) ? `-${pedido}` : ''}.json`)).json(), R = D.rescate;
+  const F = Object.fromEntries(Object.entries(D.fechas).map(([k, f]) => [k, dia(f)])), dias = D.dias.map(x => ({...x, t: dia(x.fecha)}));
+  const t0 = dias[0].t, t1 = dias.at(-1).t, lleno = Math.max(...dias.flatMap(x => [x.sin_actuar.caja_clp, x.rescate.caja_clp])), cuantosPisos = t => t.pisos[1] - t.pisos[0] + 1, pisosTotal = D.tareas.reduce((s, t) => s + cuantosPisos(t), 0);
+
+  // ---- Los datos de un día cualquiera ---------------------------------------------------------------------------------------
+  function entre(t) { let a = 0, b = dias.length - 1; if (t >= dias[b].t) return [dias[b], dias[b], 0]; while (b - a > 1) { const m = (a + b) >> 1; if (dias[m].t <= t) a = m; else b = m; } const x = dias[a], y = dias[b]; return [x, y, limite((t - x.t) / (y.t - x.t))]; }
+  function futuro(cual, [x, y, p]) {
+    const a = x[cual], b = y[cual], o = {avance: {}, pago: a.pago, flujo: a.flujo}; // el pago no se promedia: cambia por escalón
+    for (const k of ['atraso_dias', 'multa_uf', 'caja_clp', 'linea_disponible_clp']) o[k] = mezcla(a[k] ?? 0, b[k] ?? 0, p);
+    for (const {id} of D.tareas) o.avance[id] = mezcla(a.avance[id], b.avance[id], p); return o;
+  }
+  const total = av => D.tareas.reduce((s, t) => s + av[t.id] * cuantosPisos(t), 0) / pisosTotal;
+  /** Todo lo que se ve en un momento. t: fecha. r: de 0 (sin decidir) a 1 (con la decisión). */
+  function vista({t, r}) {
+    const e = entre(t), sin = futuro('sin_actuar', e), con = r ? futuro('rescate', e) : sin, m = (x, y) => mezcla(x, y, r), v = {plan: {}, real: {}, nivel: {}};
+    for (const {id} of D.tareas) { v.plan[id] = m(mezcla(e[0].plan[id], e[1].plan[id], e[2]), con.avance[id]); v.real[id] = m(sin.avance[id], con.avance[id]); }
+    const multa = m(sin.multa_uf, con.multa_uf), corre = r < .6 && multa >= 1; // sin el rescate, lo que no está listo después de la entrega ya genera multa
+    for (const {id} of D.tareas) v.nivel[id] = v.real[id] >= .999 ? 0 : corre ? 2 : v.plan[id] - v.real[id] > TOLERANCIA ? 1 : 0;
+    return {...v, multa, tp: total(v.plan), tr: total(v.real), general: Math.max(...Object.values(v.nivel)), atraso: Math.round(m(sin.atraso_dias, con.atraso_dias)), caja: m(sin.caja_clp, con.caja_clp), linea: r * con.linea_disponible_clp, flujo: m(sin.flujo, con.flujo), tarde: sin.pago !== 'al_dia', banco: r};
+  }
+  // Dónde se detiene la apertura: el día en que más se separan el plan y lo real.
+  const parada = (() => { let mejor = F.aviso, gana = -1; for (let t = F.aviso; t <= F.entrega_sin_actuar; t++) { const v = vista({t, r: 0}); if (v.tp - v.tr > gana) { gana = v.tp - v.tr; mejor = t; } } return mejor; })();
+  // El total de cada camino, en millones de pesos: siempre hasta la entrega, nunca a una fecha intermedia.
+  const enPesos = uf => Math.round(uf * D.uf_clp / 1e6), multaSin = Math.max(...dias.map(x => x.sin_actuar.multa_uf)), cuesta = Math.round(R.costo_clp / 1e6), multaCon = enPesos(R.multa_sin_uf), pide = D.multa.uf_dia ? Math.round((R.multa_sin_uf - R.multa_con_uf) / D.multa.uf_dia) : 0;
+
+  // ---- Lo fijo ----------------------------------------------------------------------------------------------------------------
+  const peorMes = Math.max(...dias.map(x => x.sin_actuar.caja_falta_clp)), millones = x => (x / 1e6).toLocaleString('es-CL', {maximumFractionDigits: 1});
+  $('#obra').textContent = D.obra; $('#rotulo').textContent = D.rotulo;
+  if (pedido !== null) { const hay = pedido === String(D.pago.avisado_dias); $('#pregunta').hidden = false; $('#pregunta').textContent = hay ? `Simulación: ¿y si pagan a ${D.pago.avisado_dias} días?` : `No hay simulación para ese plazo. Esta es a ${D.pago.avisado_dias} días`; }
+  for (const s of [...D.supuestos, `En el edificio, verde es hasta ${Math.round(TOLERANCIA * 100)} puntos bajo el plan. Ámbar es más atraso que eso. Rojo es atraso con multas corriendo.`, 'El porcentaje total es el promedio de las tareas, según cuántos pisos toma cada una.']) $('#supuestos ul').append(nodo('li', '', s.replaceAll('`', '')));
+  const quien = R.titulo.split(':')[0]; $('#banco').textContent = quien; $('#mensaje').textContent = `${quien}: cuesta $${millones(R.costo_clp)} millones`;
+  $('#t-carta').textContent = D.carta.asunto; $('#para').textContent = `Para: ${D.carta.para}`; $('#texto-carta').textContent = D.carta.texto; $('#si-aceptan').textContent = R.condicion;
+  
+  $('.sin b').textContent = `$${num.format(enPesos(multaSin))}`; if (multaSin >= D.multa.tope_uf) $('.sin span').textContent = 'millones en multas: llega al tope'; $('.con b').textContent = `$${num.format(cuesta + multaCon)}`; $('.con em').textContent = `${num.format(cuesta)} de financiamiento y ${num.format(multaCon)} de multas`;
+  $('#letra').textContent = `Multas: ${num.format(multaSin)} UF contra ${num.format(R.multa_sin_uf)} UF. Proyectado, por confirmar.`; $('#condicion').textContent = `Si aceptan ${pide} días más, la multa baja a $${num.format(enPesos(R.multa_con_uf))} millones`;
+  const escribir = (t, largo) => { const f = new Date(t * DIA); if (largo) return f.toLocaleDateString('es-CL', {day: 'numeric', month: 'long', timeZone: 'UTC'}); return `${f.getUTCDate()} ${MESES[f.getUTCMonth()]} ${f.getUTCFullYear()}`; };
+  const BIEN = 'La obra avanza', CAMBIO = `Pagará a ${D.pago.avisado_dias} días, no a ${D.pago.pactado_dias}`, FRENO = 'Sin decidir, la obra se frena', RITMO = 'La obra retoma su ritmo', VUELTA = `Volvamos al ${escribir(F.aviso, true)}: esto pasa si decides ese día`, EVITASTE = 'Esto es lo que evitaste', SIGUE = 'Decidió a tiempo: la obra sigue', FIN = 'Decidió a tiempo: la obra se terminó';
+
+  // ---- Carta Gantt --------------------------------------------------------------------------------------------------------------
+  // Cerrada: una barra por partida y la ruta crítica en una línea. Abierta: una barra por tarea del programa.
+  const G0 = Math.min(t0, ...D.tareas.map(t => dia(t.plan[0]))), G1 = t1, pct = t => (t - G0) / (G1 - G0) * 100, nombres = $('#nombres'), filas = $('#filas'); let barras = [], completo = false;
+  const junta = ts => { const u = k => [Math.min(...ts.map(t => dia(t[k][0]))), Math.max(...ts.map(t => dia(t[k][1])))]; return {plan: u('plan'), sin: u('sin_actuar'), con: u('rescate')}; };
+  function armar() {
+    const de = p => D.tareas.filter(t => t.partida === p).sort((a, b) => dia(a.plan[0]) - dia(b.plan[0])), criticas = D.tareas.filter(t => t.critica);
+    const lista = completo ? Object.keys(PARTIDAS).flatMap(p => de(p).map(t => ({nombre: t.nombre, tareas: [t], critica: t.critica}))) : [...Object.entries(PARTIDAS).map(([p, nombre]) => ({nombre, tareas: de(p)})).filter(x => x.tareas.length), {nombre: 'Ruta crítica', tareas: criticas, ruta: true}];
+    barras = lista.map(x => {
+      const b = {...x, ids: x.tareas.map(t => t.id), g: junta(x.tareas), fila: nodo('div', `fila${x.ruta ? ' ruta' : ''}`), plan: nodo('div', `b-plan${x.critica ? ' critica' : ''}`), nuevo: nodo('div', 'b-nuevo'), real: nodo('div', 'b-real'), cola: nodo('div', 'b-cola'), toque: nodo('button', 'b-toque')}; b.id = b.ids.join(' ');
+      b.toque.type = 'button'; for (const e of [b.toque, b.real, b.cola]) e.dataset.id = b.id; b.toque.setAttribute('aria-label', `${x.nombre}${x.critica ? ', ruta crítica' : ''}. Mostrar en el edificio`); b.fila.append(b.plan, b.toque, b.cola, b.real, b.nuevo); return b;
+    });
+    nombres.replaceChildren(...barras.map(b => nodo('span', '', b.nombre))); filas.replaceChildren(...barras.map(b => b.fila)); nombres.style.gridTemplateRows = filas.style.gridTemplateRows = `repeat(${barras.length}, 1fr)`;
+    document.body.classList.toggle('completo', completo); $('#programa').setAttribute('aria-expanded', completo); $('#programa').textContent = completo ? 'Cerrar programa' : 'Ver programa completo';
+  }
+  armar();
+  function ponerMeses() { const paso = ANGOSTO.matches ? 6 : 3, m = new Date(G0 * DIA); m.setUTCDate(1); $('#meses').replaceChildren(); for (; m / DIA < G1 - (ANGOSTO.matches ? (G1 - G0) * .2 : 20); m.setUTCMonth(m.getUTCMonth() + 1)) if (m / DIA >= G0 && !(m.getUTCMonth() % paso)) { const s = nodo('span', '', `${MESES[m.getUTCMonth()]}${m.getUTCMonth() && $('#meses').childElementCount ? '' : ` ${m.getUTCFullYear()}`}`); s.style.left = `${pct(m / DIA)}%`; $('#meses').append(s); } }
+  ponerMeses(); ANGOSTO.addEventListener('change', ponerMeses);
+  const ancho = (el, a, b) => { const l = `${pct(a).toFixed(2)}%`, w = `${Math.max(0, pct(b) - pct(a)).toFixed(2)}%`; if (el.dataset.l !== l + w) { el.dataset.l = l + w; el.style.left = l; el.style.width = w; } };
+
+  // ---- El estado y su dibujo --------------------------------------------------------------------------------------------------------
+  // frente: la cámara mira de frente. trabaja: la grúa se mueve. foco: tarea elegida en la Gantt.
+  const S = {t: t0, r: 0, cuentas: 0, cond: false, frente: 0, frase: '', mensaje: false, vuelve: false, carta: false, trabaja: true, foco: null};
+  let V, pausa = true, seq = null, seg = 0, escena = null, ultimo = 0, sucio = true;
+  const pon = (el, x) => { if (el.textContent !== x) el.textContent = x; };
+  function pintar() {
+    const t = Math.round(S.t * 8) / 8; V = vista({...S, t}); const listo = V.tr > .9995, nivel = V.general, senal = listo ? 'Terminada' : nivel ? ['', 'Atrasada', 'Con multas'][nivel] : V.atraso < 1 ? 'Al día' : 'En marcha';
+    document.body.dataset.nivel = nivel; const cuerpo = document.body.classList; cuerpo.toggle('espera', !seq && !S.r); cuerpo.toggle('corriendo', !pausa); cuerpo.toggle('cerrado', S.cuentas > 0); pon($('#senal'), senal);
+    pon($('.del-plan b'), `${Math.round(V.tp * 100)} %`); pon($('.del-real b'), `${Math.round(V.tr * 100)} %`);
+    const vacia = V.caja < 5e5, linea = V.linea >= 5e5; $('#caja').classList.toggle('falta', vacia && !linea); pon($('#caja b'), `$${num.format(Math.max(0, V.caja) / 1e6)}`); // si ni frenando la obra alcanza, en caja hay $0 y los supuestos dicen cuánto falta
+   
+    const pide = !linea && V.tarde && S.r < .5; $('#linea').hidden = !linea && !pide; $('#linea').classList.toggle('pide', pide); pon($('#linea'), linea ? `Más $${num.format(V.linea / 1e6)} millones de línea del banco` : pide ? `En el peor mes faltan $${millones(peorMes)} millones` : '');
+    $('#pago').classList.toggle('no', V.tarde); pon($('#pago'), V.tarde ? `Pagará a ${D.pago.avisado_dias} días` : `Paga a ${D.pago.pactado_dias} días`); $('#banco').style.opacity = S.r;
+    $('#atraso').hidden = S.cuentas > 0; pon($('#atraso b'), num.format(V.atraso)); pon($('#atraso span'), V.atraso === 1 ? 'día de atraso' : 'días de atraso');
+    $('#cuentas').hidden = !S.cuentas; $('.con').classList.toggle('ya', S.cuentas > 1); $('#letra').hidden = S.cuentas < 2; $('#condicion').hidden = !S.cond;
+    $('#rescatar').hidden = S.mensaje || S.cuentas > 0; $('#rescatar').style.visibility = S.vuelve || S.t < F.aviso ? 'hidden' : '';   // antes del aviso no hay nada que rescatar
+    $('#ver-carta').hidden = !S.carta; $('#mensaje').hidden = !S.mensaje; $('#frase').classList.toggle('doble', !S.foco && S.frase === VUELTA); $('#frase').classList.toggle('larga', !S.foco && S.frase.length > 40 && S.frase !== VUELTA); $('#frase').classList.toggle('media', !S.foco && S.frase.length > 31 && S.frase.length <= 40); pon($('#frase'), S.foco ? barras.find(x => x.id === S.foco)?.nombre ?? S.foco_nombre : S.frase);
+    for (const b of barras) {
+      const p = [0, 1].map(i => mezcla(b.g.plan[i], b.g.con[i], S.r)), o = b.g.plan, q = [0, 1].map(i => mezcla(b.g.sin[i], b.g.con[i], S.r)), va = limite(t, ...q), e = Math.max(...b.ids.map(id => V.nivel[id]));
+      ancho(b.plan, ...o); ancho(b.toque, ...o); ancho(b.nuevo, ...p); b.nuevo.hidden = !S.r; ancho(b.real, q[0], va); ancho(b.cola, va, q[1]); b.cola.style.opacity = t > F.aviso ? .8 : 0; b.real.dataset.e = e; b.cola.dataset.e = Math.max(e, S.r < .6 && q[1] - o[1] > 7 ? 1 : 0); // lo que viene: ámbar si va a terminar tarde
+     
+      b.toque.setAttribute('aria-pressed', S.foco === b.id); for (const x of [b.plan, b.nuevo, b.real, b.cola]) x.classList.toggle('apagada', !!S.foco && S.foco !== b.id);
+    }
+    const f = $('#fecha'), o = $('#fecha output'), lugar = pct(limite(t, G0, G1)); f.style.left = `${lugar}%`; pon(o, escribir(t)); const media = o.offsetWidth / 2 + 4, campo = $('#cancha').clientWidth, px = lugar / 100 * campo; o.style.setProperty('--corre', `${Math.max(0, media - px) - Math.max(0, px + media - campo)}px`);
+    for (const [k, x] of Object.entries({valuemin: t0, valuemax: t1, valuenow: Math.round(t), valuetext: `${escribir(t)}. Real ${Math.round(V.tr * 100)} %, plan ${Math.round(V.tp * 100)} %. ${senal}`})) f.setAttribute(`aria-${k}`, x);
+    $('.k-nuevo').hidden = !S.r; pon($('#tocar'), pausa ? 'Reproducir' : 'Pausar'); $('#final').hidden = !seq; if (!escena) plano();
+  }
+
+  // ---- Las dos secuencias: cada una es una función del segundo en que va. Saltar al final es pedir el último -----------------------------
+  const ABRIR = {dura: 15, en(s) {
+    S.r = S.cuentas = 0; S.carta = S.mensaje = S.vuelve = S.cond = false; const avanza = (s - 7.2) / 5.4;
+    S.t = s < 4.4 ? mezcla(t0, F.aviso, limite((s - .3) / 4.1)) : s < 7.2 ? mezcla(F.aviso, F.aviso + 12, (s - 4.4) / 2.8) : mezcla(F.aviso + 12, parada, mezcla(limite(avanza), suave(avanza), .5));
+    S.frase = s < .5 ? '' : s < 4.4 ? BIEN : s < 9 ? CAMBIO : s < 12.2 ? D.textos.atraso : FRENO; S.trabaja = s < 12.2; S.frente = s < 10 ? 0 : 1;
+  }};
+  // El rescate no borra el atraso en el lugar: vuelve al día del aviso, decide ahí y la obra avanza de nuevo.
+  const rescatar = desde => ({dura: 10, en(s) {
+    S.t = s < 2 ? mezcla(desde, F.aviso, tramo(s, .3, 1.4)) : mezcla(F.aviso, F.entrega_rescate, tramo(s, 2.8, 7)); S.r = tramo(s, 1.5, 2.2); S.cuentas = s < 7.2 ? 0 : s < 7.8 ? 1 : 2; S.cond = s > 8.4;
+    S.vuelve = true; S.mensaje = s >= 1.5 && s < 7.2; S.frase = s < 2.8 ? VUELTA : s < 7 ? RITMO : FIN; S.carta = s > 8.9; S.trabaja = s > 2.8 && s < 7; S.frente = 1;
+  }});
+  // Cuando ya se aprobó en la demo: primero lo que habría pasado, y sigue solo con el rescate.
+  const ANTES = 2.5, evitado = {dura: ANTES + 10, en(s) { rescatar(parada).en(Math.max(0, s - ANTES)); if (s < ANTES) S.frase = EVITASTE; }};
+  function correr(x) { seq = x; seg = 0; pausa = false; S.foco = null; x.en(0); if (LENTO.matches) saltar(); sucio = true; }
+  function saltar() { if (seq) { seq.en(seq.dura); seq = null; pausa = true; S.trabaja = false; } sucio = true; }
+  // Si alguien toma el control en medio de una secuencia, queda en uno de los dos futuros, no a medio camino.
+  function soltar() { if (seq && seq !== ABRIR) { S.r = 1; S.cuentas = 2; S.carta = S.cond = true; } seq = null; pausa = true; S.mensaje = S.vuelve = S.trabaja = false; S.frente = 1; }
+  const decir = () => { S.frase = S.r ? (S.t >= F.entrega_rescate ? FIN : SIGUE) : S.t > F.aviso ? FRENO : BIEN; };
+  function mover(t) { soltar(); S.foco = null; S.t = limite(Math.round(t), t0, t1); decir(); sucio = true; }
+
+  // ---- Edificio sin 3D: la misma información, vista de frente ---------------------------------------------------------------------------------
+  function plano() {
+    const s = $('#plano'), NS = 'http://www.w3.org/2000/svg', orden = Object.keys(PARTIDAS), alto = 100 / D.pisos, c = ['#2fd694', '#ffbf2e', '#ff4433'], partes = [], defs = document.createElementNS(NS, 'defs');
+    const caja = (x, y, w, h, o) => { const e = document.createElementNS(NS, 'rect'); for (const [k, v] of Object.entries({x, y, width: w, height: h, ...o})) e.setAttribute(k, v); return e; };
+    for (const i of [0, 1, 2]) { const p = document.createElementNS(NS, 'pattern'); for (const [k, v] of Object.entries({id: `trama${i}`, width: 3, height: 3, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)'})) p.setAttribute(k, v); p.append(caja(0, 0, 3, 3, {fill: c[i]})); if (i) p.append(caja(0, 0, i === 1 ? .7 : 1.5, 3, {opacity: .45})); defs.append(p); }
+    const elegida = id => !S.foco || S.foco.split(' ').includes(id);
+    for (const t of D.tareas) {
+      const [a, b] = t.pisos, n = b - a + 1, juntas = D.tareas.filter(o => o.partida === t.partida && o.pisos[0] <= b && o.pisos[1] >= a), h = (alto - .7) / juntas.length, fila = juntas.length - 1 - juntas.indexOf(t), peor = S.foco ? V.nivel[t.id] : Math.max(...juntas.map(o => V.nivel[o.id])), x = 1 + orden.indexOf(t.partida) * 33, op = elegida(t.id) ? 1 : .15;
+      for (let p = a; p <= b; p++) {
+        const y = 102 - p * alto + fila * h, plan = limite(V.plan[t.id] * n - (p - a)), real = limite(V.real[t.id] * n - (p - a)), o = {fill: 'none', stroke: '#cfe4ff'};
+        partes.push(caja(x, y, 32, h - .25, {...o, 'stroke-width': .15, opacity: .4 * op})); if (plan > .01) partes.push(caja(x, y, 32 * plan, h - .25, {...o, fill: '#cfe4ff', 'fill-opacity': .13, 'stroke-width': .4, opacity: op})); if (real > .01) partes.push(caja(x, y, 32 * real, h - .25, {fill: `url(#trama${peor})`, opacity: op}));
+      }
+    }
+    s.style.display = ''; s.removeAttribute('hidden'); s.setAttribute('viewBox', '0 0 100 103'); s.setAttribute('preserveAspectRatio', 'none'); s.replaceChildren(defs, ...partes);
+  }
+
+  // ---- Caja y plata que llega: se dibuja en una lámina de 640 x 720 --------------------------------------------------------------------------------
+  const agua = {nivel: 1, pago: 1, sale: 1, banco: 0, linea: 0, fase: 0}, N = 30, lf = $('#flujo'), g = lf.getContext('2d');
+  function flujo(dt, quieto) {
+    const an = lf.clientWidth, px = Math.min(devicePixelRatio, 2); if (!an) return; if (lf.width !== Math.round(an * px)) { lf.width = Math.round(an * px); lf.height = Math.round(lf.clientHeight * px); }
+    const chico = ANGOSTO.matches, va = (x, meta, v) => quieto ? meta : x + (meta - x) * (1 - Math.exp(-dt * v)), e = chico ? .44 : an / 640, corta = V.flujo < .05, rojo = V.linea < 5e5 && V.caja < 5e5;
+    agua.nivel = V.caja < 5e5 ? 0 : limite(V.caja / lleno); // sin demora: el estanque y la cifra dicen lo mismo en el mismo cuadro
+    agua.pago = va(agua.pago, V.flujo, 4); agua.sale = V.caja + V.linea >= 5e5 && V.tr < .999 ? 1 : 0; agua.linea = V.linea / lleno; agua.banco = va(agua.banco, V.banco, 4); if (!quieto) agua.fase += dt;
+    g.setTransform(px * e, 0, 0, px * e, chico ? -22 * px : 0, chico ? -6 * px : 0); g.clearRect(0, 0, 900, 900); g.lineCap = 'round';
+    const trazo = (color, grueso, ...l) => { g.strokeStyle = color; g.lineWidth = grueso; g.beginPath(); for (let i = 0; i < l.length; i += 2) g[i ? 'lineTo' : 'moveTo'](l[i], l[i + 1]); g.stroke(); }, rect = (color, ...l) => { g.fillStyle = color; for (const q of l) g.fillRect(...q); }, TUBO = 'rgba(150,200,188,.17)';
+    // Quienes ponen la plata: la inmobiliaria y, con la decisión, el banco y el factoring.
+    rect('#dbe8e3', [78, 28, 54, 92], [136, 62, 36, 58]); rect('#0a1c18', ...[40, 60, 80, 100].flatMap(y => [[88, y, 12, 10], [108, y, 12, 10]]), ...[74, 92].map(y => [148, y, 12, 9]));
+    const X0 = 70, X1 = 350, Y0 = 238, Y1 = 520, cx = 125, bx = 278, piso = Y1 - 8, hondo = Y1 - Y0 - 22, junta = piso - hondo * agua.nivel, sup = junta - Math.min(hondo * agua.linea, junta - Y0 - 14); trazo(TUBO, 26, cx, 138, cx, 220);
+    if (agua.banco > .01) { g.globalAlpha = agua.banco; trazo(TUBO, 22, bx, 198, bx, 220); rect('#9fd2ff', [bx - 27, 176, 54, 7], [bx - 20, 152, 8, 24], [bx - 4, 152, 8, 24], [bx + 12, 152, 8, 24]); g.beginPath(); g.moveTo(bx - 30, 148); g.lineTo(bx, 130); g.lineTo(bx + 30, 148); g.fill(); g.globalAlpha = 1; }
+    if (!chico) trazo(TUBO, 26, X1 + 12, 490, 440, 490, 440, 640, 600, 640);
+    const punto = (x, y, f) => { g.globalAlpha = limite(f); g.beginPath(); g.arc(x, y, 5.5, 0, 7); g.fill(); };
+    for (let i = 0; i < N; i++) {
+      const orden = (i * 17 % N) / N, q = i / N, lado = Math.sin(i * i * 3.7 + i * 91.7) * 8, p = (q + agua.fase * .42) % 1; g.fillStyle = '#7dffd0';
+      if (orden < agua.pago - .02) punto(cx + lado, mezcla(134, sup, p), p * 9); if (!chico && agua.sale > .02) { const d = (q + agua.fase * .28) % 1 * 400, v = d >= 90 && d < 240; punto(...(d < 90 ? [X1 + d, 490] : v ? [440, 400 + d] : [200 + d, 640]).map((z, k) => z + (v === !k ? lado * .7 : 0)), agua.sale * (400 - d) / 60); }
+      if (agua.banco > .02 && i % 2) { g.fillStyle = '#b5dcff'; punto(bx + lado * .8, mezcla(196, sup, p), agua.banco * p * 9); }
+    }
+    g.globalAlpha = 1; g.save(); g.beginPath(); g.roundRect(X0 + 7, Y0 + 7, X1 - X0 - 14, Y1 - Y0 - 14, 18); g.clip();
+    // Abajo la caja propia; encima, en celeste, la línea del banco que queda por usar.
+    const capa = (tapa, fondo, c1, c2) => { if (fondo - tapa < 1) return; const gr = g.createLinearGradient(0, tapa, 0, fondo); gr.addColorStop(0, c1); gr.addColorStop(1, c2); g.fillStyle = gr; for (const [des, al] of [[2.2, .4], [0, .95]]) { g.globalAlpha = al; g.beginPath(); g.moveTo(X0, fondo); for (let x = X0; x <= X1; x += 10) g.lineTo(x, tapa + Math.sin(x * .03 + agua.fase * 2.1 + des) * 5); g.lineTo(X1, fondo); g.fill(); } g.globalAlpha = 1; };
+    if (agua.linea > .004) capa(sup, Math.min(junta + 6, Y1), '#b5dcff', '#4c8fca'); if (agua.nivel > .004) capa(junta, Y1, '#4fe6b0', '#0b7f5c');
+    if (rojo) for (let x = X0 - 300; x < X1; x += 34) trazo('rgba(255,90,70,.36)', 9, x, Y1, x + 300, Y0 - 18); g.restore();
+    g.strokeStyle = rojo ? '#ff6a57' : '#dff3ec'; g.lineWidth = 6; g.beginPath(); g.roundRect(X0, Y0, X1 - X0, Y1 - Y0, 24); g.stroke(); for (let i = 1; i < 4; i++) trazo('rgba(255,255,255,.5)', 3, X1 - 34, Y0 + (Y1 - Y0) * i / 4, X1 - 12, Y0 + (Y1 - Y0) * i / 4);
+    if (corta) { trazo('#ff5a46', 12, cx - 24, 156, cx + 24, 204); trazo('#ff5a46', 12, cx + 24, 156, cx - 24, 204); }
+  }
+
+  // ---- Reloj ---------------------------------------------------------------------------------------------------------------------------------------
+  function cuadro(ms) {
+    requestAnimationFrame(cuadro); const dt = Math.min(.1, (ms - ultimo) / 1000 || 0), quieto = LENTO.matches; ultimo = ms;
+    if (!pausa) {
+      if (seq) { seg += dt; if (seg >= seq.dura) saltar(); else seq.en(seg); }
+      else { const fin = S.r ? F.entrega_rescate : F.entrega_sin_actuar; S.t = Math.min(fin, S.t + dt * 28); S.trabaja = true; decir(); if (S.t >= fin) { pausa = true; S.trabaja = false; } }
+      sucio = true;
+    }
+    const cambia = sucio; if (sucio) { sucio = false; pintar(); }
+    if (cambia || !quieto) { flujo(dt, quieto); escena?.pintar({...V, foco: S.foco, frente: S.frente, trabaja: S.trabaja}, dt, quieto); }
+  }
+
+  // ---- Controles -------------------------------------------------------------------------------------------------------------------------------------
+  const repetir = () => correr(ABRIR), rescate = () => { if (S.r) S.t = parada; if (S.t >= F.aviso) correr(rescatar(S.t)); };
+  function alternar() { if (pausa && !seq) { const fin = S.r ? F.entrega_rescate : F.entrega_sin_actuar; if (S.t >= fin - 1) S.t = t0; S.frente = 1; S.foco = null; } pausa = !pausa; sucio = true; }
+  function elegir(id) { const otra = S.foco !== id; soltar(); S.foco = otra ? id : null; S.foco_nombre = barras.find(b => b.id === id)?.nombre; if (!otra) decir(); if (completo && otra) { completo = false; armar(); } // se cierra para dejar ver el edificio
+    sucio = true; }
+  $('#rescatar').onclick = rescate; $('#inicio').onclick = repetir; $('#final').onclick = saltar; $('#tocar').onclick = alternar; $('#programa').onclick = () => { if (seq) { soltar(); decir(); } completo = !completo; S.foco = null; armar(); sucio = true; };
+  // Un solo control del tiempo: se arrastra en cualquier parte de la Gantt. Un toque sin arrastrar, sobre una barra, la elige.
+  const cancha = $('#cancha'), fechaEn = x => { const c = cancha.getBoundingClientRect(); return G0 + limite((x - c.left) / c.width) * (G1 - G0); }; let toque = null;
+  cancha.addEventListener('pointerdown', e => { if (e.button) return; toque = {x: e.clientX, id: e.target.closest('[data-id]')?.dataset.id, mueve: false}; cancha.setPointerCapture(e.pointerId); if (!toque.id) { e.preventDefault(); $('#fecha').focus({preventScroll: true}); toque.mueve = true; if (!e.target.closest('#fecha')) mover(fechaEn(e.clientX)); } });
+  cancha.addEventListener('pointermove', e => { if (!toque) return; if (Math.abs(e.clientX - toque.x) > 7) toque.mueve = true; if (toque.mueve) mover(fechaEn(e.clientX)); });
+  cancha.addEventListener('pointerup', () => { if (toque && !toque.mueve && toque.id) elegir(toque.id); toque = null; }); cancha.addEventListener('pointercancel', () => { toque = null; });
+  cancha.addEventListener('click', e => { if (!e.detail) { const id = e.target.closest('.b-toque')?.dataset.id; if (id) elegir(id); } }); // con el teclado
+  $('#fecha').addEventListener('keydown', e => { const p = {ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 30, PageDown: -30}[e.key], a = e.key === 'Home' ? t0 : e.key === 'End' ? t1 : p && Math.round(S.t) + p; if (a === undefined) return; e.preventDefault(); mover(a); });
+  addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey || $('dialog[open]')) return; const k = e.key.toLowerCase(); if (k === 'r') repetir(); else if (k === 'f') saltar(); else if (k === 'd') rescate(); else if (k === 'escape' && S.foco) elegir(S.foco); else if (k === ' ' && !e.target.closest('button')) { e.preventDefault(); alternar(); } });
+  $('#ver-supuestos').onclick = () => { $('#supuestos').showModal(); $('#supuestos').scrollTop = 0; }; $('#ver-carta').onclick = () => { pon($('#copiado'), ''); $('#carta').showModal(); $('#carta').scrollTop = 0; };
+  for (const d of document.querySelectorAll('dialog')) { for (const b of d.querySelectorAll('.cerrar')) b.onclick = () => d.close(); d.onclick = e => { if (e.target === d) d.close(); }; }
+  $('#copiar').onclick = async () => {
+    const texto = `${D.carta.asunto}\n\n${D.carta.texto}`; let ok = false;
+    try { await navigator.clipboard.writeText(texto); ok = true; } catch { const a = nodo('textarea', 'oculto'); a.value = texto; $('#carta').append(a); a.select(); ok = document.execCommand('copy'); a.remove(); } // sin https, el navegador no da la otra forma
+    pon($('#copiado'), ok ? 'Copiada' : 'No se pudo copiar. Selecciona el texto.');
+  };
+
+  // ---- Partida: ?momento=inicio (o nada) reproduce; sin-actuar y rescate llegan directo a la imagen final.
+  // Con &segundo=7 queda detenida en ese segundo de la secuencia: sirve para ensayar y para las fotos. ----------------------------------------------
+  const momento = p.get('momento');
+  correr(ABRIR); if (momento === 'sin-actuar' || momento === 'rescate') saltar(); const decidido = momento === 'rescate' && p.get('decidido') === '1'; if (decidido) correr(evitado); else if (momento === 'rescate') { rescate(); saltar(); }
+  if (p.has('segundo')) { correr(decidido ? evitado : momento === 'rescate' ? rescatar(parada) : ABRIR); if (seq) { seg = limite(Number(p.get('segundo')) || 0, 0, seq.dura); seq.en(seg); pausa = true; } } pintar();
+  if (p.get('3d') !== 'no') try {
+    const {crear} = await import('./obra3d-escena.js'), E = crear($('#lienzo'), D), medir = () => { E.medir($('#hueco')); sucio = true; }; medir(); new ResizeObserver(medir).observe($('#hueco')); addEventListener('resize', medir); escena = E; $('#plano').style.display = 'none';
+    $('#lienzo').addEventListener('webglcontextlost', () => { escena = null; $('#lienzo').hidden = true; sucio = true; });
+  } catch { escena = null; $('#lienzo').hidden = true; console.info('Sin 3D: queda el edificio de frente.'); }
+  await document.fonts.ready; sucio = true; document.body.dataset.listo = escena ? '3d' : 'plano'; window.obra3d = {estado: () => ({...S, parada, seq: !!seq, pausa}), vista: () => V, agua: () => ({...agua}), escena: () => escena}; requestAnimationFrame(ms => { ultimo = ms; cuadro(ms); });
+}
+iniciar().catch(e => { console.error(e); $('#falla').hidden = false; });

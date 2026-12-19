@@ -61,9 +61,10 @@ El detalle está en [arquitectura y decisiones](docs/arquitectura.md#las-cinco-p
 | **Solo por la API** | Los avisos del Vigía, actualizar el dólar, el cobre y la tasa, y simular las ventas |
 | **Solo desde la terminal, sin conectar** | El cobrador de promesas de pago, el lector de contratos escaneados, la proyección económica a 11 meses, el gestor de riesgo, la combinación de medidas y el cálculo del retorno de un piloto. También [`backend/`](backend/README.md): cinco agentes separados, con supervisor y orquestador |
 | **Vista aparte, con datos inventados** | El gerente general ve el semáforo de sus obras y conversa con Alba por escrito: `python backend/levantar.py --pantalla`. No es parte de la demo y todavía no tiene ingreso con clave |
+| **Simulación aparte, con datos inventados** | La obra en 3D con su carta Gantt: qué pasa con la caja, el plazo y las multas si nadie decide o si se financia a tiempo. Regla simple: se avanza lo que se puede pagar; no es un pronóstico. Con la misma orden, en `/obra3d.html` |
 | **Segunda demo, aparte** | [`avance-obra/`](avance-obra/README.md): el mismo edificio en 3D, que se construye mes a mes al lado de su caja. Se simulan lluvia, ventas, tasas y precios. Compara fotos con un plano, por ahora solo simuladas. No tiene ingreso con clave |
 
-Lo de la última fila tiene pruebas y se puede [correr por separado](docs/instalacion.md#opcional-probar-lo-que-todavía-no-está-conectado). No participa en ninguna cifra ni decisión de la demo.
+Lo de las cuatro últimas filas tiene pruebas y se puede [correr por separado](docs/instalacion.md#opcional-probar-lo-que-todavía-no-está-conectado). No participa en ninguna cifra ni decisión de la demo.
 
 ## Cómo correrlo
 Necesitas Python 3.12 o más nuevo y PostgreSQL. La guía paso a paso, desde cero, está en **[docs/instalacion.md](docs/instalacion.md)**.
@@ -92,7 +93,7 @@ Parte en modo demostración, sin clave. Para entrar con correo y clave, y que ca
 | `casos/` | Obras inventadas que ponen a prueba el cálculo: [resultados](docs/casos-ficticios.md) |
 | `scripts/` | Genera las cifras y la lista de variables, y calcula el retorno de un piloto |
 
-**Para leer más:** [arquitectura y decisiones](docs/arquitectura.md), [la demo y las reglas del agente](docs/demo-y-reglas.md) y [variables con sus fuentes](docs/variables-y-actores.md).
+**Para leer más:** [de dónde sale cada dato](docs/origen-de-los-datos.md), [arquitectura y decisiones](docs/arquitectura.md), [la demo y las reglas del agente](docs/demo-y-reglas.md) y [variables con sus fuentes](docs/variables-y-actores.md).
 
 ## Límites de hoy
 - **La pantalla muestra los consejos y el cierre de mes, no los avisos del Vigía.** Esos se ven solo por la API.

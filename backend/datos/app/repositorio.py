@@ -4,9 +4,12 @@ ejemplos/<empresa>/<obra>/<tema>.json = {"actualizado", "datos", "respaldos": {r
 """
 import json
 import re
+from datetime import datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 RAIZ = Path(__file__).resolve().parents[3]
+CON_PAGO = ("caja", "financiamiento")
 NOMBRE = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
 
 
@@ -14,9 +17,18 @@ class NoExiste(LookupError):
     """La obra no existe para esa empresa. No se dice si existe para otra."""
 
 
+class SinPago(ValueError):
+    """La obra no tiene un plan de caja donde anotar el aviso."""
+
+
+class Mejora(ValueError):
+    """El aviso dice que pagarán antes. Una mejora sin confirmar daría una calma falsa: no se guarda."""
+
+
 class CasosJson:
     def __init__(self, carpeta):
         self._carpeta = Path(carpeta)
+        self._avisos = {}  # (empresa, obra) -> último aviso de pago. Vive en memoria: los ejemplos no se tocan
 
     def _obra(self, tenant, obra):
         if not all(NOMBRE.fullmatch(x) for x in (tenant, obra)) or not (self._carpeta / tenant / obra).is_dir():
@@ -30,7 +42,28 @@ class CasosJson:
         archivo = self._obra(tenant, obra) / f"{tema}.json"
         if not NOMBRE.fullmatch(tema) or not archivo.is_file():
             return {"actualizado": None, "datos": None, "respaldos": {}}
-        return json.loads(archivo.read_text(encoding="utf-8"), object_hook=self._traer)
+        t = json.loads(archivo.read_text(encoding="utf-8"), object_hook=self._traer)
+        aviso = self._avisos.get((tenant, obra))
+        if aviso and tema in CON_PAGO and "pago" in t["datos"]:
+            t["actualizado"] = aviso["actualizado"]
+            t["datos"]["pago"] |= {"dias_avisados": aviso["dias_avisados"], "fecha_aviso": aviso["fecha_aviso"]}
+            t["respaldos"][f"{tema}/pago/dias_avisados"] = {"valor": aviso["dias_avisados"], "documento": aviso["documento"]}
+        return t
+
+    def avisar_pago(self, tenant, obra, dias_avisados, fecha_aviso, documento):
+        """Reemplaza el aviso anterior en los temas que lo usan. Lo pactado no cambia: eso lo dice el contrato."""
+        pago = (self.tema(tenant, obra, "caja")[1] or {}).get("pago")
+        if pago is None:
+            raise SinPago("La obra no tiene un pago que actualizar")
+        if dias_avisados < pago["dias_avisados"]:
+            raise Mejora("Una persona debe confirmar que pagarán antes")
+        self._avisos[tenant, obra] = {"dias_avisados": dias_avisados, "fecha_aviso": fecha_aviso.isoformat(), "documento": documento,
+                                      "actualizado": datetime.now(ZoneInfo("America/Santiago")).isoformat(timespec="seconds")}
+
+    def plazo_vigente(self, tenant, obra):
+        """{dias_avisados, fecha_aviso, actualizado}. `actualizado` es None si no ha llegado ningún aviso nuevo. None si la obra no tiene un pago."""
+        pago = (self.tema(tenant, obra, "caja")[1] or {}).get("pago")
+        return pago and {**{k: pago[k] for k in ("dias_avisados", "fecha_aviso")}, "actualizado": self._avisos.get((tenant, obra), {}).get("actualizado")}
 
     @staticmethod
     def _traer(d):

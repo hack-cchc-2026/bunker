@@ -1,15 +1,17 @@
 """Único dueño de los datos. Los agentes no entran a la base: piden aquí, con el permiso de su corrida."""
 import os
+from datetime import date
 from pathlib import Path
 from typing import Literal
 
 from bunker_shared.agente import crear
 from bunker_shared.contratos import Agente, Base
-from bunker_shared.seguridad import permiso, solo
-from fastapi import Depends, HTTPException
+from bunker_shared.seguridad import permiso, quien_llama, solo
+from fastapi import Depends, Header, HTTPException
+from pydantic import Field
 
 from .corridas import VIGENCIA, Corridas, PermisoInvalido
-from .repositorio import CasosJson, NoExiste
+from .repositorio import CasosJson, Mejora, NoExiste, SinPago
 
 app = crear("datos")
 casos = CasosJson(os.environ.get("BUNKER_CASOS") or Path(__file__).resolve().parent.parent / "ejemplos")
@@ -22,11 +24,34 @@ class Pedido(Base):
     agente: Agente | Literal["supervisor"]
 
 
-def corrida(p: str = Depends(permiso)):
+class AvisoDePago(Base):
+    tenant_id: str
+    obra_id: str
+    dias_avisados: int = Field(ge=1, le=365, strict=True)
+    fecha_aviso: date
+    documento: str = Field(min_length=1, max_length=120)
+
+
+def corrida(p: str = Depends(permiso), x_bunker_llave: str | None = Header(default=None)):
+    """El permiso solo le sirve al agente para el que se abrió: un permiso copiado no alcanza."""
+    nombre = quien_llama(x_bunker_llave)
     try:
-        return corridas.de(p)
+        c = corridas.de(p)
     except PermisoInvalido as e:
         raise HTTPException(401, str(e)) from None
+    if nombre != c.agente:
+        raise HTTPException(403, "El permiso es de otro agente")
+    return c
+
+
+@app.get("/v1/corrida")
+def de_quien(_=Depends(solo("biblioteca")), p: str = Depends(permiso)):
+    """Para que la biblioteca sepa a quién atiende. Solo dice de quién es el permiso: con su llave, la biblioteca no lee ningún tema."""
+    try:
+        c = corridas.de(p)
+    except PermisoInvalido as e:
+        raise HTTPException(401, str(e)) from None
+    return {"tenant_id": c.tenant_id, "obra_id": c.obra_id, "run_id": c.run_id, "agente": c.agente}
 
 
 @app.post("/v1/corridas", status_code=201)
@@ -40,8 +65,29 @@ def abrir(pedido: Pedido, _=Depends(solo("orquestador"))):
 
 
 @app.get("/v1/obras")
-def obras(tenant_id: str, _=Depends(solo("orquestador"))):
+def obras(tenant_id: str, _=Depends(solo("orquestador", "buzon"))):
     return casos.obras(tenant_id)
+
+
+@app.post("/v1/avisos-de-pago", status_code=201)
+def aviso_de_pago(a: AvisoDePago, _=Depends(solo("buzon"))):
+    try:
+        casos.avisar_pago(a.tenant_id, a.obra_id, a.dias_avisados, a.fecha_aviso, a.documento)
+    except NoExiste as e:
+        raise HTTPException(404, str(e)) from None
+    except SinPago as e:
+        raise HTTPException(409, str(e)) from None
+    except Mejora as e:
+        raise HTTPException(422, str(e)) from None
+    return {"estado": "guardado"}
+
+
+@app.get("/v1/avisos-de-pago")
+def plazo_vigente(tenant_id: str, obra_id: str, _=Depends(solo("buzon"))):
+    try:
+        return casos.plazo_vigente(tenant_id, obra_id)
+    except NoExiste as e:
+        raise HTTPException(404, str(e)) from None
 
 
 @app.delete("/v1/corridas/{run_id}")

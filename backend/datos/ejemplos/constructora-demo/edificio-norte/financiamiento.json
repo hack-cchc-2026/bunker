@@ -11,7 +11,7 @@
       "dias_avisados": 30
     },
     "linea_roja_clp": 0,
-    "horizonte_meses": 6,
+    "horizonte_meses": 10,
     "factoring": {
       "anticipo_pct": 90,
       "descuento_mensual_pct": 1.5,

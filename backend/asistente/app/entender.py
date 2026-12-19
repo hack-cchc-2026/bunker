@@ -14,6 +14,7 @@ TEMAS = {
     "obra": "cómo van sus obras, qué está pendiente, qué problema hay hoy",
     "explicar": "por qué pasa el último problema o de dónde sale esa cifra",
     "macro": "economía, informe de la Cámara, precios de materiales, sueldos, ventas de viviendas",
+    "borradores": "ver los correos que quedaron preparados",
     "esperar": "dejar una decisión para después",
     "aprobar": "aprobar una recomendación", "rechazar": "rechazar una recomendación", "ninguno": "cualquier otra cosa"}
 INSTRUCCION = ("Clasificas lo que pide el gerente de una constructora chilena a su asistente. Elige UN tema de la lista; si no calza claramente, elige ninguno. "
@@ -22,23 +23,50 @@ UNIDADES = {w: n for n, w in enumerate("cero un dos tres cuatro cinco seis siete
 UNIDADES |= {"uno": 1, "una": 1, "medio": 0.5, "media": 0.5, **{f"veinti{w}": 20 + n for w, n in list(UNIDADES.items())[1:10]}}
 DECENAS = {w: n for w, n in zip("treinta cuarenta cincuenta sesenta setenta ochenta noventa".split(), range(30, 100, 10))}
 NUM = r"(?<![\w.,])(\d+(?:[.,]\d+)*|cien|ciento \w+(?: y \w+)?|(?:" + "|".join(DECENAS) + r")(?: y \w+)?|" + "|".join(sorted(UNIDADES, key=len, reverse=True)) + r")"
+# Lo que un gerente pregunta y aquí no hay: se dice qué falta, en vez de contestar con otra cifra parecida.
+SIN_DATO = (
+    (r"(?!.*\bmi\b)(?=.*\b(constructora|inmobiliaria|empresa|camara|cchc|sector|rubro)s?\b).*\bqu(ie|e)br", "cifras de quiebras ni de deudas de otras empresas. Los informes de la Cámara que leí no las traen"),
+    (r"(?!.*\d)(?=.*\b(camara|cchc|inmobiliarias|industria|mercado)\b)(?=.*\bpag).*\b(demor|tard|atras)", "cuánto demoran en pagar las inmobiliarias. Los informes de la Cámara no traen ese número: tiene que salir de tus propios cobros"),
+    (r"(?!.*\b(camara|cchc|plata|caja|sub\w*)\b)(?=.*\b(sueldo|salario|finiquito|planilla)s?\b).*\b(pag\w*|deb\w+|tengo|tenemos)\b", "tus sueldos por pagar: solo veo la caja completa de cada obra"),
+    (r"(?=.*\b(he|hemos|mis?|tengo|llevo|llevamos|me quedan?|obras?|edificio|mall|proyecto)\b).*\b(vend\w*|ventas?)\b", "las ventas de tus proyectos. De la Cámara solo tengo las del país"),
+    (r".*\bcuanto\b.*\b(debo|debemos|tengo|tenemos)\b.*\bbanco\b|.*\bbanco central\b", "tu saldo ni tu deuda en el banco, ni la tasa del Banco Central"),
+    (r".*\bgobierno", "una comparación entre gobiernos. Los informes de la Cámara no la hacen"),
+    (r".*\bdolar\b|.*\ba cuanto\b.*\buf\b", "el valor del dólar ni de la UF, y tampoco los proyecto"),
+    (r".*\b(que|cual) (banco|factoring)\b", "cotizaciones de bancos ni de empresas de factoring: uso tasas supuestas. Si tienes una oferta, dime su tasa mensual y la pruebo"),
+    (r".*\b(precio|vale|cuesta|costo)\b.*\b(cemento|hormigon|fierro|acero|cobre)\b", "el precio de cada material. De la Cámara solo tengo el alza general"),
+    (r".*(\ba ganar\b|\bcuanto gan(o|amos)\b|\bganancias?\b|\butilidad|\bmargen)", "el margen de tus obras: aquí solo veo la caja. Que la plata alcance no significa que la obra gane"),
+    (r".*\baccident", "los accidentes de tus obras"))
+# De qué avisos habla una pregunta puntual -> cómo parte la clave de esos avisos.
+DETALLE = (
+    ("decisiones", r".*\b(decision(es)?\b|(tengo|hay|debo) (que )?decidir)", r""),
+    ("atrasos de obra", r"(?!.*\b(pag|cobr|inmobiliaria|multa))(?!.*\d).*(\batrasad[oa]s?\b|\bdias de atraso\b|\batraso de (la |las )?obra)", r"planificacion/"),
+    ("retenciones", r"(?!.*(factoring|banco|%)).*\b(retu[vb]|reten|retien)", r"contratos/.*/retencion$"),
+    ("pagos vencidos", r".*\bvencid[oa]s?\b", r"contratos/.*/vencido$"),
+    ("pérdidas de material", r"(?!.*\b(camara|cchc|precio|sub)).*(\b(perd|rob)\w*.*\bmaterial|\bmaterial\w*.*\b(perd|rob))", r"materiales/.*/sobreconsumo$"),
+    ("materiales", r"(?!.*\b(camara|cchc|precio|sub)).*(\b(falt|alcanz)\w*.*\bmaterial|\bmaterial\w*.*\b(falt|alcanz))", r"materiales/"))
+FALTA_PLATA = r"\b(falt|alcanz)\w*.*\b(plata|caja)\b|\b(plata|caja)\b.*\b(falt|alcanz)|\bcuando (me|nos) (van? a )?pag|\bcuanto (me |nos )?(va a )?falta(ria|r)?$|\b(voy|vamos) a quebr"
+PAGO_ENTERO = r"\b(pag|cobr)\w*\b.*\bsegundo mes\b|\bsegundo mes\b.*\b(pag|cobr)"
 # En orden: gana la primera que calza.
 REGLAS = (
     ("esperar", r"\bno\b.*\b(apr[ou]e?b|rechaz)\w*.*\b(todavia|aun|por ahora)\b|\b(todavia|aun) no\b.*\b(apr[ou]e?b|rechaz)|\bno (lo |la )?((voy a|quiero|pienso) (aprob|rechaz)|rechac|rechaz)"),
     ("explicar", r"\bcomo (sacaste|calculaste|llegaste)|\b(que pasa|que pasaria|que significa|deberia|conviene|puedo|quien)\b.*\b(apr[ou]e?b|rechaz)"),
     ("rechazar", r"\b(rechaz(o|a|al[oa]|ar|arl[oa]|ado|emos)|no (lo |la |se )?aprueb\w+)\b"),
     ("aprobar", r"\b(aprueb(o|a|al[oa]|e|en)|aprobar(l[oa])?|aprobado)\b"),
-    ("financiamiento", r"factoring|caja propia|\blinea\b|\bcredito\b|\bbanco\b|financi|no (me|nos) (han )?pag|(me|nos) pag(an|aran|uen|aran)|aguant|\bprestamo\b|que (hago|me conviene|conviene)"),
-    ("macro", r"\bcamara\b|\bcchc\b|econom|\bmacro\w*|\bmercado\b|\binforme\b|precio\w* de|\bsueldos?\b|\bventas?\b|\binversion\b|\bviviendas?\b"),
+    ("borradores", r"\bborrador(es)?\b"),
+    ("sin_dato", "|".join(f"^(?:{p})" for p, _ in SIN_DATO)),
+    ("detalle", "|".join(f"^(?:{p})" for _, p, _ in DETALLE)),
+    ("financiamiento", FALTA_PLATA + "|" + PAGO_ENTERO + r"|factoring|caja propia|\blinea\b|\bcredito\b|\bbanco\b|financi|no (me|nos) (han )?pag|(me|nos) pag(an|aran|uen|aran)|aguant|\bprestamo\b|^(?=.*\b(pag|cobr)).*\bque (hago|me conviene|conviene)"),
+    ("macro", r"\bcamara\b|\bcchc\b|econom|\bmacro\w*|\bmercado\b|\binforme\b|precio\w* de|\bsueldos?\b|\bventas?\b|\binversion\b|\bviviendas?\b|\b(sub|alza)\w*.*\bmaterial|\bmaterial\w*.*\b(sub|alza)"),
     ("explicar", r"por que|explica\w*|de donde sale|no entiendo|como (es|lo) (eso|calcul\w+|sabes)"),
-    ("obra", r"\bobras?\b|como va|como vamos|pendiente|resumen|que (hay|paso|tengo)|novedad|problema|riesgo|\baviso"),
+    ("obra", r"\bobras?\b|como va|como vamos|como (esta|anda)n? .*\b(edificio|mall)\b|pendiente|resumen|que (hay|paso|tengo)|novedad|problema|riesgo|\baviso|\burgente\b|^que hago( primero)?$"),
     ("saludo", r"^(hola|buen[oa]s?( dias| tardes| noches)?|gracias|ok|ya|perfecto)\b"),
 )
 
 
 def normal(texto):
     t = unicodedata.normalize("NFD", texto.lower())
-    return re.sub(r"\s+", " ", re.sub(r"[¿?¡!;:\"«»]", " ", "".join(c for c in t if unicodedata.category(c) != "Mn"))).strip(" .,")
+    t = re.sub(r"\s+", " ", re.sub(r"[¿?¡!;:\"«»]", " ", "".join(c for c in t if unicodedata.category(c) != "Mn"))).strip(" .,")
+    return re.sub(r"(\d)(dias?|semanas?|mes(?:es)?)\b", r"\1 \2", re.sub(r"\bq\b", "que", t.replace("porciento", "por ciento")))
 
 
 def _numero(t):
@@ -68,17 +96,27 @@ CORRER = r"\b(atras(a|an|en|e|ar\w*)|retras(a|an|en|e|ar\w*)|demor\w+|corr(e|en|
 MESES = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".replace(" ", "|")
 
 
-def _plazo(t):
-    """({dias_avisados} o {dias_de_mas}, duda). Solo acepta formas claras: «a 90 días» es el total y «se corre 30 días» se suma a lo avisado. Lo demás se pregunta."""
+NO_APLICO = "No entendí qué cambio quieres probar. Puedo cambiar a cuántos días te pagan, «a 90 días», o la tasa mensual, «el banco al 2 %»."
+
+
+def _limpia(t):
+    """Quita los números que no son un supuesto y completa «a 90»."""
     t = re.sub(r"(%|por ciento) (al|por|cada) (mes|ano)", r"\1", t)
     t = re.sub(HORIZONTE, " ", t)  # «los próximos 6 meses» es cuánto mirar, no cuándo pagan
     t = re.sub(r"\ben vez de (?:los )?" + NUM + r"( dias)?|(?<!a )\blos " + NUM + r" dias|\baguant\w* (?:hasta )?" + NUM + r" dias", " ", t).strip()  # una cifra que dio Alba
-    t = re.sub(r"(?:^|\ba |\bson |\bcon )(?:los )?(\d{2,3})$", r"a \1 dias", t)  # «¿y a 90?», o «90» como respuesta
-    if re.search(r"\b(\d{1,2} de|en) (" + MESES + r")\b", t):
+    return re.sub(r"(?:^|\ba |\bson |\bcon )(?:los )?(\d{2,3}|" + "|".join(DECENAS) + r")(?=$|, | que pasa)", r"a \1 dias", t)  # «¿y a 90?», o «90» como respuesta
+
+
+def _plazo(t):
+    """({dias_avisados} o {dias_de_mas}, duda). Solo acepta formas claras: «a 90 días» es el total y «se corre 30 días» se suma a lo avisado. Lo demás se pregunta."""
+    t = _limpia(t)
+    if re.search(r"\bno (me|nos) (pag\w+|van a pagar).*\bnunca\b|\bnunca (me|nos) (pag|van a pag)", t):
+        return {}, "No sé calcular que no te paguen nunca. Sí puedo ver hasta cuándo aguanta la caja si te pagan más tarde. " + CUAL_PLAZO
+    if re.search(r"\b(\d{1,2} de|en|hasta) (" + MESES + r")\b", t):
         return {}, CUAL_PLAZO
     plazos = list(re.finditer(PLAZO, t))
     if not plazos:
-        return {}, None
+        return {}, "Todavía no sé calcular un pago parcial. Sí puedo ver qué pasa si te pagan todo más tarde." if re.search(r"\bpag\w* (solo )?(la mitad|una parte)\b", t) else None
     if re.search(r"\b(sub)?contratistas?\b|\bproveedor\w*|\btrabajador\w*", t):
         return {}, "Eso es plata que pagas tú, y todavía no sé calcular ese cambio. Sí puedo ver qué pasa si a ti te pagan más tarde."
     if re.search(r"\bobras?\b", t) and re.search(CORRER, t) and not re.search(r"\b(pag|cobr)\w*", t):
@@ -132,11 +170,29 @@ def _tasas(t):
     return s, None
 
 
+def supone(t):
+    return re.search(r"^((y|pero|ahora) )+si\b|^si (me|nos|no|el|la|los|se)\b|\bque pas(a|aria) si\b", t) is not None
+
+
+def _sin_aplicar(t):
+    """Trae un número o un «si…» que no se leyó como supuesto: se pregunta, porque dar la cifra de siempre parecería que se usó."""
+    t = re.sub(r"\b(estado de pago|adicional|edificio|torre|mall|piso) \d+", " ", _limpia(t))
+    resto = re.sub(PLAZO + "|" + NUM + r" ?(%|por ciento)", " ", t)
+    return re.search(r"\b\d", resto) or (resto == t and supone(t) and not re.search(r"\b(hago|hacemos|uso|pongo|tomo|pido|cedo|combino)\b|\bcuant|\bque hago", t))
+
+
 def supuestos(t):
     """({supuesto: valor}, duda). La duda es una pregunta para el gerente cuando la frase no basta: mejor preguntar que calcular otra cosa."""
     plazo, duda = _plazo(t)
     tasas, otra = _tasas(t)
+    if not duda and not otra and _sin_aplicar(t):
+        otra = NO_APLICO
     return ({}, duda or otra) if duda or otra else ({**plazo, **tasas}, None)
+
+
+def pago_entero(t):
+    """«¿Y si el pago llega entero el segundo mes?», sin decir a cuántos días."""
+    return re.search(PAGO_ENTERO, t) is not None and not re.search(r"\b\d", t)
 
 
 def _con_modelo(texto):
@@ -153,23 +209,126 @@ def _con_modelo(texto):
     return tema if isinstance(tema, str) and tema in TEMAS and tema != "ninguno" else None
 
 
-def tema_de(texto):
+def por_reglas(texto):
     t = normal(texto)
     for tema, patron in REGLAS:
         if re.search(patron, t):
             return tema
-    if supuestos(t) != ({}, None):  # «¿y a 90 días?»
-        return "financiamiento"
-    return _con_modelo(texto)
+    return "financiamiento" if supuestos(t) != ({}, None) else None  # «¿y a 90 días?»
+
+
+def tema_de(texto):
+    return por_reglas(texto) or _con_modelo(texto)
+
+
+def temas_fuera(texto, tema):
+    """Lo otro que preguntó en la misma frase y no se va a contestar."""
+    nombre = lambda x, t: detalle_de(x)[0] if t == "detalle" else {"financiamiento": "la caja y cómo financiarse", "macro": "lo que dice la Cámara", "obra": "cómo van las obras"}.get(t)
+    trozos = re.split(r"[?.;]\s|\b(?:y|además|ademas|también|tambien)\b", texto)
+    partes = [(p, por_reglas(p)) for p in trozos if len(trozos) > 1 and re.search(r"\b(como|cuant\w+|que|cual|cuando|vamos|estamos|hay|hago|conviene)\b", normal(p))]
+    return [n for n in dict.fromkeys(nombre(p, t) for p, t in partes) if n and n != (tema and nombre(texto, tema))]
+
+
+def lo_que_falta(texto):
+    return next(falta for patron, falta in SIN_DATO if re.match(patron, normal(texto)))
+
+
+def detalle_de(texto):
+    """(de qué habla, patrón de la clave de esos avisos)"""
+    return next((que, clave) for que, patron, clave in DETALLE if re.match(patron, normal(texto)))
+
+
+def solo_la_caja(texto):
+    """«¿Cuánto aguanta mi caja?» pide un dato, no la comparación completa."""
+    t = normal(texto)
+    return re.search(FALTA_PLATA + r"|\baguant", t) is not None and not re.search(r"factoring|banco|linea|credito|prestamo|caja propia|convien|que hago|financi", t)
+
+
+TIPO = r"edificio|mall|condominio|torre"
+
+
+def obras_de(texto, semaforo):
+    """(las obras que nombra, en orden; el nombre que dijo si no es de las suyas). Basta una palabra que tenga una sola obra: «el norte», «el mall»."""
+    t, nombres = normal(texto), [normal(o["nombre"]) for o in semaforo]
+    otras = re.findall(r"\b(?:(?i:" + TIPO + r")) [A-ZÁÉÍÓÚÑ]\w*", texto) + re.findall(r"\b(?:en|del?|va) (?:el |la )?((?:" + TIPO + r") (?!hoy|ahora|ya|atrasad)\w+)$", t)
+    if otra := next((x for x in otras if not any(n.startswith(normal(x)) for n in nombres)), None):
+        return [], otra
+    lugar = {}
+    for o, n in zip(semaforo, nombres):
+        propias = [p for p in n.split() if p not in ("obra", "proyecto") and (len(p) > 3 or re.search(r"\d", p)) and sum(p in x.split() for x in nombres) == 1]
+        if m := re.search(r"\b(" + "|".join(map(re.escape, [n, *propias])) + r")\b", t):
+            lugar[o["obra_id"]] = m.start()
+    return sorted((o for o in semaforo if o["obra_id"] in lugar), key=lambda o: lugar[o["obra_id"]]), None
+
+
+def senala(texto):
+    """«¿Y cuánta plata falta ahí?»: la obra de la que se venía hablando."""
+    return re.search(r"\b(ahi|alli|(esa|esta) (misma )?obra)\b", normal(texto)) is not None
+
+
+def cosas_de(texto, avisos):
+    """[(nombre, patrón de la clave)] de lo que nombra y tiene avisos: silicona, obra gruesa, adicional 2."""
+    claves = {a["clave"].split("/")[1] for a in avisos if a["clave"].startswith(("materiales/", "planificacion/", "contratos/"))}
+    palabras = set(normal(texto).split())
+    return [(re.sub(r"[_-]", " ", c), rf"\w+/{re.escape(c)}/") for c in sorted(claves) if set(re.split(r"[_-]", c)) <= palabras]
+
+
+RELLENO = r"(si|ya|ok|okey|bueno|dale|listo|perfecto|entonces|mejor|alba|yo|lo|la|los|las|te|quiero|de|acuerdo|por|favor|eso|esto|esta|ese|este|aviso|decision|recomendacion|propuesta|el|que|del|un|una|hoy|ahora|no|se|me|en|a|al|y|con|gracias|po|pues|altiro|mismo|nomas)"
+ORDEN = r"(aprueb\w+|aprob\w+|rechaz\w+)"
+
+
+def es_orden(texto):
+    """Aprobar o rechazar de verdad. «¿Ya está aprobado?» o «el banco me aprueba el crédito» no lo son."""
+    t = normal(texto)
+    if "?" in texto or re.search(r"\b(pero|siempre (que|y cuando)|solo si)\b|\w,? (si|cuando|que) (lo |la )?(apruebo|rechazo)\b|\bno se\b(?! (apr|rech))", t):
+        return False
+    return re.search(rf"^(?!que )({RELLENO},? )*{ORDEN}\b|\b(apruebal[oa]|rechazal[oa]|apruebo|rechazo)\b", t) is not None
+
+
+def avisos_nombrados(texto, avisos, obras):
+    """Los avisos que mejor calzan con lo que nombró la orden. None si no nombró nada: se refiere al que tiene delante."""
+    raiz = lambda t: {p[:5] for p in re.findall(r"\w+", normal(t.replace("_", " ")))}
+    sobra = {p for o in obras for p in raiz(o["nombre"])} | {"obra"}
+    dichas = {p[:5] for p in re.findall(r"\w+", re.split(r"\b(?:porque|ya que)\b", normal(texto))[0]) if not re.fullmatch(RELLENO + "|" + ORDEN, p)} - sobra
+    if obras:
+        avisos = [a for a in avisos if a["obra_id"] in [o["obra_id"] for o in obras]]
+    if not dichas:
+        return avisos if obras else None
+    if dichas & set("prime segun terce cuart ultim todas todos todo ambas dos tres cuatr".split()):  # «la segunda»: no se adivina
+        return []
+    for campos in (("titulo", "clave"), ("texto",)):
+        calza = [(len(dichas & raiz(" ".join(a[c] for c in campos))), a) for a in avisos]
+        if mejor := max((n for n, _ in calza), default=0):
+            return [a for n, a in calza if n == mejor]
+    return []
+
+
+def senala_aviso(texto):
+    return re.search(r"\b(apruebal[oa]|rechazal[oa])\b", normal(texto)) is not None
 
 
 def es_si(texto):
     return re.fullmatch(r"((ya,? )?si(,? si)?|confirmo|si,? (lo )?confirmo|si,? confirmado|si,? (lo )?aprueb\w+|si,? (lo )?rechaz\w+|si,? aprobado)", normal(texto)) is not None
 
 
+def acepta(texto):
+    """Sí a «¿Vemos las salidas?» o «¿Te lo explico?». Para decidir no basta."""
+    return re.fullmatch(r"((si|dale|ya|ok|bueno|claro|po|por favor|ver|veamos(l[oa]s?)?|muestrame(l[oa]s?)?|explicame(l[oa]s?)?|cuentame|las salidas|que hago),? ?)+", normal(texto)) is not None
+
+
+def es_casi_si(texto):
+    """«Dale», «ok» o «¿sí?» después de «¿Confirmas?»: no alcanza para registrar."""
+    return re.fullmatch(r"((dale|ok|okey|okay|ya|bueno|claro|listo|perfecto|obvio|claro que si|por supuesto|correcto|si|confirmo|po|pues|de acuerdo|hazlo),? ?)+", normal(texto)) is not None
+
+
 def contradice(texto, decision):
     """«Sí, rechazo» cuando se preguntó por aprobar, o al revés."""
     return re.search(r"rechaz" if decision == "aprobado" else r"aprueb|aprob", normal(texto)) is not None
+
+
+def es_pregunta(texto):
+    """También sin signos, como llega un dictado."""
+    return "?" in texto or re.match(r"((y|pero|mejor) )*(si (me|nos|el|la) |cuant[oa]s? |cual(es)? |como (va|van|vamos|esta|estan|andan?|es|se)\b|que (pasa|hay|hago|dice|decision\w*|tengo|es)\b)", normal(texto)) is not None
 
 
 def pide_aprobar(texto):
@@ -182,5 +341,7 @@ def es_no(texto):
 
 
 def cancela(texto):
-    """Un «no» que cierra el tema. «No corresponde» es un motivo, no una cancelación."""
+    """Un «no» o una duda que cierra el tema. «No corresponde» es un motivo, no una cancelación."""
+    if re.match(r"(m+ |eh |ya |mejor )*(espera(me|te)?\b|despues\b|lo pienso|dejame\b|no estoy segur|no se( (todavia|aun|bien))*$)", normal(texto)):
+        return True
     return re.fullmatch(r"(no|no,? gracias|mejor no|cancela\w*|espera|(no,? |nada,? |mejor )?(dejalo|dejemoslo|olvidalo)( asi)?|no se|nada)", normal(texto)) is not None

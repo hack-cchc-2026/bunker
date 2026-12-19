@@ -3,6 +3,7 @@
 Responde tres cosas: hasta qué día aguanta la caja propia, qué cuesta cada salida en el horizonte y desde qué tasa del banco conviene el factoring.
 """
 import copy
+import math
 from itertools import combinations
 
 from bunker_shared import motor
@@ -68,7 +69,7 @@ def con_factoring(p, datos, ceder):
     """
     f, pago = datos["factoring"], datos["pago"]
     demora = max(0, pago["dias_avisados"] - pago["dias_pactados"])
-    nuevo, adelantos, costos, recibe, costo = copy.deepcopy(p), {}, {}, 0, 0
+    nuevo, adelantos, costos, costo = copy.deepcopy(p), {}, {}, 0
     for x in nuevo["partidas"]:
         if x["tipo"] != "estado_pago" or x["sentido"] != "ingreso":
             continue
@@ -80,11 +81,27 @@ def con_factoring(p, datos, ceder):
             x["flujo"][m]["proyectado"] = monto - adelanto
             motor.repartir(adelantos, entra, adelanto)
             motor.repartir(costos, entra, cobra)
-            recibe, costo = recibe + adelanto, costo + cobra
+            costo += cobra
     nuevo = motor.atrasar(nuevo, demora)
     motor.agregar(nuevo, "factoring_adelanto", "credito", "ingreso", adelantos)
     motor.agregar(nuevo, "factoring_costo", "gastos_financieros", "egreso", costos)
-    return nuevo, motor.a_pesos(costo), motor.a_pesos(recibe)
+    return nuevo, motor.a_pesos(costo), sum(x["adelanto_clp"] for x in facturas_a_ceder(p, datos, ceder))
+
+
+def facturas_a_ceder(p, datos, ceder):
+    """Una fila por factura. `mes` es cuando se esperaba cobrarla y `presentacion`, cuando se presenta según el plan. Si no está `presentada`
+    al cierre del mes actual de la obra, todavía no se puede ceder."""
+    f, filas = datos["factoring"], []
+    for x in p["partidas"]:
+        if x["tipo"] != "estado_pago" or x["sentido"] != "ingreso":
+            continue
+        for m in ceder & x["flujo"].keys():
+            monto, se_presenta = x["flujo"][m]["proyectado"], math.ceil(m - datos["pago"]["dias_pactados"] / 30)
+            if monto:
+                filas.append({"partida": x["id"], "nombre": x["nombre"], "mes": motor.fecha_de(p, m).isoformat(), "monto_clp": motor.a_pesos(monto),
+                              "adelanto_clp": motor.a_pesos(monto * f["anticipo_pct"] / 100),
+                              "presentacion": motor.fecha_de(p, se_presenta).isoformat(), "presentada": se_presenta <= p["mes_actual"]})
+    return sorted(filas, key=lambda x: (x["mes"], x["partida"]))
 
 
 def _ceder_lo_mas_barato(p, datos, evaluar):
@@ -95,7 +112,8 @@ def _ceder_lo_mas_barato(p, datos, evaluar):
             con, costo, recibe = con_factoring(p, datos, set(ceder))
             extra = evaluar(con)
             if extra is not None and (mejor is None or costo + extra < mejor["costo_clp"]):
-                mejor = {"proyecto": con, "costo_clp": costo + extra, "recibe_clp": recibe, "facturas": n}
+                filas = facturas_a_ceder(p, datos, set(ceder))
+                mejor = {"proyecto": con, "costo_clp": costo + extra, "recibe_clp": recibe, "facturas": len(filas), "ceder": filas}
     return mejor
 
 
@@ -119,9 +137,10 @@ def comparar(datos):
         if solo:
             opciones.append({"id": "factoring", "nombre": "Hacer factoring", "caja_minima_clp": _minimo(solo.pop("proyecto"), horizonte), "alcanza": True, **solo})
         else:
-            con, costo, recibe = con_factoring(p, datos, set(motor.meses_de_cobro(p, horizonte)))
+            todos = set(motor.meses_de_cobro(p, horizonte))
+            (con, costo, recibe), filas = con_factoring(p, datos, todos), facturas_a_ceder(p, datos, todos)
             opciones.append({"id": "factoring", "nombre": "Hacer factoring", "costo_clp": costo, "recibe_clp": recibe,
-                             "facturas": len(motor.meses_de_cobro(p, horizonte)), "caja_minima_clp": _minimo(con, horizonte), "alcanza": False})
+                             "facturas": len(filas), "ceder": filas, "caja_minima_clp": _minimo(con, horizonte), "alcanza": False})
 
         def hasta_el_cupo(x):
             _, deuda, interes, _ = usar(x)
@@ -154,10 +173,13 @@ def _tasa_que_empata(tarde, opciones, roja, horizonte):
 def _supuestos(datos):
     """Las condiciones usadas, en frases: sin ellas a la vista nadie puede revisar el costo."""
     f, l, pct = datos["factoring"], datos["linea"], lambda x: f"{x:g} %".replace(".", ",")
+    reparte = max(0, datos["pago"]["dias_avisados"] - datos["pago"]["dias_pactados"]) % 30  # con meses justos no hay nada que repartir
     return [f"Factoring: adelanta {pct(f['anticipo_pct'])} de cada factura, cobra {pct(f['descuento_mensual_pct'])} mensual y {pct(f['comision_pct'])} de comisión",
             "Factoring con responsabilidad: si el cliente no paga, hay que devolver el adelanto" if f["con_responsabilidad"] else "Factoring sin responsabilidad",
             f"Línea del banco: {pct(l['tasa_mensual_pct'])} mensual, con cupo de {pesos(l['cupo_clp'])}",
             f"Todos los estados de pago llegan a {datos['pago']['dias_avisados']} días. Se comparan {datos['horizonte_meses']} meses",
+            *(["La cuenta es por mes y reparte cada pago entre dos meses. Si llega entero en el segundo, falta más plata y hay que recalcular"] if reparte else []),
+            "Falta leer el contrato de la línea: podría limitar la cesión de facturas",
             "Poner caja propia no incluye lo que esa plata rendiría en otra parte"]
 
 
