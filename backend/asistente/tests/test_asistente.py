@@ -152,7 +152,7 @@ class Conversar(unittest.TestCase):
     def test_decidir_pide_un_si_aparte(self):
         self.v.lista = [aviso(subio=True)]
         self.decir("¿cómo van mis obras?")
-        self.assertIn("¿Confirmas?", self.decir("apruébalo"))
+        self.assertIn("¿confirmas?", self.decir("apruébalo"))
         self.assertEqual(self.v.decisiones, [])
         self.assertIn("No envié ni pagué nada", self.decir("sí"))
         self.assertEqual([(d["decision"], d["huella"]) for d in self.v.decisiones], [("aprobado", "a" * 64)])
@@ -217,7 +217,7 @@ class Conversar(unittest.TestCase):
         self.decir("¿y si me pagan a 60 días?")
         r = self.decir("apruébalo")
         self.assertIn("Combinar banco y factoring", r)
-        self.assertIn("Lo que probamos con el pago a 60 días no cambia el aviso", r)
+        self.assertIn("lo que probamos con el pago a 60 días no cambia el aviso", r)
 
     def test_decir_lo_contrario_no_registra_nada(self):
         self.v.lista = [aviso(subio=True)]
