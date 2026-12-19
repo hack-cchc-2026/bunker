@@ -1,0 +1,42 @@
+/* Avisos: la lista a la izquierda, un aviso a la vez a la derecha. Usa los tonos de mando.css.
+   Naranjo: lo crítico y la plata que falta. Amarillo: durante el día. Verde: lo que está confirmado. */
+.mando{--urge:#ff8a4c;--hoy:#ffd24a;--calma:#93aca5}
+.ejemplo{margin-left:auto;font-size:15px;color:var(--mut);border:1px dashed #4a6b63;border-radius:3px;padding:6px 12px;white-space:nowrap}
+.mando>header{justify-content:flex-start;gap:20px}
+.bandeja{display:grid;grid-template-columns:clamp(340px,29vw,500px) minmax(0,1fr);flex:1}
+[data-nivel=critica]{--nivel:var(--urge)}[data-nivel=media]{--nivel:var(--hoy)}[data-nivel=baja]{--nivel:var(--calma)}
+
+#lista{border-right:1px solid var(--ln);padding:30px 0 30px}
+#lista h1{font-size:34px;line-height:1.1;padding:0 28px;margin-bottom:8px;color:#fff}#lista>p{padding:0 28px;display:grid;gap:16px;justify-items:start}
+#lista h2{font:600 17px/1.3 B,Arial;color:var(--nivel,var(--mut));padding:22px 28px 8px;display:flex;justify-content:space-between;align-items:baseline;gap:12px}#lista h2 small{font-weight:400;font-size:15px;color:var(--mut)}
+#lista ul{list-style:none;padding:0}#lista li{border-top:1px solid var(--ln)}#lista ul li:last-child{border-bottom:1px solid var(--ln)}
+#lista a{position:relative;display:grid;grid-template-columns:1fr auto;gap:5px 14px;padding:14px 28px;color:var(--ink);text-decoration:none;transition:background-color .15s}
+#lista a b{grid-column:1/-1;font-weight:600;font-size:18px;line-height:1.3;text-wrap:pretty}#lista a span,#lista a em{font-size:15px;color:var(--mut);font-style:normal}
+#lista a:hover{background:#0d1f1b}#lista a[aria-current]{background:#12332c}#lista a[aria-current]::before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:var(--nivel)}
+#lista a[data-estado=por_decidir] em{color:var(--ink);font-weight:600}#lista a[data-estado=borrador] b{font-weight:400}#lista a:is([data-estado=aprobado],[data-estado=rechazado]) b{font-weight:400;color:#c4d6d0}
+#lista a:focus-visible{outline-offset:-3px}
+
+#detalle{max-width:1240px;margin:0;padding:30px 44px 40px}#detalle:focus,.titular:focus,.decidir:focus{outline:none}
+.atras{display:none;color:var(--ok);padding:10px 0;font-weight:600;text-decoration:none}
+.urgencia{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:16px}.urgencia::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--nivel)}.urgencia b{color:var(--nivel);font-size:18px}
+.titular{font-size:clamp(34px,3.5vw,60px);line-height:1.06;color:#fff;max-width:22ch;text-wrap:balance;margin:12px 0 14px}
+.monto-aviso{white-space:nowrap}.titular .monto-aviso{color:var(--urge)}
+.para{font-size:18px;color:#c9dbd5}.para b{color:#fff;font-weight:600}
+.cuerpo{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(300px,1fr);gap:36px;align-items:start;margin-top:28px}
+.lectura{display:grid;gap:22px}.lectura h3,.decidir h3{font:600 17px/1.3 B,Arial;color:var(--ok)}
+.recomienda p{font-size:22px;line-height:1.4;color:#fff;margin-top:6px;max-width:44ch;text-wrap:pretty}
+.respaldo{border-top:1px solid var(--ln);padding-top:18px;max-width:60ch}.respaldo p{color:#c9dbd5;margin-top:4px}.respaldo.mal h3{color:var(--urge)}.respaldo.una h3{color:var(--hoy)}
+.respaldo dl{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:12px 0 10px}.respaldo dl div{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:4px}.respaldo dt{font-size:15px;line-height:1.35;color:var(--mut)}.respaldo dd{margin:0;font:700 34px/1 BC;color:#fff}
+.porque,.canal{font-size:16px;color:#c9dbd5;max-width:60ch}.porque b{color:var(--ink);font-weight:600}.canal{color:var(--mut);border-top:1px solid var(--ln);padding-top:16px}.canal b{color:var(--ink);font-weight:600}
+.decidir{background:linear-gradient(160deg,#12332c,#0b1d19);border:1px solid #2f6356;border-radius:4px;padding:24px;display:grid;gap:10px}
+.decidir h3{font:700 28px/1.1 BC!important;color:#fff;margin-bottom:4px}.decidir label{font-weight:600;min-height:0;font-size:16px}
+.decidir input,.decidir textarea{width:100%;background:#07110f;color:var(--ink);border:1px solid #5b7f76;border-radius:3px;font:18px/1.4 B,Arial;min-height:48px;padding:9px 12px}.decidir textarea{min-height:96px;resize:vertical}.decidir ::placeholder{color:#86a098;opacity:1}
+.decidir [aria-invalid]{border-color:var(--urge);box-shadow:0 0 0 1px var(--urge)}#falta{color:#ffb48f;font-size:16px}#falta:empty{display:none}
+.decidir .botones{margin-top:6px}.decidir .pri{flex:1 1 auto}.decidir .boton{text-align:center;justify-self:start}.nada{font-size:16px;color:#c9dbd5}.nada b{color:#fff}
+.decidir.quieto{background:#0a1714;border-color:var(--ln)}.decidir p{text-wrap:pretty;color:#c9dbd5}
+.vacio{max-width:46ch;padding-top:8vh}.vacio h2{font-size:40px;color:#fff;margin-bottom:10px}.vacio p{font-size:19px;color:#c9dbd5}.cargando{color:var(--mut)}
+@media(min-width:981px){.bandeja{height:calc(100vh - 62px);flex:none}#lista,#detalle{overflow-y:auto;scrollbar-width:thin;scrollbar-color:#34544d transparent}#detalle{max-width:none}#detalle>*{max-width:1200px}}
+@media(max-width:1240px){.cuerpo{grid-template-columns:minmax(0,1fr)}.decidir{max-width:620px}}
+/* En celular se ve la lista o un aviso, no los dos */
+@media(max-width:980px){.bandeja{display:block}#lista{border:0;padding-top:22px}#lista h1,#lista h2,#lista>p{padding-left:18px;padding-right:18px}#lista a{padding:14px 18px}#detalle{padding:8px 18px 30px}body:not(.abierto) #detalle:not(:has(.vacio)),.abierto #lista{display:none}.atras{display:inline-block}.vacio{padding-top:24px}.mando>header{padding:8px 18px;gap:6px 14px}.mando>header nav{order:3;flex-basis:100%;margin-left:-8px}#lista a[aria-current]{background:none}#lista a[aria-current]::before{content:none}.cuerpo{margin-top:22px;gap:26px}.decidir{padding:20px 18px}.botones>*{flex:1 1 100%!important}}
+@media(prefers-reduced-motion:reduce){#lista a{transition:none}}

@@ -23,6 +23,16 @@ Decidir gasta el aviso de la demo **para todo el equipo**: para ensayar, usa una
 ## Cargar una obra: `cargar.html` (T76)
 Sube una planilla de Excel, muestra qué entendió Bunker o qué celda corregir, y recién entonces crea la obra. La lectura la hace la API (`POST /api/caja/planillas/revisar` y `/planillas`). Al final se anota un estado de pago de la obra (`cobro.js`, `POST /api/agentes/proyectos/{id}/cobros`); corregirlo o marcarlo como pagado se hace por la API.
 
+## Avisos: `avisos.html` (T193, diseño sin conectar)
+Cómo vería cada cargo los avisos del backend por agentes (`backend/`): urgencia, recomendación, respaldo y decisión. **Muestra avisos inventados y ninguna otra pantalla la enlaza.**
+
+- Sigue el formato de `GET /v1/avisos`. Los ejemplos de `avisos-ejemplo.json` se armaron con las funciones del orquestador y de la bandeja. El aviso de caja es el de la obra de ejemplo; los demás son inventados.
+- **Aprobar no envía nada,** y la pantalla lo dice. Rechazar exige un motivo.
+- Si dos fuentes no calzan, muestra las dos cifras. Si algo quedó sin revisar, no lo presenta como que está todo bien.
+- `?ejemplo=` muestra los otros estados: `parcial`, `vacio`, `error` y `lento`.
+- **Para conectarla** se cambia solo `avisos-datos.js`. La llave de la empresa no puede llegar al navegador: la agrega el servidor según la sesión.
+- **Límites:** el cargo se escribe a mano y nadie lo comprueba. Al recargar, se pierden las decisiones del ejemplo.
+
 ## Cierre de mes: `index.html` (T6 y T16)
 
 El aviso que recibe el gerente y la pantalla donde aprueba, edita o rechaza.
