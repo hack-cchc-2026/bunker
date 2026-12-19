@@ -137,6 +137,14 @@ class TestSesiones(unittest.TestCase):
                     r = api.post(ruta, json=cuerpo)
                     self.assertEqual((r.status_code, r.json()), (403, AJENA))
         self.assertEqual(self.vera.post(f"/cierres/{aviso}/decidir", json={"estado": "aprobado"}).status_code, 403)
+        # Ni con un rol que no alcanza: el texto no puede depender de lo que pasa en la obra ajena.
+        with datos.conectar() as con:
+            con.execute("update bunker.usuarios set rol = 've' where correo = 'pedro@prueba.invalid'")
+            con.execute("insert into bunker.avisos (proyecto, tipo, mensaje, propuesta) values (%s, 'consejo', 'Inventado', "
+                        "'{\"agente\": \"consejero\", \"seguimiento\": \"espera_respuesta\"}')", (A,))
+        for id in (A, "no-existe"):
+            r = agentes.post(f"/proyectos/{id}/consejero", json={"dias_pago": 75})
+            self.assertEqual((r.status_code, r.json()), (403, AJENA))
         # Lo que intentó Pedro queda en el registro de su empresa, sin decirle de qué obra era; en el de Ana no aparece.
         suyas = self.pedro.get("/acciones").json()
         self.assertTrue(suyas)
