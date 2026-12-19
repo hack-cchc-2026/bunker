@@ -68,6 +68,7 @@ class TestPermisos(unittest.TestCase):
         for llave in (self.ve, self.propone, self.ajena):
             self.assertEqual(self.post(*decidir, llave).status_code, 403)
         self.assertEqual(self.post(*decidir, self.aprueba).status_code, 200)
+        self.assertEqual(self.post(ruta, CONSULTA, self.propone).status_code, 403)  # anularía lo ya aprobado
         for llave in (self.ve, self.propone, self.ajena):
             self.assertEqual(self.post(*anotar, llave).status_code, 403)
         self.assertEqual(self.post(*anotar, self.aprueba).json()["resultado"], "aplicado")
@@ -126,7 +127,7 @@ class TestPermisos(unittest.TestCase):
                 visto = leer(llave, n)["propuesta"]
                 self.assertIsNone(visto["contratista"])
                 self.assertIsNone(visto["contratista_hoy"])
-                self.assertIsNone(visto["huella"][1])
+                self.assertIsNone(visto["huella"])
                 self.assertTrue(all(o["contratista"] is None for o in visto["opciones"]))
                 self.assertNotIn("contratista queda sin caja", str(visto))
                 self.assertNotIn(K, str(visto))
