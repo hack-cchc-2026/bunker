@@ -94,7 +94,10 @@ def aconsejar(id: Proyecto, c: Consulta, q: Quien = Depends(quien)):
     fijos = {k: d.pop(k) for k in ("dias_pago", "dias_pactados", "contratista")}
     if c.contratista:  # el consejo muestra la caja de esa otra obra
         q.exigir("ve", c.contratista)
-    with permisos.accion(q, "propone", id) as detalle:
+    with datos.conectar() as con:  # pedir otro deja sin efecto el acuerdo que espera respuesta: lo pide quien puede aprobar
+        acordado = con.execute("select 1 from bunker.avisos where proyecto = %s and propuesta->>'agente' = 'consejero' "
+                               "and propuesta->>'seguimiento' = 'espera_respuesta'", (id,)).fetchone()
+    with permisos.accion(q, "aprueba" if acordado else "propone", id) as detalle:
         r = responder(consejero.aconsejar, app.state.consejero, id, **fijos, parametros=d)
         detalle.append(f"aviso {r['aviso']}: {r['resultado']}")
     return r
@@ -107,7 +110,7 @@ def _sin_caja_ajena(q, a):
         return a
     tapar = lambda motivos: ["hay un motivo del contratista que tu llave no permite ver" if "contratista" in m else m for m in motivos]
     opciones = [{**o, "contratista": None, "por_que_no": tapar(o["por_que_no"])} for o in p["opciones"]]
-    return {**a, "propuesta": {**p, "contratista": None, "contratista_hoy": None, "huella": [p["huella"][0], None], "opciones": opciones}}
+    return {**a, "propuesta": {**p, "contratista": None, "contratista_hoy": None, "huella": None, "opciones": opciones}}
 
 
 @app.get("/avisos")

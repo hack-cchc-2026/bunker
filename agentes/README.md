@@ -100,6 +100,6 @@ Son pocos casos y ninguno es un correo real: sirve para encontrar fallas, no par
 - **Ley de pago a 30 días** ([Ley 19.983](https://www.bcn.cl/leychile/navegar?idNorma=233421), artículos 2 a 2 ter): el plazo legal corre desde que se recibe la factura; el nuestro, desde que se presenta el estado de pago. Por eso 45 días se proponen como 15 para aprobar y 30 desde la factura. Cada opción trae su `nota` legal. Es una lectura nuestra, no asesoría legal, y supone que la factura se emite al aprobarse el estado de pago: falta validarlo con mentores.
 - La línea supone que el banco la aprueba. El monto que se pide incluye girar para pagar intereses: a 75 días son $323 millones, para un déficit de $315 millones.
 - Si la inmobiliaria cambia el plazo otra vez, se cuenta el atraso completo desde los cobros originales. Si entre medio se cerró un mes o cambió la caja, se cuenta desde la caja vigente, y con medios meses el resultado es aproximado.
-- Solo hay un consejo vivo por obra: si una persona pide otro, reemplaza al anterior, aunque esperara respuesta. Un atraso detectado solo nunca anula un acuerdo ya aprobado: queda anotado y se consulta cuando respondan.
+- Solo hay un consejo vivo por obra: si una persona pide otro, reemplaza al anterior, aunque esperara respuesta. Con llaves, reemplazar uno ya aprobado exige el rol `aprueba`. Un atraso detectado solo nunca anula un acuerdo ya aprobado: queda anotado y se consulta cuando respondan.
 - Sin llaves activas, `persona` no se verifica.
 - Recargar una obra con `api/datos.py` borra sus avisos.
