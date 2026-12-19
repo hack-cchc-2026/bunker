@@ -75,7 +75,7 @@ class TestSinAgentes(Base):
 
     def test_diagnostico(self):
         pedir = lambda v: self.api.post(f"/proyectos/{ID}/diagnostico", json={"variables": v})
-        r = pedir({"alza_costos": {"supuesto": 100, "actual": 110}, "pago_atrasado": {"supuesto": 28, "actual": 56}}).json()
+        r = pedir({"alza_costos": {"supuesto": 100, "actual": 110}, "pago_atrasado": {"supuesto": 30, "actual": 60}}).json()
         # A mano, con el cobro un mes después: 0, -50, -150, -200, 100. La mano de obra no tiene alza de costos.
         self.assertEqual((r["proyectado"]["falta_maxima"], r["hoy"]["mes_sin_caja"], r["hoy"]["falta_maxima"]), (100, 2, 200))
         self.assertEqual(r["causa_principal"], "pago_atrasado")

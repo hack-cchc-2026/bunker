@@ -6,7 +6,7 @@ Dos agentes hechos con LangGraph durante el evento. **El motor calcula, la IA re
 ```
 leer → explicar → avisar → [decide una persona] → registrar
 ```
-Revisa todas las obras cada día a las 7:00, o cuando se le pide. Si un aviso no cambió, no lo repite; si cambiaron las cifras, lo actualiza.
+Revisa todas las obras cada día a las 7:00, o cuando se le pide. Si un aviso no cambió, no lo repite; si cambiaron las cifras, lo actualiza. Cuando la API aprueba un cierre de mes, el Vigía vuelve a revisar esa obra; si ya no falta caja, el aviso pendiente se cierra solo, con su motivo.
 
 ## Consejero: compara opciones y sigue el caso
 Parte cuando la inmobiliaria avisa que pagará más tarde.
