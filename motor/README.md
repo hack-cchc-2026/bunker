@@ -58,6 +58,8 @@ Compara los valores con que se planificó con los de hoy, recalcula los meses qu
 **Supuestos por validar con mentores:** cuánto pesa cada variable en cada costo (por ejemplo, 30 % de los materiales sigue al dólar) y 3 puntos de margen del banco sobre la tasa.
 
 **Límites**
+- El edificio T3 ya está proyectado con los precios del 18-12-2026, y esos son sus supuestos: reajustarlo con esos valores no mueve la caja.
+- Esa proyección también supone cuánto subirá la UF en 2027. Más adelante hay que comparar la UF con la proyectada para ese mes, no con la de diciembre: si no, la misma alza se cuenta dos veces.
 - El cambio se aplica completo desde el mes siguiente; en la práctica llega de a poco.
 - El IPC no se suma aparte: ya está en la UF, y sumarlo contaría dos veces la inflación.
 - No sumar con el riesgo `alza_costos`: es la misma alza vista desde las compras.
