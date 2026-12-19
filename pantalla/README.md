@@ -5,7 +5,7 @@ Todas las pantallas hablan con un solo servidor, el de `alba/`, que reenvía `/a
 
 - Con `BUNKER_LOGIN=1`, quien no ha entrado pasa por `entrar.html`. Arriba se ven la empresa, la obra y la persona, con el botón «Salir».
 - La lista de obras, el nombre que firma y el rol los entrega el servidor. La pantalla no puede leer la cookie ni cambiarlos.
-- Al salir se borra lo que quedó en el navegador y se cierran las otras pestañas.
+- Al salir se borra lo que quedó en el navegador, y las otras pestañas vuelven a la entrada.
 - Sin login es el modo demostración: cada quien escribe su nombre y nadie lo comprueba.
 
 ## Atraso de pago: `consejo.html` (T11, la demo)
@@ -47,8 +47,7 @@ Con `?obra=<id>` se usa otra obra que tenga las mismas partidas y el mes 9 cerra
 ## Límites
 - No envía mensajes ni guarda sus textos editados. El registro de clics se borra al recargar; el cierre guardado no.
 - Sin login, el nombre no se verifica.
-- Las propuestas y los textos están fijos en `app.js`; los redactará el agente en T12.
-- Usa la obra de la constructora. Falta que T2 confirme quién es el usuario.
+- Las propuestas y los textos del cierre de mes están fijos en `app.js`.
 - Tipografía Barlow (licencia OFL).
 
 ## Centro de mando (`mando.html`)

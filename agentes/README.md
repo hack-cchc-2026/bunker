@@ -70,7 +70,7 @@ En el ejemplo inventado, faltan $10 millones para los sueldos del 29 de enero. S
 | `GET /avisos?proyecto=&estado=` | Bandeja. La comparación completa viene en `propuesta` |
 | `POST /avisos/{id}/decidir` | `aprobado`, `editado` (otra `opcion` u otro `mensaje`) o `rechazado` (con `motivo`) |
 | `POST /avisos/{id}/respuesta` | `{"acepta": true, "persona": "..."}` |
-| `GET /estado` | Si se piden llaves |
+| `GET /estado` | Cómo se entra: demostración, clave o llaves |
 | `GET /vigia/grafo`, `GET /consejero/grafo` | Diagramas generados desde el código |
 
 **Permisos:** son los mismos de la API (`api/permisos.py`, guía en `api/README.md`). Con `BUNKER_LOGIN=1` manda la sesión: cada persona alcanza solo las obras de su empresa, y sin sesión responde 401. Sin `BUNKER_LOGIN` ni `BUNKER_LLAVES`, modo demostración: no se piden llaves y `persona` viene en el pedido. Con `BUNKER_LLAVES`, cada llamada lleva `X-Bunker-Llave` y la persona sale de la llave:

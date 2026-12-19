@@ -36,7 +36,7 @@ Las claves se crean al azar la primera vez y quedan fuera del repo, en el archiv
 ## Dejar todo como al inicio
 
 ```bash
-cd api && BUNKER_DB="dbname=bunker_voz" python empresas_demo.py
+cd api && BUNKER_DB="dbname=bunker_empresas" BUNKER_USUARIOS="$HOME/bunker-usuarios.json" python empresas_demo.py
 ```
-Se puede repetir. Borra los avisos, cobros y casos de esas cuatro obras, conserva las claves y no toca otras obras.
+Usa la misma base y el mismo archivo de claves que al instalar: con otro archivo se crean claves nuevas. Se puede repetir. Borra los avisos, cobros y casos de esas cuatro obras, conserva las claves y no toca otras obras.
 Montelar sale de `modelo/edificio.py`, con los parámetros que están en `api/empresas_demo.py`. No es una obra real ni un caso validado.

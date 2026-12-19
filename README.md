@@ -34,7 +34,7 @@ La idea de fondo: una constructora puede salvar su caja quebrando a su contratis
 ## Quién hace qué
 - **El código calcula.** Las cifras salen de reglas que se pueden revisar y repetir, nunca de la IA.
 - **La IA lee el correo y redacta.** Es un modelo abierto que corre en un servidor propio. Es opcional: sin él, los textos salen de plantillas y los días se escriben a mano.
-- **Alba conversa por voz.** Consulta la obra con el permiso de la persona que entró y dice las cifras del motor. Es opcional y usa un servicio externo, ElevenLabs: [qué sale del servidor](docs/arquitectura.md#qué-sale-del-servidor).
+- **Alba conversa por voz.** Consulta la obra con el permiso de la persona que entró y responde con las cifras del motor. Si dice mal una, vale la de la pantalla. Es opcional y usa un servicio externo, ElevenLabs: [qué sale del servidor](docs/arquitectura.md#qué-sale-del-servidor).
 - **La persona decide.** Bunker no envía, no paga y no firma.
 
 ## Las cinco preguntas del desafío

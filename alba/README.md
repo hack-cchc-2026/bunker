@@ -38,7 +38,7 @@ Botón «Conversar con Alba», solo con login. Un agente de ElevenLabs escucha y
 - **El permiso lo pone el servidor,** no las instrucciones de Alba: una obra ajena responde 403 y ella dice «no tienes acceso a esa obra».
 - `simular_atraso` primero calcula sin guardar. Solo si falta caja deja una propuesta, igual que el botón, y lo dice. No toca una salida ya aprobada.
 - **Quién es Alba** está en `agente-voz.json`: instrucciones, primera frase, voz y límites. Para publicar un cambio: `python alba/agente_voz.py`. Se puede repetir. Los identificadores quedan en `~/.config/hack/bunker-voz-agente.json`.
-- **Privacidad:** no se graba el audio y el texto se borra a los 2 días. ElevenLabs recibe lo que se habla, el nombre de la obra y los montos que Alba dice: por ahora, solo obras inventadas.
+- **Privacidad:** no se graba el audio y el texto se borra a los 2 días. ElevenLabs y el modelo de lenguaje del agente reciben lo que se habla o escribe y todo lo que devuelven las herramientas, aunque Alba no lo diga. Por ahora, solo obras inventadas.
 - Cada llamada dura 5 minutos como máximo y se corta tras 2 minutos de silencio. Sin micrófono o sin HTTPS, la misma conversación sigue por escrito. Si ElevenLabs falla, queda la Alba de siempre.
 - Probar con el agente real, por escrito: `BUNKER_SESION=<cookie> node alba/conversar.mjs <dirección> <obra> "¿Cómo está mi obra?"`. Gasta cuota.
 
@@ -50,14 +50,14 @@ Botón «Conversar con Alba», solo con login. Un agente de ElevenLabs escucha y
 
 ## Voz
 - **Voz local, de respaldo en la demo y la indicada con datos reales:** `voz_local.py`, con Piper (voz mexicana o argentina) o Kokoro. Corre en el procesador, sin llave, y ningún texto sale del servidor. Se elige con `BUNKER_VOZ_LOCAL`. Instalación: un entorno de Python 3.11 con `piper-tts kokoro-onnx fastapi uvicorn`, los modelos en `BUNKER_VOZ_MODELOS` y `uvicorn voz_local:app --uds <socket>`; el socket va en `BUNKER_VOZ_SOCKET`. Modelos: [piper-voices](https://huggingface.co/rhasspy/piper-voices) y [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx). Piper es GPL-3.0 y la voz argentina se entrenó con datos CC BY-SA 4.0: el repo no incluye ninguno.
-- **ElevenLabs, la que se oye en la demo** (modelo `eleven_v4`; si falla, `eleven_multilingual_v2` y después la voz local)**:** `~/.config/hack/elevenlabs.env` (permisos 600) con `ELEVENLABS_API_KEY` y `ELEVENLABS_VOICE_ID`. Si está, se usa primero, y los textos que dice Alba, con los montos de la obra ficticia, se envían a ElevenLabs. Sin ese archivo, nada sale del servidor.
+- **ElevenLabs, la que se oye en la demo** (modelo `eleven_v4`; si falla, `eleven_multilingual_v2` y después la voz local)**:** `~/.config/hack/elevenlabs.env` (permisos 600) con `ELEVENLABS_API_KEY` y `ELEVENLABS_VOICE_ID`. Si está, se usa primero, y los textos que dice Alba, con los montos de la obra ficticia, se envían a ElevenLabs. Sin ese archivo, no se envía nada a ElevenLabs.
 - Lo ya dicho queda en `.cache-voz/` y no se genera de nuevo.
 - Sin llave, usa la voz del navegador. Si no hay, muestra subtítulos.
 
 ## Micrófono
 Chrome reconoce la voz con un servicio de Google: el audio sale del computador. Además exige HTTPS o `localhost`. Desde otro computador, abre un túnel y entra por http://localhost:19008/mando.html:
 ```
-ssh -N -L 19008:SERVIDOR:19008 USUARIO@SERVIDOR
+ssh -N -L 19008:127.0.0.1:19008 USUARIO@SERVIDOR
 ```
 Siempre se puede escribir en vez de hablar.
 

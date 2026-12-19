@@ -68,7 +68,7 @@ El navegador habla con un solo servidor propio. Quién puede ver cada obra lo de
 ## Alba, el avatar que mueve la pantalla
 Alba es opcional: una capa sobre la pantalla, no un tercer agente de caja. Tiene dos formas de usarse.
 
-**Conversar por voz** (solo con ingreso con clave). Un agente de ElevenLabs oye, entiende y contesta. Para cada cifra llama a una de cinco herramientas: `ver_obras`, `ver_caja`, `simular_atraso`, `ver_opciones` y `mostrar`. Al preguntar por un atraso que deja sin caja, guarda una propuesta pendiente a nombre de la persona, igual que el formulario. No existe una herramienta para aprobar, enviar ni pagar.
+**Conversar por voz** (solo con ingreso con clave). Un agente de ElevenLabs oye, entiende y contesta. Para cada cifra llama a una de cinco herramientas: `ver_obras`, `ver_caja`, `simular_atraso`, `ver_opciones` y `mostrar`. Al preguntar por un atraso que deja sin caja, guarda una propuesta pendiente a nombre de la persona, igual que el formulario. Si ya hay un cobro que se atrasa más, o una salida aprobada que espera respuesta, no la cambia. No existe una herramienta para aprobar, enviar ni pagar.
 
 | Parte | Qué hace | Qué no puede hacer |
 |---|---|---|
@@ -131,7 +131,7 @@ El rol es el mismo con clave o con llave:
 **Con correo y clave**
 - Cada persona es de una empresa y ve solo las obras de esa empresa. Se revisa en la base en cada pedido. Con esta forma activa no valen ni las llaves ni el modo demostración.
 - Una obra ajena responde lo mismo que una que no existe. El registro de acciones muestra solo lo de la propia empresa.
-- De la clave y de la sesión se guarda solo una huella. La sesión dura 8 horas y hay límite de intentos.
+- En la base, de la clave y de la sesión se guarda solo una huella. La sesión dura 8 horas y hay límite de intentos.
 - El aislamiento está en el código de la API y de los agentes: la base no lo exige por sí sola. `pruebas/test_empresas.py` intenta cruzar de una empresa a otra.
 
 **Con llaves**
@@ -154,8 +154,9 @@ La tabla `bunker.acciones` guarda quién, qué, en qué obra, cuándo y si resul
 | Qué | A dónde va | Cómo se evita |
 |---|---|---|
 | Cálculo, lectura del correo y redacción | A ninguna parte, con el modelo local | Es lo que viene configurado |
-| Conversar por voz: el audio, lo que dice la persona y las respuestas con montos, nombres de obras y meses | ElevenLabs y el modelo de lenguaje que usa el agente, Claude, también externo | No configurar la cuenta, o no apretar «Conversar con Alba» |
-| Las frases de Alba fuera de la conversación, con montos | ElevenLabs, si hay llave | Usar la voz local |
+| Conversar por voz: el audio, lo que la persona dice o escribe y todo lo que devuelven las herramientas, aunque Alba no lo diga: obras, montos, meses, opciones, costos y cómo queda el contratista | ElevenLabs y el modelo de lenguaje que usa el agente, Claude, también externo | No configurar la cuenta, o no apretar «Conversar con Alba» |
+| Lo que Alba dice fuera de la conversación: montos, el mensaje si le piden leerlo y el nombre de quien aprobó | ElevenLabs, si están la llave y `ELEVENLABS_VOICE_ID` | No definir `ELEVENLABS_VOICE_ID` |
+| Las mismas frases, si habla la voz del navegador | Depende del navegador: algunas voces funcionan en servidores externos | Instalar la voz local |
 | El audio de «Sígueme mientras hablo» y «Hablar» | Google, en Chrome | Escribir en vez de hablar |
 
 La llave de ElevenLabs nunca llega al navegador: el servidor entrega una conexión firmada, que hay que usar antes de 15 minutos. El agente se configura para no guardar el audio y borrar el texto a los 2 días (`alba/agente-voz.json`). **Hoy solo hay datos inventados.** Con datos reales, cada empresa tendría que aceptarlo antes.

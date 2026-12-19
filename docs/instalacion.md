@@ -136,15 +136,16 @@ Revisa todas las obras a las 7:00, hora de tu computador. Para correrla ahora: `
 ## Opcional: entrar con correo y clave
 Por defecto cualquiera que llegue a los puertos puede ver y decidir. Para una demo en tu computador está bien; con datos reales, no. Con esta opción cada persona entra con su clave y ve solo las obras de su empresa.
 
-**1. Carga dos empresas inventadas.** Usa una base aparte y apaga antes los tres programas:
+**1. Carga dos empresas inventadas.** Apaga los tres programas y abre una terminal nueva en la carpeta `bunker`. Usa una base aparte:
 ```bash
+source .venv/bin/activate
 createdb bunker_empresas
 export BUNKER_DB="dbname=bunker_empresas" BUNKER_USUARIOS="$HOME/bunker-usuarios.json"
 cd api && python empresas_demo.py && cd ..
 ```
 Las claves se crean al azar y quedan en el archivo de `BUNKER_USUARIOS`, que solo tú puedes leer. Déjalo fuera del repo. Quién es cada persona y qué cifras deben salir está en [dos empresas](dos-empresas.md).
 
-**2. Enciende los tres programas** como en el paso 5, con dos cambios: `BUNKER_DB="dbname=bunker_empresas"` en las terminales 1 y 2, y `export BUNKER_LOGIN=1` **en las tres**.
+**2. Enciende los tres programas** como en el paso 5, en terminales nuevas abiertas en la carpeta `bunker`, con dos cambios: `BUNKER_DB="dbname=bunker_empresas"` en las terminales 1 y 2, y `export BUNKER_LOGIN=1` **en las tres**.
 
 **3. Abre http://127.0.0.1:19006/mando.html.** Te lleva a la pantalla de entrada. Usa un correo y una clave del archivo. Con `ana@rocanorte.example` ves el Edificio T3; con `pedro@montelar.example`, el Edificio Arrayán.
 
