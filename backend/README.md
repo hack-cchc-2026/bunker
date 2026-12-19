@@ -45,7 +45,7 @@ flowchart LR
 ## Probarlo
 ```bash
 python backend/levantar.py     # levanta todo en 127.0.0.1, revisa la obra inventada y se apaga
-python backend/levantar.py --demo   # la vista del gerente antes del correo de la inmobiliaria
+python backend/levantar.py --demo   # la vista del gerente antes del correo, con otra empresa inventada: ver datos/README.md
 python backend/probar.py       # pruebas de cada servicio y de todos juntos
 ```
 Usa las dependencias de `requirements.txt`. No usa Postgres.

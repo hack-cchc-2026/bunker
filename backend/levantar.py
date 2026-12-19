@@ -4,8 +4,8 @@
   python backend/levantar.py --quedar     además queda andando; Ctrl+C lo apaga
   python backend/levantar.py --pantalla   revisa las tres obras de ejemplo y queda andando con la vista del gerente
                                           (BUNKER_PANTALLA=dirección:puerto para abrirla en otra parte)
-  python backend/levantar.py --demo       igual que --pantalla, pero el Edificio T3 parte con pago a 30 días y se puede hacer llegar
-                                          el correo de ejemplo. Para volver al inicio, se apaga y se parte de nuevo
+  python backend/levantar.py --demo       como --pantalla, con otra empresa inventada (constructora-piloto): su Edificio T3 parte con pago
+                                          a 30 días y se puede hacer llegar el correo de ejemplo. Para volver al inicio, se apaga y se parte de nuevo
 
 Escucha solo en 127.0.0.1, en puertos libres, salvo la pantalla si se pide otra dirección. No tiene ingreso con clave. Las llaves se crean al partir y no se guardan. Los datos son inventados.
 Un agente entra cuando existe su app/main.py: no hay que editar este archivo.
@@ -18,7 +18,7 @@ import socket
 import subprocess
 import sys
 import time
-from datetime import date, datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -26,7 +26,7 @@ AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI / "bunker-shared"))
 from bunker_shared.cliente import FallaVecino, llamar  # noqa: E402
 
-DEMO, OBRA = "constructora-demo", "edificio"
+DEMO, PILOTO, OBRA = "constructora-demo", "constructora-piloto", "edificio"
 
 
 def _reservar(donde=("127.0.0.1", 0)):
@@ -41,7 +41,7 @@ def _reservar(donde=("127.0.0.1", 0)):
 class Backend:
     """with Backend() as b: b.urls, b.llave(empresa), b.apagar(servicio)"""
 
-    def __init__(self, sin=(), empresas=(DEMO, "constructora-dos"), silencio=True, pantalla=("127.0.0.1", 0), demo=False):
+    def __init__(self, sin=(), empresas=None, silencio=True, pantalla=("127.0.0.1", 0), demo=False):
         catalogo = json.loads((AQUI / "orquestador" / "agentes.json").read_text(encoding="utf-8"))
         self.carpetas = {"datos": "datos", "supervisor": "supervisor", "notificaciones": "notificaciones", "orquestador": "orquestador", "asistente": "asistente", "buzon": "buzon", "puerta": "puerta"}
         self.carpetas |= {a["nombre"]: f"agente-{a['nombre']}" for a in catalogo}
@@ -49,14 +49,16 @@ class Backend:
         self._puertos = {n: _reservar(pantalla) if n == "puerta" else _reservar() for n in self.carpetas}
         self.urls = {n: "http://{}:{}".format(*s.getsockname()) for n, s in self._puertos.items()}
         self._servicio = {n: secrets.token_urlsafe(32) for n in self.carpetas}
+        empresas = empresas or (PILOTO if demo else DEMO, "constructora-dos")
+        self.empresa = empresas[0]  # la que ve la pantalla y la que se usa si no se dice otra
         self._empresa = {e: secrets.token_urlsafe(32) for e in empresas}
         self._llave_buzon = secrets.token_urlsafe(32)  # con ella `datos` sabe que llama el buzón
         self._demo = demo
         self._salida = subprocess.DEVNULL if silencio else None
         self._procesos = {}
 
-    def llave(self, empresa):
-        return self._empresa[empresa]
+    def llave(self, empresa=None):
+        return self._empresa[empresa or self.empresa]
 
     def _entorno(self, nombre):
         """De Bunker, cada proceso recibe solo las llaves y direcciones que usa. Un agente no conoce a los otros agentes."""
@@ -81,7 +83,7 @@ class Backend:
         if nombre == "buzon":
             e["BUNKER_ORQUESTADOR_URL"], e["BUNKER_DATOS_LLAVE"], e["BUNKER_INVENTADO"] = self.urls["orquestador"], self._llave_buzon, "1"
         if nombre == "puerta":  # atiende a una sola empresa: la de ejemplo
-            e["BUNKER_ASISTENTE_URL"], e["BUNKER_NOTIFICACIONES_URL"], e["BUNKER_LLAVE_EMPRESA"] = self.urls["asistente"], self.urls["notificaciones"], self._empresa[DEMO]
+            e["BUNKER_ASISTENTE_URL"], e["BUNKER_NOTIFICACIONES_URL"], e["BUNKER_LLAVE_EMPRESA"] = self.urls["asistente"], self.urls["notificaciones"], self.llave()
             e["BUNKER_PUERTA_NOMBRES"] = urlsplit(self.urls["puerta"]).hostname
             e["BUNKER_BUZON_URL"], e["BUNKER_DEMO"] = self.urls["buzon"], "1" if self._demo else "0"
         if nombre == "notificaciones":
@@ -98,8 +100,6 @@ class Backend:
                 puerto.close()  # desde aquí es solo del servicio
             for n in self.carpetas:
                 self._esperar(n)
-            if self._demo:  # la historia parte antes del correo: pagan a lo pactado
-                self.avisar_pago(30, date(2026, 3, 2), "Contrato del 02-03-2026 (inventado)")
         except BaseException:
             self.__exit__()
             raise
@@ -130,36 +130,32 @@ class Backend:
         for n in self._procesos:
             self.apagar(n)
 
-    def revisar(self, empresa=DEMO, obra=OBRA, **mas):
+    def revisar(self, empresa=None, obra=OBRA, **mas):
         return llamar("POST", self.urls["orquestador"] + "/v1/revisar", "orquestador", cuerpo={"obra_id": obra, **mas}, llave=self.llave(empresa), espera=60)
 
-    def avisos(self, empresa=DEMO):
+    def avisos(self, empresa=None):
         return llamar("GET", self.urls["notificaciones"] + "/v1/avisos", "notificaciones", llave=self.llave(empresa))
 
-    def conversacion(self, empresa=DEMO):
+    def conversacion(self, empresa=None):
         return llamar("GET", self.urls["asistente"] + "/v1/conversacion", "asistente", llave=self.llave(empresa), espera=30)["mensajes"]
 
-    def decir(self, texto, empresa=DEMO):
+    def decir(self, texto, empresa=None):
         return llamar("POST", self.urls["asistente"] + "/v1/mensajes", "asistente", llave=self.llave(empresa), cuerpo={"texto": texto}, espera=60)
 
-    def avisar_pago(self, dias, fecha, documento, empresa=DEMO, obra=OBRA):
-        return llamar("POST", self.urls["datos"] + "/v1/avisos-de-pago", "datos", llave=self._llave_buzon,
-                      cuerpo={"tenant_id": empresa, "obra_id": obra, "dias_avisados": dias, "fecha_aviso": fecha.isoformat(), "documento": documento})
-
-    def correo(self, texto, empresa=DEMO, obra=OBRA, asunto="Pagos", de="Inmobiliaria (inventada)"):
+    def correo(self, texto, empresa=None, obra=OBRA, asunto="Pagos", de="Inmobiliaria (inventada)"):
         return llamar("POST", self.urls["buzon"] + "/v1/correos", "buzon", llave=self.llave(empresa), espera=90,
                       cuerpo={"obra_id": obra, "de": de, "asunto": asunto, "texto": texto})
 
-    def correos(self, empresa=DEMO):
+    def correos(self, empresa=None):
         return llamar("GET", self.urls["buzon"] + "/v1/correos", "buzon", llave=self.llave(empresa))
 
-    def semaforo(self, empresa=DEMO):
+    def semaforo(self, empresa=None):
         return llamar("GET", self.urls["notificaciones"] + "/v1/semaforo", "notificaciones", llave=self.llave(empresa))
 
-    def escalar(self, ahora, empresa=DEMO):
+    def escalar(self, ahora, empresa=None):
         """Como si fuera esa hora: sirve para mostrar el escalamiento sin esperar."""
         return llamar("POST", self.urls["notificaciones"] + "/v1/avisos/escalar", "notificaciones", llave=self._servicio["notificaciones"],
-                      cuerpo={"tenant_id": empresa, "ahora": ahora.isoformat()})["escalados"]
+                      cuerpo={"tenant_id": empresa or self.empresa, "ahora": ahora.isoformat()})["escalados"]
 
 
 def quedar():
@@ -176,7 +172,8 @@ def con_pantalla(demo=False):
     with Backend(pantalla=(direccion, int(puerto)), demo=demo) as b:
         for obra in (OBRA, "edificio-norte", "mall-poniente"):
             b.revisar(obra=obra)
-        b.escalar(datetime.now(timezone.utc) + timedelta(hours=5))
+        if not demo:  # en la demo no se simulan horas: lo grave recién llega con el correo
+            b.escalar(datetime.now(timezone.utc) + timedelta(hours=5))
         print(f"Vista del gerente, con datos inventados: {b.urls['puerta']}/gerente.html", flush=True)
         quedar()
 
@@ -207,7 +204,7 @@ def main():
         for frase in ("¿Hago factoring o pongo caja propia?", "¿Y si el banco me cobra 2 %?", "¿Y si me pagan a 60 días?", "¿Qué dice la Cámara?"):
             print(f"  Gerente: {frase}\n  Alba: {b.decir(frase)['texto']}")
         if "--quedar" in sys.argv:
-            print("\nServicios:", json.dumps(b.urls, indent=2), "\nLlave de la empresa de ejemplo (dura hasta apagar):", b.llave(DEMO))
+            print("\nServicios:", json.dumps(b.urls, indent=2), "\nLlave de la empresa de ejemplo (dura hasta apagar):", b.llave())
             quedar()
 
 

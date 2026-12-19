@@ -1,0 +1,25 @@
+{
+  "actualizado": "2026-12-19T09:00:00-03:00",
+  "datos": {
+    "fecha": "2026-12-19",
+    "condiciones": {
+      "dias_pago": {"valor": 30, "pagina": 2, "frase": "El Mandante pagará cada estado de pago a los 30 (treinta) días corridos contados desde su presentación.", "fecha": "2026-03-02", "confirmada_por": "Administrador de contrato"},
+      "retencion": {"valor": 5, "pagina": 2, "frase": "De cada estado de pago se retendrá un 5% (cinco por ciento) como garantía de la correcta ejecución.", "fecha": "2026-03-02", "confirmada_por": "Administrador de contrato"},
+      "multa": {"valor": 0.05, "pagina": 3, "frase": "Por cada día de atraso en la entrega de la obra, la Constructora pagará una multa equivalente al 0,05% del precio del contrato.", "fecha": "2026-03-02", "confirmada_por": null}
+    },
+    "estados_de_pago": [
+      {"id": "adicional-2", "nombre": "Adicional 2", "presentado": "2026-10-15", "base_retencion_clp": 12000000, "total_clp": 14280000, "retenido_clp": 600000, "retenido_al": "2026-10-30", "pagado_clp": 0, "pagado_al": "2026-12-18"},
+      {"id": "ep-10", "nombre": "Estado de pago 10", "presentado": "2026-12-01", "base_retencion_clp": 429872000, "total_clp": 460393000, "retenido_clp": 21493600, "retenido_al": "2026-12-15", "pagado_clp": 0, "pagado_al": "2026-12-18"}
+    ]
+  },
+  "respaldos": {
+    "contratos/condiciones/dias_pago": {"valor": 30, "documento": "Acta de adjudicación (inventada)"},
+    "contratos/condiciones/retencion": {"valor": 5, "documento": "Acta de adjudicación (inventada)"},
+    "contratos/adicional-2/pagado_clp": {"valor": 0, "documento": "Cartola al 18-12-2026 (inventada)"},
+    "contratos/adicional-2/presentado": {"valor": "2026-10-15", "documento": "Carátula con timbre del mandante (inventada)"},
+    "contratos/adicional-2/total_clp": {"valor": 14280000, "documento": "Factura del adicional 2 (inventada)"},
+    "contratos/adicional-2/retenido_clp": {"valor": 600000, "documento": "Liquidación del mandante (inventada)"},
+    "contratos/ep-10/retenido_clp": {"valor": 21493600, "documento": "Liquidación del mandante (inventada)"},
+    "contratos/ep-10/base_retencion_clp": {"valor": 429872000, "documento": "Carátula del estado de pago 10 (inventada)"}
+  }
+}
