@@ -1,9 +1,15 @@
 <!DOCTYPE html>
 <html lang="es-CL"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:,"><title>Bunker: los agentes en vivo</title><link rel="stylesheet" href="estilo.css"><link rel="stylesheet" href="mando.css"><link rel="stylesheet" href="agentes.css"></head><body class="mando vivo">
-<header><b>Bunker</b><a href="gerente.html">Vista del gerente</a><p class="ejemplo">Datos inventados</p></header>
+<header><b>Bunker</b><a href="gerente.html">Vista del gerente</a><p class="ejemplo">Obra con datos inventados</p></header>
 <main id="vivo">
-  <section id="oficina" aria-label="Oficina de los agentes"><canvas role="img" aria-label="Oficina dibujada, con un puesto por servicio. Lo que ocurre está escrito en el relato."></canvas><div id="etiquetas" aria-hidden="true"></div><p id="carga" class="cargando">Abriendo la oficina…</p></section>
+  <section id="oficina" aria-label="Oficina de los agentes, en dos salas">
+    <div class="sala" id="sala-obra"><canvas role="img" aria-label="Oficina dibujada, con un puesto por servicio. Lo que ocurre está escrito en el relato."></canvas><div class="etiquetas" aria-hidden="true"></div><button type="button" class="puerta"><span>Economía →</span></button></div>
+    <div class="sala" id="sala-economia"><canvas role="img" aria-label="Sala de Economía, dibujada. A la izquierda, Macro: el país y el mundo. A la derecha, Micro: tu mercado."></canvas><div class="etiquetas"></div><button type="button" class="puerta"><span>← Tu obra</span></button>
+      <p class="publica">Información pública, igual para todas las empresas. Los cinco agentes de la obra no entran aquí: solo Alba pasa a preguntar.</p>
+      <section id="ficha" aria-labelledby="ficha-titulo" hidden><button type="button" id="cerrar" aria-label="Cerrar la ficha">✕</button><h2 id="ficha-titulo"></h2><p id="ficha-frase"></p><dl></dl></section></div>
+    <nav id="salas" aria-label="Salas"><button type="button" data-ir="obra">Tu obra</button><button type="button" data-ir="economia">Economía</button><button type="button" id="seguir" hidden>Seguir</button></nav>
+    <p id="carga" class="cargando">Abriendo la oficina…</p></section>
   <aside aria-label="Relato">
     <section id="rapidas" aria-labelledby="rapidas-titulo"><h2 id="rapidas-titulo">Preguntas rápidas</h2>
       <button type="button" data-rapida="correo" class="pri" hidden>¿Cómo está la obra si me pagan a 75 días?</button>

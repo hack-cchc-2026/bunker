@@ -29,6 +29,7 @@ El trabajo del viernes partió en el repositorio privado. Al crear este, pasamos
 - Banco Central de Chile, CChC y USGS: indicadores del gestor de riesgo (`riesgo/indicadores.json`, con enlaces). Del Banco Central usamos también la Encuesta de Expectativas Económicas, para la proyección a 11 meses (`docs/fuentes-macro.md`).
 - CChC: siete cifras de cuatro informes públicos de 2026, bajados el 19 de diciembre, con página y cita (`datos/macro-cchc.json`). Las extrajo una IA. Los PDF no están en el repositorio.
 - Banco Central y mindicador.cl: el alza de la TPM de 4,50 % a 4,75 %, vigente desde el 16 de diciembre de 2026 (`datos/tpm.json`, con enlaces). Se cargó a mano durante el evento; no se actualiza sola.
+- Sala de Economía (`pantalla/agentes-economia.json`, con enlaces, verificado el 19 de diciembre): casas nuevas en venta por comuna, de NIQ-GfK, 1.er trimestre de 2025, y la baja de la jornada a 42 horas, de la Ley 21.561 y la Dirección del Trabajo. No cambian ninguna cifra de la obra.
 - Las fuentes de las variables de mercado están enlazadas en `docs/variables-y-actores.md`.
 
 ## Componentes de terceros

@@ -20,7 +20,7 @@ CORREO = Path(__file__).resolve().parent.parent / "correo-ejemplo.json"
 ARCHIVOS = {"gerente.html", "gerente.js", "gerente-datos.js", "gerente-ejemplo.json", "gerente.css", "estilo.css", "mando.css", "avisos.css",
             "barlow-400.woff2", "barlow-600.woff2", "barlow-condensed-700.woff2",
             "obra3d.html", "obra3d.css", "obra3d.js", "obra3d-escena.js", *(x.name for x in PANTALLA.glob("obra3d-datos*.json")),
-            "agentes.html", "agentes.css", "agentes.js", "agentes-oficina.js", "oficina/LICENSE", *(f"oficina/{x.name}" for x in (PANTALLA / "oficina").glob("*.png")),
+            "agentes.html", "agentes.css", "agentes.js", "agentes-economia.json", "agentes-oficina.js", "oficina/LICENSE", *(f"oficina/{x.name}" for x in (PANTALLA / "oficina").glob("*.png")),
             "obra3d/three.module.min.js", "obra3d/three.core.min.js", "obra3d/LICENSE"}
 REGLAS = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
 
