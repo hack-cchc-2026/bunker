@@ -58,11 +58,14 @@ En 2 casos no aguantaría 45 días: sin anticipo (39 días); gastos generales de
 
 ## La línea de crédito según la tasa
 
-| Tasa mensual | Costo |
-|---|---|
-| 0,8 % | $15 millones |
-| 1,0 % | $19 millones |
-| 1,5 % | $29 millones |
-| 2,0 % | $39 millones |
+| Tasa mensual | Costo | ¿Se puede cobrar por ese monto? |
+|---|---|---|
+| 0,6 % | $11 millones | Sí |
+| 0,8 % | $15 millones | Sí |
+| 1,0 % | $19 millones | No: supera el máximo legal |
+| 1,5 % | $29 millones | No: supera el máximo legal |
 
-La demo usa 1,5 %, un supuesto del equipo. La recomendación no cambia con ninguna de estas tasas.
+- La demo usa 1,5 % mensual, un supuesto del equipo. La línea equivale a unas 7.800 UF.
+- Sobre 5.000 UF, el máximo es 10,05 % anual, cerca de 0,84 % mensual, para operaciones en pesos de 90 días o más ([CMF, 15-12-2026](https://www.diariooficial.interior.gob.cl/publicaciones/2026/12/15/44624/01/2918444.pdf)). Cambia cada mes.
+- El costo es solo interés. No incluye impuesto de timbres, comisiones ni garantías.
+- La recomendación no cambia con ninguna de estas tasas.
