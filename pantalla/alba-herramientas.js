@@ -12,7 +12,9 @@ const corto = (t, n = 90) => String(t ?? '').replace(/\s+/g, ' ').trim().slice(0
 const plano = t => corto(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const millones = n => { const v = Math.round(Math.abs(n)); return v === 1 ? '1 millón de pesos' : `${v.toLocaleString('es-CL')} millones de pesos`; };
 export const saldo = n => Math.round(n) < 0 ? `faltan ${millones(n)}` : Math.round(n) === 0 ? 'queda justo en cero' : `quedan ${millones(n)}`;
-const costo = n => n > 0.5 ? `cuesta ${millones(n)}` : n < -0.5 ? `ahorra ${millones(n)}` : 'sin costo financiero';
+// «Sin costo» es solo para cero: lo que no llega a un millón se dice así, igual que en la pantalla.
+const monto = n => Math.abs(n) <= .5 ? 'menos de un millón de pesos' : millones(n);
+export const costo = n => typeof n !== 'number' ? 'costo sin calcular' : n > 0 ? `cuesta ${monto(n)}` : n < 0 ? `ahorra ${monto(n)}` : 'sin costo financiero';
 
 /** «julio de 2027» para el mes 17 de una obra que partió en marzo de 2026. */
 export function mes(inicio, n) {

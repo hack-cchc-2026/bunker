@@ -121,7 +121,9 @@ function detalle(o) {
   return {calendario: `Pago a ${d.dias_pago} días como máximo`, traspaso: `Mueve sus pagos ${d.semanas} semanas`,
     compra: `${plata(d.compra ?? 0)} en ${esc(d.partida)}`, linea: `Hasta ${plata(d.monto ?? 0)}`}[o.id] ?? '';
 }
-const costo = n => n > 0.5 ? `Cuesta <span class="junto">${plata(n)}</span>` : n < -0.5 ? `Ahorra <span class="junto">${plata(-n)}</span>` : 'Sin costo financiero';
+// «Sin costo» es solo para cero: lo que no llega a un millón se dice así, no se redondea a nada.
+const corto = n => Math.abs(n) <= .5 ? 'menos de $1 millón' : `<span class="junto">${plata(Math.abs(n))}</span>`;
+const costo = (n, cuesta = 'Cuesta ') => typeof n !== 'number' ? 'Costo sin calcular' : n > 0 ? `${cuesta}${corto(n)}` : n < 0 ? `Ahorra ${corto(n)}` : 'Sin costo financiero';
 
 function lista(p, fija) {
   return `<fieldset class="opciones"><legend>${fija ? 'Lo que se comparó' : '¿Qué puedes hacer?'}</legend><p class="ayuda">${fija ? '' : 'Toca una opción y mira cómo cambia la caja. '}Las cifras son la caja en su peor mes.</p>${p.opciones.map(o => `<label class="opcion">

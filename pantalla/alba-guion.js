@@ -97,7 +97,8 @@ const QUE_ES = {
   compra: d => `Comprar por anticipado ${String(d.partida).split(':').pop().trim()}, por ${plata(d.compra)}`,
   linea: d => `Usar una línea de crédito de hasta ${plata(d.monto)}`,
 };
-const costo = n => n > 0.5 ? `Cuesta ${plata(n)}.` : n < -0.5 ? `Ahorra ${plata(n)}.` : 'No tiene costo financiero.';
+const corto = n => Math.abs(n) <= .5 ? 'menos de un millón de pesos' : plata(n);
+export const costo = n => typeof n !== 'number' ? 'No tengo calculado el costo.' : n > 0 ? `Cuesta ${corto(n)}.` : n < 0 ? `Ahorra ${corto(n)}.` : 'No tiene costo financiero.';
 const mayus = s => s[0].toUpperCase() + s.slice(1);
 
 export function opcion(p, id) {

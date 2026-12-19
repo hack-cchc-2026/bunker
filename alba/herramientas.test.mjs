@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {salvedades} from '../pantalla/salvedades.js';
-import {buscar, crear, mes, saldo, SIN_ACCESO, SIN_LECTURA} from '../pantalla/alba-herramientas.js';
+import {buscar, costo, crear, mes, saldo, SIN_ACCESO, SIN_LECTURA} from '../pantalla/alba-herramientas.js';
 
 const OBRAS = [{id: 'edificio-t3-constructora', nombre: 'Edificio T3', rol: 'constructora'}, {id: 'edificio-t3-contratista', nombre: 'Edificio T3', rol: 'contratista'}, {id: 'casas-sur-constructora', nombre: 'Casas del Sur', rol: 'constructora'}];
 const T3 = {nombre: 'Edificio T3', mes_inicio: '2026-03-01', supuestos: [], partidas: [{id: 'materiales__terminaciones_out'}]};
@@ -147,4 +147,9 @@ test('mostrar solo acepta las vistas de la lista, y no existe forma de decidir',
   await h.mostrar({vista: 'decision'});
   assert.deepEqual(marcas, ['decision']); assert.equal(llamadas.some(([, cuerpo]) => cuerpo), false);
   assert.deepEqual(Object.keys(h), ['ver_obras', 'ver_caja', 'simular_atraso', 'ver_opciones', 'mostrar']);
+});
+
+test('«sin costo» es solo para cero: lo que no llega a un millón también se dice', () => {
+  assert.deepEqual([0, .3, .5, 14.9, -.3, -3.9, undefined].map(costo), ['sin costo financiero', 'cuesta menos de un millón de pesos', 'cuesta menos de un millón de pesos',
+    'cuesta 15 millones de pesos', 'ahorra menos de un millón de pesos', 'ahorra 4 millones de pesos', 'costo sin calcular']);
 });
