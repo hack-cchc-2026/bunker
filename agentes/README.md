@@ -11,7 +11,7 @@ Revisa todas las obras cada día a las 7:00, o cuando se le pide. Si un aviso no
 ## Consejero: compara opciones y sigue el caso
 Parte solo, cuando detecta que un estado de pago se atrasará. También se le puede pedir.
 
-**Lee el correo de la inmobiliaria** (`correo.py`): la IA ubica de qué cobro habla y en qué frase está la fecha. El código comprueba que esa frase exista, lee la fecha y la anota. Si hay dudas, no anota nada y lo dice. El correo no se guarda, solo la frase. Aunque el correo traiga instrucciones, lo único que puede salir de ahí es un cobro de la lista y una fecha escrita en el texto.
+**Lee el correo de la inmobiliaria** (`correo.py`): la IA ubica de qué cobro habla y en qué frase está la fecha. El código comprueba que esa frase exista, lee la fecha y la anota. Si hay dudas (pago en partes, con condición, retenido, aproximado o contado desde otro día), no anota nada y lo dice. Solo mira la frase del pago: una condición escrita en otra oración puede pasar, y por eso la frase queda a la vista. El correo no se guarda, solo la frase. Aunque el correo traiga instrucciones, lo único que puede salir de ahí es un cobro de la lista y una fecha escrita en el texto.
 
 **Cómo lo detecta** (`cobros.py`, sin IA): la inmobiliaria anunció una fecha más tardía que el plazo vigente, o el plazo venció y el cobro sigue sin pagarse. Lo revisa al anotar un cobro y cada día a las 7:00, después del Vigía. Redondea el atraso hacia arriba, de 15 en 15 días, y no repite uno que ya consultó.
 ```

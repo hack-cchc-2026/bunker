@@ -47,6 +47,13 @@ CORREOS = [
     ("Les abonamos una parte el 10 de enero y vemos el resto más adelante.", UNO, None),
     ("El cheque del estado de pago 10 vence el 14 de febrero.", UNO, ("Estado de pago 10", F14)),
     ("La recepción municipal quedó para el 14 de febrero y ahí recién pedimos el crédito.", UNO, None),
+    # Cuarta tanda: los errores que halló la T39, y frases claras parecidas que deben seguir pasando.
+    ("Pagaremos el EP 10 dentro de 60 días desde hoy.", UNO, None),
+    ("Pagaremos el estado de pago 10 el 14 de febrero si el banco libera el crédito.", UNO, None),
+    ("El estado de pago 10 lo pagamos el 1 de noviembre.", UNO, None),
+    ("Retenemos el pago del EP 10 hasta el 14 de febrero por observaciones.", UNO, None),
+    ("Sí, confirmado: el EP 10 se paga el 14 de febrero.", UNO, ("Estado de pago 10", F14)),
+    ("El pago del EP 10 se posterga hasta el 14 de febrero.", UNO, ("Estado de pago 10", F14)),
 ]
 
 
