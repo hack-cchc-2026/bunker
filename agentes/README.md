@@ -1,33 +1,72 @@
-# Agentes (T7)
+# Agentes (T7 y T12)
 
-El **Vigía** lee la obra, detecta si faltará caja, deja un aviso y espera la decisión de una persona. Hecho con LangGraph durante el evento.
+Dos agentes hechos con LangGraph durante el evento. **El motor calcula, la IA redacta y una persona decide.** Nunca envían, pagan ni firman.
 
+## Vigía: avisa antes de que falte caja
 ```
-leer → explicar → avisar → esperar (pausa) → registrar
-  └ sin novedad: fin    └ ya avisado: fin
+leer → explicar → avisar → [decide una persona] → registrar
+```
+Revisa todas las obras cada día a las 7:00, o cuando se le pide. Si un aviso no cambió, no lo repite; si cambiaron las cifras, lo actualiza.
+
+## Consejero: compara opciones y sigue el caso
+Parte cuando la inmobiliaria avisa que pagará más tarde.
+```
+comparar → redactar → proponer → [decide el gerente] → [responde la contraparte] → aplicar
+   ↑                                                             │
+   └──────────── no aceptó: compara de nuevo sin esa opción ─────┘
 ```
 
-- **Calcula el motor** (`api/cierre.py`). La IA solo redacta la causa; si agrega cantidades o no responde, va una plantilla.
-- **Pausa:** `interrupt` de LangGraph. La memoria queda en Postgres (`bunker_grafo`), así que se puede decidir días después o tras un reinicio.
-- **No repite:** un aviso igual no se duplica; si cambian las cifras, se actualiza.
-- **Cuándo actúa:** todos los días a las 7:00 (`hack-vigia.timer`) o con `POST /proyectos/{id}/vigia`.
-
-| Consulta (puerto 19007) | Entrega |
+| Opción | Cómo se calcula |
 |---|---|
-| `POST /proyectos/{id}/vigia` | Revisa la obra ahora |
-| `GET /avisos?proyecto=&estado=` | Bandeja de avisos |
-| `POST /avisos/{id}/decidir` | `{"estado": "aprobado\|editado\|rechazado", "persona": "...", "motivo": "..."}` |
-| `GET /vigia/grafo` | Diagrama Mermaid generado desde el código |
+| Calendario de pago con la inmobiliaria | El plazo más largo, de 15 en 15 días, con que la caja no queda bajo cero |
+| Pagar más tarde a contratistas y proveedores | Lo menos que hay que atrasar para no quedar bajo cero, y qué le pasa al contratista |
+| Comprar por anticipado | Junta compras futuras en el mes siguiente y descuenta el alza que se evita |
+| Línea de crédito | Gira lo justo, paga interés cada mes y devuelve apenas hay caja |
+
+**Regla para recomendar:** se descarta lo que deja sin caja a la constructora o al contratista. De lo que queda, la de menor costo.
+
+**Ejemplo: de 30 a 75 días, edificio ficticio de T3**
+
+| Opción | Peor saldo constructora | Peor saldo contratista | Costo |
+|---|---|---|---|
+| No hacer nada | −$315 millones | $21 millones | – |
+| **Calendario a 45 días (recomendada)** | $190 millones | $21 millones | $0 |
+| Traspasar 4 semanas | $60 millones | **−$36 millones** | $0 |
+| Comprar terminaciones antes | −$474 millones | $21 millones | Ahorra $4 millones |
+| Línea de crédito | $0 | $21 millones | $29 millones |
+
+## Decisiones de diseño
+- **Por qué LangGraph:** el caso queda en pausa hasta que alguien responde, quizás días después. La memoria está en Postgres (`bunker_grafo`) y resiste un reinicio.
+- **La IA no pone cifras.** Escribe el mensaje con casilleros, como `{dias_propuestos}`, y el código los completa. Si agrega un número, falta un casillero o menciona problemas de caja, se usa un texto fijo.
+- **Si la IA falla,** el cálculo, la recomendación y el mensaje salen igual.
+- **Aprobar no cambia la caja.** La proyección cambia solo cuando una persona anota que la contraparte aceptó.
+- **Propuesta vencida:** si la caja cambió después de calcularla, no se puede aprobar. Hay que pedir otra.
+
+## API (puerto 19007, detalle en `/docs`)
+| Consulta | Para qué |
+|---|---|
+| `POST /proyectos/{id}/vigia` | Revisar la obra ahora |
+| `POST /proyectos/{id}/consejero` | Pedir un consejo: `{"dias_pago": 75, "contratista": "...", "compra_partida": "..."}` |
+| `GET /avisos?proyecto=&estado=` | Bandeja. La comparación completa viene en `propuesta` |
+| `POST /avisos/{id}/decidir` | `aprobado`, `editado` (otra `opcion` u otro `mensaje`) o `rechazado` (con `motivo`) |
+| `POST /avisos/{id}/respuesta` | `{"acepta": true, "persona": "..."}` |
+| `GET /vigia/grafo`, `GET /consejero/grafo` | Diagramas generados desde el código |
 
 ## Uso
-`pip install -r requirements.txt` · `python vigia.py [proyecto]` · `python -m unittest` (necesita Postgres; borra su obra de prueba)
+```
+pip install -r requirements.txt
+python vigia.py [proyecto]
+uvicorn servidor:app --port 19007
+python -m unittest          # necesita Postgres; borra sus obras de prueba
+```
+Variables: `BUNKER_DB`, `BUNKER_LLM_URL`, `BUNKER_LLM_MODELO`, `BUNKER_LLM_LLAVE`. Por defecto usa un modelo local con Ollama.
 
-Variables: `BUNKER_DB`, `BUNKER_LLM_URL`, `BUNKER_LLM_MODELO`, `BUNKER_LLM_LLAVE`. Por defecto usa el modelo local.
+Archivos: `acciones.py` (opciones y regla, sin IA), `consejero.py` y `vigia.py` (grafos), `redactor.py` (IA y controles), `memoria.py` y `servidor.py`.
 
 ## Límites
-- Aprobar registra la decisión, pero no cambia la proyección. Proponer acciones es del Consejero (T12).
-- Dice el mes en que falta caja, no la semana (T9).
-- `valor_hoy` de los supuestos no se actualiza solo.
+- El plazo nuevo se carga a mano: el Vigía todavía no detecta solo un pago atrasado.
+- La tasa de la línea (1,5 % mensual) y el alza de las compras (7,7 % anual) son supuestos por validar con mentores.
+- El Consejero trabaja solo para la constructora, con un contratista a la vez, y no combina opciones.
+- La línea supone que el banco la aprueba.
 - `persona` no se verifica: los permisos son T25.
-- El control de cifras revisa números y cantidades, no si la frase está bien interpretada.
-- Recargar el ejemplo con `api/datos.py` borra los avisos de esas obras.
+- Recargar una obra con `api/datos.py` borra sus avisos.
