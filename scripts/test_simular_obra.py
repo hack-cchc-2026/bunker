@@ -233,7 +233,7 @@ class Simulacion(unittest.TestCase):
     def test_el_navegador_y_el_generador_tienen_la_misma_grilla(self):
         codigo = (s.RAIZ / "pantalla/obra3d-pedido.js").read_text(encoding="utf-8")
         claves = dict((k, int(n)) for n, k in re.findall(r"(\d+): '([\w-]+)'", codigo))
-        self.assertEqual(claves, {"t3": 14, **{k: proyectos_3d.proyecto(k)["pisos"] for k in (*proyectos_3d.PROYECTOS, *proyectos_3d.CLAVES)}})
+        self.assertEqual(claves, {k: proyectos_3d.proyecto(k)["pisos"] for k in (*proyectos_3d.PROYECTOS, *proyectos_3d.CLAVES)})  # sin el T3: es una obra del gerente
 
     def test_en_las_casas_con_pago_a_60_dias_la_caja_alcanza(self):
         self.assertEqual([json.loads(s.archivo(d, "casas").read_text(encoding="utf-8"))["alcanza"] for d in s.PLAZOS], [True, False, False])
