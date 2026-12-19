@@ -18,7 +18,7 @@ async function caso() {
 // --- Lo que Alba puede hacer en la pantalla ---
 const DONDE = {
   constructora: () => $('#curvas section:nth-of-type(1)'), contratista: () => $('#curvas section:nth-of-type(2)'),
-  grafico: () => $('.dos section'), opciones: () => $('.opciones'), evento: () => $('#evento')?.closest('.panel'),
+  grafico: () => $('.dos section'), opciones: () => $('.opciones'), evento: () => ($('#evento')?.closest('details:not([open])') ? $('#correo') : $('#evento'))?.closest('.panel'),   // el plazo puede estar plegado bajo el correo
   decision: () => $('#accion .panel') ?? $('#responder')?.closest('.panel'),
 };
 function enfocar(el) {
