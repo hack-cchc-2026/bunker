@@ -119,3 +119,25 @@ Son pocos casos y ninguno es un correo real: sirve para encontrar fallas, no par
 - Ollama saca el modelo de la memoria tras unos 5 minutos sin uso. Al abrir una obra con un cobro sin fecha de pago, se carga de nuevo en segundo plano (`redactor.despertar`). La lectura del correo espera 15 segundos; si no alcanza, la persona escribe los días.
 - Sin llaves activas, `persona` no se verifica.
 - Recargar una obra con `api/datos.py` borra sus avisos.
+
+## Lector de contratos escaneados (T111)
+
+`contrato.py` lee un contrato en PDF, aunque sea una foto, y calcula cuánto cambia la caja. Es una herramienta, no otro agente. Todavía no está conectado a la API ni a la demo.
+
+| Paso | Quién |
+|---|---|
+| Pasa la imagen a texto, con su grado de certeza | `pdftoppm` y `tesseract`, en el servidor |
+| Señala en qué frase está el plazo, el anticipo, la retención, la multa y su tope | La IA local |
+| Comprueba que la frase exista, lee la cifra y marca dudas: borrosa, con condición, días hábiles, o dos cláusulas que no coinciden | El código |
+| Acepta, corrige o descarta cada dato | Una persona |
+| Calcula el efecto en la caja | El motor |
+
+```
+python contrato.py ejemplos/contrato-ejemplo.pdf    # pide tesseract con español, poppler-utils y el modelo local
+python ejemplos/crear_contrato.py                   # vuelve a crear el contrato inventado
+python -m unittest test_contrato                    # no usa el modelo
+```
+
+**Sin RAG, a propósito:** las condiciones que mueven la caja son pocas y conocidas, y se lee el contrato completo. Buscar por semejanza podría saltarse un anexo. RAG serviría para preguntas abiertas sobre muchos contratos.
+
+Límites: probado con un solo contrato inventado y de letra clara. No lee manuscritos ni tablas, y una frase cortada entre dos páginas queda como no encontrada. «No la encontré» no significa que el contrato no lo diga.
