@@ -24,22 +24,43 @@ IDS = [r["id"] for r in CATALOGO["riesgos"]]
 ACTIVOS = [r for r in CATALOGO["riesgos"] if r.get("activo", True)]
 
 
+def numero(valor, nombre):
+    """Rechaza con un mensaje claro lo que no sea un número normal (texto, vacío, NaN, infinito)."""
+    if isinstance(valor, bool) or not isinstance(valor, (int, float)) or not math.isfinite(valor):
+        raise ValueError(f"{nombre}: se esperaba un número y llegó {valor!r}")
+    return valor
+
+
+def rol_de(p):
+    rol = p.get("rol", "constructora")
+    if rol not in ROLES:
+        raise ValueError(f"Rol desconocido: {rol!r}. Usa uno de {sorted(ROLES)}")
+    return rol
+
+
 def choques_desde(obra, variables):
     """Convierte {id: {supuesto, actual}} en el tamaño de cada riesgo. Si va mejor que lo supuesto, es 0."""
     c = {}
+    if not isinstance(variables, dict):
+        raise ValueError("Las variables deben venir como {riesgo: {supuesto, actual}}")
     for k, v in variables.items():
-        sup, act = v["supuesto"], v["actual"]
+        if not isinstance(v, dict) or not {"supuesto", "actual"} <= set(v):
+            raise ValueError(f"{k}: faltan los valores supuesto y actual")
+        sup, act = numero(v["supuesto"], k), numero(v["actual"], k)
         if k in ("venta_lenta", "alza_costos", "atraso_obra") and sup <= 0:
             raise ValueError(f"{k}: el valor supuesto debe ser mayor que 0")
         if k == "venta_lenta":
             x = (sup - act) / sup * 100
         elif k == "pago_atrasado":
-            x = math.ceil((act - sup) / 7)
+            x = (act - sup) / 30 * SEMANAS_MES  # 30 días son un mes completo
         elif k == "alza_costos":
             x = (act / sup - 1) * 100
         elif k == "atraso_obra":
+            corridas = obra["semana_actual"] - obra.get("semana_inicio", 0)
+            if corridas <= 0 and act < sup:
+                raise ValueError("La obra aún no parte: no se puede medir su atraso")
             # Puntos de avance que faltan, al ritmo semanal programado hasta hoy
-            x = math.ceil(round((sup - act) / (sup / (obra["semana_actual"] - obra.get("semana_inicio", 0))), 6))
+            x = math.ceil(round((sup - act) / (sup / corridas), 6)) if corridas > 0 else 0
         elif k == "garantia_cobrada":
             x = act - sup
         else:
@@ -48,8 +69,8 @@ def choques_desde(obra, variables):
     return c
 
 
-def _alargar(movimientos, tipo, semanas):
-    """El gasto sigue corriendo, a su promedio semanal, después del último previsto."""
+def _alargar(movimientos, tipo, semanas, hoy):
+    """El gasto sigue corriendo, a su promedio semanal, después del último previsto (o de hoy, si ya pasó)."""
     gasto = {}
     for m in movimientos:
         if m["tipo"] == tipo:
@@ -57,7 +78,9 @@ def _alargar(movimientos, tipo, semanas):
     if not gasto:
         return []
     semanal = sum(gasto.values()) / (max(gasto) - min(gasto) + SEMANAS_MES)
-    return [{"semana": max(gasto) + i, "tipo": tipo, "monto": semanal} for i in range(1, semanas + 1)]
+    desde = max(max(gasto), hoy)
+    return [{"semana": desde + i, "tipo": tipo, "monto": semanal * min(1, semanas - i + 1)}
+            for i in range(1, math.ceil(semanas) + 1)]
 
 
 def aplicar(obra, choques):
@@ -65,12 +88,12 @@ def aplicar(obra, choques):
     malos = set(choques) - set(IDS)
     if malos:
         raise ValueError(f"Riesgo desconocido: {sorted(malos)}")
-    if any(v < 0 for v in choques.values()):
+    if any(numero(v, k) < 0 for k, v in choques.items()):
         raise ValueError("Los valores de riesgo no pueden ser negativos")
-    rol = ROLES[obra.get("rol", "constructora")]
+    rol = ROLES[rol_de(obra)]
     hoy, contrato, fin = obra["semana_actual"], obra["contrato"], obra["semana_termino"]
-    atraso_obra = int(choques.get("atraso_obra", 0))
-    atraso_cobro = int(choques.get("pago_atrasado", 0))
+    atraso_obra = choques.get("atraso_obra", 0)
+    atraso_cobro = choques.get("pago_atrasado", 0)
     brecha = choques.get("venta_lenta", 0) / 100
     if brecha >= 1:
         raise ValueError("Con 100 % de brecha no hay ventas: el caso no se puede proyectar")
@@ -93,11 +116,11 @@ def aplicar(obra, choques):
                 m["semana"] = hoy + math.ceil(round((m["semana"] - hoy) / (1 - brecha), 6))
             if m["tipo"] in rol["avance"]:
                 m["semana"] += atraso_obra
-            if m["tipo"] in rol["cobros"] or paga_credito:
+            if (m["tipo"] in rol["cobros"] and m["monto"] > 0) or paga_credito:
                 m["semana"] += atraso_cobro
             if m["tipo"] in rol["precio"]:
                 m["monto"] *= 1 + alza
-            if m["tipo"] == "retencion" and garantia:
+            if m["tipo"] == "retencion" and m["monto"] > 0 and garantia:
                 continue
         salida.append(m)
 
@@ -108,12 +131,12 @@ def aplicar(obra, choques):
         ultima = lambda ms: max((m["semana"] for m in ms if m["tipo"] == "ventas"), default=0)
         extra = max(extra, ultima(salida) - ultima(obra["movimientos"]))
     for tipo in rol.get("sigue_a_ventas", ["gastos_generales"]):
-        salida += _alargar(obra["movimientos"], tipo, extra)
+        salida += _alargar(obra["movimientos"], tipo, extra, hoy)
     if atraso_obra and rol["multa"]:
         pct = min(atraso_obra * 7 * SUP["multa_por_dia_pct_contrato"], SUP["tope_multa_pct_contrato"])
-        salida.append({"semana": fin + atraso_obra, "tipo": "multa", "monto": rol["multa"] * contrato * pct / 100})
+        salida.append({"semana": max(fin, hoy) + atraso_obra, "tipo": "multa", "monto": rol["multa"] * contrato * pct / 100})
     if garantia:
-        salida.append({"semana": max(fin + atraso_obra, hoy + 1), "tipo": "garantia",
+        salida.append({"semana": max(fin, hoy) + max(atraso_obra, 1 if hoy >= fin else 0), "tipo": "garantia",
                        "monto": rol["garantia"] * contrato * garantia})
     return salida
 
@@ -144,7 +167,8 @@ def resumen(obra, choques=None):
     movs = aplicar(obra, choques or {})
     por_semana = {}
     for m in movs:
-        por_semana[m["semana"]] = por_semana.get(m["semana"], 0) + m["monto"]
+        k = math.ceil(m["semana"])  # un atraso puede traer fracciones de semana
+        por_semana[k] = por_semana.get(k, 0) + m["monto"]
     saldo, saldos = obra["caja_inicial"], {}
     for s in range(min(0, *por_semana), max(por_semana) + 1):
         saldo += por_semana.get(s, 0)
