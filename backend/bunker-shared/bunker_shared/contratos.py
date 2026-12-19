@@ -125,6 +125,7 @@ class Aviso(Base):
     titulo: str = Field(max_length=200)
     texto: str = Field(max_length=2000)
     requiere_decision: bool
+    datos_al: datetime | None = None  # de cuándo son los datos con que se calculó
 
 
 def severidad_por_monto(clp):
