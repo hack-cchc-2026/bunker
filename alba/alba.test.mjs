@@ -50,6 +50,10 @@ test('en vivo: sigue el guion del pitch, frase por frase', () => {
   }
   for (const f of ['Buenos días a todos', 'Nadie queda sin problemas', 'Gracias']) assert.equal(G.senalDe(f), null, f);
 });
+test('tras rechazar, no dice que la caja alcanza', () => {
+  const t = G.estado({nombre: 'X', caja: caja(419, 'julio de 2027'), sigue: p}, null);
+  assert.match(t, /el atraso sigue.*75 días.*315 millones/s); assert.ok(!t.includes('alcanza'));
+});
 test('solo contesta si la nombran', () => {
   assert.equal(G.paraAlba('Alba, ¿qué me recomiendas?'), '¿qué me recomiendas?'); assert.equal(G.paraAlba('oye Alba cómo estamos'), 'cómo estamos');
   for (const f of ['la caja baja', 'los albañiles cobran tarde', 'Alba']) assert.equal(G.paraAlba(f), null, f);

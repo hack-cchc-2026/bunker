@@ -12,11 +12,13 @@ async function caso() {
   const [o, caja, avisos] = await Promise.all([leer(`${BASE}:19005/proyectos/${id}`), leer(`${BASE}:19005/proyectos/${id}/caja`), leer(`${BASE}:19007/avisos?proyecto=${id}`)]);
   const a = avisos.find(x => x.propuesta?.agente === 'consejero');
   const vivo = a && !['cerrado', 'reemplazado'].includes(a.propuesta.seguimiento);
-  return {obra: {...o, caja}, p: vivo ? a.propuesta : null, quien: a?.decidido_por, clave: a ? `${a.id} ${a.propuesta.seguimiento}` : 'nada'};
+  const sigue = a?.propuesta.seguimiento === 'cerrado' && a.vigente !== false && a.propuesta.sin_actuar?.sin_caja ? a.propuesta : null;   // rechazar no quita el atraso
+  return {obra: {...o, caja, sigue}, p: vivo ? a.propuesta : null, quien: a?.decidido_por, clave: a ? `${a.id} ${a.propuesta.seguimiento}` : 'nada'};
 }
 
 // --- Lo que Alba puede hacer en la pantalla ---
 const DONDE = {
+  aviso: () => $('.portada') ?? DONDE.constructora() ?? DONDE.grafico(),   // la cifra y la frase que se leyó en el correo
   constructora: () => $('#curvas section:nth-of-type(1)'), contratista: () => $('#curvas section:nth-of-type(2)'),
   grafico: () => $('.dos section'), curvas: () => $('#curvas'), correo: () => $('#correo')?.closest('.panel'), opciones: () => $('.opciones'), evento: () => ($('#evento')?.closest('details:not([open])') ? $('#correo') : $('#evento'))?.closest('.panel'),   // el plazo puede estar plegado bajo el correo
   decision: () => $('#accion .panel') ?? $('#responder')?.closest('.panel'),
@@ -93,7 +95,7 @@ new MutationObserver(() => { clearTimeout(espera); espera = setTimeout(async () 
   const c = await caso().catch(() => null);
   if (!c || c.clave === visto) return;
   visto = c.clave;
-  if (enVivo) return enfocar(DONDE.constructora() ?? DONDE.decision());   // está hablando la persona: solo muestra
+  if (enVivo) return enfocar((c.p?.seguimiento === 'espera_respuesta' && DONDE.decision()) || DONDE.aviso());   // está hablando la persona: solo muestra
   decir(G.estado(c.obra, c.p, c.quien));
 }, 250); }).observe($('#consejo'), {childList: true});
 $('#consejo').addEventListener('change', async ev => {

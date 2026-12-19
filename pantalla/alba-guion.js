@@ -65,14 +65,15 @@ export function opcion(p, id) {
 /** Lo que Alba cuenta al ver el caso. `obra.caja` trae la proyección vigente. */
 export function estado(obra, p, quien = '') {
   if (!p || p.seguimiento === 'cerrado' || p.seguimiento === 'reemplazado') {
-    const c = obra.caja;
+    const c = obra.caja, s = obra.sigue;
+    if (s) return `[[aviso]]La propuesta se rechazó, pero el atraso sigue: si la inmobiliaria paga a ${s.evento.dias_pago} días, ${suCaja(s.sin_actuar, true)}. [[evento]]Si volvió a escribir, pega aquí su correo.`;
     return `[[grafico]]Reviso la caja de ${obra.nombre}. ` + (c.mes_sin_caja ? `Falta caja: en el peor mes faltan ${plata(c.saldo_peor)}.`
       : `Hoy alcanza: en el peor mes quedan ${plata(c.saldo_peor)}.`) + ' [[evento]]Si la inmobiliaria cambia el plazo de pago, dime a cuántos días.';
   }
   if (p.seguimiento === 'aplicado') return `[[grafico]]Quedó aplicado a la proyección. ${mayus(suCaja(obra.caja_nueva ?? p.opciones.find(o => o.id === p.opcion).constructora, true))}. Sigo mirando la caja cada mañana.`;
   if (p.seguimiento !== 'espera_decision') return `[[decision]]${quien ? `${quien} ya aprobó` : 'Ya está aprobado'}. El mensaje está listo, y lo envías tú. Cuando respondan, anótalo aquí.`;
   const s = p.sin_actuar, inicio = p.ronda ? '[[opciones]]No aceptaron, así que descarté esa opción y volví a comparar. '
-    : `[[constructora]]Si la inmobiliaria paga a ${p.evento.dias_pago} días en vez de ${p.evento.dias_pactados}, ${suCaja(s, true)}. [[opciones]]Comparé ${p.opciones.length} opciones. `;
+    : `[[aviso]]Si la inmobiliaria paga a ${p.evento.dias_pago} días en vez de ${p.evento.dias_pactados}, ${suCaja(s, true)}. [[opciones]]Comparé ${p.opciones.length} opciones. `;
   if (!p.recomendada) return inicio + 'Ninguna alcanza por sí sola: hay que combinar medidas.';
   const o = p.opciones.find(x => x.id === p.recomendada);
   return `${inicio}[[opcion_${o.id}]]Recomiendo esta: ${mayus(QUE_ES[o.id](o.datos)).replace(/^./, c => c.toLowerCase())}. ${mayus(suCaja(o.constructora, true))}. ${costo(o.costo)} [[decision]]Tú decides.`;
