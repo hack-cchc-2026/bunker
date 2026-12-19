@@ -27,12 +27,14 @@ const NEGADO = /(?<!> )\bno (?:(?:me|nos|te|se|le|les) )?(?:(?:son|es|era|eran|s
 const ANTERIOR = [
   /\b(?:en vez|en lugar) de (?:pagar )?(?:a )?(?:los )?<(\w+)>/g, /\bantes (?:(?!ahora)\w+ ){0,4}?<(\w+)>/g, /\bcontrato (?:(?!pag)\w+ ){0,3}?<(\w+)>/g,
   /\bde <(\w+)> (?:(?:paso|pasan|pasaron|pasamos|subio|subieron) )?a (?=(?:los )?<)/g,
-  /\b(?:hace|proximos|siguientes|ultimos) <(\w+)>/g, /\b(?:atras|demor)\w+ (?:\w+ )?<(\w+)> mas\b/g,
+  /\b(?:hace|proximos|siguientes|ultimos|faltan?|quedan?|llev\w+) <(\w+)>/g,
 ];
+// «15 días más tarde» es cuánto se atrasan, no el plazo: el total lo dice la persona.
+const RELATIVO = [/<(\w+)> (?:mas tarde|despues|de (?:retraso|atraso|demora))\b/g, /\b(?:retraso|atraso|demora) de <(\w+)>/g, /\b(?:atras|retras|demor)\w+ (?:\w+ )?<(\w+)> mas\b/g];
 // «A 75 días, perdón, 60»: la cifra de antes se corrige solo si después viene otra.
 const CORREGIDO = [/<(\w+)>[ ,.;]*(?:perdon|digo|mentira|corrijo|mejor dicho|me equivoque|no ?[,.;]|no mejor)(?=.*<)/g, /\bdij(?:e|o|eron) (?:que )?(?:a |son )?<(\w+)>(?=.* pero .*<)/g];
 
-/** Los plazos de pago que quedan en la frase, sin repetir, y si nombró alguno. Más de uno: hay que preguntar. */
+/** Los plazos de pago que quedan en la frase, sin repetir; si nombró alguno, y si dijo cuánto se atrasan. Más de uno: hay que preguntar. */
 function leerPlazos(texto) {
   let t = enCifras(plano(texto).replace(/(\d)\.(?=\d{3}\b)/g, '$1').replace(/[¿?¡!«»"():]/g, ' ').replace(/ +/g, ' '));
   for (const r of NO_ES_PLAZO) t = t.replace(r, ' ');
@@ -40,9 +42,12 @@ function leerPlazos(texto) {
     .replace(/(?<![\w<.,])(\d{1,3}) dias?\b/g, '<$1>').replace(/(?<![\w<.,])(\d{2,3})(?![\w>%]|[.,]\d)/g, '<$1s>').replace(/ +/g, ' ');
   const nombro = /<\d/.test(t), quitar = (m, n) => m.replace(`<${n}>`, '-');
   for (const r of [...CORREGIDO, NEGADO, ...ANTERIOR]) t = t.replace(r, quitar);
+  const antes = t;
+  for (const r of RELATIVO) t = t.replace(r, quitar);
+  const relativo = t !== antes;
   const firmes = [], sueltos = [];   // «en tres meses» o un «75» suelto valen solo si no hay un plazo dicho con claridad
   for (const m of t.matchAll(/(\w+ )?<(\d+)([ms]?)>/g)) if (Number(m[2])) (!m[3] || /^(a|o|son|entre|sino) $/.test(m[1] ?? '') ? firmes : sueltos).push(Number(m[2]));
-  return {nombro, plazos: [...new Set(firmes.length ? firmes : sueltos)]};
+  return {nombro, relativo, plazos: [...new Set(firmes.length ? firmes : sueltos)]};
 }
 /** Días dichos en la frase, en número o en palabras («setenta y cinco días»). Null si no hay, o si hay más de un plazo. */
 export function diasEn(texto) { const {plazos} = leerPlazos(texto); return plazos.length === 1 ? plazos[0] : null; }
@@ -53,7 +58,7 @@ const esAcuerdo = t => ACUERDO.test(t) && (!/\b(pag(a|an|ara|aran)|cambi\w+|demo
 
 /** Reglas primero: rápidas y predecibles en vivo. Null si no calza ninguna, y ahí se consulta al modelo. */
 export function entender(texto) {
-  const t = plano(texto), {nombro, plazos} = leerPlazos(texto), es = r => r.test(t);
+  const t = plano(texto), {nombro, relativo, plazos} = leerPlazos(texto), es = r => r.test(t);
   // «Para» suelto es una orden; «opciones para esta obra», no.
   if (es(/\b(callate|calla|silencio|detente|basta)\b/) || es(/^\W*(oye )?(alba\W+)?para(te)?( ya| ahi| por favor| alba)*\W*$/)) return {accion: 'callar'};
   // Decidir es de una persona. Va antes que el resto: «aprueba el calendario» no es «muéstrame el calendario».
@@ -67,6 +72,7 @@ export function entender(texto) {
   if (nombro && es(/\b(dias?|pag\w+|plazo|atras\w+|demor\w+|a (\w+ )?mes(es)?)\b/) && !esAcuerdo(t)) {
     if (es(/\bpor que\b/) && !es(/\bpag(a|an|ara|aran)\b/)) return {accion: 'recomendada'};
     const pregunta = es(/\bque (significa|es|quiere decir)\b/) || (es(/\b(caja|plata|saldo)\b/) && !es(/\b(pag\w+|plazo|atras\w+|demor\w+)\b/));
+    if (relativo && !plazos.length && !pregunta) return {accion: 'dudar', plazos};
     if (plazos.length && !pregunta) return plazos.length > 1 ? {accion: 'dudar', plazos} : {accion: 'atraso', dias: plazos[0]};
   }
   if (es(ACUERDO)) return {accion: 'calendario'};
@@ -126,7 +132,7 @@ export const FRASES = {
   ayuda: 'Soy Alba. Miro la caja de la obra y te muestro qué pasa si algo cambia. Pregúntame cómo estamos, qué pasa si te pagan a 75 días, o qué opción te conviene.',
   decidir: '[[decision]]Eso lo decides tú. Yo no apruebo, no rechazo y no envío nada. Escribe tu nombre y usa el botón.',
   noEntendi: 'No te entendí. Puedes preguntarme cómo estamos, por una opción, o qué pasa si te pagan más tarde.',
-  dudar: plazos => `[[evento]]Te escuché más de un plazo: ${plazos.slice(0, -1).join(', ')} y ${plazos.at(-1)} días. ¿A cuántos días te van a pagar?`,
+  dudar: plazos => !plazos.length ? '[[evento]]Eso es cuánto se atrasan. ¿A cuántos días te van a pagar, en total?' : `[[evento]]Te escuché más de un plazo: ${plazos.slice(0, -1).join(', ')} y ${plazos.at(-1)} días. ¿A cuántos días te van a pagar?`,
   sinCaso: '[[evento]]Primero dime a cuántos días pagará la inmobiliaria, y comparo las opciones.',
   esperaRespuesta: '[[decision]]Este caso espera la respuesta. Anótala primero, y después calculo otro plazo.',
   calculando: 'Dame un segundo, estoy calculando.',

@@ -136,6 +136,12 @@ test('si quedan dos plazos distintos, pregunta en vez de adivinar', () => {
   assert.match(G.FRASES.dudar([60, 75]), /60 y 75 días\. ¿A cuántos días/);
   assert.deepEqual(G.entender('pagan a 75 días, sí, 75 días'), {accion: 'atraso', dias: 75});
 });
+test('si dicen cuánto se atrasan, pregunta el plazo total', () => {
+  for (const f of ['pagan 15 días más tarde', 'pagan con 20 días de retraso', 'un atraso de 45 días', 'se atrasan 15 días más', 'pagan con dos meses de atraso']) assert.deepEqual(G.entender(f), {accion: 'dudar', plazos: []}, f);
+  assert.match(G.FRASES.dudar([]), /¿A cuántos días te van a pagar, en total\?/);
+  assert.deepEqual(G.entender('pagan 45 días más tarde, o sea a 75 días'), {accion: 'atraso', dias: 75});
+  for (const f of ['faltan 5 días para que paguen', 'llevo 20 días esperando el pago']) assert.notEqual(G.entender(f)?.accion, 'atraso', f);
+});
 test('entiende en letras todos los plazos hasta 199 días', () => {
   const u = ['', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve'], d = ['', '', 'veinte', 'treinta', 'cuarenta', 'cincuenta', 'sesenta', 'setenta', 'ochenta', 'noventa'];
   const diez = ['diez', 'once', 'doce', 'trece', 'catorce', 'quince', 'dieciséis', 'diecisiete', 'dieciocho', 'diecinueve'], veinti = {2: 'dós', 3: 'trés', 6: 'séis'};
