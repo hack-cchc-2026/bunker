@@ -264,8 +264,11 @@ def _abrir(contenido):
         raise ValueError("No es una planilla Excel (.xlsx) que se pueda leer") from e
 
 
-def leer(contenido):
-    """(obra, errores, avisos). Con errores, la obra es None: nunca se entrega una obra a medias."""
+def leer(contenido, empresa=None):
+    """(obra, errores, avisos). Con errores, la obra es None: nunca se entrega una obra a medias.
+
+    Con empresa, el id parte con ella: dos empresas pueden usar el mismo nombre sin enterarse una de la otra.
+    """
     L, avisos = _Lector(), []
     try:
         hojas = _abrir(contenido)
@@ -346,7 +349,7 @@ def leer(contenido):
     for s in SENTIDOS:
         if not any(x["sentido"] == s for x, _, _ in proyectado.values()):
             avisos.append(f"No hay ninguna partida de {s}.")
-    obra = {"id": f"{_simple(nombre).replace(' ', '-')}-{rol}", "nombre": nombre, "rol": rol, "mes_inicio": meses[0].isoformat(),
+    obra = {"id": f"{f'{empresa}--' if empresa else ''}{_simple(nombre).replace(' ', '-')}-{rol}", "empresa": empresa, "nombre": nombre, "rol": rol, "mes_inicio": meses[0].isoformat(),
             "mes_actual": cerrados, "caja_inicial": caja, "nota": nota[:500] or "Cargada desde una planilla.", "supuestos": [], "partidas": []}
     for id, (x, montos, _) in proyectado.items():
         r = real[id][1] if real else {}
@@ -356,9 +359,9 @@ def leer(contenido):
     return obra, [], avisos
 
 
-def revisar(contenido):
+def revisar(contenido, empresa=None):
     """Qué entendió, qué falta y cómo queda la caja. No guarda."""
-    obra, errores, avisos = leer(contenido)
+    obra, errores, avisos = leer(contenido, empresa)
     if not obra:
         return {"lista": False, "errores": errores, "avisos": avisos, "obra": None, "partidas": [], "caja": None}
     en_dict = {**obra, "partidas": [{**x, "flujo": {c["mes"]: c for c in x["flujo"]}} for x in obra["partidas"]]}
