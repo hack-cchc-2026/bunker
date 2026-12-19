@@ -129,6 +129,7 @@ def recibir(grafo, proyecto, texto, hoy=None, pedido_por=None):
     c = filas[cobro]
     cobros.anotar(proyecto, cobro, c["monto"], c["presentado"], fecha, None, c["contratista"], c["compra_partida"], frase)
     r = cobros.revisar(grafo, proyecto, hoy, pedido_por)
-    if r["resultado"] == "sin_novedad":
-        r = cobros.mejorar(grafo, proyecto, cobro, hoy, pedido_por)
+    if r["resultado"] in ("sin_novedad", "ya_consultado"):  # puede haber un caso abierto por más días que los de este correo
+        mejor = cobros.mejorar(grafo, proyecto, cobro, hoy, pedido_por)
+        r = r if mejor["resultado"] == "sin_novedad" else mejor
     return {**r, "cobro": cobro, "pago_anunciado": fecha.isoformat(), "frase": frase}

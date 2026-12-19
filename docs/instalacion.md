@@ -145,7 +145,7 @@ createdb bunker_pruebas
 export BUNKER_DB="dbname=bunker_pruebas"
 for carpeta in api motor agentes modelo riesgo; do (cd $carpeta && python -m unittest); done
 ```
-Cada carpeta termina en `OK`. No llaman a la inteligencia artificial. Las de `api/` ocupan el puerto 19108 unos segundos.
+Cada carpeta termina en `OK`. No llaman a la inteligencia artificial.
 
 **El guion completo de la demo, con cada cifra**, se prueba aparte, desde la carpeta `bunker`. Levanta su propia base y sus servicios, y los borra al terminar:
 ```bash

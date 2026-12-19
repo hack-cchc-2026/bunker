@@ -1,8 +1,9 @@
 """Cierre, aprobación y Vigía de verdad, por HTTP. Obra INVENTADA que se borra al final.
 
-Levanta el servicio de agentes en 127.0.0.1:19108, sin modelo de IA, y lo apaga al terminar.
+Levanta el servicio de agentes en un puerto libre de 127.0.0.1, sin modelo de IA, y lo apaga al terminar.
 """
 import os
+import socket
 import subprocess
 import sys
 import tempfile
@@ -18,7 +19,9 @@ import datos
 import main
 import permisos
 
-ID, PUERTO = "prueba-punta-a-punta", 19108
+with socket.socket() as _s:  # uno libre: con un puerto fijo, dos pruebas a la vez se hablaban entre ellas
+    _s.bind(("127.0.0.1", 0))
+    ID, PUERTO = "prueba-punta-a-punta", _s.getsockname()[1]
 URL = f"http://127.0.0.1:{PUERTO}"
 
 

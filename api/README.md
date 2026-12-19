@@ -151,7 +151,7 @@ Por qué así: una sola llamada, sin cola ni tabla nueva. La API no carga LangGr
 - Quien aprueba también puede proponer. Sin `BUNKER_DOS_PERSONAS` puede aprobar lo suyo, y el registro lo muestra. Con ella, una persona con dos llaves a nombres distintos igual podría: hay que entregar una por persona.
 
 ## Para el equipo
-- Pruebas: `cd api && python -m unittest` (necesita Postgres; borra su proyecto de prueba). `test_punta_a_punta.py` levanta el servicio de agentes en 127.0.0.1:19108, sin modelo, y lo apaga. Las pruebas dejan filas `prueba-...` en el registro de acciones, porque no se pueden borrar: usa una base aparte con `BUNKER_DB`
+- Pruebas: `cd api && python -m unittest` (necesita Postgres; borra su proyecto de prueba). `test_punta_a_punta.py` levanta el servicio de agentes en un puerto libre, sin modelo, y lo apaga. Las pruebas dejan filas `prueba-...` en el registro de acciones, porque no se pueden borrar: usa una base aparte con `BUNKER_DB`
 - **Reiniciar la demo antes de cada ensayo:** `python datos.py --demo`. Deja como al inicio la proyección, los supuestos, los avisos y los casos del Consejero de `edificio-t3-constructora` y `edificio-t3-contratista`. No toca las demás obras.
 - Recargar el ejemplo: `python datos.py` (solo reemplaza los proyectos de `ejemplo.json`, que sale de `generar_ejemplo.py`). Borra los avisos y cierres de esos proyectos.
 - Tablas: esquema `bunker`. Los `tipo` de la constructora son los mismos de `motor/riesgos.py`.
