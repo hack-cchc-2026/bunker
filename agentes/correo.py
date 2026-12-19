@@ -117,7 +117,7 @@ def interpretar(texto, pendientes, hoy):
     return cobro, fecha, " ".join(frase.split())
 
 
-def recibir(grafo, proyecto, texto, hoy=None):
+def recibir(grafo, proyecto, texto, hoy=None, pedido_por=None):
     """Lee el correo, anota la fecha en el cobro y revisa. Si algo no está claro, no anota nada."""
     hoy = hoy or date.today()
     with datos.conectar() as con:
@@ -128,7 +128,7 @@ def recibir(grafo, proyecto, texto, hoy=None):
     cobro, fecha, frase = interpretar(texto, {i: c["presentado"] for i, c in filas.items()}, hoy)
     c = filas[cobro]
     cobros.anotar(proyecto, cobro, c["monto"], c["presentado"], fecha, None, c["contratista"], c["compra_partida"], frase)
-    r = cobros.revisar(grafo, proyecto, hoy)
+    r = cobros.revisar(grafo, proyecto, hoy, pedido_por)
     if r["resultado"] == "sin_novedad":
-        r = cobros.mejorar(grafo, proyecto, cobro, hoy)
+        r = cobros.mejorar(grafo, proyecto, cobro, hoy, pedido_por)
     return {**r, "cobro": cobro, "pago_anunciado": fecha.isoformat(), "frase": frase}

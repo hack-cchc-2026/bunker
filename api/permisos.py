@@ -3,6 +3,7 @@
 Cada persona manda su llave en el encabezado X-Bunker-Llave. BUNKER_LLAVES dice dónde está el archivo, fuera del
 repo, con una entrada por persona: {"persona", "rol", "proyectos", "hash"}. La llave nunca se guarda.
 Sin BUNKER_LLAVES no se pide llave (modo demostración). Definida pero con el archivo ausente o malo, no entra nadie.
+Con llaves y BUNKER_DOS_PERSONAS=1, nadie aprueba lo que propuso o pidió.
 
   python permisos.py crear PERSONA ve|propone|aprueba PROYECTO...     ('*' = todos los proyectos)
 
@@ -134,10 +135,27 @@ def proyecto_de(aviso):
     return a and a["proyecto"]
 
 
+def dos_personas():
+    return os.environ.get("BUNKER_DOS_PERSONAS", "").strip() not in ("", "0")
+
+
+def autor_de(aviso):
+    """Quién propuso el cierre o pidió el consejo. None si el agente lo hizo solo."""
+    with datos.conectar() as con:
+        a = con.execute("select coalesce(propuesta->>'propuesto_por', propuesta->>'pedido_por') as autor "
+                        "from bunker.avisos where id = %s", (aviso,)).fetchone()
+    return a and a["autor"]
+
+
 @contextmanager
-def accion(q, rol, proyecto):
-    """Exige el rol y deja escrito cómo terminó. Entrega una lista para agregar detalles."""
+def accion(q, rol, proyecto, autor=None):
+    """Exige el rol y deja escrito cómo terminó. Entrega una lista para agregar detalles.
+
+    autor: quién propuso lo que se va a aprobar. Si la empresa pide dos personas, no puede ser la misma.
+    """
     q.exigir(rol, proyecto)
+    if autor and q.verificada and dos_personas() and autor.strip().casefold() == q.persona.casefold():
+        q._negar("Tú propusiste esto: lo tiene que aprobar otra persona", proyecto)
     detalle = []
     try:
         yield detalle
@@ -175,8 +193,10 @@ def estado():
     except LlavesMalas:
         return {"permisos": "error", "mensaje": "Permisos mal configurados: no se acepta ningún pedido"}
     if activos:
-        return {"permisos": "activos", "mensaje": f"Cada persona entra con su llave en el encabezado {ENCABEZADO}"}
-    return {"permisos": "demostracion", "mensaje": "Modo demostración: no se piden llaves y la persona no se verifica"}
+        return {"permisos": "activos", "mensaje": f"Cada persona entra con su llave en el encabezado {ENCABEZADO}"
+                + (". Nadie aprueba lo que propuso" if dos_personas() else "")}
+    return {"permisos": "demostracion", "mensaje": "Modo demostración: no se piden llaves y la persona no se verifica"
+            + (". BUNKER_DOS_PERSONAS no rige sin llaves" if dos_personas() else "")}
 
 
 def al_partir():

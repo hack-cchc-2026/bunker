@@ -53,7 +53,7 @@ def anotar(proyecto, id, monto, presentado, pago_anunciado=None, pagado=None, co
                     (proyecto, id, monto, presentado, pago_anunciado, pagado, contratista, compra_partida, cita))
 
 
-def revisar(grafo, proyecto, hoy=None):
+def revisar(grafo, proyecto, hoy=None, pedido_por=None):
     """Busca el peor atraso nuevo de la obra y pide un consejo. Un atraso ya consultado no se repite."""
     hoy = hoy or date.today()
     with datos.conectar() as con:
@@ -79,7 +79,7 @@ def revisar(grafo, proyecto, hoy=None):
         else:
             r = consejero.aconsejar(grafo, proyecto, min(dias, 365), contratista=c["contratista"],
                                     parametros={"compra_partida": c["compra_partida"]} if c["compra_partida"] else {},
-                                    origen=_origen(c, hoy, dias, vigente))
+                                    origen=_origen(c, hoy, dias, vigente), pedido_por=pedido_por)
         if r["resultado"] == "espera_respuesta":
             # Hay un acuerdo aprobado sin respuesta: se deja constancia y se vuelve a mirar cuando respondan.
             return {**r, "cobro": c["id"], "dias_pago": dias}
@@ -90,7 +90,7 @@ def revisar(grafo, proyecto, hoy=None):
     return {**r, "cobro": c["id"], "dias_pago": dias}
 
 
-def mejorar(grafo, proyecto, cobro, hoy):
+def mejorar(grafo, proyecto, cobro, hoy, pedido_por=None):
     """La inmobiliaria anunció una fecha mejor. Si el último caso espera decisión o se rechazó, se calcula con ella."""
     with datos.conectar() as con:
         con.execute("select pg_advisory_xact_lock(hashtext(%s))", (f"{proyecto}:cobros",))
@@ -106,7 +106,7 @@ def mejorar(grafo, proyecto, cobro, hoy):
         c = filas[cobro]
         r = consejero.aconsejar(grafo, proyecto, dias, contratista=c["contratista"],
                                 parametros={"compra_partida": c["compra_partida"]} if c["compra_partida"] else {},
-                                origen=_origen(c, hoy, dias, vigente))
+                                origen=_origen(c, hoy, dias, vigente), pedido_por=pedido_por)
         # Desde aquí se cuenta de nuevo: si después vuelve a atrasarse, avisa otra vez.
         con.execute("update bunker.cobros set dias_consultados = %s where proyecto = %s and id = %s", (dias, proyecto, cobro))
     return {**r, "dias_pago": dias}

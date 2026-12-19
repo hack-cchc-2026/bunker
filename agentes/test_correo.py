@@ -183,6 +183,16 @@ class TestRecibir(unittest.TestCase):
         self.assertEqual(self.aviso(a)["propuesta"]["seguimiento"], "reemplazado")
         self.assertEqual(self.recibir("Pagaremos el 30 de enero.", "30 de enero")["resultado"], "pendiente")
 
+    def test_una_fecha_mejor_que_aun_no_alcanza_da_otra_propuesta(self):
+        C = test_consejero.C
+        cobros.anotar(C, "EP 2", 120, P, contratista=test_consejero.K)
+        a = self.recibir("Pagaremos el 1 de marzo.", "1 de marzo")["aviso"]
+        with patch.object(correo, "pedir", return_value={"cobro": "EP 2", "frase": "Pagaremos el 30 de enero.", "fecha": "30 de enero"}):
+            r = correo.recibir(self.grafo, C, "Pagaremos el 30 de enero.", HOY, pedido_por="Ana")
+        self.assertEqual((r["resultado"], r["dias_pago"]), ("pendiente", 60))
+        self.assertEqual(self.aviso(a)["propuesta"]["seguimiento"], "reemplazado")
+        self.assertEqual(self.aviso(r["aviso"])["propuesta"]["pedido_por"], "Ana")  # Ana no podrá aprobarla si la empresa lo exige
+
     def test_una_fecha_mejor_no_tapa_otro_cobro_ni_un_acuerdo(self):
         C = test_consejero.C
         cobros.anotar(C, "EP 1", 120, P, date(2027, 1, 30))
