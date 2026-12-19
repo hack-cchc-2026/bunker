@@ -38,8 +38,8 @@ class Vista(unittest.TestCase):
         self.pg.on("pageerror", lambda e: self.fallas.append(str(e)))
         return self.pg
 
-    def ir(self, mas=""):
-        self.pg.goto(f"{self.b.urls['puerta']}/gerente.html{mas}")
+    def ir(self, mas="", hasta="load"):
+        self.pg.goto(f"{self.b.urls['puerta']}/gerente.html{mas}", wait_until=hasta)
 
     def decir(self, texto):
         self.pg.fill("#texto", texto)
@@ -363,18 +363,39 @@ class Vista(unittest.TestCase):
                 self.assertEqual(self.pg.evaluate("navigator.clipboard.readText()" if seguro else "window.copiado"), b[0]["texto"])
 
     def test_los_tres_borradores_se_ven_de_una_vez_en_el_proyector(self):
-        self.abrir(1920, 1080)
-        self.ir("?ejemplo=borradores")
-        botones = self.pg.locator("[data-copiar]")
-        expect(botones).to_have_count(3)
-        expect(self.pg.locator("#correo.hay")).to_be_visible()
-        self.pg.wait_for_timeout(500)  # el correo aparece después y achica la conversación
-        caja = self.pg.evaluate("document.querySelector('#escribir').getBoundingClientRect().top")
-        expect(self.pg.locator(".ver3d")).to_have_text("Ver cómo sigue la obra")
-        for x in (*botones.all(), *self.pg.locator(".t-borradores dl").all(), self.pg.locator(".ver3d")):
-            donde = x.bounding_box()
-            self.assertGreaterEqual(donde["y"], 0)
-            self.assertLessEqual(donde["y"] + donde["height"], caja)
+        g = GRABADO["borradores"]
+        for primero in ("conversacion", "correos"):  # da lo mismo qué respuesta llegue antes: el correo ya conversado parte plegado
+            with self.subTest(primero=primero):
+                self.abrir(1920, 1080)
+                self.puerta_fija([*GRABADO["todos"]["mensajes"], *g["mas"]], g["obras"], g["correos"])
+                espera, letras = [], []
+                self.pg.route("**/*.woff2", letras.append)  # las letras llegan tarde, entre una respuesta y la otra
+                self.pg.route(f"**/v1/{'correos' if primero == 'conversacion' else 'conversacion'}*", espera.append)
+                self.ir(hasta="domcontentloaded")  # «load» esperaría las letras retenidas
+                for _ in range(100):
+                    if espera and letras:
+                        break
+                    self.pg.wait_for_timeout(50)
+                self.pg.wait_for_timeout(300)
+                self.assertTrue(letras)
+                self.pg.unroute("**/*.woff2")
+                for r in letras:
+                    r.continue_()
+                self.pg.wait_for_timeout(300)
+                self.pg.unroute(f"**/v1/{'correos' if primero == 'conversacion' else 'conversacion'}*")
+                for r in espera:
+                    r.fallback()
+                botones = self.pg.locator("[data-copiar]")
+                expect(botones).to_have_count(3)
+                expect(self.pg.locator("#correo.hay.plegado")).to_be_visible()
+                self.pg.wait_for_timeout(500)  # el correo aparece después y achica la conversación
+                caja = self.pg.evaluate("document.querySelector('#escribir').getBoundingClientRect().top")
+                expect(self.pg.locator(".ver3d")).to_have_text("Ver cómo sigue la obra")
+                for x in (*botones.all(), *self.pg.locator(".t-borradores dl").all(), self.pg.locator(".ver3d")):
+                    donde = x.bounding_box()
+                    self.assertGreaterEqual(donde["y"], 0)
+                    self.assertLessEqual(donde["y"] + donde["height"], caja)
+                self.assertEqual(self.fallas, [])
 
     def test_cabe_en_cada_pantalla(self):
         for ancho, alto in ((1920, 1080), (1366, 768), (390, 844)):

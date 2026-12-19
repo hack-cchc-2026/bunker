@@ -102,9 +102,10 @@ function plegar(si) {
   const b = $('#correo [data-plegar]');
   if (b) { b.setAttribute('aria-expanded', si); b.textContent = si ? 'Ocultar el correo' : 'Ver el correo'; }
 }
-async function revisarCorreo() {
+async function revisarCorreo(tras) {
   const antes = llegados?.[0]?.id;
   try { llegados = await correos(); } catch { /* si ya había uno, se queda a la vista; si no, verCorreo dice que no se sabe */ }
+  await tras;   // al abrir, la conversación va primero: dice si el correo ya se conversó y parte plegado
   const nuevo = llegados?.[0] && $('#correo').dataset.partio && llegados[0].id !== antes;
   verCorreo();
   if (nuevo) await new Promise(r => setTimeout(r, 1200));   // primero se lee el correo; después cambia la obra y habla Alba
@@ -224,7 +225,7 @@ let vistos = [], ocupada = false, turno = 0;
 const suave = () => quieto() ? 'auto' : 'smooth';
 const propio = () => getComputedStyle($('#hilo')).overflowY === 'auto';   // en el celular se mueve la página entera
 const aLaVista = () => $('#hilo').lastElementChild.getBoundingClientRect().top < $('#escribir').getBoundingClientRect().top - 60;
-let destino = null;   // dónde dejó Bunker la conversación: si sigue ahí, la persona no se ha movido a leer otra cosa
+let desliza = false, tocada = false, destino = null;   // dónde dejó Bunker la conversación: si sigue ahí, la persona no se ha movido a leer otra cosa
 function mostrarUltimo(primera) {   // deja a la vista el comienzo de lo último que dijo Alba
   const hilo = $('#hilo'), m = hilo.lastElementChild;
   const desde = m.previousElementSibling?.classList.contains('yo') ? m.previousElementSibling : m, techo = propio() ? hilo.getBoundingClientRect().top : $('body>header').offsetHeight;
@@ -233,6 +234,7 @@ function mostrarUltimo(primera) {   // deja a la vista el comienzo de lo último
   if (botones) sube = Math.max(sube, botones.getBoundingClientRect().bottom - (propio() ? $('#escribir').getBoundingClientRect().top : innerHeight - $('#escribir').offsetHeight) + 16);
   if (propio()) {
     destino = Math.min(hilo.scrollTop + sube, hilo.scrollHeight - hilo.clientHeight);
+    tocada = false; desliza = !primera && !quieto() && Math.abs(destino - hilo.scrollTop) >= 1;
     hilo.scrollTo({top: destino, behavior: primera ? 'auto' : suave()});
   } else if (!primera) scrollTo({top: scrollY + sube, behavior: suave()});
   $('#nuevo').hidden = true;
@@ -321,13 +323,16 @@ async function refrescar(primera) {
   const t = turno, o = obras(), m = mensajes(), listo = Promise.allSettled([o, m]);
   // El semáforo y Alba cambian a la vez. Si Alba se demora, el semáforo no la espera más de 3 segundos.
   if (!primera) await Promise.race([listo, new Promise(r => setTimeout(r, 3000))]);
-  await Promise.all([ponerseAlDia(m, t), verObras(o, t), primera && revisarCorreo()]);   // primero los mensajes: dicen si el cambio viene de una decisión
+  const dicho = ponerseAlDia(m, t);
+  await Promise.all([dicho, verObras(o, t), primera && revisarCorreo(dicho)]);   // primero los mensajes: dicen si el cambio viene de una decisión
   verCorreo();
 }
 const alDia = primera => vuelta = vuelta.then(() => refrescar(primera));
 new ResizeObserver(() => document.body.style.setProperty('--caja', `${$('#escribir').offsetHeight}px`)).observe($('#escribir'));   // en el celular la caja va fija: el hilo termina más arriba
 // Si el correo aparece o se pliega, la conversación cambia de alto: lo último de Alba se vuelve a acomodar, salvo que la persona se haya movido.
-new ResizeObserver(() => { if (propio() && destino !== null && Math.abs($('#hilo').scrollTop - destino) < 8) mostrarUltimo(true); }).observe($('#hilo'));
+for (const x of ['scrollend', 'wheel', 'touchstart', 'pointerdown', 'keydown']) $('#hilo').addEventListener(x, () => { desliza = false; tocada ||= x !== 'scrollend'; }, {passive: true});
+document.fonts.addEventListener('loadingdone', () => { if (propio() && destino !== null && !tocada) mostrarUltimo(true); });   // con la letra definitiva el texto mide otra cosa
+new ResizeObserver(() => { if (propio() && destino !== null && (desliza || Math.abs($('#hilo').scrollTop - destino) < 8)) mostrarUltimo(true); }).observe($('#hilo'));
 const CADA = 4000;   // por si llega un correo o Alba tiene algo nuevo que decir
 async function vigilar() { if (!document.hidden && !ocupada && !llegando) await alDia(); setTimeout(vigilar, CADA); }
 ofreceCorreo().then(si => { ofrece = si; if (llegados) verCorreo(); }, () => {});
