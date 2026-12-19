@@ -170,8 +170,8 @@ def simular(cambios=None, base=HOY, desde=DESDE, observado=True):
                 pagar(c, "compradores", "inmobiliaria", "Pies", caidas[m] * precio * pie / len(cuotas) * MUF[c])
             pagar(R, "inmobiliaria", "compradores", "Devolución de pies", caidas[m] * precio * pie * MUF[R])
             for i, e in enumerate(entrega, 1):
-                cobro_esc[R + i] += n * e * precio * (1 - pie) * MUF[R + i]
-                deb["inmobiliaria"][R + i] += n * e * (precio - b["terreno_uf"] / b["unidades"]) * .19 / 1.19 * MUF[R + i]
+                cobro_esc[R + i] += n * e * precio * (1 - pie) * MUF[min(R + i, FIN)]
+                deb["inmobiliaria"][R + i] += n * e * (precio - b["terreno_uf"] / b["unidades"]) * .19 / 1.19 * MUF[min(R + i, FIN)]
         else:
             t = m + 2
             cobro_esc[t] += n * precio * MUF[min(t, FIN)]

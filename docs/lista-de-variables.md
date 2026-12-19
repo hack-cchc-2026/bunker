@@ -1,6 +1,6 @@
 # Lista de variables para revisar
 
-52 parámetros que hoy mueven el modelo, más las variables de mercado que se vigilan. Edificio ficticio: donde dice «Supuesto», el número es inventado.
+54 parámetros que hoy mueven el modelo, más las variables de mercado que se vigilan. Edificio ficticio: donde dice «Supuesto», el número es inventado.
 
 
 ## Proyecto
@@ -9,7 +9,7 @@
 |---|---|---|---|---|---|
 | ☐ | Departamentos | unidades | 80 | 80 | Supuesto |
 | ☐ | Precio promedio por departamento, con IVA | UF | 4436 | 4436 | Promedio Gran Santiago 3T 2026 (anda.cl) |
-| ☐ | Terreno | UF | 70000 | 70000 | Supuesto |
+| ☐ | Terreno | UF | 70000 | 70000 | Supuesto; 20 % de la venta, contra 15 a 21 % en informe UC para la ADI, 2024 |
 | ☐ | Proyectistas, permisos y derechos | UF | 8000 | 8000 | Supuesto |
 | ☐ | Meses entre fin de obra y recepción municipal | meses | 2 | 2 | Supuesto |
 
@@ -17,9 +17,9 @@
 
 | ✓ | Variable | Unidad | Plan marzo | Hoy | Fuente |
 |---|---|---|---|---|---|
-| ☐ | Departamentos vendidos antes de partir | unidades | 20 | 20 | Supuesto |
-| ☐ | Ventas por mes | unidades/mes | 3.5 | 2.6 | Supuesto |
-| ☐ | Promesas que se caen | % | 10 | 18 | Propeler, deptos dic 2025 (blog, sin verificar) |
+| ☐ | Departamentos vendidos antes de partir | unidades | 24 | 24 | La Tercera, 2024: los bancos exigen 30 % de preventa |
+| ☐ | Ventas por mes | unidades/mes | 3.5 | 2.6 | Supuesto; calza con 28 meses para agotar el stock en la RM |
+| ☐ | Promesas que se caen | % | 10 | 18 | Propeler, dic 2025 (blog); 16,1 % en la RM a julio de 2026 (G5 Noticias) |
 | ☐ | Pie | % del precio | 10 | 10 | Supuesto |
 | ☐ | Publicidad y comisiones | % de la venta | 2.5 | 2.5 | Supuesto |
 
@@ -34,7 +34,7 @@
 | ✓ | Variable | Unidad | Plan marzo | Hoy | Fuente |
 |---|---|---|---|---|---|
 | ☐ | Aporte de los socios | UF | 128000 | 128000 | Supuesto |
-| ☐ | Parte de la obra que financia el banco | % del pago | 75 | 75 | Supuesto |
+| ☐ | Parte de la obra que financia el banco | % del pago | 75 | 75 | Supuesto; calza con aporte propio de 20 a 25 % (Tinsa) |
 | ☐ | Margen del banco sobre la TPM | puntos | 3 | 3 | Supuesto |
 | ☐ | Parte de cada escritura que se lleva el banco | % | 80 | 80 | Supuesto |
 
@@ -42,14 +42,14 @@
 
 | ✓ | Variable | Unidad | Plan marzo | Hoy | Fuente |
 |---|---|---|---|---|---|
-| ☐ | Contrato de construcción, sin IVA | UF | 150000 | 150000 | Supuesto |
+| ☐ | Contrato de construcción, sin IVA | UF | 150000 | 150000 | Supuesto; calza con 133.000 a 163.000 UF estimadas con informe UC para la ADI, 2024 |
 | ☐ | Anticipo a la constructora | % del contrato | 10 | 10 | Supuesto |
-| ☐ | Retención en cada estado de pago | % | 5 | 5 | Supuesto |
-| ☐ | Días que tarda la inmobiliaria en pagar | días | 30 | 30 | Plazo legal, Ley 19.983 |
+| ☐ | Retención en cada estado de pago | % | 5 | 5 | Contrato modelo CChC: tope de 5 % |
+| ☐ | Días que tarda la inmobiliaria en pagar | días | 30 | 30 | Plazo legal, Ley 19.983. En la práctica, 44 días promedio en todos los rubros (G5 Noticias) |
 | ☐ | Parte del atraso que la constructora traspasa hacia abajo | % | 0 | 0 | Supuesto |
 | ☐ | Atraso de la obra | meses | 0 | 0 | Supuesto |
 | ☐ | Multa por día de atraso | % del contrato | 0.05 | 0.05 | Mauricio, T4 (supuesto) |
-| ☐ | Tope de la multa | % del contrato | 10 | 10 | Mauricio, T4 (supuesto) |
+| ☐ | Tope de la multa | % del contrato | 5 | 5 | Contrato modelo CChC para obras y montajes: las multas no suman más de 5 % |
 
 ## Presupuesto constructora
 
@@ -115,6 +115,8 @@
 
 | ✓ | Variable | Unidad | Plan marzo | Hoy | Fuente |
 |---|---|---|---|---|---|
+| ☐ | Precio cotizado del hormigón | % contra hoy | 0 | 0 | Cotización del proveedor |
+| ☐ | Precio cotizado de las terminaciones | % contra hoy | 0 | 0 | Cotización del proveedor |
 | ☐ | Precio cotizado del cable | % contra hoy | 0 | 0 | Cotización del proveedor |
 
 ## Global

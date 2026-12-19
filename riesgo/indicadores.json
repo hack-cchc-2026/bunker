@@ -1,0 +1,644 @@
+{
+ "nota": "Los límites, pesos y casos adversos marcados «Supuesto» son del equipo y no están validados. Los datos del agente local en «ejemplo» son inventados.",
+ "limites": {
+  "nota": "Supuesto del equipo. Parten de la caja, no de la variable.",
+  "amarillo_consumo_pct": 25,
+  "rojo": "el actor queda sin caja",
+  "decide": {
+   "amarillo": "jefe de finanzas",
+   "rojo": "gerente general"
+  },
+  "plazo": {
+   "amarillo": "en 5 días hábiles",
+   "rojo": "el mismo día"
+  },
+  "meses_de_sesgo": 3,
+  "error_max_pct": 20,
+  "ruido_precio_pct": 3
+ },
+ "agentes": {
+  "macro": {
+   "nombre": "Vigilante macro",
+   "mira": "economía y eventos del país y del mundo",
+   "corre": "todos los días, 7:00"
+  },
+  "micro": {
+   "nombre": "Vigilante micro",
+   "mira": "precios, sueldos, banca y ventas del sector",
+   "corre": "cada semana y al llegar una cotización"
+  },
+  "local": {
+   "nombre": "Vigilante local",
+   "mira": "la obra: cobros, pagos, avance y caja",
+   "corre": "todos los días y al cargar un dato"
+  }
+ },
+ "indicadores": [
+  {
+   "id": "dolar",
+   "agente": "macro",
+   "nombre": "Dólar",
+   "unidad": "pesos",
+   "parametro": "g_dolar",
+   "convierte": "pct",
+   "malo": "sube",
+   "rango": [
+    500,
+    1800
+   ],
+   "cada_dias": 1,
+   "max_dias": 4,
+   "como_afecta": "Encarece acero, cables y terminaciones. A suma alzada lo paga quien cerró el precio",
+   "accion": "Cotizar lo importado que falta comprar.",
+   "fuente": "https://si3.bcentral.cl/Siete/ES/Siete/Cuadro/CAP_TIPO_CAMBIO/MN_TIPO_CAMBIO4/DOLAR_OBS_ADO",
+   "lector": {
+    "tipo": "bcch",
+    "codigo": [
+     "CAP_TIPO_CAMBIO/MN_TIPO_CAMBIO4/DOLAR_OBS_ADO",
+     "F073.TCO.PRE.Z.D"
+    ]
+   },
+   "base": 1012.7,
+   "salto_max": 6,
+   "salto_en": "%",
+   "adverso": 1193,
+   "adverso_porque": "Año malo: solo 1 de cada 10 días desde 2013 tuvo un alza mayor en 12 meses (motor/macro.json)",
+   "respaldo": {
+    "tipo": "mindicador",
+    "codigo": "dolar"
+   },
+   "tolerancia": {
+    "valor": 2,
+    "en": "%"
+   }
+  },
+  {
+   "id": "cobre",
+   "agente": "macro",
+   "nombre": "Cobre",
+   "unidad": "dólares por libra",
+   "parametro": "g_cobre",
+   "convierte": "pct",
+   "malo": "sube",
+   "rango": [
+    2,
+    12
+   ],
+   "cada_dias": 1,
+   "max_dias": 4,
+   "como_afecta": "Llega al precio del cable",
+   "accion": "Pedir precio firme del cable que falta.",
+   "fuente": "https://mindicador.cl/api/libra_cobre",
+   "lector": {
+    "tipo": "mindicador",
+    "codigo": "libra_cobre"
+   },
+   "base": 5.25,
+   "salto_max": 10,
+   "salto_en": "%",
+   "adverso": 7.36,
+   "adverso_porque": "Año malo: solo 1 de cada 10 días desde 2013 tuvo un alza mayor en 12 meses (motor/macro.json)"
+  },
+  {
+   "id": "petroleo",
+   "agente": "macro",
+   "nombre": "Petróleo Brent, promedio del mes",
+   "unidad": "dólares por barril",
+   "parametro": "g_petroleo",
+   "convierte": "pct",
+   "malo": "sube",
+   "rango": [
+    20,
+    250
+   ],
+   "cada_dias": 30,
+   "max_dias": 45,
+   "como_afecta": "Mueve el transporte y el hormigón",
+   "accion": "Revisar fletes y hormigón por comprar.",
+   "fuente": "https://si3.bcentral.cl/Siete/ES/Siete/Cuadro/CAP_EI/MN_EI11/EI_PROD_BAS/637185066927145616",
+   "lector": {
+    "tipo": "bcch",
+    "codigo": [
+     "CAP_EI/MN_EI11/EI_PROD_BAS/637185066927145616",
+     "F019.PPB.PRE.41AB.M"
+    ]
+   },
+   "base": 95.66,
+   "salto_max": 35,
+   "salto_en": "%",
+   "adverso": 123.93,
+   "adverso_porque": "Vuelve al promedio de octubre de 2026"
+  },
+  {
+   "id": "inflacion",
+   "agente": "macro",
+   "nombre": "Inflación (IPC)",
+   "unidad": "% en 12 meses",
+   "parametro": "ipc",
+   "convierte": "directo",
+   "malo": "sube",
+   "rango": [
+    -2,
+    20
+   ],
+   "cada_dias": 30,
+   "max_dias": 45,
+   "como_afecta": "Sube los costos en pesos. Golpea a quien no cobra en UF",
+   "accion": "Revisar qué contratos no tienen reajuste.",
+   "fuente": "https://si3.bcentral.cl/Siete/ES/Siete/Cuadro/CAP_PRECIOS/MN_CAP_PRECIOS/IPC_VAREMP_2023",
+   "lector": {
+    "tipo": "bcch",
+    "codigo": [
+     "CAP_PRECIOS/MN_CAP_PRECIOS/IPC_VAREMP_2023",
+     "F074.IPC.V12.Z.EP23.C.M"
+    ]
+   },
+   "salto_max": 1,
+   "salto_en": "unidades",
+   "adverso": 7.9,
+   "adverso_porque": "Año malo: solo 1 de cada 10 días desde 2013 tuvo un alza mayor en 12 meses (motor/macro.json)",
+   "respaldo": {
+    "tipo": "uf_12m"
+   },
+   "tolerancia": {
+    "valor": 1,
+    "en": "unidades"
+   }
+  },
+  {
+   "id": "tpm",
+   "agente": "macro",
+   "nombre": "Tasa del Banco Central",
+   "unidad": "%",
+   "parametro": "tpm",
+   "convierte": "directo",
+   "malo": "sube",
+   "rango": [
+    0,
+    15
+   ],
+   "cada_dias": 1,
+   "max_dias": 4,
+   "como_afecta": "Encarece el crédito de la obra, que paga la inmobiliaria",
+   "accion": "Recalcular los intereses y avisar a la inmobiliaria.",
+   "fuente": "https://mindicador.cl/api/tpm",
+   "lector": {
+    "tipo": "mindicador",
+    "codigo": "tpm"
+   },
+   "salto_max": 1,
+   "salto_en": "unidades",
+   "adverso": 8.25,
+   "adverso_porque": "Año malo: solo 1 de cada 10 días desde 2013 tuvo un alza mayor en 12 meses (motor/macro.json)"
+  },
+  {
+   "id": "hipotecaria",
+   "agente": "macro",
+   "nombre": "Tasa hipotecaria",
+   "unidad": "%",
+   "parametro": "hipotecaria",
+   "convierte": "directo",
+   "malo": "sube",
+   "rango": [
+    1,
+    12
+   ],
+   "cada_dias": 30,
+   "max_dias": 45,
+   "como_afecta": "Menos compradores: la inmobiliaria vende más lento",
+   "accion": "Revisar las ventas proyectadas.",
+   "fuente": "https://si3.bcentral.cl/Siete/ES/Siete/Cuadro/CAP_IND_VIVIENDA/MN_IND_VIVIENDA/TSF_27A",
+   "salto_max": 0.6,
+   "salto_en": "unidades",
+   "adverso": 5.1,
+   "adverso_porque": "Supuesto: un punto más",
+   "lector": {
+    "tipo": "bcch",
+    "codigo": [
+     "CAP_IND_VIVIENDA/MN_IND_VIVIENDA/TSF_27A",
+     "F022.VIV.TIP.MA03.UF.Z.M"
+    ]
+   }
+  },
+  {
+   "id": "sismo",
+   "agente": "macro",
+   "nombre": "Sismo más fuerte en 7 días",
+   "unidad": "magnitud",
+   "parametro": null,
+   "convierte": "directo",
+   "malo": "sube",
+   "rango": [
+    0,
+    10
+   ],
+   "cada_dias": 1,
+   "max_dias": 2,
+   "como_afecta": "Puede parar la obra. No se predice: se detecta",
+   "accion": "Confirmar con la obra si hay daños o paralización.",
+   "fuente": "https://earthquake.usgs.gov/fdsnws/event/1/",
+   "lector": {
+    "tipo": "usgs"
+   },
+   "umbral": [
+    6.5,
+    7.5
+   ]
+  },
+  {
+   "id": "cables",
+   "agente": "micro",
+   "nombre": "Precio del cable",
+   "unidad": "% contra hoy",
+   "parametro": "g_cables",
+   "convierte": "directo",
+   "malo": "sube",
+   "rango": [
+    -40,
+    80
+   ],
+   "cada_dias": 7,
+   "max_dias": 30,
+   "como_afecta": "El eléctrico cerró su precio en pesos: el alza sale de su caja",
+   "accion": "Comparar comprar ahora contra comprar mes a mes.",
+   "fuente": "Cotización del proveedor. Referencia: https://contenido-api.cchc.cl/api/portal/files/centro-de-informacion/sin-categoria/f2dbb441-5233-5bdc-b042-ba2bc71fdcf1/precio-materiales-junio-2026.pdf",
+   "salto_max": 15,
+   "salto_en": "unidades",
+   "adverso": 28.9,
+   "adverso_porque": "Se repite el alza anual de metales no ferrosos a junio de 2026 (CChC)"
+  },
+  {
+   "id": "hormigon",
+   "agente": "micro",
+   "nombre": "Precio del hormigón",
+   "unidad": "% contra hoy",
+   "parametro": "g_hormigon",
+   "convierte": "directo",
+   "malo": "sube",
+   "rango": [
+    -20,
+    40
+   ],
+   "cada_dias": 30,
+   "max_dias": 45,
+   "como_afecta": "A suma alzada lo paga la constructora",
+   "accion": "Pedir precio firme por lo que falta.",
+   "fuente": "Cotización del proveedor. Referencia: https://contenido-api.cchc.cl/api/portal/files/centro-de-informacion/sin-categoria/f2dbb441-5233-5bdc-b042-ba2bc71fdcf1/precio-materiales-junio-2026.pdf",
+   "salto_max": 8,
+   "salto_en": "unidades",
+   "adverso": 7.3,
+   "adverso_porque": "Se repite el alza anual a junio de 2026 (CChC)"
+  },
+  {
+   "id": "terminaciones",
+   "agente": "micro",
+   "nombre": "Precio de las terminaciones",
+   "unidad": "% contra hoy",
+   "parametro": "g_terminaciones",
+   "convierte": "directo",
+   "malo": "sube",
+   "rango": [
+    -20,
+    50
+   ],
+   "cada_dias": 30,
+   "max_dias": 45,
+   "como_afecta": "Es lo que más falta comprar. Lo paga la constructora",
+   "accion": "Cerrar precio por partida con proveedores.",
+   "fuente": "Cotización del proveedor. Referencia: https://contenido-api.cchc.cl/api/portal/files/centro-de-informacion/sin-categoria/f2dbb441-5233-5bdc-b042-ba2bc71fdcf1/precio-materiales-junio-2026.pdf",
+   "salto_max": 10,
+   "salto_en": "unidades",
+   "adverso": 11.4,
+   "adverso_porque": "Se repite el alza anual de pinturas a junio de 2026 (CChC)"
+  },
+  {
+   "id": "sueldos",
+   "agente": "micro",
+   "nombre": "Alza de sueldos, toda la economía",
+   "unidad": "% anual",
+   "parametro": "a_sueldos",
+   "convierte": "directo",
+   "malo": "sube",
+   "rango": [
+    -2,
+    25
+   ],
+   "cada_dias": 30,
+   "max_dias": 100,
+   "como_afecta": "Es el mayor costo directo y se paga sin atraso. El índice de la construcción sale cada seis meses, por eso se usa el general",
+   "accion": "Recalcular la mano de obra que falta.",
+   "fuente": "https://si3.bcentral.cl/Siete/ES/Siete/Cuadro/CAP_EMP_REM_DEM/MN_EMP_REM_DEM13/ED_V12_REM_M_2023_EMP/638532111257940138",
+   "salto_max": 5,
+   "salto_en": "unidades",
+   "adverso": 11.1,
+   "adverso_porque": "Alza anual corregida, abril de 2026 (CChC)",
+   "lector": {
+    "tipo": "bcch",
+    "codigo": [
+     "CAP_EMP_REM_DEM/MN_EMP_REM_DEM13/ED_V12_REM_M_2023_EMP/638532111257940138",
+     "G049.RMM.V12.INE23.NE.M"
+    ]
+   }
+  },
+  {
+   "id": "banco",
+   "agente": "micro",
+   "nombre": "Parte de la obra que financia el banco",
+   "unidad": "% del pago",
+   "parametro": "credito",
+   "convierte": "directo",
+   "malo": "baja",
+   "rango": [
+    0,
+    100
+   ],
+   "cada_dias": 30,
+   "max_dias": 45,
+   "como_afecta": "Si el banco gira menos, la inmobiliaria pone su caja",
+   "accion": "Pedir a la inmobiliaria el saldo de su línea.",
+   "fuente": "Contrato de crédito o aviso del banco",
+   "salto_max": 20,
+   "salto_en": "unidades",
+   "adverso": 60,
+   "adverso_porque": "Supuesto: baja de 75 % a 60 %"
+  },
+  {
+   "id": "stock",
+   "agente": "micro",
+   "nombre": "Meses para vender el stock, Región Metropolitana",
+   "unidad": "meses",
+   "parametro": null,
+   "convierte": "directo",
+   "malo": "sube",
+   "rango": [
+    3,
+    80
+   ],
+   "cada_dias": 90,
+   "max_dias": 120,
+   "como_afecta": "Anticipa venta lenta y, con ella, pagos tardíos",
+   "accion": "Pedir a la inmobiliaria sus ventas del mes.",
+   "fuente": "CChC, vía CNN Chile (enlace en datos/variables.json)",
+   "umbral": [
+    24,
+    36
+   ]
+  },
+  {
+   "id": "dias_pago",
+   "agente": "local",
+   "nombre": "Días que tarda la inmobiliaria en pagar",
+   "unidad": "días",
+   "parametro": "dias_pago",
+   "convierte": "directo",
+   "malo": "sube",
+   "rango": [
+    0,
+    180
+   ],
+   "cada_dias": 1,
+   "max_dias": 35,
+   "como_afecta": "La constructora financia la obra con su caja mientras espera",
+   "accion": "Proponer un calendario de pago. No traspasar el atraso sin ver la caja del contratista.",
+   "fuente": "Dato de la empresa: facturas y cartola",
+   "salto_max": 60,
+   "salto_en": "unidades",
+   "adverso": 75,
+   "adverso_porque": "Caso de la demo. El promedio chileno es 44 días (todos los rubros)"
+  },
+  {
+   "id": "atraso_obra",
+   "agente": "local",
+   "nombre": "Atraso de la obra",
+   "unidad": "meses",
+   "parametro": "atraso_obra",
+   "convierte": "directo",
+   "malo": "sube",
+   "rango": [
+    0,
+    12
+   ],
+   "cada_dias": 30,
+   "max_dias": 35,
+   "como_afecta": "Se cobra más tarde, siguen los gastos generales y puede haber multa",
+   "accion": "Reprogramar y avisar al mandante.",
+   "fuente": "Dato de la empresa: avance programado y real",
+   "salto_max": 4,
+   "salto_en": "unidades",
+   "adverso": 3,
+   "adverso_porque": "Supuesto"
+  },
+  {
+   "id": "velocidad",
+   "agente": "local",
+   "nombre": "Departamentos vendidos por mes",
+   "unidad": "unidades",
+   "parametro": "velocidad",
+   "convierte": "directo",
+   "malo": "baja",
+   "rango": [
+    0,
+    20
+   ],
+   "cada_dias": 7,
+   "max_dias": 35,
+   "como_afecta": "La inmobiliaria se queda sin plata para pagar la obra",
+   "accion": "Pedir el plan de ventas y de pago de la inmobiliaria.",
+   "fuente": "Dato de la empresa: ventas de la inmobiliaria",
+   "salto_max": 4,
+   "salto_en": "unidades",
+   "adverso": 1.3,
+   "adverso_porque": "Supuesto: la mitad del ritmo"
+  },
+  {
+   "id": "desistimiento",
+   "agente": "local",
+   "nombre": "Promesas de compra que se caen",
+   "unidad": "%",
+   "parametro": "desistimiento",
+   "convierte": "directo",
+   "malo": "sube",
+   "rango": [
+    0,
+    80
+   ],
+   "cada_dias": 7,
+   "max_dias": 35,
+   "como_afecta": "La inmobiliaria devuelve pies y debe revender",
+   "accion": "Revisar el crédito de los compradores.",
+   "fuente": "Dato de la empresa: ventas de la inmobiliaria",
+   "salto_max": 15,
+   "salto_en": "unidades",
+   "adverso": 25,
+   "adverso_porque": "Nivel de 2023 y 2024 en el mercado"
+  },
+  {
+   "id": "sobrecosto",
+   "agente": "local",
+   "nombre": "Costo real sobre lo presupuestado",
+   "unidad": "%",
+   "parametro": null,
+   "convierte": "directo",
+   "malo": "sube",
+   "rango": [
+    -30,
+    100
+   ],
+   "cada_dias": 30,
+   "max_dias": 35,
+   "como_afecta": "Se come el margen: el precio está cerrado",
+   "accion": "Buscar la partida que explica el desvío.",
+   "fuente": "Dato de la empresa: cierre de mes",
+   "umbral": [
+    3,
+    8
+   ]
+  },
+  {
+   "id": "error_caja",
+   "agente": "local",
+   "nombre": "Error de la proyección de caja",
+   "unidad": "%",
+   "parametro": null,
+   "convierte": "directo",
+   "malo": "sube",
+   "rango": [
+    0,
+    200
+   ],
+   "cada_dias": 30,
+   "max_dias": 35,
+   "como_afecta": "Si la proyección falla, los avisos también",
+   "accion": "Revisar los supuestos antes de confiar en el aviso.",
+   "fuente": "Cálculo propio: gestor.contraste()",
+   "umbral": [
+    10,
+    20
+   ]
+  },
+  {
+   "id": "cotizaciones",
+   "agente": "local",
+   "nombre": "Atraso de sueldos o cotizaciones",
+   "unidad": "días",
+   "parametro": null,
+   "convierte": "directo",
+   "malo": "sube",
+   "rango": [
+    0,
+    365
+   ],
+   "cada_dias": 30,
+   "max_dias": 35,
+   "como_afecta": "Pueden retener el estado de pago",
+   "accion": "Pagar y pedir certificado antes de cobrar.",
+   "fuente": "Dato de la empresa: certificado F30-1",
+   "umbral": [
+    1,
+    15
+   ]
+  }
+ ],
+ "ejemplo": [
+  {
+   "id": "dolar",
+   "valor": 1012.7,
+   "fecha": "2026-12-18"
+  },
+  {
+   "id": "cobre",
+   "valor": 5.25,
+   "fecha": "2026-12-18"
+  },
+  {
+   "id": "petroleo",
+   "valor": 95.66,
+   "fecha": "2026-11-30"
+  },
+  {
+   "id": "inflacion",
+   "valor": 4.8,
+   "fecha": "2026-11-30"
+  },
+  {
+   "id": "tpm",
+   "valor": 4.75,
+   "fecha": "2026-12-18"
+  },
+  {
+   "id": "hipotecaria",
+   "valor": 4.14,
+   "fecha": "2026-11-30"
+  },
+  {
+   "id": "sismo",
+   "valor": 5.1,
+   "fecha": "2026-12-18"
+  },
+  {
+   "id": "cables",
+   "valor": 0,
+   "fecha": "2026-12-18"
+  },
+  {
+   "id": "hormigon",
+   "valor": 0,
+   "fecha": "2026-12-18"
+  },
+  {
+   "id": "terminaciones",
+   "valor": 0,
+   "fecha": "2026-12-18"
+  },
+  {
+   "id": "sueldos",
+   "valor": 7.6,
+   "fecha": "2026-10-31"
+  },
+  {
+   "id": "banco",
+   "valor": 75,
+   "fecha": "2026-12-18"
+  },
+  {
+   "id": "stock",
+   "valor": 27,
+   "fecha": "2026-09-30"
+  },
+  {
+   "id": "dias_pago",
+   "valor": 30,
+   "fecha": "2026-12-18"
+  },
+  {
+   "id": "atraso_obra",
+   "valor": 0,
+   "fecha": "2026-12-18"
+  },
+  {
+   "id": "velocidad",
+   "valor": 2.6,
+   "fecha": "2026-12-18"
+  },
+  {
+   "id": "desistimiento",
+   "valor": 18,
+   "fecha": "2026-12-18"
+  },
+  {
+   "id": "sobrecosto",
+   "valor": 1.5,
+   "fecha": "2026-12-18"
+  },
+  {
+   "id": "error_caja",
+   "valor": 6,
+   "fecha": "2026-12-18"
+  },
+  {
+   "id": "cotizaciones",
+   "valor": 0,
+   "fecha": "2026-12-18"
+  }
+ ]
+}
