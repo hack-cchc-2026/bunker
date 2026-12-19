@@ -108,8 +108,12 @@ def mejorar(grafo, proyecto, cobro, hoy, pedido_por=None):
             r = {"proyecto": proyecto, "resultado": "sin_novedad"}
         elif dias <= vigente:  # pagan a tiempo: no hay atraso que comparar
             consejero.bloquear(con, proyecto)
-            consejero.cerrar_todo(con, proyecto)
-            r = {"proyecto": proyecto, "resultado": "sin_problema", "aviso": None, "recomendada": None, "dias_pago": dias}
+            if con.execute("select 1 from bunker.avisos where proyecto = %s and propuesta->>'agente' = 'consejero' "
+                           "and propuesta->>'seguimiento' = 'espera_respuesta'", (proyecto,)).fetchone():  # lo aprobaron mientras tanto
+                r = {"proyecto": proyecto, "resultado": "sin_novedad"}
+            else:
+                consejero.cerrar_todo(con, proyecto)
+                r = {"proyecto": proyecto, "resultado": "sin_problema", "aviso": None, "recomendada": None, "dias_pago": dias}
         else:
             r = {**consejero.aconsejar(grafo, proyecto, min(dias, 365), contratista=c["contratista"],
                                        parametros={"compra_partida": c["compra_partida"]} if c["compra_partida"] else {},

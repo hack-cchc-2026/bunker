@@ -203,6 +203,18 @@ class TestRecibir(unittest.TestCase):
             self.assertEqual(self.recibir("Pagaremos el 24 de diciembre.", "24 de diciembre")["resultado"], "sin_problema")
             self.assertEqual(self.aviso(a)["propuesta"]["seguimiento"], "reemplazado")
 
+    def test_un_correo_no_anula_lo_que_aprueban_al_mismo_tiempo(self):
+        cobros.anotar(test_consejero.C, "EP 2", 120, P, contratista=test_consejero.K)
+        a = self.recibir("Pagaremos el 30 de enero.", "30 de enero")["aviso"]
+        real = consejero.bloquear
+        def aprueban_antes(con, proyecto):  # el correo espera su turno, y en ese momento alguien aprueba
+            with patch.object(consejero, "bloquear", real):
+                consejero.decidir(self.grafo, a, "aprobado", "Ana")
+            real(con, proyecto)
+        with patch.object(consejero, "bloquear", aprueban_antes):
+            self.assertEqual(self.recibir("Pagaremos el 24 de diciembre.", "24 de diciembre")["resultado"], "sin_novedad")
+        self.assertEqual(self.aviso(a)["propuesta"]["seguimiento"], "espera_respuesta")
+
     def test_una_pregunta_no_cierra_la_propuesta_de_un_atraso_anunciado(self):
         C = test_consejero.C
         cobros.anotar(C, "EP 2", 120, P, contratista=test_consejero.K)
