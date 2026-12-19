@@ -1,0 +1,19 @@
+{
+  "actualizado": "2026-12-19T09:00:00-03:00",
+  "datos": {
+    "fecha": "2026-12-19",
+    "gasto_general_dia_clp": 1040000,
+    "partidas": [
+      {"id": "obra_gruesa", "nombre": "Obra gruesa, pisos 9 al 14", "inicio": "2026-10-05", "termino": "2027-01-29", "avance_pct": 58, "critica": true},
+      {"id": "tabiques", "nombre": "Tabiques, pisos 1 al 8", "inicio": "2026-11-16", "termino": "2027-03-15", "avance_pct": 29, "critica": true},
+      {"id": "instalacion_electrica", "nombre": "Instalación eléctrica, pisos 1 al 8", "inicio": "2026-11-02", "termino": "2027-03-31", "avance_pct": 28, "critica": false},
+      {"id": "terminaciones", "nombre": "Terminaciones, pisos 1 al 8", "inicio": "2027-02-01", "termino": "2027-07-30", "avance_pct": 0, "critica": true}
+    ]
+  },
+  "respaldos": {
+    "planificacion/obra_gruesa/avance_pct": {"valor": 58, "documento": "Informe de la inspección técnica del 18-12-2026 (inventado)"},
+    "planificacion/tabiques/avance_pct": {"valor": 29, "documento": "Informe de la inspección técnica del 18-12-2026 (inventado)"},
+    "planificacion/instalacion_electrica/avance_pct": {"valor": 28, "documento": "Informe de la inspección técnica del 18-12-2026 (inventado)"},
+    "planificacion/terminaciones/avance_pct": {"valor": 0, "documento": "Informe de la inspección técnica del 18-12-2026 (inventado)"}
+  }
+}
