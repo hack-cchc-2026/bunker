@@ -22,7 +22,7 @@ Para que conteste en voz alta, nómbrala: «Alba, ¿qué me recomiendas?». Con 
 ## Un solo origen
 El navegador habla solo con este servidor (`reenvio.py`): `/api/caja/*` va a la API y `/api/agentes/*` a los agentes.
 
-- Pasan la cookie `bunker_sesion`, el tipo de contenido y el cuerpo, hasta 10 MB. Cualquier otro encabezado se descarta: nadie inventa su identidad.
+- Pasan la cookie `bunker_sesion`, el cuerpo (hasta 10 MB), su tipo y de qué página viene (`Origin` y `Sec-Fetch-Site`). Cualquier otro encabezado se descarta: nadie inventa su identidad.
 - Qué obra ve cada persona lo deciden la API y los agentes. Sus códigos (401, 403, 429) vuelven iguales.
 - Un pedido que cambia algo se rechaza si viene de una página de otra dirección o puerto.
 - Con `BUNKER_LOGIN=1`, la voz y `/api/entender` también piden sesión. Si la API no responde, no pasa nadie.

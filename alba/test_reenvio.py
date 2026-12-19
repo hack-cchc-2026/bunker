@@ -64,7 +64,12 @@ class Reenvio(unittest.TestCase):
     def test_otra_pagina_no_puede_mandar_acciones(self):
         for ruta in ("/api/agentes/avisos/1/decidir", "/api/voz"):
             self.assertEqual(self.web.post(ruta, json={"texto": "a"}, headers={"origin": "http://testserver:19003"}).status_code, 403)
-        self.assertEqual(self.web.post("/api/caja/x", json={}, headers={"origin": "http://testserver"}).status_code, 200)
+        for malo in ({"origin": "null"}, {"sec-fetch-site": "same-site"}, {"sec-fetch-site": "cross-site"}):
+            self.assertEqual(self.web.post("/api/caja/x", json={}, headers=malo).status_code, 403)
+        propia = {"origin": "http://testserver", "sec-fetch-site": "same-origin"}
+        r = self.web.post("/api/caja/x", json={}, headers=propia)
+        self.assertEqual(r.status_code, 200)
+        self.assertLessEqual(propia.items(), r.json()["encabezados"].items())
 
     def test_voz_y_entender_piden_sesion(self):
         with patch.object(servidor, "clasificar", AsyncMock(return_value="estado")) as modelo:
