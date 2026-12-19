@@ -306,8 +306,8 @@ class Vista(unittest.TestCase):
         self.assertEqual(de_nuevo["tarjeta"]["tipo"], "financiamiento")
         aspecto = None
         self.abrir()
-        for nombre, hilo, destino in (("sin decidir", todos, "obra3d.html"), ("por confirmar", [*todos, *mas[:2]], "obra3d.html"), ("aprobado", [*todos, *mas], rescate),
-                                      ("rechazado", [*todos, *rechazo], "obra3d.html"), ("otra obra", [*todos, *otra], "obra3d.html"), ("llega otro aviso", [*todos, *mas, de_nuevo], "obra3d.html")):
+        for nombre, hilo, destino in (("sin decidir", todos, "obra3d.html?proyecto=t3"), ("por confirmar", [*todos, *mas[:2]], "obra3d.html?proyecto=t3"), ("aprobado", [*todos, *mas], rescate),
+                                      ("rechazado", [*todos, *rechazo], "obra3d.html?proyecto=t3"), ("otra obra", [*todos, *otra], "obra3d.html?proyecto=t3"), ("llega otro aviso", [*todos, *mas, de_nuevo], "obra3d.html?proyecto=t3")):
             with self.subTest(nombre):
                 self.pg.unroute_all()
                 self.puerta_fija(hilo)

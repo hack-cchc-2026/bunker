@@ -1,5 +1,6 @@
 // La obra en 3D: una fecha, dos futuros (sin decidir y con la decisión) y el mismo dato en el edificio, la Gantt, la caja y las multas.
 // Todas las cifras salen de obra3d-datos.json, que calcula scripts/simular_obra.py. Aquí solo se muestran.
+// Con ?proyecto= aparece el selector y se abre otro proyecto inventado, de scripts/proyectos_3d.py.
 // Con ?dias= se abre la simulación de otro plazo de pago, ya calculada por el mismo programa.
 const $ = s => document.querySelector(s), nodo = (tag, clase, texto) => { const n = document.createElement(tag); if (clase) n.className = clase; if (texto !== undefined) n.textContent = texto; return n; };
 const limite = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mezcla = (a, b, p) => a + (b - a) * p, suave = x => { x = limite(x); return x * x * (3 - 2 * x); }, tramo = (s, a, b) => suave((s - a) / (b - a));
@@ -8,10 +9,13 @@ const MESES = 'ene feb mar abr may jun jul ago sep oct nov dic'.split(' '), PART
 const TOLERANCIA = .07; // hasta 7 puntos bajo el plan se muestra verde; se dice en los supuestos
 const LENTO = matchMedia('(prefers-reduced-motion: reduce)'), ANGOSTO = matchMedia('(max-width:900px)');
 
-const OTROS_PLAZOS = ['60', '90']; // cada uno es un archivo aparte
+const OTROS_PLAZOS = ['60', '90'], PLAZOS = ['60', '75', '90']; // cada uno es un archivo aparte
+const PROYECTOS = {t3: 'Edificio T3', 'seis-pisos': 'Edificio de 6 pisos', casas: 'Conjunto de 24 casas'};
 
 async function iniciar() {
-  const p = new URLSearchParams(location.search), pedido = p.get('dias'), decidido = p.get('momento') === 'rescate' && p.get('decidido') === '1', D = await (await fetch(`obra3d-datos${OTROS_PLAZOS.includes(pedido) ? `-${pedido}` : ''}.json`)).json(), R = D.rescate;
+  const p = new URLSearchParams(location.search), pedido = p.get('dias'), decidido = p.get('momento') === 'rescate' && p.get('decidido') === '1', elige = p.get('proyecto'),
+    cual = elige !== null && Object.hasOwn(PROYECTOS, elige) ? elige : 't3', plazo = cual === 't3' ? (OTROS_PLAZOS.includes(pedido) ? `-${pedido}` : '') : `-${cual}-${PLAZOS.includes(pedido) ? pedido : PLAZOS[1]}`,
+    D = await (await fetch(`obra3d-datos${plazo}.json`)).json(), R = D.rescate;
   const F = Object.fromEntries(Object.entries(D.fechas).map(([k, f]) => [k, dia(f)])), dias = D.dias.map(x => ({...x, t: dia(x.fecha)}));
   const t0 = dias[0].t, t1 = dias.at(-1).t, lleno = Math.max(...dias.flatMap(x => [x.sin_actuar.caja_clp, x.rescate.caja_clp])), cuantosPisos = t => t.pisos[1] - t.pisos[0] + 1, pisosTotal = D.tareas.reduce((s, t) => s + cuantosPisos(t), 0);
 
@@ -40,7 +44,13 @@ async function iniciar() {
   const libres = dias.map(x => x.rescate.linea_disponible_clp).filter(x => x > 0), usaLinea = libres.length > 0 && Math.min(...libres) < Math.max(...libres); // si nunca se usa, no se nombra
   const peorMes = Math.max(...dias.map(x => x.sin_actuar.caja_falta_clp)), millones = x => (x / 1e6).toLocaleString('es-CL', {maximumFractionDigits: 1});
   $('#obra').textContent = D.obra; $('#rotulo').textContent = D.rotulo;
-  if (pedido !== null) { const hay = pedido === String(D.pago.avisado_dias); $('#pregunta').hidden = false; $('#pregunta').textContent = hay ? `Simulación: ¿y si pagan a ${D.pago.avisado_dias} días?` : `No hay simulación para ese plazo. Esta es a ${D.pago.avisado_dias} días`; }
+  if (elige !== null) {
+    document.body.classList.add('eligiendo'); $('#elegir').hidden = false; $('#rotulo').textContent = 'Proyecto inventado, simulación aproximada';
+    for (const [k, x] of Object.entries(PROYECTOS)) $('#proyecto').append(new Option(x, k, k === cual, k === cual));
+    for (const x of PLAZOS) { const si = x === String(D.pago.avisado_dias); $('#plazo').append(new Option(`${x} días`, x, si, si)); }
+    if (elige !== cual || (pedido !== null && pedido !== String(D.pago.avisado_dias))) $('#elegir span').textContent = 'Eso no está. Elige un proyecto';
+    $('#elegir').onchange = () => { location.search = new URLSearchParams({proyecto: $('#proyecto').value, dias: $('#plazo').value}); };
+  } else if (pedido !== null) { const hay = pedido === String(D.pago.avisado_dias); $('#pregunta').hidden = false; $('#pregunta').textContent = hay ? `Simulación: ¿y si pagan a ${D.pago.avisado_dias} días?` : `No hay simulación para ese plazo. Esta es a ${D.pago.avisado_dias} días`; }
   for (const s of [...D.supuestos, `En el edificio, verde es hasta ${Math.round(TOLERANCIA * 100)} puntos bajo el plan. Ámbar es más atraso que eso. Rojo es atraso con multas corriendo.`, 'El porcentaje total es el promedio de las tareas, según cuántos pisos toma cada una.']) $('#supuestos ul').append(nodo('li', '', s.replaceAll('`', '')));
   const quien = R.titulo.split(':')[0]; $('#banco').textContent = quien; $('#mensaje').textContent = `${quien}: cuesta $${millones(R.costo_clp)} millones`;
   $('#t-carta').textContent = D.carta.asunto; $('#para').textContent = `Para: ${D.carta.para}`; $('#texto-carta').textContent = D.carta.texto; $('#si-aceptan').textContent = R.condicion;
@@ -48,7 +58,7 @@ async function iniciar() {
   $('.sin b').textContent = `$${num.format(enPesos(multaSin))}`; if (multaSin >= D.multa.tope_uf) $('.sin span').textContent = 'millones en multas: llega al tope'; $('.con b').textContent = `$${num.format(cuesta + multaCon)}`; $('.con em').textContent = `${num.format(cuesta)} de financiamiento y ${num.format(multaCon)} de multas`;
   $('#letra').textContent = `Multas: ${num.format(multaSin)} UF contra ${num.format(R.multa_sin_uf)} UF. Proyectado, por confirmar.`; $('#condicion').textContent = `Si aceptan ${pide} días más, la multa baja a $${num.format(enPesos(R.multa_con_uf))} millones`;
   const escribir = (t, largo) => { const f = new Date(t * DIA); if (largo) return f.toLocaleDateString('es-CL', {day: 'numeric', month: 'long', timeZone: 'UTC'}); return `${f.getUTCDate()} ${MESES[f.getUTCMonth()]} ${f.getUTCFullYear()}`; };
-  const BIEN = 'La obra avanza', CAMBIO = `Pagará a ${D.pago.avisado_dias} días, no a ${D.pago.pactado_dias}`, FRENO = 'Sin decidir, la obra se frena', RITMO = 'La obra retoma su ritmo', VUELTA = `Volvamos al ${escribir(F.aviso, true)}: ${decidido ? 'así sigue la obra con tu decisión' : 'esto pasa si decides ese día'}`, EVITAR = 'Esto es lo que puedes evitar', SIGUE = 'Decidió a tiempo: la obra sigue', FIN = 'Decidió a tiempo: la obra se terminó';
+  const BIEN = 'La obra avanza', CAMBIO = `Pagará a ${D.pago.avisado_dias} días, no a ${D.pago.pactado_dias}`, FRENO = D.alcanza ? 'La caja alcanza: la obra no se frena' : 'Sin decidir, la obra se frena', RITMO = 'La obra retoma su ritmo', VUELTA = `Volvamos al ${escribir(F.aviso, true)}: ${decidido ? 'así sigue la obra con tu decisión' : 'esto pasa si decides ese día'}`, EVITAR = 'Esto es lo que puedes evitar', SIGUE = 'Decidió a tiempo: la obra sigue', FIN = 'Decidió a tiempo: la obra se terminó';
 
   // ---- Carta Gantt --------------------------------------------------------------------------------------------------------------
   // Cerrada: una barra por partida y la ruta crítica en una línea. Abierta: una barra por tarea del programa.
@@ -80,11 +90,11 @@ async function iniciar() {
     pon($('.del-plan b'), `${Math.round(V.tp * 100)} %`); pon($('.del-real b'), `${Math.round(V.tr * 100)} %`);
     const vacia = V.caja < 5e5, linea = usaLinea && V.linea >= 5e5; $('#caja').classList.toggle('falta', vacia && !linea); pon($('#caja b'), `$${num.format(Math.max(0, V.caja) / 1e6)}`); // si ni frenando la obra alcanza, en caja hay $0 y los supuestos dicen cuánto falta
    
-    const pide = !linea && V.tarde && S.r < .5; $('#linea').hidden = !linea && !pide; $('#linea').classList.toggle('pide', pide); pon($('#linea'), linea ? `Quedan $${num.format(V.linea / 1e6)} millones de línea sin usar` : pide ? `En el peor mes faltan $${millones(peorMes)} millones` : '');
+    const pide = !linea && V.tarde && S.r < .5 && peorMes > 0; $('#linea').hidden = !linea && !pide; $('#linea').classList.toggle('pide', pide); pon($('#linea'), linea ? `Quedan $${num.format(V.linea / 1e6)} millones de línea sin usar` : pide ? `En el peor mes faltan $${millones(peorMes)} millones` : '');
     $('#pago').classList.toggle('no', V.tarde); pon($('#pago'), V.tarde ? `Pagará a ${D.pago.avisado_dias} días` : `Paga a ${D.pago.pactado_dias} días`); $('#banco').style.opacity = S.r;
     $('#atraso').hidden = S.cuentas > 0; pon($('#atraso b'), num.format(V.atraso)); pon($('#atraso span'), V.atraso === 1 ? 'día de atraso' : 'días de atraso');
     $('#cuentas').hidden = !S.cuentas; $('.con').classList.toggle('ya', S.cuentas > 1); $('#letra').hidden = S.cuentas < 2; $('#condicion').hidden = !S.cond;
-    $('#rescatar').hidden = S.mensaje || S.cuentas > 0; $('#rescatar').style.visibility = S.vuelve || S.t < F.aviso ? 'hidden' : '';   // antes del aviso no hay nada que rescatar
+    $('#rescatar').hidden = S.mensaje || S.cuentas > 0; $('#rescatar').style.visibility = S.vuelve || S.t < F.aviso || D.alcanza ? 'hidden' : '';   // antes del aviso no hay nada que rescatar
     $('#ver-carta').hidden = !S.carta; $('#mensaje').hidden = !S.mensaje; $('#frase').classList.toggle('doble', !S.foco && S.frase === VUELTA); $('#frase').classList.toggle('larga', !S.foco && S.frase.length > 40 && S.frase !== VUELTA); $('#frase').classList.toggle('media', !S.foco && S.frase.length > 31 && S.frase.length <= 40); pon($('#frase'), S.foco ? barras.find(x => x.id === S.foco)?.nombre ?? S.foco_nombre : S.frase);
     for (const b of barras) {
       const p = [0, 1].map(i => mezcla(b.g.plan[i], b.g.con[i], S.r)), o = b.g.plan, q = [0, 1].map(i => mezcla(b.g.sin[i], b.g.con[i], S.r)), va = limite(t, ...q), e = Math.max(...b.ids.map(id => V.nivel[id]));
@@ -175,7 +185,7 @@ async function iniciar() {
   }
 
   // ---- Controles -------------------------------------------------------------------------------------------------------------------------------------
-  const repetir = () => correr(ABRIR), rescate = () => { if (S.r) S.t = parada; if (S.t >= F.aviso) correr(rescatar(S.t)); };
+  const repetir = () => correr(ABRIR), rescate = () => { if (D.alcanza) return; if (S.r) S.t = parada; if (S.t >= F.aviso) correr(rescatar(S.t)); };
   function alternar() { if (pausa && !seq) { const fin = S.r ? F.entrega_rescate : F.entrega_sin_actuar; if (S.t >= fin - 1) S.t = t0; S.frente = 1; S.foco = null; } pausa = !pausa; sucio = true; }
   function elegir(id) { const otra = S.foco !== id; soltar(); S.foco = otra ? id : null; S.foco_nombre = barras.find(b => b.id === id)?.nombre; if (!otra) decir(); if (completo && otra) { completo = false; armar(); } // se cierra para dejar ver el edificio
     sucio = true; }
@@ -187,7 +197,7 @@ async function iniciar() {
   cancha.addEventListener('pointerup', () => { if (toque && !toque.mueve && toque.id) elegir(toque.id); toque = null; }); cancha.addEventListener('pointercancel', () => { toque = null; });
   cancha.addEventListener('click', e => { if (!e.detail) { const id = e.target.closest('.b-toque')?.dataset.id; if (id) elegir(id); } }); // con el teclado
   $('#fecha').addEventListener('keydown', e => { const p = {ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 30, PageDown: -30}[e.key], a = e.key === 'Home' ? t0 : e.key === 'End' ? t1 : p && Math.round(S.t) + p; if (a === undefined) return; e.preventDefault(); mover(a); });
-  addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey || $('dialog[open]')) return; const k = e.key.toLowerCase(); if (k === 'r') repetir(); else if (k === 'f') saltar(); else if (k === 'd') rescate(); else if (k === 'escape' && S.foco) elegir(S.foco); else if (k === ' ' && !e.target.closest('button')) { e.preventDefault(); alternar(); } });
+  addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey || $('dialog[open]') || e.target.closest('select')) return; const k = e.key.toLowerCase(); if (k === 'r') repetir(); else if (k === 'f') saltar(); else if (k === 'd') rescate(); else if (k === 'escape' && S.foco) elegir(S.foco); else if (k === ' ' && !e.target.closest('button')) { e.preventDefault(); alternar(); } });
   $('#ver-supuestos').onclick = () => { $('#supuestos').showModal(); $('#supuestos').scrollTop = 0; }; $('#ver-carta').onclick = () => { pon($('#copiado'), ''); $('#carta').showModal(); $('#carta').scrollTop = 0; };
   for (const d of document.querySelectorAll('dialog')) { for (const b of d.querySelectorAll('.cerrar')) b.onclick = () => d.close(); d.onclick = e => { if (e.target === d) d.close(); }; }
   $('#copiar').onclick = async () => {
@@ -199,8 +209,8 @@ async function iniciar() {
   // ---- Partida: ?momento=inicio (o nada) reproduce; sin-actuar y rescate llegan directo a la imagen final.
   // Con &segundo=7 queda detenida en ese segundo de la secuencia: sirve para ensayar y para las fotos. ----------------------------------------------
   const momento = p.get('momento');
-  correr(ABRIR); if (momento === 'sin-actuar' || momento === 'rescate') saltar(); if (decidido) correr(evitado); else if (momento === 'rescate') { rescate(); saltar(); }
-  if (p.has('segundo')) { correr(decidido ? evitado : momento === 'rescate' ? rescatar(parada) : ABRIR); if (seq) { seg = limite(Number(p.get('segundo')) || 0, 0, seq.dura); seq.en(seg); pausa = true; } } pintar();
+  correr(ABRIR); if (momento === 'sin-actuar' || momento === 'rescate') saltar(); if (decidido && !D.alcanza) correr(evitado); else if (momento === 'rescate') { rescate(); saltar(); }
+  if (p.has('segundo')) { correr(D.alcanza ? ABRIR : decidido ? evitado : momento === 'rescate' ? rescatar(parada) : ABRIR); if (seq) { seg = limite(Number(p.get('segundo')) || 0, 0, seq.dura); seq.en(seg); pausa = true; } } pintar();
   if (p.get('3d') !== 'no') try {
     const {crear} = await import('./obra3d-escena.js'), E = crear($('#lienzo'), D), medir = () => { E.medir($('#hueco')); sucio = true; }; medir(); new ResizeObserver(medir).observe($('#hueco')); addEventListener('resize', medir); escena = E; $('#plano').style.display = 'none';
     $('#lienzo').addEventListener('webglcontextlost', () => { escena = null; $('#lienzo').hidden = true; sucio = true; });

@@ -191,7 +191,9 @@ class Respaldo:
             secciones |= {(s["documento"], s["seccion"]): s for s in suyas}
             faltan += falta
         llegados = self.correos(obra) if {"caja", "financiamiento"} & set(temas) or any(PACTADO in s["respalda"] for s in secciones.values()) else []
-        return [*secciones.values(), *llegados[:1]], list(dict.fromkeys(faltan)), llegados
+        # si el buzón ya recibió un correo de esta obra, el aviso que venía en la biblioteca quedó viejo
+        base = [s for s in secciones.values() if not (llegados and s["tipo"] == "correo" and AVISADO[0] in s["respalda"])]
+        return [*base, *llegados[:1]], list(dict.fromkeys(faltan)), llegados
 
     def hay_documentos(self, obra):
         return any(hay for (o, _), (_, _, hay) in self.leido.items() if o == obra)
@@ -288,6 +290,8 @@ class Respaldo:
         return self.cerrar(r, obra)
 
     def cerrar(self, r, obra):
+        if self.citas and obra["nombre"] not in r:  # una cita siempre dice de qué obra es
+            r = f"En {obra['nombre']}: {r}"
         partes = [r, *dict.fromkeys(self.notas)]
         if self.citas and not self.a.e.get("inventados"):
             self.a.e["inventados"] = True
@@ -386,7 +390,7 @@ class Respaldo:
         if not e["ultimo"] or e["ultimo"][0] != obra["obra_id"]:  # nombró otra obra, o todavía no se habla de ninguna: lo primero que tiene
             return self.de_un_aviso(avisos[0], obra) if avisos else self.no_hay_dato(obra)
         a = next((x for x in avisos if [x["obra_id"], x["clave"]] == e["ultimo"]), None)
-        if tema == "financiamiento" and not e["cambios"] and (a is None or entender.solo_la_caja(antes)):
+        if tema == "financiamiento" and not e["cambios"] and (a is None or entender.solo_la_caja(entender.sin_obra(antes, obra["nombre"]))):
             a = next((x for x in avisos if x["clave"].startswith("caja/")), None)
         if tema == "financiamiento" and e["cambios"]:
             supuesto = dominio._supuesto(e["cambios"])
