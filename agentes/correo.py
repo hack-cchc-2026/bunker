@@ -24,19 +24,26 @@ INSTRUCCION = (
     "Si paga en partes, o solo dice cuándo NO pagará, todo es null. No cuentan la fecha de una reunión, de una factura, de un pago ya hecho ni la fecha antigua que se reemplaza.")
 
 
+# «Esperamos…» o «previa…» es una duda, salvo estas cortesías. Se listan ellas porque son pocas; las dudas no tienen fin.
+CORTESIA = r"(?:contar con )?(?:su|vuestra|la) (?:comprension|paciencia|confirmacion de recepcion)"
 # La fecha existe, pero no dice con seguridad cuándo llega toda la plata. Lo lee una persona.
 DUDOSO = (r"\b(?:mitad|parcial\w*|cuotas?|abono\w*|saldo|no|tampoco|ni|"  # en partes, o negativa
           r"quizas?|tal vez|podria\w*|cerca|alrededor|aproximad\w*|estimamos|probable\w*|tentativ\w*|despues del?|a partir del?|"  # aproximada
           r"ret(?:en|ien|uv)\w*|suspend\w*|congel\w*|bloque\w*|"  # retenida
-          r"deberia\w*|espera(?:mos|ndo|n)|calcula(?:mos|ndo)|intentar\w*|trata(?:r\w*|mos)|lo posible|"  # promesa sin certeza
-          r"descont\w*|descuent\w*|entre el|\d+ o (?:el )?\d+|"  # monto o fecha que no es una sola
+          r"deberia\w*|calcula(?:mos|ndo)|intentar\w*|tratar\w*|trata(?:mos|ndo) (?:de|que)|lo posible|en principio|la idea es|ojala|"  # promesa sin certeza
+          rf"(?<!que )esperan|espera(?:mos|ndo)(?! {CORTESIA}\s*(?:[.,;:!]|$))|"
+          r"quer(?:emos|iamos|riamos) (?:poder )?(?:pagar|girar|transferir|depositar|cancelar|hacer)|quisieramos|"
+          r"descont\w*|(?<!sin )(?<!sin ningun )descuent\w*|entre el|\d+ o (?:el )?\d+|"  # monto o fecha que no es una sola
           # Plazo contado desde otro día: el del contrato corre desde la presentación, y el código no adivina.
           r"desde hoy|dentro de \d+|en \d+ dias|de aqui a \d+ dias|desde (?:esta fecha|la factura)|"
           r"dias\b.{0,40}\b(?:desde|contados|a contar|a partir|despues)|dias mas)\b")
-CONDICION = r"\b(?:si|siempre que|siempre y cuando|sujet[oa]s? a|condicionad\w*|depend\w*|salvo|en cuanto|apenas|cuando|en caso de|una vez|tan pronto|previ[oa])\b|[¿?]"
+CONDICION = (r"\b(?:si|siempre que|siempre y cuando|sujet[oa]s? a|condicionad\w*|depend\w*|salvo|en cuanto|apenas|cuando|en caso de|una vez(?! más| mas)|tan pronto)\b|[¿?]|"
+             r"\bprevi[oa]s? \w")  # «la reunión previa,» pasa; «previa aprobación», no
+# Pedir acuse de recibo no pone en duda la fecha.
+ACUSE = r"¿(?:me |nos )?(?:pueden |podr[ií]an )?(?:confirm\w+|acus\w+) (?:la |de )?(?:recepci[oó]n|recibo|recibido)\?"
 # Estas valen aunque estén en otra oración.
 EN_OTRA = (r"\b(?:siempre que|siempre y cuando|sujet[oa]s? a|condicionad\w*|depend\w*|en caso de|"
-           r"(?:aun|todavia) no (?:\w+ )?(?:confirm|aprob|aprueb|liber|autoriz)\w*)\b")
+           r"(?<!hace )falta que|(?:aun|todavia) no (?:\w+ )?(?:confirm|aprob|aprueb|liber|autoriz)\w*)\b")
 SIN_ANO_MAX = 183  # una fecha sin año a más de seis meses suele ser un error o una fecha pasada
 
 
@@ -100,7 +107,8 @@ def interpretar(texto, pendientes, hoy):
     if _normal(frase) not in _normal(texto) or _normal(trozo) not in _normal(frase):
         raise ValueError("No pude comprobar la fecha en el texto del correo")
     # La condición se busca con tildes («si» no es «sí»). Las más claras valen aunque estén en otra oración.
-    if (re.search(DUDOSO, _normal(frase)) or re.search(CONDICION, unicodedata.normalize("NFC", frase).lower())
+    dicho = re.sub(ACUSE, " ", " ".join(unicodedata.normalize("NFC", frase).lower().split()))
+    if (re.search(DUDOSO, _normal(dicho)) or re.search(CONDICION, dicho)
             or re.search(EN_OTRA, _normal(texto))):
         raise ValueError("El correo no deja clara la fecha del pago completo. Léelo y anota el cobro a mano")
     fecha = leer_fecha(trozo, pendientes[cobro], hoy)

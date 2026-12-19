@@ -152,6 +152,8 @@ def resumen(e, obra):
     if e["descartadas"]:
         texto = f"No aceptaron: {', '.join(acciones.NOMBRES[i].lower() for i in e['descartadas'])}. " + texto
     if not c["recomendada"]:
+        if any(o.get("ilegal") and len(o["por_que_no"]) == 1 for o in c["opciones"]):
+            return texto + " La línea de crédito alcanza, pero a esta tasa supera el máximo legal: hay que conseguir una más baja."
         return texto + " Ninguna opción alcanza por sí sola: hay que combinar medidas."
     o = _opcion(e, c["recomendada"])
     plazo = f", a {o['datos']['dias_pago']} días como máximo" if o["id"] == "calendario" else ""
@@ -297,10 +299,18 @@ def construir(memoria):
 
 
 # --- Uso desde la API ---
-def aconsejar(grafo, proyecto, dias_pago, dias_pactados=None, contratista=None, parametros=None, origen=None):
-    """`origen` viene solo si lo activó un cobro atrasado. En ese caso no puede anular lo que ya aprobó una persona."""
+def aconsejar(grafo, proyecto, dias_pago, dias_pactados=None, contratista=None, parametros=None, origen=None, visto=None):
+    """`origen` viene solo si lo activó un cobro atrasado. En ese caso no puede anular lo que ya aprobó una persona.
+
+    `visto` es el caso que la persona tiene en pantalla: así una pestaña vieja no anula un acuerdo que no muestra.
+    """
     with datos.conectar() as con:
         _bloquear(con, proyecto)
+        if visto is not None:
+            a = con.execute("select concat(id, ' ', propuesta->>'seguimiento') as caso from bunker.avisos where proyecto = %s "
+                            "and propuesta->>'agente' = 'consejero' order by id desc limit 1", (proyecto,)).fetchone()
+            if visto != (a["caso"] if a else ""):
+                raise Conflicto("Este caso cambió mientras lo mirabas. Revisa cómo quedó antes de calcular de nuevo")
         if origen:
             a = con.execute("update bunker.avisos set propuesta = propuesta || jsonb_build_object('atraso_mayor', %s::jsonb) "
                             "where proyecto = %s and propuesta->>'agente' = 'consejero' "
@@ -345,9 +355,14 @@ def _retomar(grafo, aviso, clave, valor, exige_vigente):
         pr = a["propuesta"]
         cfg = {"configurable": {"thread_id": pr["hilo"]}}
         if pr["seguimiento"] == "no_aceptado" and valor.get("acepta") is False:
+            if con.execute("select 1 from bunker.avisos where proyecto = %s and id > %s and propuesta->>'agente' = 'consejero' limit 1",
+                           (a["proyecto"], aviso)).fetchone():  # reintentar el viejo anularía el nuevo
+                raise Conflicto("Ya hay un caso más nuevo en esta obra")
             s = grafo.get_state(cfg)
             if s.values.get("aviso") == aviso and s.next and s.next[0] in ("anotar_respuesta", "comparar", "redactar", "proponer"):
                 return grafo.invoke(None, cfg)  # ya estaba anotado; faltó proponer lo que sigue
+            if s.values.get("aviso") == aviso and not s.next and s.values.get("resultado") == "sin_problema":
+                return s.values  # la caja ya alcanzaba; faltó cerrar el caso
         if pr["seguimiento"] != f"espera_{clave}":
             raise Conflicto(f"El consejo {aviso} no está esperando eso: {a['estado']}, {pr['seguimiento']}")
         if exige_vigente and _huellas(con, a["proyecto"], pr.get("contratista")) != pr["huella"]:
@@ -356,6 +371,10 @@ def _retomar(grafo, aviso, clave, valor, exige_vigente):
             raise ValueError(f"La opción {valor['opcion']!r} no está en esta propuesta")
         if valor.get("estado") in ("aprobado", "editado") and not (valor.get("opcion") or pr["opcion"]):
             raise ValueError("No hay una opción recomendada: elige una o rechaza")
+        # Las demás advertencias son criterio de negocio y la persona puede decidir distinto. Esta es la ley.
+        ilegal = next((o.get("ilegal") for o in pr["opciones"] if o["id"] == (valor.get("opcion") or pr["opcion"])), None)
+        if valor.get("estado") in ("aprobado", "editado") and ilegal:
+            raise ValueError(f"No se puede aprobar: {ilegal}. Pide un consejo con una tasa más baja")
         return _entregar(grafo, pr["hilo"], clave, valor)
 
 
