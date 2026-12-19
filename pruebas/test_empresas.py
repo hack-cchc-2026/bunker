@@ -202,11 +202,15 @@ class Empresas(ConServicios):
 
     def test_cada_empresa_recibe_sus_cifras(self):
         """La misma pregunta, con respuestas distintas. Peor mes de la caja, en millones."""
-        for empresa, cifras in ((ROCANORTE, {60: (419, -67), 75: (419, -315)}), (MONTELAR, {60: (176, 21), 75: (176, -76)})):
+        for empresa, cifras in ((ROCANORTE, {60: (419, -67), 75: (419, -315)}), (MONTELAR, {75: (176, -76)})):
             for dias, esperado in cifras.items():
                 with self.subTest(quien=empresa[0], dias=dias):
                     p = self.leer_aviso(self.consejo(empresa, dias), empresa[0])["propuesta"]
                     self.assertEqual((round(p["antes"]["saldo_peor"]), round(p["sin_actuar"]["saldo_peor"])), esperado)
+
+    def test_a_60_dias_a_montelar_le_alcanza_y_no_se_crea_una_alerta(self):
+        self.assertIsNone(self.consejo(MONTELAR, 60))
+        self.assertIsNotNone(self.consejo(ROCANORTE, 60))
 
     def test_quien_no_aprueba_no_decide(self):
         for empresa, propone, ve in ((ROCANORTE, LUIS, MARTA), (MONTELAR, CARLA, JORGE)):
@@ -228,7 +232,9 @@ class Empresas(ConServicios):
                             (hashlib.sha256(vencida.encode()).hexdigest(),)).rowcount
         self.assertEqual(n, 1, "no encontré la sesión por vencer")
         listas = [(m, f"/api/{b}{r}", None if m == "GET" else {}) for b, rs in LISTAS.items() for m, r in sorted(rs) if r != "/sesion/salir"]
-        voz = [("POST", "/api/voz", {"texto": "hola"}), ("POST", "/api/entender", {"texto": "hola"}), ("POST", "/api/voz/sesion", {})]
+        voz = [("POST", "/api/voz", {"texto": "hola"}), ("POST", "/api/entender", {"texto": "hola"})]
+        if (RAIZ / "alba" / "conversacion.py").exists():  # la conversación por voz es opcional
+            voz.append(("POST", "/api/voz/sesion", {}))
         for nombre, cookie in (("sin cookie", None), ("inventada", "x" * 43), ("cerrada", cerrada), ("vencida", vencida)):
             for metodo, ruta, cuerpo in [*self.todas(OBRA, 1), *listas, *voz]:
                 with self.subTest(sesion=nombre, ruta=f"{metodo} {ruta}"):
