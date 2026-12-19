@@ -49,7 +49,6 @@ Con la llave de la empresa en `X-Bunker-Llave`:
 ## Límites
 - Reconoce una obra ajena si la nombran con su tipo («Bodegas Sur», «Torre Azul») o con «la obra…». «Los materiales de Los Aromos», sin más, no lo nota.
 - No entiende apodos ni comunas («la del Sur», «Ñuñoa») ni variantes como «t-5». Hay que decir el nombre de la obra.
-- El edificio de seis pisos y el conjunto de 24 casas son ejemplos de la simulación en 3D, no obras de Alba. Si le preguntan por ellos, contesta con el Edificio T3 o con el resumen, sin avisarlo.
 - Con una aprobación pendiente, «¿y el Edificio Norte?» la cancela sin decirlo, y «¿cuánto me falta en el Edificio Norte?» no se entiende y la deja pendiente. Al confirmar, siempre nombra la obra.
 - Quien tiene la llave de la empresa habla como gerente general. Falta unirlo con las cuentas.
 - Entiende frases con reglas: solo cambia el plazo de cobro y las tasas, y si duda pregunta. Siempre dice qué supuesto usó, para que un malentendido se note.
