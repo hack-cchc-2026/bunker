@@ -19,6 +19,10 @@ class Lamina(unittest.TestCase):
         dibujo, _ = grafico.svg(self.p, 75)
         self.assertEqual(grafico.SALIDA.read_text(encoding="utf-8"), dibujo, "Corre python3 motor/grafico.py")
 
+    def test_la_imagen_salio_de_esta_lamina(self):
+        png = grafico.SALIDA.with_suffix(".png").read_bytes()
+        self.assertIn(grafico.huella(grafico.SALIDA).encode(), png, "La imagen quedó vieja: corre python3 motor/grafico.py")
+
     def test_otros_plazos_dan_un_dibujo_valido(self):
         for dias in (60, 90, 120, 180):
             ET.fromstring(grafico.svg(self.p, dias)[0])
