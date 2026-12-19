@@ -94,6 +94,33 @@ class Frases(unittest.TestCase):
             Asistente(self.m, "e", self.v, INFORME).ponerse_al_dia()
             self.assertEqual(self.m.mensajes("e")[0]["texto"], "Te van a faltar $314,9 millones en Edificio T3. Tu caja aguanta que te paguen hasta a 56 días y el pago viene a 75. " + dice + "¿Vemos las salidas?")
 
+    def test_aprobar_antes_de_ver_las_salidas_las_muestra_primero(self):
+        finanzas = aviso(titulo="Faltará caja")  # todavía no sube al gerente
+        salida = self.v.lista[3]
+        for caja in (finanzas, aviso(subio=True)):
+            for frase in ("Apruébalo", "Sí, apruébalo", "Ok, hazlo", "Confirmo", "Sí, confirmo", "Dale", "Sí"):
+                self.empezar()
+                self.v.lista = [caja, salida]
+                Asistente(self.m, "e", self.v, INFORME).ponerse_al_dia()
+                r = self.hablar(frase)
+                self.assertEqual(r.startswith("Primero mira qué aprobarías. "), frase not in ("Dale", "Sí"), (frase, r))  # esas dos contestan «¿Vemos las salidas?»
+                self.assertIn("combina la línea del banco y factoring", r, frase)
+                self.hablar("Sí")
+                self.assertEqual(self.decidido(), [], frase)
+                self.assertIn("¿confirmas?", self.hablar("Apruébalo"), frase)
+                self.assertEqual(self.decidido(), [], frase)
+                self.hablar("Sí")
+                self.assertEqual(self.decidido(), [(FACTORING, "aprobado")], frase)
+        for antes in ((), ("¿Cómo van mis obras?",)):
+            for frase in ("Apruebo la falta de caja", "Aprueba el aviso de caja", "Apruebo que faltará caja"):
+                self.empezar()
+                self.v.lista = [finanzas, salida]
+                Asistente(self.m, "e", self.v, INFORME).ponerse_al_dia()
+                self.assertIn("le toca a otra persona", self.hablar(*antes, frase), (antes, frase))
+        self.assertIn("Primero mira", self.hablar("¿Cómo van mis obras?", "Apruébalo"))
+        self.v.lista = [finanzas]  # sin una decisión suya, se dice de quién es
+        self.assertIn("le toca a otra persona", self.hablar("¿Cómo van mis obras?", "Apruébalo"))
+
     def test_la_confirmacion_dice_a_que_se_dice_si(self):
         salida = self.v.lista[3]
         salida |= {"texto": "Si no aceptan un calendario de pago, combinar la línea del banco y factoring, cediendo 2 estados de pago. Cuesta $39.381.782 en 10 meses. Pedir la cotización por escrito antes de decidir",

@@ -78,6 +78,8 @@ class Asistente:
                 return r
         elif ofrece and entender.acepta(texto):
             return self._financiamiento(ofrece[1], sigue=True) if isinstance(ofrece, list) else self._tema(ofrece, texto, sigue=True)
+        elif ofrece == "financiamiento" and (entender.es_si(texto) or entender.es_casi_si(texto) or entender.pide_aprobar(texto)) and (r := self._primero_las_salidas(self.e["ultimo"][0])):
+            return r
         elif entender.es_si(texto) and not entender.es_orden(texto):
             return "No hay nada esperando tu confirmación.", None
         tema = entender.tema_de(texto)
@@ -227,6 +229,9 @@ class Asistente:
         if a is None:
             return duda, None
         if not dominio.puede_decidir(a):
+            sin_nombrar = entender.avisos_nombrados(texto, [a], entender.obras_de(texto, self.v.semaforo())[0]) is None
+            if tema == "aprobar" and sin_nombrar and a["clave"].startswith("caja/") and (r := self._primero_las_salidas(a["obra_id"])):
+                return r
             return dominio.no_le_toca(a), dominio.tarjeta_aviso(a)
         decision = "aprobado" if tema == "aprobar" else "rechazado"
         self.e["pendiente"] = {"obra_id": a["obra_id"], "clave": a["clave"], "huella": a["huella"], "decision": decision, "motivo": "",
@@ -239,6 +244,14 @@ class Asistente:
             correo = None
         self.e["pendiente"] |= {"correo": correo, "llegada": llegada}
         return self._confirmar(a, correo)
+
+    def _primero_las_salidas(self, obra):
+        """Quiso aprobar sin haber visto las salidas: se las muestra y no registra nada. None si no le toca decidirlas."""
+        if not any(a["obra_id"] == obra and dominio.es_financiamiento(a) and dominio.puede_decidir(a) for a in self._avisos()):
+            return None
+        self.e["ultimo"] = [obra, ""]
+        texto, tarjeta = self._financiamiento("", sigue=True)
+        return (f"Primero mira qué aprobarías. {texto}" if tarjeta else texto), tarjeta
 
     def _confirmar(self, a, correo):
         """A qué se dice «sí», en cuatro frases cortas como máximo si es una salida. El resto del aviso va en la tarjeta."""
