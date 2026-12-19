@@ -3,7 +3,7 @@
 ## Atraso de pago: `consejo.html` (T11, la demo)
 La inmobiliaria avisa que pagará más tarde. La pantalla compara las opciones del Consejero y muestra su efecto en la caja de la constructora **y** del contratista.
 
-1. La persona escribe el nuevo plazo y el Consejero compara (`POST :19007/proyectos/{id}/consejero`).
+1. La persona pega el correo de la inmobiliaria (`POST :19007/proyectos/{id}/correos`). El agente saca la fecha, cita la frase y compara. Requiere un estado de pago anotado y sin fecha (`POST .../cobros`); si no hay, o si se prefiere, se escriben los días (`POST .../consejero`).
 2. Elige una opción, corrige el mensaje si quiere y aprueba, o rechaza con motivo. Aprobar no envía nada ni cambia la proyección.
 3. Envía el mensaje por su cuenta y anota la respuesta. Si aceptaron, cambia la proyección; si no, el Consejero propone otra opción.
 

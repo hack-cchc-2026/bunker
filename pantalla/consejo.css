@@ -51,6 +51,7 @@ summary{cursor:pointer;min-height:32px;width:fit-content}.tabla{overflow-x:auto}
 .panel input:not([type=radio]),.panel textarea{font:18px/1.4 B,Arial;min-height:46px;padding:8px 10px;border:1px solid #7b8a83;width:100%}
 .panel textarea{min-height:130px;max-width:80ch}.panel #persona,.panel #motivo{max-width:460px}.panel input.dias:not([type=radio]){width:110px}
 .panel>button,.panel form button{justify-self:start}.panel form{display:grid;gap:10px}.panel label{min-height:0;font-weight:600}
+.panel .panel{border:0;padding:12px 0 0}.panel .panel h2{font-size:22px}
 .otra{margin-top:20px}.otra .panel{margin-top:10px}
 
 @media(prefers-reduced-motion:no-preference){
