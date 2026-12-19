@@ -41,7 +41,7 @@ class Avisos(unittest.TestCase):
         self.guardar()
         self.assertEqual([self.decidir(), self.decidir()], [200, 409])
         a, = self.ver()
-        self.assertEqual((a["estado"], a["enviado"]), ("aprobado", False))
+        self.assertEqual((a["estado"], a["enviado"], a["decision"]["decidio"]), ("aprobado", False, "Gerente de finanzas"))
         self.assertEqual(self.guardar(), "sin_cambios")
         self.guardar(texto="cambió")
         self.assertEqual(self.ver()[0]["estado"], "por_decidir")
@@ -63,6 +63,12 @@ class Avisos(unittest.TestCase):
         self.guardar(texto="faltan 900")
         self.assertEqual(self.decidir(huella=leida), 409)
         self.assertEqual(self.ver()[0]["estado"], "por_decidir")
+
+    def test_rechazar_pide_el_motivo(self):
+        self.guardar()
+        self.assertIsNone(self.ver()[0]["decision"])
+        self.assertEqual([self.decidir(decision="rechazado"), self.decidir(decision="rechazado", motivo="ya se pagó")], [422, 200])
+        self.assertEqual(self.ver()[0]["decision"]["motivo"], "ya se pagó")
 
     def test_decide_el_cargo_que_corresponde(self):
         self.guardar()

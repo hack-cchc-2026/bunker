@@ -30,7 +30,10 @@ def revisar(datos):
         if salida:
             accion = salida["nombre"]
             if salida["id"] == "calendario":
-                accion += f": que los estados de pago se paguen a {salida['datos']['dias_pago']} días"
+                accion += f": que los estados de pago se paguen a {salida['datos']['dias_pago']} días, con fechas fijas"
+                entero = salida["entero"]
+                if entero and entero["saldo_peor"] < 0:
+                    accion += f". Si un pago llega entero en el segundo mes, podrían faltar {pesos(motor.a_pesos(-entero['saldo_peor']))}"
     return [Hallazgo(
         id="caja/falta", causa="caja", partida="estados_de_pago", fecha=datos["fecha"], fecha_impacto=m["cruza_en"],
         titulo=f"Faltará caja: en el peor mes faltan {pesos(falta)}", impacto_clp=falta, severidad=severidad_por_monto(falta),

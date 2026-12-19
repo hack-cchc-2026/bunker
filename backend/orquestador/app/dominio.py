@@ -103,9 +103,9 @@ def armar_avisos(tenant, obra, filas, meta, sin_revisar, sin_cifra, datos_al):
     avisos = []
     for f in filas:
         h, v = f["hallazgo"], f["veredicto"]
-        texto = f"{h.accion_recomendada}. Motivo del aviso: {f['motivo'].lower()}. Respaldo: {v.detalle if v else 'sin revisar por el supervisor'}."
         avisos.append(nuevo(h.id, severidad="media" if v and v.resultado == "contradicha" and h.severidad == "baja" else h.severidad,
-                            para=h.decide, titulo=h.titulo, texto=texto, requiere_decision=f["decision"] == "escalar", datos_al=datos_al.get(h.causa)))
+                            para=h.decide, titulo=h.titulo, texto=h.accion_recomendada, motivo=f["motivo"],
+                            respaldo=v.detalle if v else "Sin revisar por el supervisor", requiere_decision=f["decision"] == "escalar", datos_al=datos_al.get(h.causa)))
     if meta and not meta["cumple"] and meta["empeora_clp"] > 0:
         extra = ""
         if meta["mejor_caso_clp"] != meta["peor_saldo_clp"]:

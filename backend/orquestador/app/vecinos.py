@@ -91,4 +91,4 @@ class Vecinos:
 
     def avisar(self, aviso):
         return llamar("POST", os.environ["BUNKER_NOTIFICACIONES_URL"] + "/v1/avisos", "notificaciones",
-                      cuerpo=aviso.model_dump(mode="json"), llave=os.environ["BUNKER_NOTIFICACIONES_LLAVE"])
+                      reintentos=2, cuerpo=aviso.model_dump(mode="json"), llave=os.environ["BUNKER_NOTIFICACIONES_LLAVE"])

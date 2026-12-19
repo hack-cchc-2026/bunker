@@ -113,7 +113,7 @@ def main():
         if r["sin_conectar"]:
             print("Todavía sin construir:", ", ".join(r["sin_conectar"]))
         for a in b.avisos():
-            print(f"\n[{a['severidad']}] {a['titulo']}\n  Para: {a['para']} · {a['plazo']} · {a['estado']} · sin enviar\n  {a['texto']}")
+            print(f"\n[{a['severidad']}] {a['titulo']}\n  Para: {a['para']} · {a['plazo']} · {a['estado']} · sin enviar\n  {a['texto']}" + "".join(f"\n  {n}: {a[c]}" for n, c in (("Por qué te llega", "motivo"), ("Respaldo", "respaldo")) if a[c]))
         if "--quedar" in sys.argv:
             print("\nServicios:", json.dumps(b.urls, indent=2), "\nLlave de la empresa de ejemplo (dura hasta apagar):", b.llave(DEMO))
             try:
