@@ -23,7 +23,7 @@ flowchart LR
 | `agente-caja` | Cuándo falta caja, cuánto y qué salida conviene, con el motor de Bunker | Listo |
 | `agente-materiales` | Material de más y material por acabarse | Listo |
 | `agente-contratos` | Pagos, retenciones y plazos contra lo que dice el contrato | Por construir |
-| `agente-planificacion` | Días de atraso de las partidas críticas | Por construir |
+| `agente-planificacion` | Días de atraso de cada partida, como rango, contra el programa de la obra | Listo |
 | `supervisor` | Compara cada dato citado con una segunda fuente, sin ver lo que concluyó el agente | Listo |
 | `orquestador` | Corre a los agentes a la vez, junta sus efectos, recalcula la meta y decide si vigilar, notificar o escalar | Listo |
 | `notificaciones` | Deja borradores por cargo y urgencia, y guarda la decisión | Listo. No envía nada |

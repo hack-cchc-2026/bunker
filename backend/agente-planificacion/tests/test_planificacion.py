@@ -14,8 +14,8 @@ def partida(**mas):
     return {"id": "muros", "nombre": "Muros", "inicio": "2027-01-01", "termino": "2027-04-10", "avance_pct": 40, "critica": True, **mas}
 
 
-def revisar(*partidas, fecha="2027-02-10", gasto=1_000_000):
-    return dominio.revisar({"fecha": fecha, "gasto_general_dia_clp": gasto, "partidas": list(partidas)})
+def revisar(*partidas, fecha="2027-02-10", medido=None, gasto=1_000_000):
+    return dominio.revisar({"fecha": fecha, "fecha_avance": medido or fecha, "gasto_general_dia_clp": gasto, "partidas": list(partidas)})
 
 
 def rango(h):
@@ -38,13 +38,25 @@ class Planificacion(unittest.TestCase):
 
     def test_si_no_es_critica_no_mueve_la_obra(self):
         h, = revisar(partida(avance_pct=32, critica=False))
-        self.assertEqual((h.severidad, h.impacto_clp, rango(h)), ("baja", None, (0, 0)))
-        self.assertIn("sin mover el término", h.titulo)
+        self.assertEqual((h.severidad, h.impacto_clp, rango(h), h.efecto_caja.costo_clp), ("baja", None, (0, 0), 0))
+        self.assertIn("no la marca como crítica", h.titulo)
 
-    def test_sin_avance_no_inventa_el_maximo(self):
-        for avance in (0, 5):
+    def test_usa_el_avance_programado_de_la_obra(self):
+        # Al día 20 de 100 el programa pide solo 10 %, porque la partida parte lento: no es un atraso.
+        self.assertEqual(revisar(partida(avance_programado_pct=10, avance_pct=10), fecha="2027-01-21"), [])
+        self.assertEqual(len(revisar(partida(avance_pct=10), fecha="2027-01-21")), 1)  # sin programa, se supone parejo
+        h, = revisar(partida(avance_programado_pct=50, avance_pct=40))
+        self.assertEqual(rango(h), (10, 25))  # perdió 10 puntos de 100 días; a ese ritmo toma 50/40 del plazo
+
+    def test_cuenta_hasta_que_se_midio(self):
+        h, = revisar(partida(avance_pct=32), fecha="2027-03-01", medido="2027-02-10")
+        self.assertEqual((rango(h), h.fecha, h.evidencia[0].fecha), ((8, 25), date(2027, 3, 1), date(2027, 2, 10)))
+
+    def test_con_poco_avance_dice_al_menos(self):
+        # Bajo 10 % el máximo se calcula como si llevara 10 %: avanzar menos nunca se ve mejor.
+        for avance in (0, 5, 9.99):
             h, = revisar(partida(avance_pct=avance))
-            self.assertEqual(rango(h), (40 - avance, 40 - avance))
+            self.assertEqual(rango(h), (int(40 - avance), 300))
             self.assertIn("al menos", h.titulo)
             self.assertEqual(h.confianza, 0.5)
 
@@ -56,21 +68,43 @@ class Planificacion(unittest.TestCase):
     def test_un_atraso_enorme_no_rompe_el_contrato(self):
         h, = revisar(partida(avance_pct=10), fecha="2030-01-01")
         self.assertEqual(rango(h), (730, 730))
+        self.assertEqual(h.confianza, 0.5)
         self.assertIn("al menos 730", h.titulo)
 
     def test_sin_gasto_general_avisa_los_dias_y_no_la_plata(self):
         h, = revisar(partida(avance_pct=32), gasto=None)
         self.assertEqual((h.impacto_clp, h.severidad, rango(h)), (None, "media", (8, 25)))
 
+    def test_una_critica_nunca_queda_escondida(self):
+        h, = revisar(partida(avance_pct=32), gasto=0)
+        self.assertEqual((h.impacto_clp, h.severidad), (0, "media"))
+
+    def test_bordes(self):
+        self.assertEqual(revisar(partida(avance_pct=100), fecha="2027-06-01"), [])  # terminada, con el plazo vencido
+        h, = revisar(partida(avance_pct=39), gasto=1_000_000)
+        self.assertEqual((rango(h), h.severidad), ((1, 3), "media"))  # un día justo ya se avisa
+        h, = revisar(partida(inicio="2027-02-01", termino="2027-02-01", avance_pct=50))  # partida de un solo día
+        self.assertEqual(rango(h), (8, 17))
+        with self.assertRaises(ValueError):
+            revisar(partida(inicio="2027-02-02", termino="2027-02-01"))
+        h, = revisar(partida(avance_pct=32.5))
+        self.assertEqual((h.evidencia[0].valor, h.fecha, h.fecha_impacto, h.confianza, h.decide),
+                         (32.5, date(2027, 2, 10), date(2027, 4, 10), 0.8, "Administrador de obra"))
+        self.assertEqual([revisar(partida(avance_pct=x))[0].confianza for x in (9.9, 10)], [0.5, 0.8])
+
     def test_datos_que_no_se_pueden_usar(self):
         malas = [{"avance_pct": x} for x in (None, "32", True, -1, 101, float("nan"))]
-        malas += [{"critica": None}, {"id": ""}, {"id": "a/b"}, {"termino": "2026-12-01"}, {"termino": "pronto"}, {"inicio": None}]
+        malas += [{"critica": None}, {"id": ""}, {"id": "a/b"}, {"id": "muros "}, {"id": "Muros"}, {"id": 7}, {"nombre": None}, {"nombre": " "}, {"nombre": "x" * 81}, {"avance_programado_pct": 120}, {"avance_programado_pct": "40"}, {"termino": "2026-12-01"}, {"termino": "pronto"}, {"inicio": None}]
         for mala in malas:
             with self.subTest(mala), self.assertRaises((ValueError, KeyError, TypeError)):
                 revisar(partida(**mala))
         with self.assertRaises(ValueError):
             revisar(partida(), partida())
-        for gasto in (-1, "1000000", float("nan"), float("inf")):
+        with self.assertRaises(ValueError):
+            revisar()
+        with self.assertRaises(ValueError):
+            revisar(partida(), medido="2027-02-11")
+        for gasto in (-1, "1000000", float("nan"), float("inf"), 1e308, 10 ** 400):
             with self.subTest(gasto), self.assertRaises(ValueError):
                 revisar(partida(), gasto=gasto)
         sin_avance = partida()
