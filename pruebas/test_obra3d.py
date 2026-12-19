@@ -16,7 +16,14 @@ from test_pantalla import CHROME, expect, sync_playwright
 DATOS = json.loads((RAIZ / "pantalla" / "obra3d-datos.json").read_text(encoding="utf-8"))
 REGLAS = re.search(r'^REGLAS = "(.+)"$', (RAIZ / "backend/puerta/app/main.py").read_text(encoding="utf-8"), re.M)[1]
 CON_3D = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]
-SIN_DECIDIR, DECIDIO = "Sin decidir, la obra se frena", "Decidió a tiempo: la obra sigue"
+SIN_DECIDIR, DECIDIO = "Sin decidir, la obra se frena", "Decidió a tiempo: la obra se terminó"
+
+
+MULTA_SIN = max(d["sin_actuar"]["multa_uf"] for d in DATOS["dias"])
+
+
+def millones(n_uf):
+    return round(n_uf * DATOS["uf_clp"] / 1e6)
 
 
 def uf(n):
@@ -97,7 +104,7 @@ class Obra(unittest.TestCase):
     def test_apertura_y_rescate_de_punta_a_punta_en_3d(self):
         self.abrir("?momento=sin-actuar", 1920, 1080, "3d")
         expect(self.pg.locator("#frase")).to_have_text(SIN_DECIDIR)
-        expect(self.pg.locator("#senal")).to_have_text("Con multas")
+        expect(self.pg.locator("#senal")).to_have_text("Atrasada")
         piezas = self.pg.evaluate("window.obra3d.escena().piezas()")
         self.assertEqual(piezas["silueta"], DATOS["pisos"])
         self.assertLess(self.pg.evaluate("window.obra3d.escena().info.render.calls"), 40)
@@ -107,7 +114,6 @@ class Obra(unittest.TestCase):
         expect(self.pg.locator("#frase")).to_have_text(DECIDIO, timeout=90000)
         expect(self.pg.locator("#ver-carta")).to_be_visible(timeout=30000)
         expect(self.pg.locator("#rescatar")).to_have_text("Repetir el rescate", timeout=30000)
-        self.assertEqual(self.texto("#multa b"), uf(DATOS["rescate"]["multa_con_uf"]))
         self.foto("rescate-1920")
         self.assertEqual(self.fallas, [])
 
@@ -117,30 +123,77 @@ class Obra(unittest.TestCase):
             with self.subTest(fecha=x["fecha"]):
                 self.fecha(x["fecha"])
                 s = x["sin_actuar"]
-                self.assertEqual(self.texto("#multa b"), uf(s["multa_uf"]))
                 self.assertEqual(self.texto("#atraso b"), uf(s["atraso_dias"]))
                 v = self.pg.evaluate("window.obra3d.vista()")
                 self.assertEqual(v["real"], s["avance"])
                 self.assertEqual(v["plan"], x["plan"])
                 self.assertAlmostEqual(v["caja"], s["caja_clp"], delta=1)
-                self.assertEqual("No está pagando" in self.texto("#pago"), s["flujo"] < .05)
+                self.assertEqual(self.texto("#caja b"), f'${uf(s["caja_clp"] / 1e6)}')
+                self.assertEqual(self.texto("#pago"), f'Pagará a {DATOS["pago"]["avisado_dias"]} días' if s["pago"] == "atrasado" else f'Paga a {DATOS["pago"]["pactado_dias"]} días')
+                if s["atraso_dias"]:
+                    expect(self.pg.locator("#senal")).not_to_have_text("Al día")
 
     def test_la_apertura_dice_los_dias_de_pago_y_corta_la_plata(self):
         self.abrir("?segundo=3")
-        expect(self.pg.locator("#senal")).to_have_text("Al día")
-        self.abrir("?segundo=7")
+        expect(self.pg.locator("#frase")).to_have_text("La obra avanza")
+        self.abrir("?segundo=6")
         p = DATOS["pago"]
-        expect(self.pg.locator("#frase")).to_have_text(f'Pagarán a {p["avisado_dias"]} días, no a {p["pactado_dias"]}')
-        expect(self.pg.locator("#pago")).to_have_text("No está pagando")
+        expect(self.pg.locator("#frase")).to_have_text(f'Pagará a {p["avisado_dias"]} días, no a {p["pactado_dias"]}')
+        self.assertEqual(self.pg.evaluate("window.obra3d.vista().flujo"), 0)
 
-    def test_la_multa_baja_solo_si_aceptan(self):
-        self.abrir("?momento=rescate&segundo=8.8")  # ya decidió, pero el aumento de plazo no está aceptado
-        self.assertEqual(self.texto("#multa b"), uf(DATOS["rescate"]["multa_sin_uf"]))
-        expect(self.pg.locator("#condicion")).to_be_hidden()
+    def test_la_apertura_para_donde_mas_se_separan_el_plan_y_lo_real(self):
+        self.abrir("?momento=sin-actuar")
+        pisos = {t["id"]: t["pisos"][1] - t["pisos"][0] + 1 for t in DATOS["tareas"]}
+        brecha = lambda d: sum((d["plan"][k] - d["sin_actuar"]["avance"][k]) * n for k, n in pisos.items()) / sum(pisos.values())
+        v = self.pg.evaluate("window.obra3d.vista()")
+        self.assertGreaterEqual(v["tp"] - v["tr"] + 1e-6, max(map(brecha, DATOS["dias"])))
+
+    def test_al_cerrar_se_comparan_los_totales(self):
         self.abrir("?momento=rescate")
-        self.assertEqual(self.texto("#multa b"), uf(DATOS["rescate"]["multa_con_uf"]))
-        expect(self.pg.locator("#condicion")).to_contain_text("Si aceptan el aumento de plazo")
-        expect(self.pg.locator("#condicion")).to_contain_text(uf(DATOS["rescate"]["multa_sin_uf"]))
+        r, junto = DATOS["rescate"], lambda s: " ".join(self.texto(s).split())
+        cuesta, multa = round(r["costo_clp"] / 1e6), millones(r["multa_sin_uf"])
+        self.assertEqual(junto(".sin"), f"Sin decidir: arriesga ${millones(MULTA_SIN)} millones en multas")
+        self.assertEqual(junto(".con"), f"Decidiendo a tiempo: cerca de ${cuesta + multa} millones entre multas y financiamiento {cuesta} de financiamiento y {multa} de multas")
+        self.assertEqual(self.texto("#condicion"), f'Si aceptan {round((r["multa_sin_uf"] - r["multa_con_uf"]) / DATOS["multa"]["uf_dia"])} días más, la multa baja a ${millones(r["multa_con_uf"])} millones')
+        expect(self.pg.locator("#letra")).to_contain_text("Proyectado, por confirmar")
+        expect(self.pg.locator("#rotulo")).to_be_in_viewport()
+
+    def test_en_el_ultimo_cuadro_todo_dice_lo_mismo(self):
+        for momento, color in (("sin-actuar", 1), ("rescate", 0)):
+            with self.subTest(momento=momento):
+                self.abrir(f"?momento={momento}", 1920, 1080, "3d")
+                self.asentar()
+                v, agua = self.pg.evaluate("window.obra3d.vista()"), self.pg.evaluate("window.obra3d.agua()")
+                colores = self.pg.evaluate("window.obra3d.escena().colores()")
+                expect(self.pg.locator("#senal")).to_have_text(["Terminada", "Atrasada"][color])
+                self.assertEqual(colores, v["nivel"])
+                self.assertEqual(max(colores.values()), color)
+                cifra = int(self.texto("#caja b").replace("$", "").replace(".", ""))
+                self.assertEqual(cifra, round(v["caja"] / 1e6))
+                self.assertEqual(agua["nivel"] > 0, cifra > 0)
+                self.assertEqual(self.pg.locator("#caja").evaluate("e => e.classList.contains('falta')"), cifra == 0)
+
+    def test_el_plan_original_no_cambia_con_el_rescate(self):
+        planes = []
+        for momento in ("sin-actuar", "rescate"):
+            self.abrir(f"?momento={momento}")
+            planes.append([e.get_attribute("style") for e in self.pg.locator(".b-plan").all()])
+        self.assertEqual(*planes)
+        expect(self.pg.locator("#claves")).to_contain_text("Plan nuevo")
+
+    def test_el_edificio_se_pone_rojo_junto_con_el_cartel(self):
+        self.abrir("?momento=sin-actuar", listo="3d")
+        self.fecha("2027-09-20")  # ya pasó la entrega y faltan pisos
+        self.asentar()
+        expect(self.pg.locator("#senal")).to_have_text("Con multas")
+        self.assertEqual(max(self.pg.evaluate("window.obra3d.escena().colores()").values()), 2)
+
+    def test_los_botones_se_esconden_mientras_corre(self):
+        self.abrir("")
+        self.asentar()
+        expect(self.pg.locator("#tocar")).to_be_hidden()
+        self.pg.keyboard.press("f")
+        expect(self.pg.locator("#tocar")).to_be_visible()
 
     def test_edificio_y_gantt_se_mueven_juntos(self):
         self.abrir("?momento=sin-actuar")
@@ -164,12 +217,19 @@ class Obra(unittest.TestCase):
     def test_tocar_una_barra_ilumina_su_tarea_y_no_mueve_la_fecha(self):
         self.abrir("?momento=sin-actuar")
         antes = self.estado()["t"]
+        expect(self.pg.locator("#nombres span")).to_have_text(["Obra gruesa", "Instalaciones", "Terminaciones", "Ruta crítica"])
+        self.pg.locator(".b-toque").nth(2).focus()
+        self.pg.keyboard.press("Enter")
+        expect(self.pg.locator("#frase")).to_have_text("Terminaciones")
         for t in DATOS["tareas"]:
             with self.subTest(tarea=t["id"]):
+                self.pg.click("#programa")
+                expect(self.pg.locator("#nombres span")).to_have_count(len(DATOS["tareas"]))
+                self.asentar()
                 b = self.pg.locator(f'.b-toque[data-id="{t["id"]}"]')
                 c = b.bounding_box()
                 self.pg.mouse.click(c["x"] + c["width"] * .4, c["y"] + c["height"] * .25)
-                expect(b).to_have_attribute("aria-pressed", "true")
+                expect(self.pg.locator("#programa")).to_have_attribute("aria-expanded", "false")
                 expect(self.pg.locator("#frase")).to_have_text(t["nombre"])
                 self.assertEqual(self.estado()["t"], antes)
         self.pg.keyboard.press("Escape")
@@ -185,14 +245,14 @@ class Obra(unittest.TestCase):
         self.pg.keyboard.press("f")
         expect(self.pg.locator("#frase")).to_have_text(SIN_DECIDIR)
         self.pg.click("#rescatar")
-        self.pg.click("#final")
+        self.pg.keyboard.press("f")
         expect(self.pg.locator("#frase")).to_have_text(DECIDIO)
 
     def test_mover_la_fecha_en_medio_del_rescate_no_deja_un_futuro_a_medias(self):
-        self.abrir("?momento=rescate&segundo=6")
+        self.abrir("?momento=rescate&segundo=3.4")
         self.pg.focus("#fecha")
         self.pg.keyboard.press("ArrowLeft")
-        self.assertEqual((self.estado()["r"], self.estado()["a"]), (1, 1))
+        self.assertEqual((self.estado()["r"], self.estado()["cuentas"]), (1, 2))
 
     def test_la_carta_es_un_borrador_que_se_copia_y_no_se_envia(self):
         self.abrir("?momento=rescate")
@@ -233,7 +293,7 @@ class Obra(unittest.TestCase):
     def test_todo_texto_ajeno_se_muestra_como_texto(self):
         malo = "<img src=x onerror=alert(1)>"
         d = json.loads(json.dumps(DATOS))
-        d["obra"] = d["rotulo"] = d["rescate"]["titulo"] = d["carta"]["texto"] = d["supuestos"][0] = d["tareas"][0]["nombre"] = d["textos"]["multa"] = malo
+        d["obra"] = d["rotulo"] = d["rescate"]["titulo"] = d["carta"]["texto"] = d["supuestos"][0] = d["tareas"][0]["nombre"] = d["textos"]["atraso"] = malo
         pg = self.navegador.new_page()
         self.addCleanup(pg.close)
         pg.route("**/obra3d-datos.json", lambda r: r.fulfill(json=d))

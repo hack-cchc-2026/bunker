@@ -123,7 +123,7 @@ class Simulacion(unittest.TestCase):
         c = D["carta"]["texto"]
         dias = (D["rescate"]["multa_sin_uf"] - D["rescate"]["multa_con_uf"]) // 75
         self.assertIn(f"aumento de plazo de {dias} días", c)
-        for x in ("$", "caja", "banco", "factoring", "ley", "cláusula", "artículo"):
+        for x in ("$", "caja", "banco", "factoring", "financiamiento", "ley", "cláusula", "artículo"):
             self.assertNotIn(x, c.lower())
 
     def test_los_supuestos_se_leen_sin_nombres_de_campos(self):

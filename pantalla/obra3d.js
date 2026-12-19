@@ -20,16 +20,18 @@ async function iniciar() {
     for (const {id} of D.tareas) o.avance[id] = mezcla(a.avance[id], b.avance[id], p); return o;
   }
   const total = av => D.tareas.reduce((s, t) => s + av[t.id] * cuantosPisos(t), 0) / pisosTotal;
-  /** Todo lo que se ve en un momento. t: fecha. r: de 0 (sin decidir) a 1 (con la decisión). a: de 0 a 1, si aceptan el aumento de plazo. */
-  function vista({t, r, a}) {
+  /** Todo lo que se ve en un momento. t: fecha. r: de 0 (sin decidir) a 1 (con la decisión). */
+  function vista({t, r}) {
     const e = entre(t), sin = futuro('sin_actuar', e), con = r ? futuro('rescate', e) : sin, m = (x, y) => mezcla(x, y, r), v = {plan: {}, real: {}, nivel: {}};
     for (const {id} of D.tareas) { v.plan[id] = m(mezcla(e[0].plan[id], e[1].plan[id], e[2]), con.avance[id]); v.real[id] = m(sin.avance[id], con.avance[id]); }
-    const multa = mezcla(m(sin.multa_uf, con.multa_uf), Math.max(0, con.multa_uf - (R.multa_sin_uf - R.multa_con_uf)), a), corre = r < .6 && multa >= 1;
-    for (const {id} of D.tareas) v.nivel[id] = v.real[id] < .999 && v.plan[id] - v.real[id] > TOLERANCIA ? (corre ? 2 : 1) : 0;
-    return {...v, multa, corre, tp: total(v.plan), tr: total(v.real), general: Math.max(...Object.values(v.nivel)), atraso: Math.round(m(sin.atraso_dias, con.atraso_dias)), caja: m(sin.caja_clp, con.caja_clp), falta: m(sin.caja_falta_clp, con.caja_falta_clp), linea: r * con.linea_disponible_clp, flujo: m(sin.flujo, con.flujo), tarde: sin.pago !== 'al_dia', banco: r};
+    const multa = m(sin.multa_uf, con.multa_uf), corre = r < .6 && multa >= 1; // sin el rescate, lo que no está listo después de la entrega ya genera multa
+    for (const {id} of D.tareas) v.nivel[id] = v.real[id] >= .999 ? 0 : corre ? 2 : v.plan[id] - v.real[id] > TOLERANCIA ? 1 : 0;
+    return {...v, multa, tp: total(v.plan), tr: total(v.real), general: Math.max(...Object.values(v.nivel)), atraso: Math.round(m(sin.atraso_dias, con.atraso_dias)), caja: m(sin.caja_clp, con.caja_clp), falta: m(sin.caja_falta_clp, con.caja_falta_clp), linea: r * con.linea_disponible_clp, flujo: m(sin.flujo, con.flujo), tarde: sin.pago !== 'al_dia', banco: r};
   }
-  // Dónde se detiene la apertura: con las multas ya corriendo y todavía distancia entre el plan y lo real.
-  const parada = (() => { const largo = F.entrega_sin_actuar - F.entrega_plan; let mejor = F.entrega_plan, gana = -1; for (let t = F.entrega_plan; t <= F.entrega_sin_actuar; t++) { const v = vista({t, r: 0, a: 0}), g = (v.tp - v.tr) * (.35 + limite((t - F.entrega_plan) / (largo * .4))); if (v.multa >= 1 && g > gana) { gana = g; mejor = t; } } return mejor; })();
+  // Dónde se detiene la apertura: el día en que más se separan el plan y lo real.
+  const parada = (() => { let mejor = F.aviso, gana = -1; for (let t = F.aviso; t <= F.entrega_sin_actuar; t++) { const v = vista({t, r: 0}); if (v.tp - v.tr > gana) { gana = v.tp - v.tr; mejor = t; } } return mejor; })();
+  // El total de cada camino, en millones de pesos: siempre hasta la entrega, nunca a una fecha intermedia.
+  const enPesos = uf => Math.round(uf * D.uf_clp / 1e6), multaSin = Math.max(...dias.map(x => x.sin_actuar.multa_uf)), cuesta = Math.round(R.costo_clp / 1e6), multaCon = enPesos(R.multa_sin_uf), pide = D.multa.uf_dia ? Math.round((R.multa_sin_uf - R.multa_con_uf) / D.multa.uf_dia) : 0;
 
   // ---- Lo fijo ----------------------------------------------------------------------------------------------------------------
   const millones = x => (x / 1e6).toLocaleString('es-CL', {maximumFractionDigits: 1});
@@ -37,68 +39,71 @@ async function iniciar() {
   for (const s of [...D.supuestos, `En el edificio, verde es hasta ${Math.round(TOLERANCIA * 100)} puntos bajo el plan. Ámbar es más atraso que eso. Rojo es atraso con multas corriendo.`, 'El porcentaje total es el promedio de las tareas, según cuántos pisos toma cada una.']) $('#supuestos ul').append(nodo('li', '', s.replaceAll('`', '')));
   $('#mensaje h2').textContent = R.titulo; $('#mensaje p').textContent = R.mensaje; $('#mensaje b').textContent = `Cuesta $${millones(R.costo_clp)} millones`;
   $('#t-carta').textContent = D.carta.asunto; $('#para').textContent = `Para: ${D.carta.para}`; $('#texto-carta').textContent = D.carta.texto; $('#si-aceptan').textContent = R.condicion;
-  $('#tarifa').textContent = D.textos.multa; $('#sin-plazo').textContent = `Si no: ${num.format(R.multa_sin_uf)} UF`;
-  const BIEN = 'La obra va al día', CAMBIO = `Pagarán a ${D.pago.avisado_dias} días, no a ${D.pago.pactado_dias}`, FRENO = 'Sin decidir, la obra se frena', MISMO = 'El mismo día, si decide a tiempo', SIGUE = 'Decidió a tiempo: la obra sigue';
+  
+  $('.sin b').textContent = `$${num.format(enPesos(multaSin))}`; $('.con b').textContent = `$${num.format(cuesta + multaCon)}`; $('.con em').textContent = `${num.format(cuesta)} de financiamiento y ${num.format(multaCon)} de multas`;
+  $('#letra').textContent = `Multas: ${num.format(multaSin)} UF contra ${num.format(R.multa_sin_uf)} UF. Proyectado, por confirmar.`; $('#condicion').textContent = `Si aceptan ${pide} días más, la multa baja a $${num.format(enPesos(R.multa_con_uf))} millones`;
+  const BIEN = 'La obra avanza', CAMBIO = `Pagará a ${D.pago.avisado_dias} días, no a ${D.pago.pactado_dias}`, FRENO = 'Sin decidir, la obra se frena', RITMO = 'La obra retoma su ritmo', SIGUE = 'Decidió a tiempo: la obra sigue', FIN = 'Decidió a tiempo: la obra se terminó';
 
   // ---- Carta Gantt --------------------------------------------------------------------------------------------------------------
-  const G0 = Math.min(t0, ...D.tareas.map(t => dia(t.plan[0]))), G1 = t1, pct = t => (t - G0) / (G1 - G0) * 100, barras = [], nombres = $('#nombres'), filas = $('#filas'); let cuantas = 0;
-  for (const [partida, nombre] of Object.entries(PARTIDAS)) {
-    const pistas = []; // comparten pista las tareas que no se topan en ninguno de los tres programas
-    for (const t of D.tareas.filter(x => x.partida === partida).sort((a, b) => dia(a.plan[0]) - dia(b.plan[0]))) {
-      const g = {plan: t.plan.map(dia), sin: t.sin_actuar.map(dia), con: t.rescate.map(dia)};
-      let p = pistas.find(x => x.todas.every(o => ['plan', 'sin', 'con'].every(k => o[k][1] <= g[k][0] || g[k][1] <= o[k][0]))); if (!p) pistas.push(p = {el: nodo('div', 'fila'), todas: []}); p.todas.push(g);
-      const b = {t, g, plan: nodo('div', `b-plan${t.critica ? ' critica' : ''}`), real: nodo('div', 'b-real'), cola: nodo('div', 'b-cola'), toque: nodo('button', 'b-toque')};
-      b.toque.type = 'button'; b.toque.dataset.id = b.real.dataset.id = b.cola.dataset.id = t.id; b.toque.setAttribute('aria-label', `${t.nombre}${t.critica ? ', ruta crítica' : ''}. Mostrar en el edificio`);
-      p.el.append(b.plan, b.toque, b.cola, b.real); barras.push(b);
-    }
-    if (!pistas.length) continue; const n = nodo('span', '', nombre); n.style.gridRow = `${cuantas + 1} / span ${pistas.length}`; nombres.append(n); cuantas += pistas.length; pistas[0].el.classList.add('primera'); filas.append(...pistas.map(p => p.el));
+  // Cerrada: una barra por partida y la ruta crítica en una línea. Abierta: una barra por tarea del programa.
+  const G0 = Math.min(t0, ...D.tareas.map(t => dia(t.plan[0]))), G1 = t1, pct = t => (t - G0) / (G1 - G0) * 100, nombres = $('#nombres'), filas = $('#filas'); let barras = [], completo = false;
+  const junta = ts => { const u = k => [Math.min(...ts.map(t => dia(t[k][0]))), Math.max(...ts.map(t => dia(t[k][1])))]; return {plan: u('plan'), sin: u('sin_actuar'), con: u('rescate')}; };
+  function armar() {
+    const de = p => D.tareas.filter(t => t.partida === p).sort((a, b) => dia(a.plan[0]) - dia(b.plan[0])), criticas = D.tareas.filter(t => t.critica);
+    const lista = completo ? Object.keys(PARTIDAS).flatMap(p => de(p).map(t => ({nombre: t.nombre, tareas: [t], critica: t.critica}))) : [...Object.entries(PARTIDAS).map(([p, nombre]) => ({nombre, tareas: de(p)})).filter(x => x.tareas.length), {nombre: 'Ruta crítica', tareas: criticas, ruta: true}];
+    barras = lista.map(x => {
+      const b = {...x, ids: x.tareas.map(t => t.id), g: junta(x.tareas), fila: nodo('div', `fila${x.ruta ? ' ruta' : ''}`), plan: nodo('div', `b-plan${x.critica ? ' critica' : ''}`), nuevo: nodo('div', 'b-nuevo'), real: nodo('div', 'b-real'), cola: nodo('div', 'b-cola'), toque: nodo('button', 'b-toque')}; b.id = b.ids.join(' ');
+      b.toque.type = 'button'; for (const e of [b.toque, b.real, b.cola]) e.dataset.id = b.id; b.toque.setAttribute('aria-label', `${x.nombre}${x.critica ? ', ruta crítica' : ''}. Mostrar en el edificio`); b.fila.append(b.plan, b.toque, b.cola, b.real, b.nuevo); return b;
+    });
+    nombres.replaceChildren(...barras.map(b => nodo('span', '', b.nombre))); filas.replaceChildren(...barras.map(b => b.fila)); nombres.style.gridTemplateRows = filas.style.gridTemplateRows = `repeat(${barras.length}, 1fr)`;
+    document.body.classList.toggle('completo', completo); $('#programa').setAttribute('aria-expanded', completo); $('#programa').textContent = completo ? 'Cerrar programa' : 'Ver programa completo';
   }
-  nombres.style.gridTemplateRows = filas.style.gridTemplateRows = `repeat(${cuantas}, 1fr)`;
+  armar();
   function ponerMeses() { const paso = ANGOSTO.matches ? 6 : 3, m = new Date(G0 * DIA); m.setUTCDate(1); $('#meses').replaceChildren(); for (; m / DIA < G1 - 20; m.setUTCMonth(m.getUTCMonth() + 1)) if (m / DIA >= G0 && !(m.getUTCMonth() % paso)) { const s = nodo('span', '', `${MESES[m.getUTCMonth()]}${m.getUTCMonth() && $('#meses').childElementCount ? '' : ` ${m.getUTCFullYear()}`}`); s.style.left = `${pct(m / DIA)}%`; $('#meses').append(s); } }
   ponerMeses(); ANGOSTO.addEventListener('change', ponerMeses);
   const ancho = (el, a, b) => { const l = `${pct(a).toFixed(2)}%`, w = `${Math.max(0, pct(b) - pct(a)).toFixed(2)}%`; if (el.dataset.l !== l + w) { el.dataset.l = l + w; el.style.left = l; el.style.width = w; } };
 
   // ---- El estado y su dibujo --------------------------------------------------------------------------------------------------------
   // frente: la cámara mira de frente. trabaja: la grúa se mueve. foco: tarea elegida en la Gantt.
-  const S = {t: t0, r: 0, a: 0, frente: 0, frase: '', mensaje: false, carta: false, trabaja: true, foco: null};
+  const S = {t: t0, r: 0, cuentas: 0, cond: false, frente: 0, frase: '', mensaje: false, carta: false, trabaja: true, foco: null};
   let V, pausa = true, seq = null, seg = 0, escena = null, ultimo = 0, sucio = true;
-  const pon = (el, x) => { if (el.textContent !== x) el.textContent = x; }, escribir = t => { const f = new Date(t * DIA); return `${f.getUTCDate()} ${MESES[f.getUTCMonth()]} ${f.getUTCFullYear()}`; };
+  const pon = (el, x) => { if (el.textContent !== x) el.textContent = x; }, escribir = (t, largo) => { const f = new Date(t * DIA); if (largo) return f.toLocaleDateString('es-CL', {day: 'numeric', month: 'long', timeZone: 'UTC'}); return `${f.getUTCDate()} ${MESES[f.getUTCMonth()]} ${f.getUTCFullYear()}`; };
   function pintar() {
-    const t = Math.round(S.t * 8) / 8; V = vista({...S, t}); const listo = V.tr > .9995, hecho = S.r >= .999, nivel = V.corre ? 2 : V.general, senal = listo ? 'Obra terminada' : ['Al día', 'Atrasada', 'Con multas'][nivel];
-    document.body.dataset.nivel = nivel; document.body.classList.toggle('espera', !seq && !S.r); pon($('#senal'), senal);
+    const t = Math.round(S.t * 8) / 8; V = vista({...S, t}); const listo = V.tr > .9995, hecho = S.r >= .999, nivel = V.general, senal = listo ? 'Terminada' : nivel ? ['', 'Atrasada', 'Con multas'][nivel] : V.atraso < 1 ? 'Al día' : 'En marcha';
+    document.body.dataset.nivel = nivel; const cuerpo = document.body.classList; cuerpo.toggle('espera', !seq && !S.r); cuerpo.toggle('corriendo', !pausa); cuerpo.toggle('cerrado', S.cuentas > 0); pon($('#senal'), senal);
     pon($('.del-plan b'), `${Math.round(V.tp * 100)} %`); pon($('.del-real b'), `${Math.round(V.tr * 100)} %`);
-    const caben = ANGOSTO.matches ? .2 : .16, medio = limite((V.tp + V.tr) / 2, caben, 1 - caben), arriba = Math.max(Math.min(V.tp, .94), medio + caben / 2), abajo = Math.max(.06, Math.min(V.tr, arriba - caben)); // las dos cifras no se tapan
-    $('.del-plan').style.top = `${(1 - arriba) * 100}%`; $('.del-real').style.top = `${(1 - abajo) * 100}%`; Object.assign($('#regla .hueco').style, {top: `${(1 - V.tp) * 100}%`, height: `${Math.max(0, V.tp - V.tr) * 100}%`});
-    const falta = V.falta >= 5e5; $('#caja').classList.toggle('falta', falta || V.caja + V.linea < 5e5); pon($('#caja small'), falta ? 'Falta para seguir al ritmo' : 'En caja'); pon($('#caja b'), `$${num.format((falta ? V.falta : V.caja) / 1e6)}`);
-    const corta = V.flujo < .05; $('#linea').hidden = V.linea < 5e5; pon($('#linea b'), `$${num.format(V.linea / 1e6)} millones`); $('#pago').classList.toggle('no', corta); $('#pago').classList.toggle('lento', V.tarde && !corta); pon($('#pago'), corta ? 'No está pagando' : `Paga a ${V.tarde ? D.pago.avisado_dias : D.pago.pactado_dias} días`); $('#banco').style.opacity = S.r;
-    const multas = $('#multas').classList; multas.toggle('corre', V.corre); multas.toggle('baja', S.r >= .6); multas.toggle('hecho', hecho && !seq); pon($('#multa b'), num.format(V.multa));
-    $('#condicion').hidden = !S.a || V.multa < 1; $('#tarifa').hidden = !!S.r; pon($('#atraso b'), num.format(V.atraso)); pon($('#atraso span'), V.atraso === 1 ? 'día de atraso' : 'días de atraso');
-    pon($('#rescatar'), hecho && !seq ? 'Repetir el rescate' : 'Rescatar la obra'); $('#ver-carta').hidden = !S.carta; $('#mensaje').hidden = !S.mensaje; $('#frase').classList.toggle('larga', !S.foco && S.frase.length > 38); pon($('#frase'), S.foco ? D.tareas.find(x => x.id === S.foco).nombre : S.frase);
+    const vacia = V.caja < 5e5, linea = V.linea >= 5e5, falta = V.falta >= 5e5; $('#caja').classList.toggle('falta', vacia && !linea); pon($('#caja b'), `$${num.format(V.caja / 1e6)}`);
+    $('#linea').hidden = !linea && !falta; $('#linea').classList.toggle('pide', !linea); pon($('#linea'), linea ? `Más $${num.format(V.linea / 1e6)} millones de línea del banco` : falta ? `Para seguir al ritmo se necesitan $${num.format(V.falta / 1e6)} millones` : '');
+    $('#pago').classList.toggle('no', V.tarde); pon($('#pago'), V.tarde ? `Pagará a ${D.pago.avisado_dias} días` : `Paga a ${D.pago.pactado_dias} días`); $('#banco').style.opacity = S.r;
+    $('#atraso').hidden = S.cuentas > 0; pon($('#atraso b'), num.format(V.atraso)); pon($('#atraso span'), V.atraso === 1 ? 'día de atraso' : 'días de atraso');
+    $('#cuentas').hidden = !S.cuentas; $('.con').classList.toggle('ya', S.cuentas > 1); $('#letra').hidden = S.cuentas < 2; $('#condicion').hidden = !S.cond;
+    pon($('#rescatar'), hecho ? 'Repetir el rescate' : 'Rescatar la obra'); $('#ver-carta').hidden = !S.carta; $('#mensaje').hidden = !S.mensaje; $('#frase').classList.toggle('larga', !S.foco && S.frase.length > 40); $('#frase').classList.toggle('media', !S.foco && S.frase.length > 31 && S.frase.length <= 40); pon($('#frase'), S.foco ? barras.find(x => x.id === S.foco)?.nombre ?? S.foco_nombre : S.frase);
     for (const b of barras) {
-      const p = [0, 1].map(i => mezcla(b.g.plan[i], b.g.con[i], S.r)), q = [0, 1].map(i => mezcla(b.g.sin[i], b.g.con[i], S.r)), va = limite(t, ...q), e = V.nivel[b.t.id];
-      ancho(b.plan, ...p); ancho(b.toque, ...p); ancho(b.real, q[0], va); ancho(b.cola, va, q[1]); b.cola.style.opacity = t > F.aviso ? .8 : 0; if (b.real.dataset.e !== `${e}`) b.real.dataset.e = b.cola.dataset.e = e;
-      b.toque.setAttribute('aria-pressed', S.foco === b.t.id); for (const x of [b.plan, b.real, b.cola]) x.classList.toggle('apagada', !!S.foco && S.foco !== b.t.id);
+      const p = [0, 1].map(i => mezcla(b.g.plan[i], b.g.con[i], S.r)), o = b.g.plan, q = [0, 1].map(i => mezcla(b.g.sin[i], b.g.con[i], S.r)), va = limite(t, ...q), e = Math.max(...b.ids.map(id => V.nivel[id]));
+      ancho(b.plan, ...o); ancho(b.toque, ...o); ancho(b.nuevo, ...p); b.nuevo.hidden = !S.r; ancho(b.real, q[0], va); ancho(b.cola, va, q[1]); b.cola.style.opacity = t > F.aviso ? .8 : 0; b.real.dataset.e = e; b.cola.dataset.e = Math.max(e, S.r < .6 && q[1] - o[1] > 7 ? 1 : 0); // lo que viene: ámbar si va a terminar tarde
+     
+      b.toque.setAttribute('aria-pressed', S.foco === b.id); for (const x of [b.plan, b.nuevo, b.real, b.cola]) x.classList.toggle('apagada', !!S.foco && S.foco !== b.id);
     }
     const f = $('#fecha'), o = $('#fecha output'), lugar = pct(limite(t, G0, G1)); f.style.left = `${lugar}%`; pon(o, escribir(t)); const media = o.offsetWidth / 2 + 4, campo = $('#cancha').clientWidth, px = lugar / 100 * campo; o.style.setProperty('--corre', `${Math.max(0, media - px) - Math.max(0, px + media - campo)}px`);
     for (const [k, x] of Object.entries({valuemin: t0, valuemax: t1, valuenow: Math.round(t), valuetext: `${escribir(t)}. Real ${Math.round(V.tr * 100)} %, plan ${Math.round(V.tp * 100)} %. ${senal}`})) f.setAttribute(`aria-${k}`, x);
-    pon($('#tocar'), pausa ? 'Reproducir' : 'Pausar'); $('#final').disabled = !seq; if (!escena) plano();
+    $('.k-nuevo').hidden = !S.r; pon($('#tocar'), pausa ? 'Reproducir' : 'Pausar'); $('#final').hidden = !seq; if (!escena) plano();
   }
 
   // ---- Las dos secuencias: cada una es una función del segundo en que va. Saltar al final es pedir el último -----------------------------
-  const ABRIR = {dura: 19.5, en(s) {
-    S.r = S.a = 0; S.carta = S.mensaje = false; const avanza = (s - 8) / 9;
-    S.t = s < 5 ? mezcla(t0, F.aviso, limite((s - .3) / 4.7)) : s < 8 ? mezcla(F.aviso, F.aviso + 10, (s - 5) / 3) : mezcla(F.aviso + 10, parada, mezcla(limite(avanza), suave(avanza), .5));
-    S.frase = s < .6 ? '' : s < 5 ? BIEN : s < 11 ? CAMBIO : s < 16 ? D.textos.atraso : FRENO; S.trabaja = s < 16; S.frente = s < 13 ? 0 : 1;
+  const ABRIR = {dura: 15, en(s) {
+    S.r = S.cuentas = 0; S.carta = S.mensaje = S.cond = false; const avanza = (s - 7.2) / 5.4;
+    S.t = s < 4.4 ? mezcla(t0, F.aviso, limite((s - .3) / 4.1)) : s < 7.2 ? mezcla(F.aviso, F.aviso + 12, (s - 4.4) / 2.8) : mezcla(F.aviso + 12, parada, mezcla(limite(avanza), suave(avanza), .5));
+    S.frase = s < .5 ? '' : s < 4.4 ? BIEN : s < 9 ? CAMBIO : s < 12.2 ? D.textos.atraso : FRENO; S.trabaja = s < 12.2; S.frente = s < 10 ? 0 : 1;
   }};
-  const rescatar = desde => ({dura: 14, en(s) {
-    S.t = mezcla(desde, parada, tramo(s, 0, 1)); S.r = tramo(s, 4, 8.4); S.a = tramo(s, 9, 12);
-    S.mensaje = s > .2 && s < 4.4; S.frase = s < 4.4 ? '' : s < 11.6 ? MISMO : SIGUE; S.carta = s > 12; S.trabaja = s > 4 && s < 12; S.frente = 1;
+  const rescatar = desde => ({dura: 10, en(s) {
+    S.t = s < 4 ? mezcla(desde, parada, tramo(s, 0, .7)) : mezcla(parada, F.entrega_rescate, tramo(s, 3.8, 7)); S.r = tramo(s, 2.5, 4.3); S.cuentas = s < 5.2 ? 0 : s < 6.8 ? 1 : 2; S.cond = s > 8.2;
+    S.mensaje = s > .2 && s < 2.8; S.frase = s < 2.8 ? '' : s < 7 ? RITMO : FIN; S.carta = s > 8.8; S.trabaja = s > 2.8 && s < 7; S.frente = 1;
   }});
   function correr(x) { seq = x; seg = 0; pausa = false; S.foco = null; x.en(0); if (LENTO.matches) saltar(); sucio = true; }
   function saltar() { if (seq) { seq.en(seq.dura); seq = null; pausa = true; S.trabaja = false; } sucio = true; }
   // Si alguien toma el control en medio de una secuencia, queda en uno de los dos futuros, no a medio camino.
-  function soltar() { if (seq && seq !== ABRIR) { S.r = S.a = 1; S.carta = true; } seq = null; pausa = true; S.mensaje = S.trabaja = false; S.frente = 1; }
-  const decir = () => { S.frase = S.r ? SIGUE : S.t > F.aviso ? FRENO : BIEN; };
+  function soltar() { if (seq && seq !== ABRIR) { S.r = 1; S.cuentas = 2; S.carta = S.cond = true; } seq = null; pausa = true; S.mensaje = S.trabaja = false; S.frente = 1; }
+  const decir = () => { S.frase = S.r ? (S.t >= F.entrega_rescate ? FIN : SIGUE) : S.t > F.aviso ? FRENO : BIEN; };
   function mover(t) { soltar(); S.foco = null; S.t = limite(Math.round(t), t0, t1); decir(); sucio = true; }
 
   // ---- Edificio sin 3D: la misma información, vista de frente ---------------------------------------------------------------------------------
@@ -106,8 +111,9 @@ async function iniciar() {
     const s = $('#plano'), NS = 'http://www.w3.org/2000/svg', orden = Object.keys(PARTIDAS), alto = 100 / D.pisos, c = ['#2fd694', '#ffbf2e', '#ff4433'], partes = [], defs = document.createElementNS(NS, 'defs');
     const caja = (x, y, w, h, o) => { const e = document.createElementNS(NS, 'rect'); for (const [k, v] of Object.entries({x, y, width: w, height: h, ...o})) e.setAttribute(k, v); return e; };
     for (const i of [0, 1, 2]) { const p = document.createElementNS(NS, 'pattern'); for (const [k, v] of Object.entries({id: `trama${i}`, width: 3, height: 3, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)'})) p.setAttribute(k, v); p.append(caja(0, 0, 3, 3, {fill: c[i]})); if (i) p.append(caja(0, 0, i === 1 ? .7 : 1.5, 3, {opacity: .45})); defs.append(p); }
+    const elegida = id => !S.foco || S.foco.split(' ').includes(id);
     for (const t of D.tareas) {
-      const [a, b] = t.pisos, n = b - a + 1, juntas = D.tareas.filter(o => o.partida === t.partida && o.pisos[0] <= b && o.pisos[1] >= a), h = (alto - .7) / juntas.length, fila = juntas.length - 1 - juntas.indexOf(t), peor = S.foco ? V.nivel[t.id] : Math.max(...juntas.map(o => V.nivel[o.id])), x = 1 + orden.indexOf(t.partida) * 33, op = S.foco && S.foco !== t.id ? .15 : 1;
+      const [a, b] = t.pisos, n = b - a + 1, juntas = D.tareas.filter(o => o.partida === t.partida && o.pisos[0] <= b && o.pisos[1] >= a), h = (alto - .7) / juntas.length, fila = juntas.length - 1 - juntas.indexOf(t), peor = S.foco ? V.nivel[t.id] : Math.max(...juntas.map(o => V.nivel[o.id])), x = 1 + orden.indexOf(t.partida) * 33, op = elegida(t.id) ? 1 : .15;
       for (let p = a; p <= b; p++) {
         const y = 102 - p * alto + fila * h, plan = limite(V.plan[t.id] * n - (p - a)), real = limite(V.real[t.id] * n - (p - a)), o = {fill: 'none', stroke: '#cfe4ff'};
         partes.push(caja(x, y, 32, h - .25, {...o, 'stroke-width': .15, opacity: .4 * op})); if (plan > .01) partes.push(caja(x, y, 32 * plan, h - .25, {...o, fill: '#cfe4ff', 'fill-opacity': .13, 'stroke-width': .4, opacity: op})); if (real > .01) partes.push(caja(x, y, 32 * real, h - .25, {fill: `url(#trama${peor})`, opacity: op}));
@@ -120,8 +126,9 @@ async function iniciar() {
   const agua = {nivel: 1, pago: 1, sale: 1, banco: 0, linea: 0, fase: 0}, N = 30, lf = $('#flujo'), g = lf.getContext('2d');
   function flujo(dt, quieto) {
     const an = lf.clientWidth, px = Math.min(devicePixelRatio, 2); if (!an) return; if (lf.width !== Math.round(an * px)) { lf.width = Math.round(an * px); lf.height = Math.round(lf.clientHeight * px); }
-    const chico = ANGOSTO.matches, va = (x, meta, v) => quieto ? meta : x + (meta - x) * (1 - Math.exp(-dt * v)), e = chico ? .44 : an / 640, corta = V.flujo < .05, rojo = V.linea < 5e5 && (V.falta >= 5e5 || V.caja < 5e5);
-    agua.nivel = va(agua.nivel, limite(V.caja / lleno), 7); agua.pago = va(agua.pago, V.flujo, 4); agua.sale = va(agua.sale, V.caja + V.linea > lleno * .01 && V.tr < .999 ? 1 : 0, 4); agua.linea = va(agua.linea, V.linea / lleno, 7); agua.banco = va(agua.banco, V.banco, 4); if (!quieto) agua.fase += dt;
+    const chico = ANGOSTO.matches, va = (x, meta, v) => quieto ? meta : x + (meta - x) * (1 - Math.exp(-dt * v)), e = chico ? .44 : an / 640, corta = V.flujo < .05, rojo = V.linea < 5e5 && V.caja < 5e5;
+    agua.nivel = V.caja < 5e5 ? 0 : limite(V.caja / lleno); // sin demora: el estanque y la cifra dicen lo mismo en el mismo cuadro
+    agua.pago = va(agua.pago, V.flujo, 4); agua.sale = V.caja + V.linea >= 5e5 && V.tr < .999 ? 1 : 0; agua.linea = V.linea / lleno; agua.banco = va(agua.banco, V.banco, 4); if (!quieto) agua.fase += dt;
     g.setTransform(px * e, 0, 0, px * e, chico ? -22 * px : 0, chico ? -6 * px : 0); g.clearRect(0, 0, 900, 900); g.lineCap = 'round';
     const trazo = (color, grueso, ...l) => { g.strokeStyle = color; g.lineWidth = grueso; g.beginPath(); for (let i = 0; i < l.length; i += 2) g[i ? 'lineTo' : 'moveTo'](l[i], l[i + 1]); g.stroke(); }, rect = (color, ...l) => { g.fillStyle = color; for (const q of l) g.fillRect(...q); }, TUBO = 'rgba(150,200,188,.17)';
     // Quienes ponen la plata: la inmobiliaria y, con la decisión, el banco y el factoring.
@@ -159,8 +166,9 @@ async function iniciar() {
   // ---- Controles -------------------------------------------------------------------------------------------------------------------------------------
   const repetir = () => correr(ABRIR), rescate = () => { if (S.r) S.t = parada; correr(rescatar(S.t)); };
   function alternar() { if (pausa && !seq) { const fin = S.r ? F.entrega_rescate : F.entrega_sin_actuar; if (S.t >= fin - 1) S.t = t0; S.frente = 1; S.foco = null; } pausa = !pausa; sucio = true; }
-  function elegir(id) { const otra = S.foco !== id; soltar(); S.foco = otra ? id : null; if (!otra) decir(); sucio = true; }
-  $('#rescatar').onclick = rescate; $('#inicio').onclick = repetir; $('#final').onclick = saltar; $('#tocar').onclick = alternar;
+  function elegir(id) { const otra = S.foco !== id; soltar(); S.foco = otra ? id : null; S.foco_nombre = barras.find(b => b.id === id)?.nombre; if (!otra) decir(); if (completo && otra) { completo = false; armar(); } // se cierra para dejar ver el edificio
+    sucio = true; }
+  $('#rescatar').onclick = rescate; $('#inicio').onclick = repetir; $('#final').onclick = saltar; $('#tocar').onclick = alternar; $('#programa').onclick = () => { if (seq) { soltar(); decir(); } completo = !completo; S.foco = null; armar(); sucio = true; };
   // Un solo control del tiempo: se arrastra en cualquier parte de la Gantt. Un toque sin arrastrar, sobre una barra, la elige.
   const cancha = $('#cancha'), fechaEn = x => { const c = cancha.getBoundingClientRect(); return G0 + limite((x - c.left) / c.width) * (G1 - G0); }; let toque = null;
   cancha.addEventListener('pointerdown', e => { if (e.button) return; toque = {x: e.clientX, id: e.target.closest('[data-id]')?.dataset.id, mueve: false}; cancha.setPointerCapture(e.pointerId); if (!toque.id) { e.preventDefault(); $('#fecha').focus({preventScroll: true}); toque.mueve = true; if (!e.target.closest('#fecha')) mover(fechaEn(e.clientX)); } });
@@ -183,9 +191,9 @@ async function iniciar() {
   correr(ABRIR); if (momento === 'sin-actuar' || momento === 'rescate') saltar(); if (momento === 'rescate') { rescate(); saltar(); }
   if (p.has('segundo')) { correr(momento === 'rescate' ? rescatar(parada) : ABRIR); if (seq) { seg = limite(Number(p.get('segundo')) || 0, 0, seq.dura); seq.en(seg); pausa = true; } } pintar();
   if (p.get('3d') !== 'no') try {
-    const {crear} = await import('./obra3d-escena.js'), E = crear($('#lienzo'), D), medir = () => { E.medir($('#edificio')); sucio = true; }; medir(); new ResizeObserver(medir).observe($('#edificio')); addEventListener('resize', medir); escena = E; $('#plano').style.display = 'none';
+    const {crear} = await import('./obra3d-escena.js'), E = crear($('#lienzo'), D), medir = () => { E.medir($('#hueco')); sucio = true; }; medir(); new ResizeObserver(medir).observe($('#hueco')); addEventListener('resize', medir); escena = E; $('#plano').style.display = 'none';
     $('#lienzo').addEventListener('webglcontextlost', () => { escena = null; $('#lienzo').hidden = true; sucio = true; });
   } catch { escena = null; $('#lienzo').hidden = true; console.info('Sin 3D: queda el edificio de frente.'); }
-  await document.fonts.ready; sucio = true; document.body.dataset.listo = escena ? '3d' : 'plano'; window.obra3d = {estado: () => ({...S, parada, seq: !!seq, pausa}), vista: () => V, escena: () => escena}; requestAnimationFrame(ms => { ultimo = ms; cuadro(ms); });
+  await document.fonts.ready; sucio = true; document.body.dataset.listo = escena ? '3d' : 'plano'; window.obra3d = {estado: () => ({...S, parada, seq: !!seq, pausa}), vista: () => V, agua: () => ({...agua}), escena: () => escena}; requestAnimationFrame(ms => { ultimo = ms; cuadro(ms); });
 }
 iniciar().catch(e => { console.error(e); $('#falla').hidden = false; });

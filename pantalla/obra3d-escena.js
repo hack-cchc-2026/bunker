@@ -12,16 +12,16 @@ function material(rugoso, mezcla, brillo, tono = 1) {
   const m = new T.MeshStandardMaterial({roughness: rugoso, metalness: 0});
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, {uV: {value: new T.Color(VERDE)}, uA: {value: new T.Color(AMBAR)}, uR: {value: new T.Color(ROJO)}, uMezcla: {value: mezcla}, uBrillo: {value: brillo}, uTono: {value: tono}});
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aDato; varying vec2 vDato; varying vec3 vLugar;')
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aDato; varying vec3 vDato; varying vec3 vLugar;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvDato=aDato; vLugar=(instanceMatrix*vec4(position,1.)).xyz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vDato; varying vec3 vLugar; uniform vec3 uV,uA,uR; uniform float uMezcla,uBrillo,uTono; vec3 tinte;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vDato; varying vec3 vLugar; uniform vec3 uV,uA,uR; uniform float uMezcla,uBrillo,uTono; vec3 tinte;')
       .replace('#include <color_fragment>', `#include <color_fragment>
         float am=clamp(vDato.x,0.,1.), ro=clamp(vDato.x-1.,0.,1.);
         tinte=mix(mix(uV,uA,am),uR,ro);
         float d=(vLugar.x+vLugar.y-vLugar.z)*.82, w=fwidth(d)*1.2, f=abs(fract(d)-.5)*2.;
         float raya=smoothstep(mix(.74,.5,ro)-w,mix(.74,.5,ro)+w,f)*am;
         tinte=mix(tinte,tinte*mix(.42,.2,ro),raya)*uTono*mix(.72,1.08,clamp(vLugar.y/16.,0.,1.));
-        diffuseColor.rgb=mix(tinte,vec3(.33,.36,.36),uMezcla)*(1.+min(vDato.y,0.)*.86);`)
+        diffuseColor.rgb=mix(mix(tinte,vec3(.33,.36,.36),uMezcla),vec3(.085,.11,.115),vDato.z)*(1.+min(vDato.y,0.)*.8); tinte*=1.-vDato.z;`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=tinte*(uBrillo*(1.+min(vDato.y,0.))+max(vDato.y,0.)*.55);');
   };
   return m;
@@ -29,7 +29,7 @@ function material(rugoso, mezcla, brillo, tono = 1) {
 // El plan: casi transparente, con los bordes dibujados.
 function fantasma() {
   return new T.ShaderMaterial({transparent: true, depthWrite: false, uniforms: {uC: {value: new T.Color(PLAN)}, uPx: {value: 1}},
-    vertexShader: 'attribute vec2 aDato; varying vec2 vUv,vDato; void main(){vUv=uv;vDato=aDato;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}',
+    vertexShader: 'attribute vec3 aDato; varying vec2 vUv,vDato; void main(){vUv=uv;vDato=aDato.xy;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}',
     fragmentShader: `varying vec2 vUv,vDato; uniform vec3 uC; uniform float uPx;
       void main(){vec2 e=min(vUv,1.-vUv)/fwidth(vUv); float l=1.-smoothstep(1.4*uPx,2.4*uPx,min(e.x,e.y)); float a=max(l*vDato.x,vDato.y); if(a<.004)discard; gl_FragColor=vec4(uC,a);}`});
 }
@@ -81,7 +81,7 @@ export function crear(lienzo, datos) {
     }
   }
   const mallas = {}, nuevo = (clave, piezas, mat) => {
-    const geo = caja.clone(), dato = new T.InstancedBufferAttribute(new Float32Array(piezas.length * 2), 2).setUsage(T.DynamicDrawUsage); geo.setAttribute('aDato', dato);
+    const geo = caja.clone(), dato = new T.InstancedBufferAttribute(new Float32Array(piezas.length * 3), 3).setUsage(T.DynamicDrawUsage); geo.setAttribute('aDato', dato);
     const m = new T.InstancedMesh(geo, mat, Math.max(1, piezas.length)); m.count = piezas.length; m.frustumCulled = false; m.instanceMatrix.setUsage(T.DynamicDrawUsage); escena.add(m);
     return mallas[clave] = {m, piezas, dato};
   };
@@ -107,8 +107,8 @@ export function crear(lienzo, datos) {
   const peso = new T.Mesh(caja, new T.MeshStandardMaterial({color: '#48645d', roughness: .8})); peso.scale.set(1, 1, .8); peso.position.set(-3, -1, 0); const cable = puntos([[0, 0, 0], [0, -1, 0]]), carga = new T.Mesh(caja, peso.material); carga.scale.set(1.1, .3, .7); pluma.add(peso, cable, carga); cable.position.x = carga.position.x = 6.4;
   grua.position.set(-ANCHO / 2 - 1.9, 0, -2.2); escena.add(grua);
 
-  const tareas = Object.fromEntries(datos.tareas.map(t => [t.id, {color: 0, foco: 0, oculta: 0, partida: t.partida}]));
-  let giro = .5, reloj = 0, vuelta = 0, marcha = 0, rect = null, antes = '', nitidez = Math.min(devicePixelRatio, 2), cuadros = 0, desde = 0;
+  const tareas = Object.fromEntries(datos.tareas.map(t => [t.id, {color: 0, foco: 0, oculta: 0, apagada: 0, partida: t.partida}]));
+  let giro = .5, reloj = 0, vuelta = 0, marcha = 0, rect = null, antes = '', nitidez = Math.min(devicePixelRatio, 2), cuadros = 0, desde = 0, previo = 0;
   const va = (x, meta, k) => Math.abs(meta - x) < .002 ? meta : x + (meta - x) * k;
 
   function medir(hueco) {
@@ -120,9 +120,12 @@ export function crear(lienzo, datos) {
   function pintar(v, dt, quieto) {
     if (!rect) return false;
     const k = quieto ? 1 : 1 - Math.exp(-dt * 5); let mueve = false;
+    const elegidas = v.foco?.split(' ');
     for (const [id, t] of Object.entries(tareas)) {
-      const c = va(t.color, v.nivel[id], k), f = va(t.foco, !v.foco ? 0 : v.foco === id ? 1 : -1, k), o = va(t.oculta, v.foco && v.foco !== id && t.partida !== 'obra_gruesa' ? 1 : 0, k);
-      if (c !== t.color || f !== t.foco || o !== t.oculta) mueve = true; Object.assign(t, {color: c, foco: f, oculta: o});
+      const c = v.nivel[id], f = va(t.foco, !elegidas ? 0 : elegidas.includes(id) ? 1 : -1, k), o = va(t.oculta, elegidas && !elegidas.includes(id) && t.partida !== 'obra_gruesa' ? 1 : 0, k),
+        // La estructura ya lista se apaga cuando la obra se frena: así se ven los pisos que faltan por terminar.
+        a = va(t.apagada, t.partida === 'obra_gruesa' && v.general && v.real[id] > .999 && !(elegidas?.includes(id)) ? 1 : 0, k);
+      if (c !== t.color || f !== t.foco || o !== t.oculta || a !== t.apagada) mueve = true; Object.assign(t, {color: c, foco: f, oculta: o, apagada: a});
     }
     const firma = JSON.stringify([v.plan, v.real]);
     if (mueve || firma !== antes) {
@@ -134,7 +137,7 @@ export function crear(lienzo, datos) {
           if (espectro) {
             const f = limite(v.plan[p.tarea] * p.total - p.parte) * (1 - real) * p.fuerza * (t.foco < 0 ? 1 + t.foco * .85 : 1);
             const s = f > .01 ? 1 : 0; m.setMatrixAt(i, M.compose(V.set(p.x, p.y, p.z), Q, E.set(p.sx * s, p.sy * s, p.sz * s))); dato.setXY(i, f, f * .2);
-          } else { const s = suave(real) * (1 - t.oculta); m.setMatrixAt(i, M.compose(V.set(p.x, p.y, p.z), Q, E.set(s ? p.sx : 0, p.sy * s, s ? p.sz : 0))); dato.setXY(i, v.foco ? t.color : Math.max(...p.juntas.map(q => tareas[q].color)), t.foco); }
+          } else { const s = suave(real) * (1 - t.oculta); m.setMatrixAt(i, M.compose(V.set(p.x, p.y, p.z), Q, E.set(s ? p.sx : 0, p.sy * s, s ? p.sz : 0))); dato.setXYZ(i, v.foco ? t.color : Math.max(...p.juntas.map(q => tareas[q].color)), t.foco, t.apagada); }
         });
         m.instanceMatrix.needsUpdate = dato.needsUpdate = true;
       }
@@ -147,9 +150,9 @@ export function crear(lienzo, datos) {
     const tan = Math.tan(camara.fov * Math.PI / 360), alto = (TOPE + 4.4) / (rect.hh / rect.h), ancho = 20 / (rect.hw / rect.h), d = Math.max(alto, ancho) / 2 / tan + FONDO / 2, mira = TOPE / 2 + .9;
     camara.position.set(Math.sin(giro) * d, mira + d * .13, Math.cos(giro) * d); camara.lookAt(0, mira, 0);
     if (mueve || quieto) r.render(escena, camara);
-    // Si el equipo no alcanza 40 cuadros por segundo, baja la nitidez.
-    cuadros++; const ya = performance.now(); if (ya - desde > 2500) { if (desde && cuadros / (ya - desde) * 1000 < 40 && nitidez > .8) { nitidez = Math.max(.75, nitidez - .25); r.setPixelRatio(nitidez); gris.uniforms.uPx.value = nitidez; } cuadros = 0; desde = ya; }
+    // Si el equipo no alcanza 40 cuadros por segundo, baja la nitidez. Una pausa larga (otra pestaña) no cuenta.
+    const ya = performance.now(); if (ya - previo > 600) { cuadros = 0; desde = ya; } previo = ya; cuadros++; if (ya - desde > 2500) { if (desde && cuadros / (ya - desde) * 1000 < 40 && nitidez > .8) { nitidez = Math.max(.75, nitidez - .25); r.setPixelRatio(nitidez); gris.uniforms.uPx.value = nitidez; } cuadros = 0; desde = ya; }
     return mueve;
   }
-  return {medir, pintar, piezas: () => Object.fromEntries(Object.entries(mallas).map(([k, x]) => [k, x.piezas.length])), info: r.info};
+  return {medir, pintar, colores: () => Object.fromEntries(Object.entries(tareas).map(([k, t]) => [k, t.color])), piezas: () => Object.fromEntries(Object.entries(mallas).map(([k, x]) => [k, x.piezas.length])), info: r.info};
 }

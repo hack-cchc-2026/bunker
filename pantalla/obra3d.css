@@ -20,51 +20,50 @@ html{font-size:min(.5208333vw,.9259259vh)}
 #plata{left:0;top:9rem;width:64rem;height:72rem;pointer-events:none}#flujo{position:absolute;inset:0;width:100%;height:100%}
 #quien{position:absolute;left:20rem;top:2.6rem;font-weight:600;color:#fff;line-height:1.2}#pago{display:block;font-style:normal;color:var(--verde)}#pago.no{color:#ff8a75}#pago.lento{color:var(--ambar)}
 #banco{position:absolute;left:32.4rem;top:13.6rem;font-size:2.4rem;font-weight:600;color:#b5dcff;opacity:0;white-space:nowrap}
-.cifra-grande{color:#fff}.cifra-grande b{font:700 11.6rem/.92 BC;font-variant-numeric:tabular-nums;letter-spacing:-.01em}.cifra-grande small{display:block;font-size:2.8rem;color:#c4d6d0;font-weight:600}.cifra-grande span{font:700 3.6rem/1 BC;margin-left:.8rem}
+.cifra-grande{color:#fff}.cifra-grande b{font:700 9.8rem/.9 BC;font-variant-numeric:tabular-nums;letter-spacing:-.01em}.cifra-grande small{display:block;font-size:2.8rem;color:#c4d6d0;font-weight:600}.cifra-grande span{font:700 3.6rem/1 BC;margin-left:.8rem}
 #caja{position:absolute;left:6rem;top:52.8rem;white-space:nowrap}.falta{color:#ff6a57}.falta small{color:#ff9d8f}
 
-#linea{position:absolute;left:6rem;top:67rem;font-size:2.6rem;color:#b5dcff;white-space:nowrap}#frase.larga{font-size:4.2rem}
+#linea{position:absolute;left:6rem;top:65.4rem;width:36rem;font-size:2.6rem;line-height:1.15;color:#b5dcff}#linea.pide{color:#ffd08a}#frase.media{font-size:5.2rem}#frase.larga{font-size:3.6rem}
 
 /* El edificio */
-#edificio{left:48rem;top:9rem;width:96rem;height:71rem;pointer-events:none}#plano{position:absolute;left:8rem;top:3rem;width:66rem;height:67rem}
-#senal{position:absolute;right:0;top:0;display:flex;align-items:center;gap:1.2rem;font:700 3.8rem/1 BC;color:var(--nivel);transition:color .6s}
-#senal::before{content:"";width:2.6rem;height:2.6rem;background:currentColor;border-radius:50%}[data-nivel="1"] #senal::before{border-radius:0;clip-path:polygon(50% 0,100% 100%,0 100%)}[data-nivel="2"] #senal::before{border-radius:0}
-#regla{position:absolute;right:1.6rem;top:9rem;bottom:1rem;width:15rem}
-#regla::before{content:"";position:absolute;left:0;top:0;bottom:0;width:.4rem;background:#31504a}
-#regla .hueco{position:absolute;left:0;width:2.4rem;background:repeating-linear-gradient(-45deg,var(--nivel) 0 .6rem,transparent .6rem 1.2rem);border:.2rem solid var(--nivel);border-width:.2rem 0;border-top-color:var(--plan)}
-#regla p{position:absolute;left:3.6rem;transform:translateY(-50%);white-space:nowrap;line-height:1}#regla small{display:block;font-size:2.6rem;font-weight:600}#regla b{font:700 5.2rem/1 BC;font-variant-numeric:tabular-nums}
-.del-plan{color:var(--plan)}.del-real{color:var(--nivel)}
+#edificio{left:48rem;top:9rem;width:96rem;height:71rem;pointer-events:none}#hueco{position:absolute;inset:0}#plano{position:absolute;left:8rem;top:3rem;width:66rem;height:67rem}
+#hueco{position:absolute;inset:0}#plano{position:absolute;left:10rem;top:3rem;width:60rem;height:67rem}
 
-/* Las multas, el rescate y la carta */
-#multas{left:148rem;top:11rem;width:38rem}#multa{white-space:nowrap;color:#5f7a73;transition:color .5s}#multa b{font-size:15.4rem}#multa small{color:#93aca5}
-#multas.corre #multa{color:var(--rojo);text-shadow:0 0 5rem rgb(255 68 51/.5)}#multas.corre #multa small{color:#ffb5aa}
-#multas.baja #multa{color:#fff;text-shadow:none}
-#condicion{font-weight:600;font-size:3rem;line-height:1.15;color:#fff;border-left:.5rem solid var(--verde);padding-left:1.4rem;margin:.6rem 0 1.4rem}
-#condicion small{display:block;font-size:2.4rem;font-weight:400;color:#c4d6d0;margin-top:.5rem}#tarifa{font-size:2.4rem;color:#a9c0b9}#multas:not(.corre) #tarifa{visibility:hidden}
-#atraso{font-size:3rem;color:#c4d6d0;margin-top:.8rem}#atraso b{font:700 5rem/1 BC;color:#fff}
-#rescatar{font:700 4.4rem/1 BC;width:100%;min-height:10rem;margin-top:3.4rem;background:var(--or)}#rescatar:hover{background:#ff8f52}
+/* A la derecha: cómo va la obra, y al cerrar, el total de los dos caminos */
+#lado{left:122rem;top:10.4rem;width:64rem;display:flex;flex-direction:column}
+#senal{display:flex;align-items:center;gap:1.6rem;font:700 6rem/1 BC;color:var(--nivel)}
+#senal::before{content:"";flex:none;width:3.8rem;height:3.8rem;background:currentColor;border-radius:50%}[data-nivel="1"] #senal::before{border-radius:0;clip-path:polygon(50% 0,100% 100%,0 100%)}[data-nivel="2"] #senal::before{border-radius:0}
+#avance{font:700 4.6rem/1.1 BC;margin-top:1.2rem;white-space:nowrap;font-variant-numeric:tabular-nums;color:#93aca5}#avance i{font-style:normal}.del-plan{color:var(--plan)}.del-real{color:var(--nivel)}
+#atraso{margin-top:3.4rem;font-size:4rem;line-height:1;color:#dbe8e3}#atraso b{display:block;font:700 22rem/.86 BC;color:#fff;font-variant-numeric:tabular-nums;margin-left:-.6rem;margin-bottom:1.4rem}
+#cuentas{display:grid;grid-template-columns:1fr 1fr;gap:3rem;margin-top:2rem}#cuentas p{border-top:.5rem solid;padding-top:1rem;animation:hoja .7s cubic-bezier(.16,1,.3,1)}#cuentas small{display:block;font-size:2.8rem;line-height:1.15;font-weight:600}#cuentas b{display:block;font:700 13.4rem/.9 BC;font-variant-numeric:tabular-nums;letter-spacing:-.02em;margin-top:.4rem}#cuentas span{font:700 3.2rem/1.05 BC;display:block}#cuentas em{display:block;font-style:normal;font-size:2.5rem;line-height:1.2;color:#dbe8e3;margin-top:.5rem}
+.sin{color:#ff6a57}.con{color:var(--verde)}.con:not(.ya){visibility:hidden}
+#letra{font-size:2.4rem;color:#a9c0b9;margin-top:1rem}#condicion{font-size:2.8rem;line-height:1.15;font-weight:600;color:#fff;border-left:.5rem solid var(--verde);padding-left:1.4rem;margin-top:1rem;text-wrap:balance;animation:hoja .7s cubic-bezier(.16,1,.3,1)}
+#acciones{display:grid;gap:3rem;margin-top:4.4rem}#rescatar{font:700 5rem/1 BC;min-height:12rem;background:var(--or)}#rescatar:hover{background:#ff8f52}
 .espera #rescatar{animation:llama 1.8s ease-in-out infinite alternate}@keyframes llama{to{box-shadow:0 0 6rem rgb(255 111 31/.75)}}
-#multas.hecho #rescatar{font-size:3rem;min-height:6.4rem;margin-top:2.2rem}
-#ver-carta{position:relative;width:100%;margin-top:2rem;padding:1.6rem 2rem;background:#f4f3ec;color:#14211f;border:0;display:grid;gap:.8rem;text-align:left;animation:hoja .8s cubic-bezier(.16,1,.3,1)}#ver-carta:hover{background:#fff}
-@keyframes hoja{from{opacity:0;transform:translateY(5rem)}}
-#ver-carta strong{font:700 3.2rem/1 BC;color:#a3300a;letter-spacing:.06em}#ver-carta u{color:#14211f}#hoja{height:7.2rem;background:repeating-linear-gradient(#9aa8a2 0 .3rem,transparent .3rem 1.8rem);-webkit-mask:linear-gradient(90deg,#000 88%,transparent);mask:linear-gradient(90deg,#000 88%,transparent)}
+.cerrado #acciones{grid-template-columns:1fr 1fr;margin-top:1.6rem;align-items:start}.cerrado #rescatar{font-size:3rem;min-height:6.4rem}.corriendo.cerrado #rescatar{visibility:hidden}
+#ver-carta{width:100%;padding:1.4rem 1.8rem;background:#f4f3ec;color:#14211f;border:0;display:grid;gap:.7rem;text-align:left;animation:hoja .8s cubic-bezier(.16,1,.3,1)}#ver-carta:hover{background:#fff}
+@keyframes hoja{from{opacity:0;transform:translateY(4rem)}}
+#ver-carta strong{font:700 3rem/1 BC;color:#a3300a;letter-spacing:.06em}#ver-carta u{color:#14211f}#hoja{height:2.1rem;background:repeating-linear-gradient(#9aa8a2 0 .3rem,transparent .3rem 1.5rem);-webkit-mask:linear-gradient(90deg,#000 88%,transparent);mask:linear-gradient(90deg,#000 88%,transparent)}
 
 /* Lo que se dice en grande */
-#frase{left:48rem;width:96rem;top:80.2rem;height:7rem;display:grid;place-items:center;text-align:center;font:700 6.2rem/1 BC;color:#fff;text-shadow:0 .3rem 2rem #000;white-space:nowrap;transition:opacity .35s}#frase:empty{opacity:0}
+#frase{left:46rem;width:74rem;top:80.2rem;height:7rem;display:grid;place-items:center;text-align:center;font:700 6.2rem/1 BC;color:#fff;text-shadow:0 .3rem 2rem #000;white-space:nowrap;transition:opacity .35s}#frase:empty{opacity:0}
 #mensaje{left:60rem;width:72rem;top:33rem;padding:3.4rem 4rem;background:rgb(6 22 19/.94);border-top:.6rem solid var(--verde);box-shadow:0 3rem 12rem #000;animation:hoja .6s cubic-bezier(.16,1,.3,1)}
 #mensaje h2{font:700 5rem/1 BC;color:#fff}#mensaje p{font-size:3.4rem;line-height:1.3;margin:1.4rem 0}#mensaje b{font:700 4rem/1 BC;color:var(--verde)}
 
 /* La carta Gantt: la línea de fecha es el único control del tiempo */
-#mandos{left:6rem;top:81.4rem;display:flex;gap:1rem}#mandos button{padding:.8rem 1.4rem}#claves{right:6rem;top:82.6rem;display:flex;gap:2.4rem;font-size:2.4rem;color:#dbe8e3}
-#claves span::before{content:"";display:inline-block;width:3.4rem;height:1.4rem;margin-right:.9rem;border:.2rem solid var(--plan)}#claves .k-real::before{background:var(--nivel);border-color:var(--nivel)}#claves .k-critica::before{width:1.7rem;height:1.7rem;background:#fff;border:0;transform:rotate(45deg)}
+.corriendo #mandos{visibility:hidden}#mandos{left:6rem;top:81.4rem;display:flex;gap:1rem}#mandos button{padding:.8rem 1.4rem}#claves{right:6rem;top:81.4rem;display:flex;align-items:center;gap:2rem;font-size:2.4rem;color:#dbe8e3}#claves button{padding:.8rem 1.4rem}
+#claves span::before{content:"";display:inline-block;width:3.4rem;height:1.4rem;margin-right:.9rem;border:.2rem solid var(--plan)}#claves .k-nuevo::before{border:.2rem dashed #b8f5dc}#claves .k-real::before{background:var(--nivel);border-color:var(--nivel)}
 #gantt{inset:88rem 0 0;background:rgb(4 14 12/.86);border-top:.1rem solid #34544d;--letra:24rem}
 #nombres{position:absolute;left:6rem;top:4.4rem;bottom:1.4rem;width:20rem;display:grid;font-size:2.4rem;font-weight:600;color:#fff;align-items:center}
 #cancha{position:absolute;left:27rem;right:6rem;top:0;bottom:1.4rem;touch-action:pan-y;cursor:ew-resize;user-select:none;-webkit-user-select:none}
 #meses{height:4.4rem;position:relative}#meses span{position:absolute;top:.7rem;font-size:2.4rem;color:#a9c0b9;white-space:nowrap;padding-left:.8rem}#meses span::before{content:"";position:absolute;left:0;top:0;height:19rem;border-left:.1rem solid #24423b}
 #filas{position:absolute;inset:4.4rem 0 0;display:grid}.fila{position:relative}.primera:not(:first-child){border-top:.1rem solid #2c4b44}.apagada{opacity:.22!important}
-.fila>*{position:absolute}.b-plan{top:8%;height:34%;border:.2rem solid var(--plan);opacity:.75;background:rgb(207 228 255/.08)}.critica.b-plan{border-width:.4rem;opacity:1}
-.b-plan.critica::after{content:"";position:absolute;right:-.9rem;top:50%;width:1.5rem;height:1.5rem;background:#fff;transform:translateY(-50%) rotate(45deg)}
-.b-real{top:50%;height:44%;background:var(--c)}.b-cola{top:50%;height:44%;background:repeating-linear-gradient(-45deg,var(--c) 0 .3rem,transparent .3rem 1.1rem);border:.2rem solid var(--c);border-left:0;transition:opacity .6s}
+.fila>*{position:absolute}.b-plan{top:8%;height:34%;border:.2rem solid var(--plan);opacity:.75;background:rgb(207 228 255/.08)}
+/* La ruta crítica: una sola línea, del inicio a la entrega. */
+.ruta .b-plan{top:42%;height:0;border:0;border-top:.5rem solid #fff;opacity:1;background:none}.ruta .b-nuevo{display:none}.ruta :is(.b-real,.b-cola){top:68%;height:.5rem;border:0}
+.ruta .b-plan::after,.ruta .b-cola::after{content:"";position:absolute;right:-1.1rem;top:50%;width:2rem;height:2rem;background:#fff;transform:translateY(-50%) rotate(45deg)}.ruta .b-plan::after{top:-.25rem}.ruta .b-cola::after{background:var(--c)}
+.completo #gantt{inset:30rem 0 0;background:#040e0c;z-index:3}.completo #nombres{width:46rem}.completo #cancha{left:54rem}.completo #meses span::before{height:74rem}.completo :is(#claves,#mandos){z-index:4}.completo #claves{top:23.4rem}.completo #mandos{display:none}.completo .b-plan.critica{border-color:#fff;border-width:.4rem;opacity:1}
+.b-nuevo{top:46%;height:52%;border:.2rem dashed #b8f5dc;margin:0 -.3rem;padding:0 .3rem;box-sizing:content-box}.b-real{top:50%;height:44%;background:var(--c)}.b-cola{top:50%;height:44%;background:repeating-linear-gradient(-45deg,var(--c) 0 .3rem,transparent .3rem 1.1rem);border:.2rem solid var(--c);border-left:0;transition:opacity .6s}
 .fila [data-e="0"]{--c:var(--verde)}.fila [data-e="1"]{--c:var(--ambar)}.fila [data-e="2"]{--c:var(--rojo)}
 .b-real[data-e="1"]{background-image:repeating-linear-gradient(-45deg,rgb(0 0 0/.4) 0 .3rem,transparent .3rem 1.3rem)}.b-real[data-e="2"]{background-image:repeating-linear-gradient(-45deg,rgb(60 0 0/.6) 0 .7rem,transparent .7rem 1.4rem)}
 .obra3d .b-toque{top:4%;height:92%;min-height:0;padding:0;background:none;border:.2rem solid transparent;cursor:pointer}.obra3d .b-toque:hover{border-color:#6c8f86;background:none}.obra3d .b-toque[aria-pressed=true]{border-color:#fff;box-shadow:0 0 2.4rem rgb(255 255 255/.45)}
@@ -72,24 +71,21 @@ html{font-size:min(.5208333vw,.9259259vh)}
 #fecha output{position:absolute;left:50%;top:.2rem;transform:translateX(calc(-50% + var(--corre,0px)));background:#fff;color:#0b1a17;font:700 2.8rem/4rem BC;padding:0 1.4rem;border-radius:2rem;white-space:nowrap}#fecha:active{cursor:grabbing}
 
 .obra3d dialog{margin:auto;width:min(110rem,94vw);max-height:90vh;overflow:auto;background:#f4f3ec;color:#14211f;border:0;border-radius:.6rem;padding:4rem 5rem;font-size:2.8rem;color-scheme:light}.obra3d dialog::backdrop{background:rgb(2 8 7/.72)}
-dialog h2{font:700 4.4rem/1.1 BC;margin-bottom:1.6rem}dialog ul{padding-left:1.1em;display:grid;gap:1rem;margin-bottom:2.4rem}.obra3d dialog button{background:#fff;color:#14211f;border-color:#8c9a94}.obra3d dialog #copiar{background:#10302b;color:#fff}
+dialog h2{font:700 4.4rem/1.1 BC;margin-bottom:1.6rem}.consejo-carta{font-weight:600;color:#10302b;border-left:.5rem solid #008066;padding-left:1.4rem;margin-bottom:1.4rem}dialog ul{padding-left:1.1em;display:grid;gap:1rem;margin-bottom:2.4rem}.obra3d dialog button{background:#fff;color:#14211f;border-color:#8c9a94}.obra3d dialog #copiar{background:#10302b;color:#fff}
 .sello-borrador{font:700 3rem/1 BC;color:#a3300a;letter-spacing:.03em;margin-bottom:1.6rem}#texto-carta{white-space:pre-line;background:#fff;border:1px solid #cdd5cd;padding:2.4rem 3rem;margin:1.6rem 0 2.4rem}dialog .botones{align-items:center;gap:1.6rem;position:sticky;bottom:-4rem;margin:0 -5rem -4rem;padding:1.6rem 5rem 2rem;background:#f4f3ec;border-top:1px solid #cdd5cd}
 #falla{position:fixed;inset:auto 0 40%;text-align:center;font-size:3.4rem}
 
 /* Teléfono y ventanas angostas: la lámina se vuelve una columna. */
 @media(max-width:900px){html{font-size:10px}.obra3d{height:auto;min-height:100vh;overflow:auto;font-size:16px}
-#lienzo{position:absolute;inset:auto;left:0;top:0;width:100%;height:560px}
-.obra3d main{position:relative;left:0;top:0;transform:none;width:100%;height:auto;display:grid;grid-template-columns:1fr 1fr;padding-bottom:20px}.obra3d main>*{position:relative;inset:auto!important}
-.obra3d main>:is(header,#edificio,#frase,#mandos,#claves,#gantt){grid-column:1/-1}.obra3d main>.oculto{position:absolute}
-.obra3d main>header{padding:8px 14px;display:block;width:100%}.marca b{font-size:26px;margin-right:8px}#ver-supuestos{font-size:15px!important}.obra3d button{font-size:16px;min-height:44px;padding:8px 12px}#ver-supuestos{width:100%;margin-top:6px}
-#edificio{width:auto;height:390px;order:1}#plano{left:14px;top:40px;width:calc(100% - 150px);height:350px}#senal{font-size:24px;right:14px;gap:8px}#senal::before{width:16px;height:16px}#regla{right:14px;top:50px;bottom:14px;width:98px}#regla b{font-size:30px}#regla small{font-size:15px}#regla p{left:22px}#regla .hueco{width:14px}
-#frase{order:2;width:auto;height:72px;font-size:29px;white-space:normal;padding:0 14px;text-wrap:balance}
-#multas{order:3;width:auto;padding:8px 14px 0 8px}#plata{order:3;width:auto;height:330px}.cifra-grande b,#multa b{font-size:54px}.cifra-grande span{font-size:20px}.cifra-grande small{font-size:16px}
-#caja{left:14px;top:226px}#quien{left:88px;top:6px;font-size:16px}#atraso{font-size:17px}#atraso b{font-size:28px}#condicion{font-size:17px;padding-left:8px;border-width:3px}#rescatar{font-size:23px;min-height:64px;margin-top:14px}#multas.hecho #rescatar{font-size:19px;min-height:46px;margin-top:10px}
-#ver-carta{padding:10px;margin-top:10px;gap:5px}#ver-carta strong{font-size:18px}#hoja{height:24px;background-size:auto}
-#mensaje{order:0;position:absolute!important;inset:250px 14px auto!important;width:auto;padding:18px;z-index:2}#mensaje h2{font-size:28px}#mensaje p{font-size:18px;margin:8px 0}#mensaje b{font-size:24px}
-#mandos{order:4;padding:12px 14px 0}#mandos button{flex:1}#claves{order:5;padding:12px 14px;font-size:15px;gap:16px}
-#linea{left:14px;top:302px;font-size:14px}#frase.larga{font-size:23px}#banco{left:118px;top:50px;font-size:14px;line-height:1.15;width:74px;white-space:normal}#condicion small,#tarifa{font-size:15px}
-#gantt{order:6;height:280px;width:100%}#nombres{left:14px;top:40px;width:88px;font-size:15px;line-height:1.1}#cancha{left:104px;right:16px}#meses{height:40px}#meses span{font-size:15px;top:9px;padding-left:4px}#meses span::before{height:240px}#filas{inset:40px 0 0}#fecha{width:44px;margin-left:-22px}#fecha output{font-size:18px;line-height:30px;padding:0 10px;top:4px}
+#lienzo{position:absolute;inset:auto;left:0;top:0;width:100%;height:520px}
+.obra3d main{position:relative;left:0;top:0;transform:none;width:100%;height:auto;display:flex;flex-direction:column;padding-bottom:20px}.obra3d main>*{position:relative;inset:auto!important;width:auto!important}.obra3d main>.oculto{position:absolute}
+.obra3d main>header{padding:8px 14px;display:block}.marca b{font-size:26px;margin-right:8px}.obra3d button{font-size:16px;min-height:44px;padding:8px 12px}#ver-supuestos{width:100%;margin-top:6px;font-size:15px!important}
+#edificio{height:350px;order:1}#frase{order:2}#lado{order:3}#plata{order:4}#mandos{order:5}#claves{order:6}#gantt{order:7}.obra3d main>header{order:0}#plano{left:14px;top:10px;width:calc(100% - 28px);height:330px}#frase{height:72px;font-size:29px;white-space:normal;padding:0 14px;text-wrap:balance}#frase.media{font-size:26px}#frase.larga{font-size:22px}
+#lado{padding:8px 14px}#senal{font-size:32px;gap:9px}#senal::before{width:20px;height:20px}#avance{font-size:25px;margin-top:4px}#atraso{font-size:20px;margin-top:12px}#atraso b{display:inline;font-size:64px;margin:0}#rescatar{font-size:26px;min-height:60px}#acciones{margin-top:14px;gap:12px}
+#cuentas{gap:14px;margin-top:14px}#cuentas small{font-size:18px}#cuentas b{font-size:68px}#cuentas span{font-size:19px}#cuentas em{font-size:16px}#letra{font-size:15px}#condicion{font-size:18px;padding-left:10px;border-width:3px}.cerrado #rescatar{font-size:19px;min-height:46px}#ver-carta{padding:10px;gap:5px}#ver-carta strong{font-size:18px}#hoja{height:18px;background-size:auto}
+#plata{height:330px;margin-top:14px}#quien{left:88px;top:6px;font-size:16px}#banco{left:118px;top:56px;font-size:15px}.cifra-grande b{font-size:54px}.cifra-grande span{font-size:20px}.cifra-grande small{font-size:16px}#caja{left:14px;top:226px}#linea{left:200px;top:150px;width:170px;font-size:18px}
+#mensaje{position:absolute!important;inset:230px 14px auto!important;padding:18px;z-index:2}#mensaje h2{font-size:28px}#mensaje p{font-size:18px;margin:8px 0}#mensaje b{font-size:24px}
+#mandos{padding:12px 14px 0}#mandos button{flex:1}#claves{padding:12px 14px;font-size:15px;gap:12px;flex-wrap:wrap}
+#gantt,.completo #gantt{height:230px;z-index:0}.completo #gantt{height:420px}#nombres,.completo #nombres{left:14px;top:40px;width:88px;font-size:15px;line-height:1.1}.completo #nombres{font-size:13px;width:100px}#cancha{left:108px;right:16px}.completo #cancha{left:122px}#meses{height:40px}#meses span{font-size:15px;top:9px;padding-left:4px}#meses span::before,.completo #meses span::before{height:380px}#gantt{overflow:hidden}#filas{inset:40px 0 0}#fecha{width:44px;margin-left:-22px}#fecha output{font-size:18px;line-height:30px;padding:0 10px;top:4px}.completo #claves{top:auto}.completo #mandos{display:flex}
 .obra3d dialog{padding:20px;font-size:17px;width:calc(100vw - 20px);max-width:none}dialog h2{font-size:25px}.sello-borrador{font-size:19px}#texto-carta{padding:14px}dialog .botones{bottom:-20px;margin:0 -20px -20px;padding:12px 20px}#falla{font-size:20px}}
 @media(prefers-reduced-motion:reduce){.obra3d *,.obra3d *::before{animation:none!important;transition:none!important}}

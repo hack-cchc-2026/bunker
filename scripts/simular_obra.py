@@ -200,7 +200,7 @@ Estimados:
 
 Recibimos su aviso: los estados de pago del Edificio T3 se pagarán a {DIAS_AVISADOS} días y no a 30, como se pactó.
 
-Ese cambio nos obliga a reorganizar el financiamiento de la obra. Esa gestión toma tiempo y, mientras la hacemos, el avance será menor al programado.
+Ese cambio nos obliga a reprogramar la obra.
 
 Por eso solicitamos un aumento de plazo de {dias} días corridos [revisar con el contrato]. La fecha de entrega pasaría del {hablada(entrega_plan)} al {hablada(dia(entrega_plan, dias))}.
 
@@ -322,16 +322,19 @@ def simular():
         "carta": carta(pide, entrega, hoy),
         "supuestos": [
             "Todo es inventado: la obra, el programa y las cifras.",
+            f"Unos {meses_tarde} meses de atraso, con una regla simple: se avanza lo que se puede pagar.",
+            f"La obra ya traía {propio} días de atraso y pierde {pide} más hasta que llega la plata. No contamos días recuperados.",
+            "Multa que se arriesga si no se pide a tiempo el aumento de plazo. Depende del contrato.",
             "Freno: la obra avanza solo lo que puede pagar. Cada mes se pagan primero los gastos generales y el IVA. Si lo que queda cubre la mitad de la obra del mes, avanza la mitad. Lo no hecho se corre: no se paga ni se cobra todavía. Los días perdidos no se recuperan.",
             f"«En caja» es la plata con la obra frenada. Lo que falta para seguir al ritmo normal es otra pregunta: cuánto se necesitaría con pagos a {DIAS_AVISADOS} días. No se suman. Ninguna descuenta el atraso que la obra ya trae ni la multa.",
             "Las cifras de caja son de cierre de mes. Entre cierres se dibuja una recta.",
-            f"La obra ya trae {propio} días de atraso propio y el rescate no los borra. El último avance medido se usa como el de hoy.",
+            "El último avance medido se usa como el de hoy.",
             "Una tarea que no ha partido hereda el mayor atraso de las tareas de las que depende. No se usan holguras.",
             f"El programa no cubre toda la obra: llega al piso {PISO_CORTE} en tabiques, electricidad y terminaciones. Los pisos {PISO_CORTE + 1} al {PISOS} siguen el mismo ritmo por piso, y las terminaciones cierran el día de la entrega.",
             f"La obra gruesa de los pisos 1 al {PISO_CORTE} se da por terminada. Sus fechas son supuestas.",
             f"La fecha de entrega es supuesta: {hablada(entrega)}, el último día de la obra en el modelo de caja.",
             f"Multa por confirmar: {str(pct).replace('.', ',')} % diario de {miles(precio)} UF, el precio del contrato sin IVA. Son {miles(uf_dia)} UF por día desde la entrega. El tope de {valor['tope_multa']} % es supuesto: el contrato del caso no trae tope.",
-            "Desde el aviso los pagos van atrasados hasta el final. Las partículas muestran lo que paga la inmobiliaria cada mes, comparado con el plan. Sin actuar también bajan porque la obra frenada cobra menos. En el rescate bajan más cuando paga una factura cedida, porque esa plata va al factoring.",
+            "Desde el aviso los pagos van atrasados hasta el final. Los puntos que caen al estanque muestran lo que paga la inmobiliaria cada mes, comparado con el plan. Sin actuar también bajan porque la obra frenada cobra menos. En el rescate bajan más cuando paga una factura cedida, porque esa plata va al factoring.",
             f"La cuenta es mensual: reparte cada pago a {DIAS_AVISADOS} días entre dos meses. Si llega entero en el segundo, falta más plata y hay que recalcular el rescate.",
             f"Rescate: usar la línea del banco y ceder {mejor['facturas']} facturas cuando se presenten. Cuesta ${millones} millones y en los meses más justos la caja queda en ${miles(max(0, mejor['caja_minima_clp']))}: ahí cubre la línea del banco, hasta su cupo.",
             f"El banco y el factoring demoran {DIAS_TRAMITE} días en entregar la plata, hasta el {hablada(plata)}. Es un supuesto prudente y sin fuente. Hasta entonces la obra se frena igual: de ahí salen los {pide} días que se piden. El costo del rescate y los cierres de mes no incluyen esa demora.",
