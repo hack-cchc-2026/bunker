@@ -40,6 +40,7 @@ flowchart LR
 | `notificaciones` | Deja borradores por cargo y urgencia, guarda la decisión y sube al gerente general lo que nadie decidió a tiempo | Listo. No envía nada |
 | `asistente` | Alba conversa con el gerente: habla primero, explica, compara con otro supuesto y pide confirmar | Listo. Se ve en `pantalla/gerente.html` |
 | `puerta` | Lo único que ve el navegador: entrega la pantalla y deja pasar cuatro pedidos. Guarda la llave de la empresa | Listo, sin ingreso con clave |
+| `biblioteca` | Documentos de cada obra por sección, con cita y con permiso. Cada agente lee lo de su tema; los contratos, completos | Aparte, con documentos inventados. No está conectada a los agentes ni a la demo |
 | `conector-ejemplo` | Trae datos de un software **simulado**, los traduce al tema `contratos` y rechaza lo dudoso | Ejemplo aparte, se corre desde la terminal |
 
 ## Probarlo
@@ -83,6 +84,8 @@ Si no está en `orquestador/agentes.json`, se agrega ahí. `levantar.py` lo cone
 ## Límites conocidos
 - Los datos son inventados y están en JSON. Falta el adaptador a Postgres con separación por empresa en la propia base.
 - Los permisos viven en memoria: si `datos` se reinicia, la corrida se repite.
+- En modo `--demo`, si un servicio se cae cuando llega el correo, la obra puede quedar sin revisar, y si se reinicia `datos`, se pierde el plazo avisado y Alba vuelve a responder con el anterior. Nadie reintenta solo: hay que reiniciar la demo completa.
+- El buzón entiende pocas formas de avisar un plazo, a propósito: lo que no reconoce no cambia nada y lo revisa una persona.
 - **El supervisor contrasta solo lo que un agente avisó.** Si el dato viene mal y el agente no ve un problema, nadie lo compara con la segunda fuente.
 - El plazo pactado que usa `agente-caja` no se compara todavía con el que leyó `agente-contratos`.
 - Los avisos muestran de cuándo son los datos, pero un archivo viejo no se rechaza.

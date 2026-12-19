@@ -78,6 +78,8 @@ class Asistente:
                 return r
         elif ofrece and entender.acepta(texto):
             return self._financiamiento(ofrece[1], sigue=True) if isinstance(ofrece, list) else self._tema(ofrece, texto, sigue=True)
+        elif ofrece == "financiamiento" and (entender.es_si(texto) or entender.es_casi_si(texto) or entender.pide_aprobar(texto)) and (r := self._primero_las_salidas(self.e["ultimo"][0])):
+            return r
         elif entender.es_si(texto) and not entender.es_orden(texto):
             return "No hay nada esperando tu confirmación.", None
         tema = entender.tema_de(texto)
@@ -227,6 +229,9 @@ class Asistente:
         if a is None:
             return duda, None
         if not dominio.puede_decidir(a):
+            sin_nombrar = entender.avisos_nombrados(texto, [a], entender.obras_de(texto, self.v.semaforo())[0]) is None
+            if tema == "aprobar" and sin_nombrar and a["clave"].startswith("caja/") and (r := self._primero_las_salidas(a["obra_id"])):
+                return r
             return dominio.no_le_toca(a), dominio.tarjeta_aviso(a)
         decision = "aprobado" if tema == "aprobar" else "rechazado"
         self.e["pendiente"] = {"obra_id": a["obra_id"], "clave": a["clave"], "huella": a["huella"], "decision": decision, "motivo": "",
@@ -240,21 +245,38 @@ class Asistente:
         self.e["pendiente"] |= {"correo": correo, "llegada": llegada}
         return self._confirmar(a, correo)
 
+    def _primero_las_salidas(self, obra):
+        """Quiso aprobar sin haber visto las salidas: se las muestra y no registra nada. None si no le toca decidirlas."""
+        if not any(a["obra_id"] == obra and dominio.es_financiamiento(a) and dominio.puede_decidir(a) for a in self._avisos()):
+            return None
+        self.e["ultimo"] = [obra, ""]
+        texto, tarjeta = self._financiamiento("", sigue=True)
+        return (f"Primero mira qué aprobarías. {texto}" if tarjeta else texto), tarjeta
+
     def _confirmar(self, a, correo):
-        """A qué se dice «sí», en pocas frases. El resto del aviso va en la tarjeta."""
-        salida = re.fullmatch(r"Si no aceptan un calendario de pago, ([^,.]+).*?\. Cuesta \$([\d.]+) en .*?(Al final de esos meses todavía se deben .*)?", a["texto"], re.S)
+        """A qué se dice «sí», en cuatro frases cortas como máximo si es una salida. El resto del aviso va en la tarjeta."""
+        salida = re.fullmatch(r"Si no aceptan un calendario de pago, ([^,.]+).*?\. Cuesta \$([\d.]+) en .*?(?:Al final de esos meses (todavía se deben .*))?", a["texto"], re.S)
         if salida:
-            que = f"{salida[1].capitalize()} en {a['obra']}: {en_palabras(int(salida[2].replace('.', '')))}, solo si no aceptan un calendario de pago."
-            que += f" {dominio.hablado(salida[3])}" if salida[3] else ""
+            que = f"{salida[1].capitalize()} en {a['obra']}: {en_palabras(int(salida[2].replace('.', '')))}, solo si no aceptan un calendario de pago"
+            que += f"; al final {dominio.hablado(salida[3]).rstrip('.')}" if salida[3] else ""
         else:
-            que = f"Vas a aprobar esto en {a['obra']}. {dominio.hablado(a['texto'])}"
-        frases = [que]
+            que = f"Vas a aprobar esto en {a['obra']}. {dominio.hablado(a['texto']).rstrip('.')}"
         if self.e["cambios"] and a["clave"].startswith(("caja/", "financiamiento/")):
-            frases.append(f"Lo que probamos {dominio._minuscula(dominio._supuesto(self.e['cambios']))} no cambia el aviso.")
+            que += f"; lo que probamos {dominio._minuscula(dominio._supuesto(self.e['cambios']))} no cambia el aviso"
+        frases = [que + "."]
+        if salida and "línea" in salida[1] and "factoring" in salida[1] and self._falta_el_contrato(a["obra_id"]):
+            frases.append("No he visto el contrato de la línea: confirma con el banco que ceder facturas no la suspende.")
         if correo:
-            frases.append(f"Se basa en el correo del {correo[-10:]}, que nadie ha confirmado: si dices sí, también confirmas ese dato.")
+            frases.append(f"Si dices sí, también confirmas el correo del {correo[-10:]}, que nadie ha confirmado.")
         borradores = " y te dejo los borradores" if dominio.es_financiamiento(a) else ""
-        return " ".join([*frases, f"Lo registro a tu nombre{borradores}. No envío ni pago nada. ¿Confirmas?"]), dominio.tarjeta_aviso(a, confirmar="aprobado", motivo_rechazo="")
+        return " ".join([*frases, f"Lo registro a tu nombre{borradores}, sin enviar ni pagar nada: ¿confirmas?"]), dominio.tarjeta_aviso(a, confirmar="aprobado", motivo_rechazo="")
+
+    def _falta_el_contrato(self, obra):
+        """Lo dice el cálculo en sus supuestos. Si no se pudo consultar, sigue faltando."""
+        try:
+            return any("leer el contrato de la línea" in x for x in self.v.financiamiento(obra, {}).get("supuestos", []))
+        except FallaVecino:
+            return True
 
     def _seguir_decision(self, texto):
         """None si el gerente cambió de tema: la decisión se suelta, no se toma."""

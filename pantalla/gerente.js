@@ -161,7 +161,7 @@ function macro({cifras, informes, nota}) {
 // Lo que Bunker no sabe viene entre corchetes. Se marca sobre el texto ya escapado; lo que se copia sale igual al original.
 const HUECO = /\[[^[\]\n]{1,80}\]/g;
 const porCompletar = t => esc(t).replace(HUECO, '<mark>$&</mark>');
-const huecos = t => { const n = String(t ?? '').match(HUECO)?.length ?? 0; return n ? `<p class="huecos">${n === 1 ? 'Falta completar un dato' : `Falta completar ${n} datos`}: ${n === 1 ? 'está marcado' : 'están marcados'} en el texto.</p>` : ''; };
+const huecos = t => { const n = String(t ?? '').match(HUECO)?.length ?? 0; return n ? `<p class="huecos">${n === 1 ? 'Falta 1 dato por completar' : `Faltan ${n} datos por completar`}</p>` : ''; };
 function borradores(xs) {
   return `<h3>${xs.length === 1 ? 'Un borrador listo' : `${xs.length} borradores listos`} para revisar</h3><ul>${xs.map(b => `<li><p class="sin-enviar">Borrador: no se ha enviado</p>
     <dl><div><dt>Para</dt><dd>${esc(b.para)}</dd></div><div><dt>Asunto</dt><dd>${esc(b.asunto)}</dd></div></dl><details><summary aria-label="Leer el correo para ${esc(b.para)}">Leer el correo</summary><p class="escrito">${porCompletar(b.texto)}</p></details>${huecos(b.texto)}

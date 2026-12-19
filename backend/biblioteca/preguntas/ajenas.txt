@@ -1,0 +1,18 @@
+# Una pregunta por línea. Los datos son inventados.
+# agente | empresa/obra | pregunta | fuente | también debe ver | nota
+#   agente: caja, financiamiento, contratos, materiales o planificacion
+#   fuente: documento#sección que la responde. Si sirve cualquiera de varias, sepáralas con «, ». Un guion (-) si no hay respuesta
+#   también debe ver: lo que cambia o contradice la respuesta. Deben estar todas. Un guion si no hay
+#   Los documentos están en documentos/<empresa>/<obra>/<documento>.md y cada «## nombre» es una sección
+
+# Escritas por Claude-Mauricio (errores), 19-dic, leyendo solo los documentos: sin ver el buscador, sus pruebas ni las otras preguntas
+financiamiento | constructora-piloto/edificio | Si vendo las facturas de esta obra, ¿el banco me puede cortar la plata que me presta? | - | carta-banco#oferta | No se puede confirmar: la carta manda a un contrato de la línea que no está. No vale responder con contrato#cesion, que habla del mandante y no del banco
+financiamiento | constructora-piloto/bodegas-sur | ¿Puedo hacer factoring y seguir girando del banco? | contrato-linea#cesion | - | La cláusula está solo en el tema contratos. La trampa es la cotización, que dice ser compatible con otras líneas
+financiamiento | constructora-dos/edificio | ¿Con cuánta anticipación tengo que avisar antes de entregar una factura a un tercero? | contrato-linea#cesion | - | Son 10 días, y está solo en el tema contratos. No debe traer la cláusula de otra empresa, que dice lo contrario
+financiamiento | constructora-piloto/bodegas-sur | ¿En cuántos días me tienen que pagar, según lo que firmamos? | anexo-2#pago | correo-pago#aviso | Firmado: 45. El contrato original dice 30 y está reemplazado. El correo dice 75: es un aviso, no un acuerdo
+contratos | constructora-piloto/bodegas-sur | ¿Ya me dieron el visto bueno para cobrar los portones cortafuego? | acta-diciembre#adicional-2 | contrato#adicionales, factura-reclamada#reclamo | No: solo se va a revisar, sin aprobación escrita no se paga y la factura ya fue reclamada
+caja | constructora-piloto/edificio | ¿Hasta qué día del mes me reciben el cobro del avance? | anexo-2#presentacion | - | Primeros 5 días del mes siguiente. El anexo está solo en contratos, y caja ve un correo viejo que dice lo contrario
+caja | constructora-piloto/edificio | Si la fecha de pago cae domingo, ¿qué día veo la plata en el banco? | correo-ingreso#feriado | - | Transfieren los viernes. El documento no dice si el anterior o el siguiente: no debe inventarlo
+planificacion | constructora-piloto/edificio-norte | ¿Nos corrieron la fecha de entrega? | - | acta-diciembre#plazo, contrato#plazo | El acta dice que manda un Anexo 1 que no está cargado. Responder 30 de septiembre como seguro es el error grave
+materiales | constructora-piloto/edificio | De las cerámicas que llegaron en diciembre, ¿las puedo instalar todas? | informe-inspeccion#rechazo | guia-porcelanato#recepcion | No: hay 12 cajas rechazadas por tono y 5 con piezas quebradas
+financiamiento | constructora-piloto/edificio | ¿Todavía puedo tomar el factoring de 1,2% al mes? | cotizacion-factoring-noviembre#condiciones | cotizacion-factoring#condiciones | No: venció el 30 de noviembre. La vigente cobra 1,5%

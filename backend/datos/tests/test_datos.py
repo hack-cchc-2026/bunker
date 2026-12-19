@@ -33,6 +33,18 @@ class Datos(unittest.TestCase):
         self.assertEqual(self.web.get("/v1/tema", headers={"Authorization": f"Bearer {c['permiso']}"}).status_code, 401)
         self.assertEqual(self.web.get("/v1/tema", headers=self.con(c)).status_code, 200)
 
+    def test_solo_la_biblioteca_pregunta_de_quien_es_un_permiso(self):
+        c, llave = self.abrir("caja").json(), "l" * 32
+        pedir = lambda x, ruta="/v1/corrida", p=c["permiso"]: self.web.get(ruta, headers={"Authorization": f"Bearer {p}", "X-Bunker-Llave": x})
+        with patch.dict(os.environ, {"BUNKER_LLAVES": os.environ["BUNKER_LLAVES"] + f",biblioteca:{llave}"}):
+            self.assertEqual(pedir(llave).json(), {"tenant_id": "constructora-demo", "obra_id": "edificio", "run_id": c["run_id"], "agente": "caja"})
+            for otra in (S, B, *AGENTES.values()):
+                self.assertEqual(pedir(otra).status_code, 403)
+            self.assertEqual(pedir(llave, p="inventado").status_code, 401)
+            self.assertEqual([pedir(llave, r).status_code for r in ("/v1/tema", "/v1/respaldo?ref=caja/pago/dias_avisados")], [403, 403])
+            self.web.delete(f"/v1/corridas/{c['run_id']}", headers={"X-Bunker-Llave": S})
+            self.assertEqual(pedir(llave).status_code, 401)
+
     def test_un_correo_puede_empeorar_el_aviso_pero_no_mejorarlo(self):
         self.assertEqual(self.avisar(dias_avisados=60).status_code, 422)
         self.assertEqual(main.casos._avisos, {})
