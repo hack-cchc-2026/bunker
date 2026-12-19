@@ -98,6 +98,15 @@ curl "http://127.0.0.1:19007/avisos?proyecto=edificio-t3-constructora"
 ```
 La primera muestra `saldo_peor` de 419; la segunda recomienda `calendario`; la tercera trae la comparación completa. Todas las consultas se pueden probar en http://127.0.0.1:19005/docs y http://127.0.0.1:19007/docs.
 
+## Cargar tu propia obra
+Abre http://127.0.0.1:19006/cargar.html, baja la plantilla, llénala y súbela. Bunker muestra qué entendió, o qué celda corregir, antes de guardar.
+
+- Montos en millones de pesos. Si en un mes no hay plata, escribe 0: una celda vacía se toma como un dato que falta.
+- Siempre crea una obra nueva. Si ya existe una con ese nombre y rol, la rechaza.
+- Para que Bunker compare también la caja de un contratista, carga otra planilla con el mismo nombre de obra y rol `contratista`.
+
+Sin pantalla: `cd api && python planilla.py` muestra los comandos.
+
 ## Opcional: conectar la inteligencia artificial
 Sin modelo, Bunker calcula y recomienda lo mismo. Solo cambian dos cosas: los textos salen de una plantilla y, en vez de leer el correo, pide los días a mano.
 

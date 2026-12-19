@@ -22,6 +22,10 @@ Todo se escribió durante el evento. **Los datos de ejemplo son inventados**; la
 | `GET /proyectos/{id}/ventas/precios` | Tabla: tres precios abajo, el actual y tres arriba |
 | `GET /proyectos/{id}/ventas/necesaria?baja_precio_pct=5` | Cuánto más rápido hay que vender para que la rebaja convenga |
 | `GET /proyectos/{id}/ventas/semaforo?umbral_tir=12` | Verde, amarillo o rojo, con sus motivos |
+| `GET /planillas/plantilla` | Plantilla de Excel para cargar una obra |
+| `GET /proyectos/{id}/planilla` | La obra en ese mismo formato |
+| `POST /planillas/revisar` | Qué entendió, qué celda corregir y cómo queda la caja. El archivo va como cuerpo. **No guarda** |
+| `POST /planillas?persona=` | Crea la obra. 422 con los errores, 409 si ya existe |
 | `GET /acciones?proyecto=&resultado=&limite=` | Registro de acciones, de la más nueva a la más antigua |
 | `GET /estado` | Si se piden llaves: `demostracion`, `activos` o `error`. No necesita llave |
 
@@ -38,6 +42,17 @@ curl -X POST http://127.0.0.1:19005/proyectos/edificio-constructora/diagnostico 
   -d '{"variables":{"pago_atrasado":{"supuesto":28,"actual":56},"alza_costos":{"supuesto":100,"actual":108}}}'
 ```
 Variables del diagnóstico: los `id` de `motor/riesgos.json`. Un valor que no se puede calcular responde 422.
+
+## Cargar una obra desde Excel
+`planilla.py`, sin IA. Tres hojas: «Obra», «Proyectado» y «Real».
+- Una celda vacía es un error con su hoja y su celda, nunca un cero. Con un solo error no se crea nada.
+- Solo crea: no reemplaza una obra que existe. Con llaves activas, exige rol `aprueba` y acceso a todas las obras (`*`).
+- La obra parte sin supuestos de mercado ni cobros anotados. Solo lee `.xlsx`, hasta 2 MB, 300 partidas y 120 meses.
+
+```bash
+curl -o obra.xlsx http://127.0.0.1:19005/planillas/plantilla
+curl --data-binary @obra.xlsx http://127.0.0.1:19005/planillas/revisar
+```
 
 ## Reglas del cierre
 Si falta el dato real de una partida con monto en el mes, es un error: no se toma como cero.

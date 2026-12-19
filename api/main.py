@@ -13,7 +13,7 @@ from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi import Request as Pedido
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from psycopg import DataError
 from pydantic import BaseModel, Field, FiniteFloat
 
@@ -21,6 +21,7 @@ import aprobacion
 import cierre
 import datos
 import permisos
+import planilla
 import ventas
 from permisos import Quien, quien
 
@@ -217,6 +218,63 @@ def decidir_cierre(aviso: int, d: Decision, pedido: Pedido, q: Quien = Depends(q
         detalle.append(f"cierre {aviso}: {d.estado}")
     # La dirección sale de la conexión, no del encabezado Host: ese lo escribe quien llama.
     return {**r, "vigia": None if d.estado == "rechazado" else revisar_vigia(r["proyecto"], q.llave, pedido.scope["server"][0])}
+
+
+# --- Planillas: cargar una obra nueva desde Excel. El archivo viaja como cuerpo del pedido. ---
+async def archivo(pedido: Pedido):
+    """Corta apenas se pasa del máximo, sin guardar el resto en memoria."""
+    partes, n = [], 0
+    async for x in pedido.stream():
+        n += len(x)
+        if n > planilla.MAX_BYTES:
+            raise HTTPException(413, "El archivo pesa más de 2 MB")
+        partes.append(x)
+    return b"".join(partes)
+
+
+def puede_cargar(q: Quien = Depends(quien)):
+    """Una obra nueva no está en ninguna llave: la crea quien aprueba en todas. Se exige antes de abrir el archivo."""
+    q.exigir("aprueba", "*")
+    return q
+
+
+def excel(contenido, nombre):
+    return Response(contenido, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(nombre, safe='')}.xlsx"})
+
+
+@app.get("/planillas/plantilla", dependencies=[Depends(quien)])
+def bajar_plantilla():
+    """Planilla con las partidas típicas de una constructora, para llenar."""
+    return excel(planilla.plantilla(), "plantilla-bunker")
+
+
+@app.get("/proyectos/{id}/planilla", dependencies=VER)
+def bajar_planilla(id: str):
+    """La obra en el mismo formato que se puede cargar."""
+    return excel(planilla.exportar(proyecto(id)), id)
+
+
+@app.post("/planillas/revisar")
+def revisar_planilla(q: Quien = Depends(puede_cargar), contenido: bytes = Depends(archivo)):
+    """Muestra qué entendió, qué celda corregir y cómo queda la caja. NO guarda nada."""
+    return planilla.revisar(contenido)
+
+
+@app.post("/planillas", status_code=201)
+def cargar_planilla(persona: str | None = Query(default=None, min_length=1, max_length=80), q: Quien = Depends(puede_cargar),
+                    contenido: bytes = Depends(archivo)):
+    """Crea una obra nueva. Con errores responde 422, y 409 si la obra ya existe: nunca la reemplaza."""
+    q = q.firma(persona)
+    obra, errores, _ = planilla.leer(contenido)
+    with permisos.accion(q, "aprueba", obra and obra["id"]) as detalle:
+        if not permisos._nombre_valido((q.persona or "").replace("\x00", "")):
+            raise HTTPException(422, "Falta el nombre de quien carga la obra. «sistema» está reservado")
+        if errores:
+            raise HTTPException(422, errores)
+        responder(planilla.guardar, obra)
+        detalle.append(f"{len(obra['partidas'])} partidas")
+    return {"id": obra["id"], "nombre": obra["nombre"], "rol": obra["rol"]}
 
 
 # --- Ventas: solo para proyectos de inmobiliaria (si no, 422). Nada de esto guarda. ---
