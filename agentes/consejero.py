@@ -80,6 +80,14 @@ def _huellas(con, proyecto, contratista):
     return [_huella(_leer(con, proyecto)), _huella(_leer(con, contratista)) if contratista else None]
 
 
+def vigente(con, a):
+    """False si la caja cambió desde la propuesta. None si el aviso no es un consejo abierto."""
+    pr = a["propuesta"] or {}
+    if pr.get("agente") != "consejero" or pr["seguimiento"] not in ("espera_decision", "espera_respuesta"):
+        return None
+    return _huellas(con, a["proyecto"], pr.get("contratista")) == pr["huella"]
+
+
 def _bloquear(con, proyecto):
     """Un solo paso a la vez por obra: pedir, decidir o responder. Dura hasta cerrar la conexión."""
     con.execute("select pg_advisory_xact_lock(hashtext(%s))", (f"{proyecto}:consejero",))
