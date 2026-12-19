@@ -54,8 +54,8 @@ def _dia(d):
     return d.strftime("%d-%m-%Y")
 
 
-def _citar(m, *campos):
-    return [Evidencia(tipo="documento", ref=f"materiales/{m.id}/{c}", valor=getattr(m, c)) for c in campos]
+def _citar(m, fecha, *campos):
+    return [Evidencia(tipo="documento", ref=f"materiales/{m.id}/{c}", valor=getattr(m, c), fecha=fecha) for c in campos]
 
 
 def sobreconsumo(m, fecha):
@@ -68,10 +68,11 @@ def sobreconsumo(m, fecha):
         id=f"materiales/{m.id}/sobreconsumo", causa="materiales", partida=m.partida, fecha=fecha,
         titulo=f"{m.nombre}: falta explicar {_cantidad(de_mas)} {m.unidad}, {pesos(costo)}",
         impacto_clp=costo, severidad=severidad_por_monto(costo),
-        evidencia=_citar(m, "despachado", "en_bodega", "avance"),
+        evidencia=_citar(m, fecha, "despachado", "en_bodega", "avance"),
         accion_recomendada=f"Salieron de bodega {_cantidad(usado)} {m.unidad} y al avance le corresponden {_cantidad(corresponde)}. "
                            "Antes de reponer, contar lo que queda en terreno y revisar cubicación, pérdidas y trabajos rehechos",
-        decide="Administrador de obra", confianza=0.8, efecto_caja=EfectoCaja(costo_clp=costo))
+        decide="Administrador de obra", confianza=0.8,
+        efecto_caja=EfectoCaja(costo_clp=costo, dias_atraso_min=0, dias_atraso_max=0))  # si además falta material, lo dice el quiebre
 
 
 def quiebre(m, fecha):
@@ -99,7 +100,7 @@ def quiebre(m, fecha):
     return Hallazgo(
         id=f"materiales/{m.id}/quiebre", causa="materiales", partida=m.partida, fecha=fecha, fecha_impacto=se_acaba,
         titulo=f"{m.nombre}: alcanza hasta el {_dia(se_acaba)}", severidad="critica" if tarde else "media",
-        evidencia=_citar(m, "en_bodega"), accion_recomendada=accion, decide="Encargado de compras", confianza=0.8)
+        evidencia=_citar(m, fecha, "en_bodega"), accion_recomendada=accion, decide="Encargado de compras", confianza=0.8)
 
 
 def revisar(datos):

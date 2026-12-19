@@ -22,7 +22,7 @@ class Materiales(unittest.TestCase):
         self.assertEqual((de_mas.id, de_mas.impacto_clp, de_mas.efecto_caja.costo_clp, de_mas.severidad),
                          ("materiales/porcelanato/sobreconsumo", 6_600_000, 6_600_000, "media"))
         self.assertEqual((falta.id, falta.impacto_clp, falta.efecto_caja.costo_clp, falta.severidad, falta.fecha_impacto),
-                         ("materiales/silicona/quiebre", None, 0, "critica", date(2026, 12, 22)))
+                         ("materiales/silicona/quiebre", None, None, "critica", date(2026, 12, 22)))
         for e in de_mas.evidencia + falta.evidencia:
             self.assertEqual(CASO["respaldos"][e.ref]["valor"], e.valor)
 

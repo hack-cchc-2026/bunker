@@ -133,4 +133,13 @@ def severidad_por_monto(clp):
 
 
 def pesos(clp):
-    return f"${clp:,.0f}".replace(",", ".")
+    return f"{'−' if clp < 0 else ''}${abs(clp):,.0f}".replace(",", ".")
+
+
+MESES = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split()
+
+
+def mes(fecha):
+    """'2027-01-01' -> 'enero de 2027'"""
+    anio, m = str(fecha).split("-")[:2]
+    return f"{MESES[int(m) - 1]} de {anio}"

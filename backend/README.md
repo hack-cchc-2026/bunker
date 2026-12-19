@@ -21,7 +21,7 @@ flowchart LR
 | `bunker-shared` | Contrato común, llaves entre servicios y borde igual para todos | Listo |
 | `datos` | Único dueño de los datos. Abre permisos de cinco minutos: una empresa, una obra, un agente | Listo, con casos inventados en JSON |
 | `agente-caja` | Cuándo falta caja, cuánto y qué salida conviene, con el motor de Bunker | Listo |
-| `agente-materiales` | Material de más y material por acabarse | Por construir |
+| `agente-materiales` | Material de más y material por acabarse | Listo |
 | `agente-contratos` | Pagos, retenciones y plazos contra lo que dice el contrato | Por construir |
 | `agente-planificacion` | Días de atraso de las partidas críticas | Por construir |
 | `supervisor` | Compara cada dato citado con una segunda fuente, sin ver lo que concluyó el agente | Listo |

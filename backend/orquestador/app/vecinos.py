@@ -57,9 +57,9 @@ class Vecinos:
             return run_id, llamar("POST", os.environ[a["url"]] + ruta, f"agente {nombre}", cuerpo=self._cuerpo(run_id, **mas),
                                   llave=os.environ[a["llave"]], permiso=permiso)
 
-    def correr(self, nombre, desde, disparador):
+    def correr(self, nombre, disparador):
         """Una salida que no cumple el contrato se rechaza entera: no se corrige sola."""
-        run_id, r = self._agente(nombre, "/run", desde=desde, disparador=disparador)
+        run_id, r = self._agente(nombre, "/run", disparador=disparador)
         try:
             s = Salida.model_validate(r)
         except ValidationError:
@@ -83,6 +83,11 @@ class Vecinos:
         if v.hallazgo_id != hallazgo.id:
             raise FallaVecino("supervisor", "respondió por otro hallazgo")
         return v
+
+    def cerrar(self, vigentes, revisados):
+        return llamar("POST", os.environ["BUNKER_NOTIFICACIONES_URL"] + "/v1/avisos/cerrar", "notificaciones",
+                      llave=os.environ["BUNKER_NOTIFICACIONES_LLAVE"],
+                      cuerpo={"tenant_id": self.tenant, "obra_id": self.obra, "vigentes": vigentes, "revisados": revisados})["cerrados"]
 
     def avisar(self, aviso):
         return llamar("POST", os.environ["BUNKER_NOTIFICACIONES_URL"] + "/v1/avisos", "notificaciones",
