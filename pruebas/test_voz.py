@@ -133,8 +133,9 @@ class Voz(UnOrigen):
         self.hasta(pg, lambda: len(self.agente.lista) == 4, "las cuatro respuestas del guion", 30)
         caja, sesenta, setenta_y_cinco, opciones = [m["result"] for m in self.agente.lista]
         self.assertIn("419", caja)
-        self.assertRegex(sesenta, r"faltan 67 millones.*febrero de 2027")
-        self.assertRegex(setenta_y_cinco, r"faltan 315 millones")
+        for respuesta, falta, mes in ((sesenta, 67, "febrero"), (setenta_y_cinco, 315, "marzo")):
+            r = json.loads(respuesta)
+            self.assertEqual((r["en_el_peor_mes"], r["peor_mes"]), (f"faltan {falta} millones de pesos", f"{mes} de 2027"))
         self.assertNotRegex(setenta_y_cinco, r"\b67\b")  # nada de la pregunta anterior
         self.assertRegex(opciones, r"45 días.*190 millones")
         expect(pg.locator("h1")).to_contain_text("En marzo de 2027 te faltan $315 millones")
