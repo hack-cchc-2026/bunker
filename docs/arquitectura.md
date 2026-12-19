@@ -63,7 +63,7 @@ El navegador habla con un solo servidor propio. Quién puede ver cada obra lo de
 | Conversar por voz con un servicio externo | Responde hablando y deja que la interrumpan. Sus herramientas corren en el navegador, con la sesión de la persona: Alba no puede ver ni hacer más que ella | Un agente con su propia llave a la base. También armar aquí el reconocimiento y la voz en tiempo real |
 | Sesión guardada en la base | Salir, cambiar un rol o mover una obra rige en el pedido siguiente | Un permiso firmado que sigue valiendo hasta que vence |
 | Un solo origen para la pantalla | La cookie no llega a JavaScript y una página ajena no puede mandar acciones | Que el navegador llame a cada servicio en su puerto |
-| Aprobar un consejo no cambia la caja | La proyección cambia solo cuando la contraparte acepta. El cierre de mes sí la cambia al aprobarse, porque son montos que ya ocurrieron | Dar por hecho lo que aún no se acuerda |
+| Aprobar un consejo no cambia la caja | Esa proyección cambia recién cuando una persona anota que la contraparte aceptó. Un cierre de mes o un valor nuevo de mercado sí la cambian al aprobarse | Dar por hecho lo que aún no se acuerda |
 
 ## Alba, el avatar que mueve la pantalla
 Alba es opcional: una capa sobre la pantalla, no un tercer agente de caja. Tiene dos formas de usarse.
