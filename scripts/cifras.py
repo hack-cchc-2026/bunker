@@ -64,6 +64,11 @@ def sensibilidad():
     return filas
 
 
+def pago_entero(meses):
+    """Peor caja si cada estado de pago llega entero, `meses` después, en vez de repartirse entre dos meses."""
+    return edificio.resumen(edificio.simular({"dias_pago": 30 * meses}), "constructora")["peor"]
+
+
 def linea(tasa):
     return next(x for x in opciones(tasa_linea_mensual_pct=tasa)["opciones"] if x["id"] == "linea")
 
@@ -110,6 +115,16 @@ def documento():
         + f"El monto va de {m(min(-p for _, p, _ in demas))} a {m(max(-p for _, p, _ in demas))}: lo firme es el problema, no la cifra exacta.",
         f"En {len(cortos)} casos no aguantaría {o['calendario']['datos']['dias_pago']} días: "
         + "; ".join(f"{n[0].lower() + n[1:]} ({a} días)" for n, a in cortos) + ". Ahí el agente tendría que proponer un plazo más corto.", "",
+        "## El límite de los 45 días", "",
+        f"**No decir «con el acuerdo la caja nunca baja de {m(o['calendario']['constructora']['saldo_peor'])}».** "
+        "La cuenta es mensual y reparte un pago a 45 días por mitades entre dos meses. Un pago real llega entero:", "",
+        "| Cada pago llega | Peor caja de la constructora |", "|---|---|",
+        f"| Mitad un mes después y mitad dos meses después (así calcula la demo) | {m(o['calendario']['constructora']['saldo_peor'])} |",
+        f"| Entero, un mes después | {m(pago_entero(1))} |",
+        f"| Entero, dos meses después | {m(pago_entero(2))} |", "",
+        "- El edificio no trae el día de cada pago, así que no sabemos cuál de los casos ocurriría.",
+        "- Por eso conviene acordar la fecha de cada pago, y no solo un número de días.",
+        "- La cuenta mensual tampoco muestra si falta caja unos días dentro de un mismo mes.", "",
         "## La línea de crédito según la tasa", "",
         "| Tasa mensual | Costo | ¿Se puede cobrar por ese monto? |", "|---|---|---|",
         *(f"| {str(t).replace('.', ',')} % | {m(linea(t)['costo'])} | "

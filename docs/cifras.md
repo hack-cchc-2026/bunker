@@ -29,7 +29,6 @@ Lo genera `scripts/cifras.py` desde el motor y el modelo. No editar a mano. Una 
 - La línea es de $319 millones y no de $315 millones, porque también cubre los intereses de los primeros meses.
 - Seguir igual supone que todos los pagos se hacen aunque falte caja. Con saldo negativo eso no ocurre: alguien deja de cobrar.
 - Al contratista se le simula solo el atraso que le traspasa la constructora.
-- **La cuenta es por mes, no por día.** El motor reparte un pago a 45 días entre dos meses, pero un pago real llega entero. En una prueba aparte con fechas supuestas, en 4 de las 6 combinaciones que calzan con la caja base faltaron $67 millones en el peor momento. Antes de firmar el acuerdo, hay que revisarlo con las fechas reales de cobro y de pago.
 
 ## Impacto: cómo decirlo
 
@@ -56,6 +55,20 @@ Cambiamos un supuesto a la vez, con pago a 75 días.
 
 **Falta caja en los 9 casos.** El monto va de $110 millones a $622 millones: lo firme es el problema, no la cifra exacta.
 En 2 casos no aguantaría 45 días: sin anticipo (39 días); gastos generales de 14 % del contrato (41 días). Ahí el agente tendría que proponer un plazo más corto.
+
+## El límite de los 45 días
+
+**No decir «con el acuerdo la caja nunca baja de $190 millones».** La cuenta es mensual y reparte un pago a 45 días por mitades entre dos meses. Un pago real llega entero:
+
+| Cada pago llega | Peor caja de la constructora |
+|---|---|
+| Mitad un mes después y mitad dos meses después (así calcula la demo) | $190 millones |
+| Entero, un mes después | $419 millones |
+| Entero, dos meses después | −$67 millones |
+
+- El edificio no trae el día de cada pago, así que no sabemos cuál de los casos ocurriría.
+- Por eso conviene acordar la fecha de cada pago, y no solo un número de días.
+- La cuenta mensual tampoco muestra si falta caja unos días dentro de un mismo mes.
 
 ## La línea de crédito según la tasa
 
