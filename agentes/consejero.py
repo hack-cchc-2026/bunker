@@ -84,11 +84,11 @@ def _huellas(con, proyecto, contratista):
 
 
 def vigente(con, a):
-    """False si la caja cambió desde la propuesta. None si el aviso no es un consejo abierto."""
+    """False si la caja cambió desde la propuesta. None si no es un consejo abierto o rechazado: rechazar no quita el atraso."""
     pr = a["propuesta"] or {}
-    if pr.get("agente") != "consejero" or pr["seguimiento"] not in ("espera_decision", "espera_respuesta"):
+    if pr.get("agente") != "consejero" or pr["seguimiento"] not in ("espera_decision", "espera_respuesta", "cerrado"):
         return None
-    return _huellas(con, a["proyecto"], pr.get("contratista")) == pr["huella"]
+    return _huellas(con, a["proyecto"], pr.get("contratista")) == pr.get("huella")
 
 
 def _bloquear(con, proyecto):
@@ -323,6 +323,9 @@ def aconsejar(grafo, proyecto, dias_pago, dias_pactados=None, contratista=None, 
                          {"configurable": {"thread_id": hilo}})
         if e["resultado"] == "sin_problema":
             _cerrar_vigentes(con, proyecto)  # con el plazo nuevo, lo que se había propuesto ya no hace falta
+            # Lo rechazado conserva quién, cuándo y por qué, pero deja de alertar.
+            con.execute("update bunker.avisos set propuesta = propuesta || '{\"seguimiento\": \"reemplazado\"}' where proyecto = %s "
+                        "and propuesta->>'agente' = 'consejero' and propuesta->>'seguimiento' = 'cerrado'", (proyecto,))
     return {"proyecto": proyecto, "resultado": e["resultado"], "aviso": e.get("aviso"),
             "recomendada": e["opcion"] if e["resultado"] == "pendiente" else None}
 

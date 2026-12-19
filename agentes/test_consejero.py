@@ -239,8 +239,17 @@ class TestConsejero(unittest.TestCase):
             con.execute("update bunker.proyectos set caja_inicial = 61 where id = %s", (C,))
             self.assertIs(consejero.vigente(con, self.aviso(a["aviso"])), False)
         consejero.decidir(self.grafo, a["aviso"], "rechazado", "Ana", "No sirve")
+        with datos.conectar() as con:  # rechazado, se sigue comparando: la alerta queda a la vista
+            self.assertIs(consejero.vigente(con, self.aviso(a["aviso"])), False)
+
+    def test_si_con_otro_plazo_alcanza_el_rechazo_anterior_ya_no_alerta(self):
+        a = self.pedir()
+        consejero.decidir(self.grafo, a["aviso"], "rechazado", "Ana", "No sirve")
+        self.assertEqual(self.pedir(31)["resultado"], "sin_problema")
+        a = self.aviso(a["aviso"])
+        self.assertEqual((a["propuesta"]["seguimiento"], a["estado"], a["decidido_por"], a["motivo"]), ("reemplazado", "rechazado", "Ana", "No sirve"))
         with datos.conectar() as con:
-            self.assertIsNone(consejero.vigente(con, self.aviso(a["aviso"])))
+            self.assertIsNone(consejero.vigente(con, a))
 
     def test_el_mensaje_reparte_el_plazo_segun_la_ley(self):
         m = self.aviso(self.pedir()["aviso"])["propuesta"]["mensaje"]

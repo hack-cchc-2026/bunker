@@ -63,6 +63,11 @@ test('«para» solo la calla si es la orden completa', () => {
   for (const f of ['¿Qué opciones hay para esta obra?', '¿Cuánto falta para marzo?', '¿Qué es lo mejor para el contratista?']) assert.notEqual(G.entender(f)?.accion, 'callar', f);
   assert.notEqual(G.entender('¿Cómo quedó el mandante?')?.accion, 'decidir'); assert.equal(G.entender('manda el mensaje')?.accion, 'decidir');
 });
+test('tras un rechazo, si la caja cambió, pide calcular de nuevo', () => {
+  const t = G.estado({nombre: 'X', caja: caja(419, 'julio de 2027'), sigue: null, cambio: 75}, null);
+  assert.match(t, /la caja cambió.*75 días.*calcular de nuevo/s); assert.ok(!t.includes('alcanza'));
+});
+
 test('los labios siguen la letra', () => {
   for (const [t, i, v] of [['mamá', 0, 'PP'], ['mamá', 3, 'aa'], ['cinco', 0, 'SS'], ['caja', 0, 'KK'], ['chile', 0, 'CH'], ['chile', 1, 'CH'], ['hoy', 0, 'O'], ['año', 1, 'nn'], ['a b', 1, null], ['fin.', 3, null]]) assert.equal(G.bocaDe(t, i), v, `${t}[${i}]`);
   assert.ok(G.bocaDe('75', 0)); assert.equal(G.bocaDe('ah', 1), null);

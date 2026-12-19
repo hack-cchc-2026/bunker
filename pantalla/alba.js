@@ -13,7 +13,8 @@ async function caso() {
   const a = avisos.find(x => x.propuesta?.agente === 'consejero');
   const vivo = a && !['cerrado', 'reemplazado'].includes(a.propuesta.seguimiento);
   const sigue = a?.propuesta.seguimiento === 'cerrado' && a.vigente !== false && a.propuesta.sin_actuar?.sin_caja ? a.propuesta : null;   // rechazar no quita el atraso
-  return {obra: {...o, caja, sigue}, p: vivo ? a.propuesta : null, quien: a?.decidido_por, clave: a ? `${a.id} ${a.propuesta.seguimiento}` : 'nada'};
+  const cambio = a?.propuesta.seguimiento === 'cerrado' && a.vigente === false && a.propuesta.sin_actuar?.sin_caja ? a.propuesta.evento.dias_pago : null;
+  return {obra: {...o, caja, sigue, cambio}, p: vivo ? a.propuesta : null, quien: a?.decidido_por, clave: a ? `${a.id} ${a.propuesta.seguimiento} ${a.vigente}` : 'nada'};
 }
 
 // --- Lo que Alba puede hacer en la pantalla ---

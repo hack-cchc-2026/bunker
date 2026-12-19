@@ -68,6 +68,7 @@ export function estado(obra, p, quien = '') {
   if (!p || p.seguimiento === 'cerrado' || p.seguimiento === 'reemplazado') {
     const c = obra.caja, s = obra.sigue;
     if (s) return `[[aviso]]La propuesta se rechazó, pero el atraso sigue: si la inmobiliaria paga a ${s.evento.dias_pago} días, ${suCaja(s.sin_actuar, true)}. [[evento]]Si volvió a escribir, pega aquí su correo.`;
+    if (obra.cambio) return `[[aviso]]La propuesta se rechazó, y después la caja cambió. [[evento]]El aviso de pago a ${obra.cambio} días sigue: hay que calcular de nuevo.`;
     return `[[grafico]]Reviso la caja de ${obra.nombre}. ` + (c.mes_sin_caja ? `Falta caja: en el peor mes faltan ${plata(c.saldo_peor)}.`
       : `Hoy alcanza: en el peor mes quedan ${plata(c.saldo_peor)}.`) + ' [[evento]]Si la inmobiliaria cambia el plazo de pago, dime a cuántos días.';
   }
