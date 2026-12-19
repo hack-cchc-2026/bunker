@@ -6,15 +6,28 @@ export const ACCIONES = ['estado', 'atraso', 'calendario', 'traspaso', 'compra',
 const plano = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const UNIDADES = {un: 1, uno: 1, cinco: 5, diez: 10, quince: 15, veinte: 20, veinticinco: 25, treinta: 30, cuarenta: 40, cincuenta: 50, sesenta: 60, setenta: 70, ochenta: 80, noventa: 90, cien: 100, ciento: 100};
 
-/** Días dichos en la frase, en número o en palabras («setenta y cinco días»). Null si no hay. */
-export function diasEn(texto) {
-  const t = plano(texto), n = t.match(/\b(\d{1,3})\b/);
-  if (n) return Number(n[1]);
+const MESES = {un: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6};
+function sumar(t) {
   let total = 0;
   for (const p of t.split(/[^a-z]+/)) if (p in UNIDADES && !(p.startsWith('un') && !total)) total += UNIDADES[p];
-  if (total) return total;
-  return /\bdos meses\b/.test(t) ? 60 : /\btres meses\b/.test(t) ? 90 : null;
+  return total;
 }
+/** Días dichos en la frase, en número o en palabras («setenta y cinco días»). Null si no hay. */
+export function diasEn(texto) {
+  // Fuera las cifras que no son un plazo: «estado de pago 10», «14 de febrero», «319 millones».
+  const t = plano(texto).replace(/\b(estados? de pago|mes) (numero )?\d+/g, ' ').replace(/\b\d+ (de (enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)|millones|departamentos|uf|semanas|opciones)\b/g, ' ');
+  const m = t.match(/\b(?:(\d{1,2}|un|dos|tres|cuatro|cinco|seis) )?mes(es)?( y medio)?(?: y (\d{1,2}|quince|diez) dias)?\b/);
+  const meses = m && (m[1] ? MESES[m[1]] ?? Number(m[1]) : m[3] ? 1 : 0);
+  const dichos = t.match(/\b(?:(\d{1,3})|((?:ciento )?(?:[a-z]+ y )?[a-z]+)) dias\b/), enDias = dichos && (dichos[1] ? Number(dichos[1]) : sumar(dichos[2]));
+  if (enDias && !m?.[4]) return enDias;   // «a 75 días en los próximos tres meses» son 75
+  if (meses) return meses * 30 + (m[3] ? 15 : 0) + (m[4] ? UNIDADES[m[4]] ?? Number(m[4]) : 0);
+  const n = t.match(/\b(\d{1,3})\b/);
+  return n ? Number(n[1]) : sumar(t) || null;
+}
+
+const ACUERDO = /\b(calendario|acuerd\w+|acord\w+|pact\w+|negoci(?!os?\b)\w+)\b/;
+/** «¿Y si acordamos 45 días?» pregunta por esa opción; «no respetan el acuerdo y pagan a 75» es un atraso. */
+const esAcuerdo = t => ACUERDO.test(t) && (!/\b(pag(a|an|ara|aran)|cambi\w+|demor\w+|atras\w+)\b/.test(t) || (/\b(acord|pact)\w+/.test(t) && !/\bno\b/.test(t)));
 
 /** Reglas primero: rápidas y predecibles en vivo. Null si no calza ninguna, y ahí se consulta al modelo. */
 export function entender(texto) {
@@ -28,8 +41,10 @@ export function entender(texto) {
   if (es(/\b(contratistas?|subcontratistas?|proveedores|electrico)\b/))
     return {accion: es(/\b(tarde|atras\w+|traspas\w+|demor\w+|aplaz\w+|despues|patea\w*|pag\w+)\b/) ? 'traspaso' : 'contratista'};
   if (es(/\btraspas\w+/)) return {accion: 'traspaso'};
-  if (dias && es(/\b(dias?|meses|pag\w+|plazo)\b/)) return {accion: 'atraso', dias};
-  if (es(/\b(calendario|acuerdo|acordar|negoci\w+)\b/)) return {accion: 'calendario'};
+  // Un atraso nuevo reemplaza el caso abierto: preguntar por un acuerdo o por qué se recomienda un plazo no lo es.
+  if (dias && es(/\b(dias?|pag\w+|plazo|atras\w+|demor\w+)\b/) && !esAcuerdo(t))
+    return es(/\bpor que\b/) && !es(/\bpag(a|an|ara|aran)\b/) ? {accion: 'recomendada'} : {accion: 'atraso', dias};
+  if (es(ACUERDO)) return {accion: 'calendario'};
   if (es(/\b(recomiend\w+|recomendacion|recomendada|aconsej\w+|conviene|que hago|que hacemos|que harias)\b/)) return {accion: 'recomendada'};
   if (es(/\b(opciones|alternativas|compar\w+)\b/)) return {accion: 'comparar'};
   if (es(/\b(mensaje|correo|carta|borrador)\b/)) return {accion: 'mensaje'};
@@ -121,8 +136,16 @@ export function senalDe(texto) {
 }
 /** Si le hablan a ella («Alba, ¿qué me recomiendas?»), devuelve la pregunta. */
 export function paraAlba(texto) {
-  const m = texto.match(/(?:^|[\s,.¿¡])alba(?!\p{L})[\s,.:]*(.*)$/isu);
-  return m && m[1].trim().length > 2 ? m[1].trim() : null;
+  // Presentarla no es llamarla: «ella es Alba, la analista financiera». En una frase larga vale la primera vez que la llaman.
+  const veces = [...texto.matchAll(/(?<=^|[\s,.¿¡])alba(?!\p{L})[\s,.:]*/giu)];
+  for (const m of veces) {
+    const pregunta = texto.slice(m.index + m[0].length).trim();
+    if (pregunta.length > 2 && !/\b(es|llama|llamamos|presento a|presentamos a|de|el)\W*$/.test(plano(texto.slice(0, m.index))) && !/^((es )?(la|nuestra|una|tu) (analista|asistente)|me sigue)\b/i.test(pregunta)) return pregunta;
+  }
+  if (veces.length) return null;
+  // El micrófono a veces oye «alma», «alva» o «al va». Solo vale al partir la frase y si lo que sigue es una orden conocida.
+  const casi = texto.match(/^\s*(?:(?:oye|hola|ya|ok|bueno)[\s,]+)?(?:alma|alva|al\s+va|halva)(?!\p{L})(?!\s+(?:de|del|a)\s)[\s,.:]*(.*)$/isu);
+  return casi && entender(casi[1]) ? casi[1].trim() : null;
 }
 
 // --- Labios del avatar ---
