@@ -1,6 +1,6 @@
 # De dónde sale cada dato
 
-**La obra y sus documentos son inventados. Los datos de mercado son públicos y tienen enlace. Las cifras de caja las calcula el código.** No usamos datos de ninguna empresa real ni hemos hecho un piloto.
+**La obra y sus documentos son inventados. Los datos de mercado son públicos y tienen enlace. Las cifras de caja las calcula el código.** La demo no usa datos de ninguna empresa real y no hemos hecho un piloto.
 
 ## Lo que usa la vista del gerente
 | Dato | De dónde sale | ¿Real? | Dónde está |
@@ -10,7 +10,7 @@
 | Materiales, guías y bodega | Igual | Inventado | `materiales.json` |
 | Programa, avance e informe de inspección | Igual | Inventado | `planificacion.json` |
 | Condiciones del banco y del factoring | Supuestos nuestros. No es una cotización | Inventado, por validar | `financiamiento.json` |
-| Correo que avisa pago a 75 días | Texto fijo, escrito para la demo | Inventado | `backend/puerta/` |
+| Correo que avisa pago a 75 días | Texto fijo, escrito para la demo | Inventado | `backend/puerta/correo-ejemplo.json` |
 | $314,9 millones, 56 días, $39,4 millones | Los calcula el motor con los datos de arriba | Calculado | `motor/`, `backend/agente-caja`, `backend/agente-financiamiento` |
 | Lo que Alba cuenta de la economía | Cuatro informes públicos de la CChC de 2026, con página y cita. Las cifras las extrajo una IA | Público | `datos/macro-cchc.json` |
 
