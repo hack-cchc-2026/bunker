@@ -39,6 +39,19 @@ comparar → redactar → proponer → [decide el gerente] → [responde la cont
 | Comprar terminaciones antes | −$474 millones | $21 millones | Ahorra $4 millones |
 | Línea de crédito | $0 | $21 millones | $15 millones |
 
+## Cobranza del contratista: ¿alcanza para los sueldos?
+`cobranza.py` es un cálculo aparte, sin IA. **Todavía no está conectado a la API ni a la pantalla.** Pruébalo con `python3 agentes/cobranza.py`.
+
+- **Usa solo datos del contratista:** caja, facturas por cobrar y compromisos, con sus fechas. No ve la caja de quien le debe.
+- **Una factura vencida sin fecha nueva no cuenta como plata segura.** Lo que entra un día tampoco cubre un pago de ese mismo día.
+- **Orden de las salidas:** cobrar lo vencido, adelantar facturas por vencer y, al final, pedir plazo a proveedores. Nunca propone atrasar sueldos ni cotizaciones.
+- **Sigue el caso:** si el cliente paga, lo cierra. Si promete una fecha que no alcanza o dice que no, propone otra salida.
+- **El mensaje de cobranza no dice que falta caja.** Es información del contratista.
+
+En el ejemplo inventado, faltan $10 millones para los sueldos del 29 de enero. Si el cliente promete pagar el 5 de febrero, propone adelantar otra factura, con un costo de $396 mil.
+
+**Supuestos sin validar:** el factoring adelanta 90 % y cobra 2 % mensual; los proveedores dan 30 días. Solo sigue la respuesta a una cobranza, no la del factoring ni la de los proveedores.
+
 ## Decisiones de diseño
 - **Por qué LangGraph:** el caso queda en pausa hasta que alguien responde, quizás días después. La memoria está en Postgres (`bunker_grafo`) y resiste un reinicio.
 - **La IA no pone cifras.** Escribe el mensaje con casilleros, como `{dias_propuestos}`, y el código los completa. Si agrega un número, cambia los casilleros o menciona problemas de caja, se usa un texto fijo. El control es una lista de palabras: reduce el riesgo, no lo elimina. Por eso una persona lee el mensaje antes de usarlo.
