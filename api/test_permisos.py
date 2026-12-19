@@ -67,7 +67,7 @@ class TestLlaves(Base):
             permisos.crear(*x) for x in (("Vera", "ve", [A]), ("Pía", "propone", [A]), ("Ana", "aprueba", [A]), ("Tito", "ve", ["*"])))
 
     def test_sin_llave_o_con_una_falsa_no_entra_a_ninguna_ruta(self):
-        publicas = {"/estado"}
+        publicas = {"/estado", "/sesion", "/sesion/salir"}  # las de sesión responden 404 sin BUNKER_LOGIN
         rutas = [(r.path, m) for r in main.app.routes if hasattr(r, "dependant") for m in r.methods]
         self.assertGreater(len(rutas), 15)
         for ruta, metodo in rutas:
@@ -78,7 +78,7 @@ class TestLlaves(Base):
                     r = self.api.request(metodo, ruta.replace("{id}", A).replace("{aviso}", "1"), headers=h)
                     self.assertEqual(r.status_code, 401, r.text)
         f = self.filas()
-        self.assertEqual(len(f), 2 * (len(rutas) - 1))
+        self.assertEqual(len(f), 2 * sum(r not in publicas for r, _ in rutas))
         self.assertEqual({(x["resultado"], x["persona"], x["verificada"]) for x in f}, {("negado", None, False)})
         self.assertNotIn("inventada", str(f))
 
@@ -145,7 +145,7 @@ class TestLlaves(Base):
 
     def test_ninguna_ruta_de_una_obra_atiende_a_otra_empresa(self):
         """Recorre las rutas declaradas: una nueva que pida llave pero olvide revisar la obra falla aquí."""
-        rutas = [(r.path, m) for r in main.app.routes if r.path.startswith("/proyectos/{id}") for m in r.methods]
+        rutas = [(r.path, m) for r in main.app.routes if getattr(r, "path", "").startswith("/proyectos/{id}") for m in r.methods]
         self.assertGreater(len(rutas), 12)
         cuerpo, filtros = {**CIERRE, "variables": {}}, "?baja_precio_pct=5&umbral_tir=10"
         for ruta, metodo in rutas:

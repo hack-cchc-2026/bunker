@@ -89,6 +89,28 @@ Si falta el dato real de una partida con monto en el mes, es un error: no se tom
 - **Nadie lo corre todos los días.** El Vigía no usa estas lecturas: sus avisos siguen con `valor_hoy`. Alguien tiene que pedir la revisión.
 - Para conectarlo falta que la revisión de las 7:00 llame a `proponer` cuando el cambio importe en la caja, que el aviso se pueda aprobar en la pantalla y decidir desde qué monto avisar.
 
+## Entrar con correo y clave, y empresas
+Con `BUNKER_LOGIN=1` en la API y en los agentes, cada persona entra con su correo y su clave y alcanza **solo las obras de su empresa**. No rigen las llaves ni el modo demostración: sin sesión, todo responde 401, salvo `GET /estado` y las rutas para entrar y salir.
+
+| Ruta | Qué hace |
+|---|---|
+| `POST /sesion` `{correo, clave}` | Entra. Responde `{persona, rol, empresa: {id, nombre}, proyectos}` y deja la cookie. 401 si no calza, 429 tras 5 fallas en 5 minutos |
+| `GET /sesion` | Quién está adentro, o 401 |
+| `POST /sesion/salir` | Cierra la sesión en el servidor |
+
+```bash
+python sesiones.py empresa constructora-a "Constructora A"
+python sesiones.py usuario ana@ejemplo.invalid "Ana" aprueba constructora-a   # pide la clave sin mostrarla
+python sesiones.py obra edificio-t3-constructora constructora-a
+```
+- **Lo decide el servidor en cada pedido,** con la base: cambiar un rol o mover una obra rige al instante. Nada de lo que mande el navegador (persona, rol, llave) lo cambia.
+- **Una obra ajena y una que no existe responden lo mismo** (403), y un aviso ajeno también. El registro de acciones muestra lo que hizo la propia empresa.
+- **La clave** se guarda con scrypt y sal. **La sesión** dura 8 horas; la cookie `bunker_sesion` es HttpOnly y SameSite=Strict, y la base guarda solo el hash de su token. Cambiar la clave cierra las sesiones.
+- **Una obra cargada por planilla** queda en la empresa de quien la carga. Su id parte con la empresa, así dos empresas pueden usar el mismo nombre.
+- **La API llama al Vigía** con la sesión de quien aprobó: no hay una llave maestra.
+- **Límites:** el bloqueo es por correo, así que alguien puede bloquear 5 minutos a otra persona. La cookie viaja por http, salvo con `BUNKER_HTTPS=1`: fuera de una red privada hace falta https. No hay recuperación de clave ni segundo factor. Los servicios deben escuchar solo en `127.0.0.1`, detrás del reenvío que revisa el origen. El aislamiento está en el código de la API y los agentes; la base no lo exige por sí sola.
+- El código está en `sesiones.py` y `permisos.py`; las pruebas, en `test_sesiones.py`.
+
 ## Permisos
 **Por defecto no se piden llaves** (modo demostración): `persona` viene en el pedido y no se verifica. Lo dicen `GET /estado` y el registro de arranque.
 

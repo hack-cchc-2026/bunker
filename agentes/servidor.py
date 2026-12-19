@@ -138,11 +138,11 @@ def avisos(proyecto: Filtro = None, estado: Filtro = None, q: Quien = Depends(qu
 def decidir(id: Aviso, d: Decision, q: Quien = Depends(quien)):
     """Retoma el grafo donde quedó y registra la decisión. No envía nada."""
     with datos.conectar() as con:
-        a = con.execute("select proyecto, propuesta->>'agente' as agente from bunker.avisos where id = %s", (id,)).fetchone()
+        a = con.execute("select propuesta->>'agente' as agente from bunker.avisos where id = %s", (id,)).fetchone()
     q = q.firma(d.persona)
     persona = q.persona or ""
     autor = None if d.estado == "rechazado" else permisos.autor_de(id)  # rechazar lo que uno pidió siempre se puede
-    with permisos.accion(q, "aprueba", a and a["proyecto"], autor) as detalle:
+    with permisos.accion(q, "aprueba", permisos.proyecto_de(id), autor) as detalle:
         detalle.append(f"aviso {id}: {d.estado}")
         if a and a["agente"] == "consejero":
             return responder(consejero.decidir, app.state.consejero, id, d.estado, persona, d.motivo, d.opcion, d.mensaje)
