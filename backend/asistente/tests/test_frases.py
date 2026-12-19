@@ -86,6 +86,22 @@ class Frases(unittest.TestCase):
             self.hablar("Sí, confirmo")
             self.assertEqual(self.decidido(), [(CAJA, "aprobado")], casi)
 
+    def test_si_se_basa_en_un_correo_lo_dice_una_vez(self):
+        correo = "correo de la inmobiliaria del 19-12-2026"
+        for a in self.v.lista[:1] + self.v.lista[3:4]:
+            a["respaldo"] = "Calza con: Correo de la inmobiliaria del 19-12-2026 (inventado), Cotización de factoring del 18-12-2026 (inventada)"
+        self.assertIn(f"Se basa en el {correo}, que nadie ha confirmado. Si dices sí, confirmas ese dato y apruebas. ¿Confirmas?", self.hablar("¿Factoring o caja propia?", "Apruébalo"))
+        self.hablar("No")
+        self.assertNotIn("confirmas ese dato", self.hablar("Rechazo la silicona", "ya la compré"))
+        self.hablar("No")
+        self.assertIn(correo, self.hablar("¿Factoring o caja propia?", "Apruébalo"))  # el «no» no lo confirmó
+        self.hablar("Sí")
+        self.assertEqual(self.v.decisiones[0]["motivo"], f"Confirma el dato del {correo}")
+        self.assertNotIn("nadie ha confirmado", self.hablar("¿Cómo van mis obras?", "Apruebo"))  # ya lo confirmó
+        self.v.lista[0]["datos_al"] = "2026-12-19T18:00:00-03:00"  # llegó otro el mismo día
+        self.assertIn("nadie ha confirmado", self.hablar("¿Cómo van mis obras?", "Apruebo"))
+        self.assertNotIn("correo", self.hablar("¿Cuánto me retuvieron de más?", "Apruébalo"))
+
     def test_lo_que_no_se_entiende_suelta_la_decision_y_lo_dice(self):
         for frase in ("mmm", "👍", "sí a todo", "quizás", "sí, pero mejor espera"):
             self.empezar()

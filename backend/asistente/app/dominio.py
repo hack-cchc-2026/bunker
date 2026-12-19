@@ -233,13 +233,20 @@ def _otro_anio(c, anio):
     return next((f + " " for f in re.split(r"(?<=\.) ", c["nota"]) if anio in f), f"No tengo la cifra de {anio}. ")
 
 
-def pedir_confirmacion(a, decision, motivo="", probado=None):
+def correo_de(a):
+    """El correo en que se apoya el aviso, con su fecha: «correo de la inmobiliaria del 19-12-2026». None si no hay."""
+    m = re.search(r"\bcorreo de [^,;(]*? del \d{2}-\d{2}-\d{4}", a.get("respaldo") or "", re.I)
+    return m and _minuscula(m[0])
+
+
+def pedir_confirmacion(a, decision, motivo="", probado=None, correo=None):
     """`probado`: supuestos que el gerente preguntó antes. Se aprueba el aviso, no esa prueba, y se dice."""
     que = "aprobar" if decision == "aprobado" else "rechazar"
     prueba = f"Lo que probamos {_minuscula(_supuesto(probado))} no cambia el aviso. " if probado else ""
     por_que = f"Tu motivo: «{motivo.strip(' .')}». " if motivo else ""
+    dato = f"Se basa en el {correo}, que nadie ha confirmado. Si dices sí, confirmas ese dato y apruebas. " if correo else ""
     listo = " y te dejo borradores para revisar" if decision == "aprobado" and es_financiamiento(a) else ""
-    return f"Vas a {que} esto en {a['obra']}. {_hablado(_punto(a['texto']))} {prueba}{por_que}Queda registrado a tu nombre de gerente general{listo}; no se envía ni se paga nada. ¿Confirmas?", \
+    return f"Vas a {que} esto en {a['obra']}. {_hablado(_punto(a['texto']))} {prueba}{por_que}Queda registrado a tu nombre de gerente general{listo}; no se envía ni se paga nada. {dato}¿Confirmas?", \
         tarjeta_aviso(a, confirmar=decision, motivo_rechazo=motivo)
 
 
