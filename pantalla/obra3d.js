@@ -4,8 +4,10 @@
 // Con ?describe= se abre la obra de una frase, con las reglas de obra3d-pedido.js. Es lo mismo que escribirla en «Describe tu obra».
 // Con ?dias= se abre la simulación de otro plazo de pago, ya calculada por el mismo programa.
 import {entender, DE_GRILLA, LARGO, PLAZOS} from './obra3d-pedido.js';
+import {volverDel3d} from './simulacion.js';
 const $ = s => document.querySelector(s), nodo = (tag, clase, texto) => { const n = document.createElement(tag); if (clase) n.className = clase; if (texto !== undefined) n.textContent = texto; return n; };
 const limite = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mezcla = (a, b, p) => a + (b - a) * p, suave = x => { x = limite(x); return x * x * (3 - 2 * x); }, tramo = (s, a, b) => suave((s - a) / (b - a));
+{ const [a, texto] = volverDel3d(); $('#volver').href = a; $('#volver').ariaLabel = $('#volver').title = `Bunker: ${texto}`; }   // a la página desde donde se vino
 const DIA = 864e5, dia = f => Math.round(Date.parse(`${f}T00:00:00Z`) / DIA), num = new Intl.NumberFormat('es-CL', {maximumFractionDigits: 0, useGrouping: 'always'});
 const MESES = 'ene feb mar abr may jun jul ago sep oct nov dic'.split(' '), PARTIDAS = {obra_gruesa: 'Obra gruesa', instalaciones: 'Instalaciones', terminaciones: 'Terminaciones'};
 const TOLERANCIA = .07; // hasta 7 puntos bajo el plan se muestra verde; se dice en los supuestos

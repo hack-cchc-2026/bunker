@@ -323,7 +323,7 @@ class Oficina(unittest.TestCase):
         self.assertEqual(set(pedidos), {"eventos"})
         self.assertEqual(self.fallas, [])
 
-    def test_de_alba_a_la_oficina_y_a_la_simulacion(self):
+    def test_de_alba_a_la_oficina_a_la_simulacion_y_de_vuelta(self):
         self.levantar()
         for ancho, alto in ((1920, 1080), (1366, 768), (390, 844)):
             with self.subTest(ancho=ancho):
@@ -353,7 +353,10 @@ class Oficina(unittest.TestCase):
                 self.sala("economia")
                 sim.click()
                 self.pg.wait_for_url("**/obra3d.html?describe=*")
-                self.assertEqual(self.pg.evaluate("sessionStorage.getItem('bunker-desde')"), "agentes.html#economia")
+                volver = self.pg.get_by_role("link", name="Bunker: volver a los agentes")
+                volver.click(timeout=20000)
+                expect(self.pg.locator("body[data-lista=si]")).to_have_count(1, timeout=15000)
+                self.sala("economia")  # vuelve a la sala donde estaba
                 self.assertEqual(self.fallas, [])
 
     def test_sin_datos_de_ejemplo_no_se_ofrece_el_correo(self):
