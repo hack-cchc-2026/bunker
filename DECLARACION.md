@@ -12,14 +12,17 @@ Investigación propia del 11 y 12 de diciembre, en un repositorio privado del eq
 Esa investigación orientó el problema que elegimos. No está en este repositorio, porque incluye datos de contacto de terceros. Está disponible para la organización y el jurado si la piden.
 
 ## Qué se construyó durante el evento
-Todo el código de este repositorio: motor de caja, riesgos, API, agente Vigía y pantalla. Los datos de ejemplo son inventados.
+Todo el código de este repositorio: motor de caja, riesgos, modelo del edificio, gestor de riesgo, API, los agentes Vigía y Consejero, la detección de cobros atrasados y la pantalla. Las obras de ejemplo son inventadas.
 
 El trabajo del viernes partió en el repositorio privado. Al crear este, pasamos esos commits con su autor, fecha y contenido; solo cambiamos los correos personales.
 
 ## Datos externos, bajados durante el evento
 - Mercado Público: montos por mes de dos ofertas públicas por un cuartel de bomberos, sin nombres (`motor/cuartel.json`).
 - mindicador.cl: UF, dólar, cobre y tasa.
+- Banco Central de Chile, CChC y USGS: indicadores del gestor de riesgo (`riesgo/indicadores.json`, con enlaces).
 - Las fuentes de las variables de mercado están enlazadas en `docs/variables-y-actores.md`.
 
 ## Componentes de terceros
-Python, PostgreSQL, FastAPI, psycopg, LangGraph y la tipografía Barlow. Usamos Claude Code como asistente de programación.
+- Programas y bibliotecas: Python, PostgreSQL, FastAPI, Uvicorn, Pydantic, psycopg, LangGraph, openpyxl y el cliente de OpenAI, que aquí solo se conecta al modelo local. Tipografía Barlow.
+- Modelo de IA del producto: Qwen 3.6 de 27B, abierto, en un servidor propio con Ollama. Solo redacta.
+- Asistentes usados durante el evento: Claude Code para programar y Codex para revisar los modelos de cálculo.
