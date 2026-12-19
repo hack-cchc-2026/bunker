@@ -71,6 +71,8 @@ def responder(f, *args, **kw):
         raise HTTPException(409, str(e))
     except ValueError as e:
         raise HTTPException(422, str(e))
+    except correo.SinLectura as e:
+        raise HTTPException(503, str(e))
 
 
 app.get("/estado")(permisos.estado)

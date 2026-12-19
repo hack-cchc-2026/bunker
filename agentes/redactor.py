@@ -35,17 +35,17 @@ def valida(texto, h):
     return 0 < len(t) <= 300 and numeros <= {str(h["meses_seguidos_gastando_mas"])} and not re.search(CANTIDADES, t)
 
 
-def consultar(instruccion, contenido):
-    """Pregunta al modelo y devuelve su JSON."""
-    r = OpenAI(base_url=URL, api_key=LLAVE, timeout=60, max_retries=0).chat.completions.create(
+def consultar(instruccion, contenido, espera=60):
+    """Pregunta al modelo y devuelve su JSON. `espera` en segundos: corta si hay una persona mirando la pantalla."""
+    r = OpenAI(base_url=URL, api_key=LLAVE, timeout=espera, max_retries=0).chat.completions.create(
         model=MODELO, temperature=0, reasoning_effort="none", response_format={"type": "json_object"},
         messages=[{"role": "system", "content": instruccion},
                   {"role": "user", "content": json.dumps(contenido, ensure_ascii=False)}])
     return json.loads(r.choices[0].message.content)
 
 
-def _modelo(instruccion, contenido, clave):
-    return consultar(instruccion, contenido)[clave].strip()
+def _modelo(instruccion, contenido, clave, espera=60):
+    return consultar(instruccion, contenido, espera)[clave].strip()
 
 
 def pedir(h):
@@ -84,7 +84,7 @@ def casilleros(texto):
 
 def pedir_mensaje(borrador, destinatario, correccion=None):
     contenido = {"destinatario": destinatario, "borrador": borrador, "casilleros": ["{%s}" % c for c in casilleros(borrador)]}
-    return _modelo(INSTRUCCION_MENSAJE, {**contenido, **({"corrige_tu_intento_anterior": correccion} if correccion else {})}, "mensaje")
+    return _modelo(INSTRUCCION_MENSAJE, {**contenido, **({"corrige_tu_intento_anterior": correccion} if correccion else {})}, "mensaje", espera=8)
 
 
 def objecion(texto, borrador):
