@@ -1,0 +1,240 @@
+{
+ "fecha": "2026-12-19",
+ "fuente": "Cámara Chilena de la Construcción. Los informes autorizan su reproducción si se cita la fuente.",
+ "regla": "Son contexto. Ninguna cambia la caja sola: una persona decide si la usa como supuesto. null significa que el informe no trae el dato.",
+ "informes": {
+  "mach70_act": {
+   "titulo": "Actualización de proyecciones MACh 70",
+   "publicado": "2026-11-16",
+   "datos_hasta": "2026-10-09",
+   "paginas": 11,
+   "url": "https://contenido-api.cchc.cl/api/portal/files/centro-de-informacion/indice-actividad-construccion-empleo/bd3a7ab6-142b-4961-baf4-68e8382a6505/actualizacion-mach-70.pdf"
+  },
+  "mach70_pres": {
+   "titulo": "Presentación Actualización MACh 70",
+   "publicado": "2026-11-16",
+   "datos_hasta": null,
+   "paginas": 24,
+   "url": "https://contenido-api.cchc.cl/api/portal/files/centro-de-informacion/indice-actividad-construccion-empleo/6e660b20-78d9-4b29-8827-6a6bf88bfcda/presentacion-actualizacion-mach-70.pdf"
+  },
+  "mach70": {
+   "titulo": "Informe MACh 70",
+   "publicado": "2026-08-13",
+   "datos_hasta": null,
+   "paginas": 58,
+   "url": "https://contenido-api.cchc.cl/api/portal/files/centro-de-informacion/sin-categoria/c7d0edaf-1c17-532e-963c-624c3b0fc0cd/informe-mach70.pdf"
+  },
+  "ini_3t": {
+   "titulo": "Informe Nacional Inmobiliario, tercer trimestre 2026",
+   "publicado": null,
+   "datos_hasta": "2026-09-30",
+   "paginas": 16,
+   "url": "https://contenido-api.cchc.cl/api/portal/files/centro-de-informacion/informe-ventas-inmobiliarias/1246df4d-d872-4c85-9551-082df7d76ceb/presentacion-informe-nacional-inmobiliario-ini-3er-trimestre-2026.pdf"
+  }
+ },
+ "cifras": [
+  {
+   "id": "materiales_vs_uf",
+   "nombre": "Alza anual de los materiales de construcción",
+   "unidad": "% anual",
+   "tipo": "observado",
+   "hoy": {
+    "valor": 5.0,
+    "periodo": "promedio julio-agosto 2026",
+    "informe": "mach70_act",
+    "pagina": 7,
+    "cita": "registró un aumento promedio de 5% anual"
+   },
+   "anterior": null,
+   "promedio": null,
+   "variables_bunker": [
+    "costo_vs_presupuesto",
+    "uf"
+   ],
+   "parametro_motor": "alza_costos",
+   "efecto_en_caja": "La UF subió 4 % en el mismo período. Un contrato reajustado por UF deja sin cubrir cerca de 1 punto del alza de materiales.",
+   "nota": "La diferencia de 1 punto es un cálculo nuestro. No hay valor de hace un año comparable en el informe."
+  },
+  {
+   "id": "sueldos_reales",
+   "nombre": "Alza de los sueldos reales de la construcción",
+   "unidad": "% anual real",
+   "tipo": "observado",
+   "hoy": {
+    "valor": 3.3,
+    "periodo": "segundo trimestre 2026, parcial",
+    "informe": "mach70",
+    "pagina": 39,
+    "cita": "registraron un crecimiento de 3,3%"
+   },
+   "anterior": null,
+   "promedio": null,
+   "variables_bunker": [
+    "remuneraciones"
+   ],
+   "parametro_motor": "alza_costos",
+   "efecto_en_caja": "Es alza por sobre la inflación: un reajuste por UF no la cubre.",
+   "nota": "El total del país subió 2,4 %. El promedio 2010-2024 solo aparece dibujado en un gráfico, sin número."
+  },
+  {
+   "id": "meses_stock_pais",
+   "nombre": "Meses para vender las viviendas en oferta, país",
+   "unidad": "meses",
+   "tipo": "observado",
+   "hoy": {
+    "valor": 25,
+    "periodo": "tercer trimestre 2026",
+    "informe": "ini_3t",
+    "pagina": 12,
+    "cita": "haciéndose necesarios 25 meses para agotar la oferta"
+   },
+   "anterior": null,
+   "promedio": {
+    "valor": 19,
+    "periodo": "antes de la pandemia",
+    "informe": "mach70",
+    "pagina": 29,
+    "cita": "cuando se requerían 19 meses para agotar la oferta total"
+   },
+   "variables_bunker": [
+    "meses_stock",
+    "velocidad_venta"
+   ],
+   "parametro_motor": "venta_lenta",
+   "efecto_en_caja": "La inmobiliaria recupera la plata más tarde. Si además paga más tarde, el atraso llega a la constructora.",
+   "nota": "Bunker ya usa 27 meses, que es la Región Metropolitana. No mezclar."
+  },
+  {
+   "id": "ventas_pais",
+   "nombre": "Viviendas nuevas vendidas en el año, país",
+   "unidad": "viviendas",
+   "tipo": "proyección",
+   "hoy": {
+    "valor": 46653,
+    "periodo": "2026",
+    "informe": "mach70_pres",
+    "pagina": 10,
+    "cita": "46.653"
+   },
+   "anterior": null,
+   "promedio": {
+    "valor": 43027,
+    "periodo": "2022-2025",
+    "informe": "mach70_pres",
+    "pagina": 10,
+    "cita": "43.027"
+   },
+   "variables_bunker": [
+    "ventas_sector",
+    "velocidad_venta"
+   ],
+   "parametro_motor": "venta_lenta",
+   "efecto_en_caja": "Se vende algo más que en los últimos cuatro años, pero lejos de lo normal: entra menos plata por escrituras.",
+   "nota": "La CChC estima 2 % más que en 2025, sin escribir el total de 2025. Promedio 2004-2021: 58.793. En agosto proyectaba 48.000. Para 2027 proyecta 56.111."
+  },
+  {
+   "id": "terminadas_sin_vender",
+   "nombre": "Parte de la oferta que está terminada y sin vender",
+   "unidad": "% de la oferta",
+   "tipo": "observado",
+   "hoy": {
+    "valor": 36,
+    "periodo": "tercer trimestre 2026",
+    "informe": "ini_3t",
+    "pagina": 10,
+    "cita": "participación de 36%"
+   },
+   "anterior": null,
+   "promedio": {
+    "valor": 18,
+    "periodo": "2015-2021",
+    "informe": "mach70",
+    "pagina": 26,
+    "cita": "promedio de 18% registrado entre 2015 y 2021"
+   },
+   "variables_bunker": [
+    "meses_stock",
+    "velocidad_venta"
+   ],
+   "parametro_motor": "venta_lenta",
+   "efecto_en_caja": "Son 36.000 viviendas con el costo ya gastado y sin ingreso. Es el doble de lo normal.",
+   "nota": "En el primer trimestre de 2026 era 41 %: viene bajando."
+  },
+  {
+   "id": "inversion_vivienda_privada",
+   "nombre": "Inversión en vivienda privada",
+   "unidad": "% anual real",
+   "tipo": "proyección",
+   "hoy": {
+    "valor": -3.8,
+    "periodo": "2026",
+    "informe": "mach70_act",
+    "pagina": 10,
+    "cita": "Privada 6,915 6,653 6,952 -2.8 -3.8 4.5"
+   },
+   "anterior": {
+    "valor": -2.8,
+    "periodo": "2025",
+    "informe": "mach70_act",
+    "pagina": 10,
+    "cita": "Privada 6,915 6,653 6,952 -2.8 -3.8 4.5"
+   },
+   "promedio": null,
+   "variables_bunker": [
+    "inversion_construccion"
+   ],
+   "parametro_motor": null,
+   "efecto_en_caja": "Menos obra privada nueva en 2026. Es nuestro foco, y no lo muestra el total del sector.",
+   "nota": "Para 2027 proyecta +4,5 %."
+  },
+  {
+   "id": "inversion_total",
+   "nombre": "Inversión total en construcción",
+   "unidad": "% anual real, punto medio",
+   "tipo": "proyección",
+   "hoy": {
+    "valor": 0.8,
+    "periodo": "2026",
+    "informe": "mach70_act",
+    "pagina": 10,
+    "cita": "TOTAL CONSTRUCCIÓN 31,375 31,626 33,460 1.3 -0.2 / 1.8 4.8 / 6.8"
+   },
+   "anterior": {
+    "valor": 1.3,
+    "periodo": "2025",
+    "informe": "mach70_act",
+    "pagina": 10,
+    "cita": "TOTAL CONSTRUCCIÓN 31,375 31,626 33,460 1.3 -0.2 / 1.8 4.8 / 6.8"
+   },
+   "promedio": null,
+   "variables_bunker": [
+    "inversion_construccion"
+   ],
+   "parametro_motor": null,
+   "efecto_en_caja": "Año casi plano. La obra nueva no va a tapar el hoyo de caja de la anterior.",
+   "nota": "El informe da un rango de -0,2 % a 1,8 %; 0,8 es el punto medio y calza con los montos. En agosto el rango era de 2,5 % a 4,5 %. Para 2027: de 4,8 % a 6,8 %."
+  }
+ ],
+ "no_comprobado": [
+  {
+   "dato": "Días que demoran en pagarle a una constructora o contratista",
+   "motivo": "Ningún informe trae un número. La presentación (p. 23) solo pide que se paguen a tiempo las obras realizadas. Es la variable que más mueve la caja: debe salir de la empresa."
+  },
+  {
+   "dato": "Comparación con el gobierno anterior",
+   "motivo": "Los informes no la hacen. Lo más cercano es el promedio de ventas 2022-2025, que calza por años y no por fecha exacta de gobierno."
+  },
+  {
+   "dato": "Quiebras, deuda o morosidad de constructoras",
+   "motivo": "No aparecen con número en el texto de estos informes."
+  },
+  {
+   "dato": "Promedio histórico del alza de materiales y de sueldos",
+   "motivo": "Solo está dibujado en gráficos. No leímos valores a ojo."
+  },
+  {
+   "dato": "Precio por material después de junio de 2026",
+   "motivo": "El último informe de precios que encontramos llega a junio; Bunker ya lo usa."
+  }
+ ]
+}
