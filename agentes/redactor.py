@@ -3,6 +3,8 @@ import json
 import logging
 import os
 import re
+import threading
+import time
 
 from openai import OpenAI
 
@@ -42,6 +44,30 @@ def consultar(instruccion, contenido, espera=60):
         messages=[{"role": "system", "content": instruccion},
                   {"role": "user", "content": json.dumps(contenido, ensure_ascii=False)}])
     return json.loads(r.choices[0].message.content)
+
+
+_despierto = {"hasta": 0.0}
+
+
+def despertar():
+    """Carga el modelo sin esperar la respuesta: tras unos minutos sin uso, Ollama lo saca de la memoria.
+
+    A lo más un intento por minuto. Si falla, no pasa nada: la lectura del correo ya avisa y deja seguir a mano.
+    """
+    if time.monotonic() < _despierto["hasta"]:
+        return None
+    _despierto["hasta"] = time.monotonic() + 60
+
+    def llamar():
+        try:
+            OpenAI(base_url=URL, api_key=LLAVE, timeout=60, max_retries=0).chat.completions.create(
+                model=MODELO, max_tokens=1, reasoning_effort="none", messages=[{"role": "user", "content": "Hola"}])
+        except Exception as e:
+            logging.warning("No se pudo despertar el modelo: %s", e)
+
+    hilo = threading.Thread(target=llamar, daemon=True)
+    hilo.start()
+    return hilo
 
 
 def _modelo(instruccion, contenido, clave, espera=60):

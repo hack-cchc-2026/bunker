@@ -8,6 +8,7 @@ import cobros
 import correo
 import datos
 import redactor
+import servidor
 
 HOY, P = date(2026, 12, 18), date(2026, 12, 1)
 UNO, DOS = {"EP 10": P}, {"EP 9": P, "EP 10": P}
@@ -71,6 +72,30 @@ class TestModeloCaido(unittest.TestCase):
         with patch.object(redactor, "consultar", side_effect=TimeoutError), self.assertLogs(level="WARNING"), \
                 self.assertRaisesRegex(correo.SinLectura, "a mano"):
             correo.interpretar("El EP 10 se paga el 14 de febrero.", UNO, HOY)
+
+
+class TestDespertar(unittest.TestCase):
+    def setUp(self):
+        redactor._despierto["hasta"] = 0.0
+        self.addCleanup(redactor._despierto.update, hasta=0.0)
+
+    def test_un_intento_por_minuto(self):
+        with patch.object(redactor, "OpenAI") as ia:
+            redactor.despertar().join()
+            self.assertIsNone(redactor.despertar())
+        self.assertEqual(ia.call_count, 1)
+
+    def test_si_falla_no_se_cae(self):
+        with patch.object(redactor, "OpenAI", side_effect=OSError("apagado")), self.assertLogs(level="WARNING"):
+            redactor.despertar().join()
+
+    def test_abrir_la_obra_lo_despierta_solo_si_espera_un_correo(self):
+        cobro = {"pagado": None, "pago_anunciado": None}
+        for fila, llamadas in ((cobro, 1), ({**cobro, "pago_anunciado": date(2027, 2, 14)}, 0), ({**cobro, "pagado": date(2026, 12, 15)}, 0)):
+            with self.subTest(fila=fila), patch.object(datos, "conectar") as con, patch.object(redactor, "despertar") as d:
+                con.return_value.__enter__.return_value.execute.return_value.fetchall.return_value = [fila]
+                servidor.ver_cobros("x")
+                self.assertEqual(d.call_count, llamadas)
 
 
 class TestRecibir(unittest.TestCase):

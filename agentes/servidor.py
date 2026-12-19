@@ -13,6 +13,7 @@ import correo
 import datos
 import memoria
 import permisos
+import redactor
 from permisos import Quien, quien
 
 
@@ -157,8 +158,12 @@ class Cobro(BaseModel):
 
 @app.get("/proyectos/{id}/cobros", dependencies=[Depends(permisos.ver)])
 def ver_cobros(id: Proyecto):
+    """Si hay un cobro sin fecha de pago, puede venir un correo: se despierta el modelo para que lo lea sin demora."""
     with datos.conectar() as con:
-        return con.execute("select * from bunker.cobros where proyecto = %s order by presentado desc, id", (id,)).fetchall()
+        filas = con.execute("select * from bunker.cobros where proyecto = %s order by presentado desc, id", (id,)).fetchall()
+    if any(not c["pagado"] and not c["pago_anunciado"] for c in filas):
+        redactor.despertar()
+    return filas
 
 
 @app.post("/proyectos/{id}/cobros", name="anotar_cobro")
