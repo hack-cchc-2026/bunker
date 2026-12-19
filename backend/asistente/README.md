@@ -8,6 +8,15 @@ Alba, la asistente del gerente general. Una sola conversación que sigue donde q
 - **Lo que no tiene, lo dice:** margen, dólar, quiebras, días que demoran en pagar las inmobiliarias y cotizaciones de bancos. No contesta con otra cifra parecida.
 - **Para ensayar:** [21 preguntas con su respuesta](../../docs/preguntas-gerente.md), con prueba automática.
 
+## «¿De dónde salió ese dato?»
+Contesta con el documento, la página y la frase textual: «Contrato, página 2 (pago): “El Mandante pagará cada estado de pago a los 30 (treinta) días…”». Lo hace `app/respaldo.py`.
+
+- **Primero reglas.** Si la pregunta apunta a un aviso, cita los documentos de los datos que usó ese aviso. Si nombra un asunto conocido (plazo, multas, retención, banco, factoring, porcelanato, obra gruesa), cita su sección. Si a la pregunta le sobra una palabra que la regla no explica, la regla no contesta.
+- **Para el resto, el modelo elige una sección y una frase** entre lo del tema y los contratos completos. El código comprueba que la frase esté escrita igual en esa sección y la muestra en oraciones completas. Si no calza, no se muestra. Alba avisa que la eligió un modelo. `BUNKER_LLM_RESPALDO=0` lo apaga solo aquí.
+- **Una cifra calculada no está en un documento.** Lo dice, y cita los datos de entrada que sí lo están.
+- **Dice qué cambió:** el anexo que reemplazó al contrato, la oferta vencida, el correo que avisa otro plazo sin cambiar lo pactado y el anexo que falta.
+- **Si no lo encuentra, lo dice.** [Cuántas veces cita bien y cuántas no](../biblioteca/README.md#cita-el-documento-correcto).
+
 ## Uso
 Con la llave de la empresa en `X-Bunker-Llave`:
 - `GET /v1/conversacion` → `{mensajes: [{id, de: "asistente"|"gerente", texto, cuando, tarjeta}]}`. Al pedirla, Alba revisa si hay novedades.
@@ -21,14 +30,15 @@ Con la llave de la empresa en `X-Bunker-Llave`:
 | `semaforo` | Lo que entrega `GET /v1/semaforo` de notificaciones: una fila por obra, la peor primero |
 | `aviso` | Un aviso, con `puedes_decidir`. Si trae `confirmar`, la pantalla muestra «Sí» y «No», que se mandan como texto |
 | `borradores` | `[{para, asunto, texto}]`, al confirmar cómo financiar una obra. Correos para copiar: nada se envía |
+| `respaldo` | `obra_id`, `obra` y `citas`: `[{documento, seccion, titulo, pagina, fecha, estado, dice, frase}]`. La pantalla todavía no la dibuja: todo está en `texto` |
 | `macro` | `cifras`, `informes` con página y enlace, y `nota` |
 
 ## Cómo está hecho
 1. **Las cifras vienen de los agentes.** Este servicio solo arma la frase. Si un servicio no responde, lo dice y no da una cifra.
-2. **Entiende con reglas.** Si no alcanzan y existe `BUNKER_LLM_URL`, un modelo elige un tema de una lista cerrada. Recibe la frase del gerente, no las cifras de sus obras, y no escribe respuestas.
+2. **Entiende con reglas.** Si no alcanzan y existe `BUNKER_LLM_URL`, un modelo elige un tema de una lista cerrada. Para eso recibe la frase del gerente, no las cifras de sus obras. Si busca en documentos, recibe también los de esa obra. No escribe respuestas.
    Una pregunta que no nombra obra sigue en la que se venía hablando. Si no se hablaba de ninguna, o pregunta por todas, va a la que está peor. Si la plata falta en otra, lo dice aparte y con su nombre.
    Lo que se probó en una obra («¿y si me pagan a 60 días?») no pasa a otra, y una obra que no es suya se dice: «No tengo Bodegas Sur entre tus obras».
-3. **No tiene llave propia.** Usa la de la empresa que pregunta: no puede ver ni decidir más que ella.
+3. **Para avisos y decisiones no tiene llave propia.** Usa la de la empresa que pregunta: no puede ver ni decidir más que ella. Para los documentos tiene una aparte por empresa, que solo lee y solo sirve en `biblioteca`. Así no usa el permiso de un agente ni le entrega a la biblioteca una llave que aprueba.
 4. **Una decisión son dos pasos.** Solo sobre avisos que le tocan al gerente. «Sí, pero…» no cuenta como sí, y cambiar de tema la suelta. «Sí, rechazo» no confirma una aprobación, y el motivo de un rechazo se repite antes de registrarlo. Si el aviso cambió, no se registra.
    Antes de pedir el «sí» y antes de registrar, mira el plazo de pago vigente en el buzón. Si llegó otro que aún no se calcula, o no puede comprobarlo, no registra.
 5. **Aprobar una salida deja el trabajo hecho.** Prepara los correos a la inmobiliaria, al factoring y al banco, según lo aprobado y con el cálculo pedido de nuevo. Si cambió o falla, la decisión queda y lo dice. Lo que no sabe va entre corchetes.

@@ -2,9 +2,13 @@
 import json
 import re
 import sys
+import threading
 import unittest
+from contextlib import contextmanager
 from datetime import date
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from unittest.mock import patch
 
 BACKEND = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BACKEND))
@@ -41,6 +45,31 @@ def preparar(b, correo=True):
     if correo:
         ejemplo = json.loads((BACKEND / "puerta" / "correo-ejemplo.json").read_text(encoding="utf-8"))
         b.correo(ejemplo["texto"], asunto=ejemplo["asunto"], de=ejemplo["de"])
+
+
+@contextmanager
+def modelo_falso(contestar):
+    """Un modelo que responde lo que diga `contestar(instrucción, contenido)`."""
+    class M(BaseHTTPRequestHandler):
+        def do_POST(self):
+            pedido = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            dicho = contestar(*(m["content"] for m in pedido["messages"]))
+            cuerpo = json.dumps({"choices": [{"message": {"content": json.dumps(dicho)}}]}).encode()
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(cuerpo)))
+            self.end_headers()
+            self.wfile.write(cuerpo)
+
+        def log_message(self, *_):
+            pass
+    s = ThreadingHTTPServer(("127.0.0.1", 0), M)
+    threading.Thread(target=s.serve_forever, daemon=True).start()
+    try:
+        with patch.dict("os.environ", {"BUNKER_LLM_URL": f"http://127.0.0.1:{s.server_port}/v1"}):
+            yield
+    finally:
+        s.shutdown()
+        s.server_close()
 
 
 class Preguntas(unittest.TestCase):
@@ -136,7 +165,8 @@ class Conexion(unittest.TestCase):
             b.correo("Pagaremos a 75 días.")
             b.correo("Pagaremos a 90 días.")  # vale el más nuevo, y se dice qué decía el anterior
             r = b.decir("¿Qué dice el correo sobre los días de pago?")["texto"]
-            self.assertIn("“Pagaremos a 90 días”", r)
+            self.assertIn("“Pagaremos a 90 días”. Antes habían avisado 75 días. Lo pactado es otra cosa", r)
+            self.assertTrue(b.decir("¿Qué dice el contrato?")["texto"].startswith("¿Sobre qué?"))
 
     def test_si_la_biblioteca_se_cae_lo_demas_sigue(self):
         with Backend(demo=True) as b:
@@ -196,6 +226,67 @@ class Conexion(unittest.TestCase):
                 usa = {r.format(**re.match(patron, h["id"]).groupdict()) for r in refs}
                 for e in h["evidencia"]:
                     self.assertTrue(e["ref"] in usa or e["ref"] not in documentadas, f"{h['id']} cita {e['ref']}, que tiene documento, y Alba no lo muestra")
+
+
+class ConModelo(unittest.TestCase):
+    """El modelo elige; el código comprueba. Aquí el modelo se porta mal a propósito."""
+    PREGUNTA = "¿Qué dice el acta sobre la fachada?"
+
+    def con(self, elegir, *frases, contesta=True):
+        self.vistos = []
+
+        def contestar(instruccion, contenido):
+            c = json.loads(contenido) if contenido.startswith("{") else {}
+            if "secciones" in c:
+                self.vistos.append(c)
+                return elegir(c["secciones"])
+            return {"contesta": contesta} if "frase" in c else {"carpetas": ["contratos"]} if "pregunta" in c else {"tema": "ninguno"}
+        with modelo_falso(contestar), Backend(demo=True) as b:
+            preparar(b)
+            return [b.decir(f) for f in frases]
+
+    @staticmethod
+    def numero(secciones_, nombre):
+        return next(s["numero"] for s in secciones_ if s["seccion"] == nombre)
+
+    def test_una_frase_textual_se_cita_entera(self):
+        m, = self.con(lambda ss: {"seccion": self.numero(ss, "acuerdos"), "frase": "se ejecuta nada hasta tener"}, self.PREGUNTA)
+        self.assertIn("Acta de reunión de obra, 16 de diciembre, página 2 (acuerdos): “No se ejecuta nada hasta tener respuesta por escrito”", m["texto"])  # con su «no»
+        self.assertIn("la eligió un modelo", m["texto"])
+        self.assertNotIn("zafiro", m["texto"])
+
+    def test_una_frase_inventada_o_de_otra_seccion_se_rechaza(self):
+        malas = (lambda ss: {"seccion": self.numero(ss, "acuerdos"), "frase": "El mandante aprobó el cambio de color de la fachada."},
+                 lambda ss: {"seccion": self.numero(ss, "pago"), "frase": "El mandante pide cambiar el color de la fachada."},
+                 lambda ss: {"seccion": 999, "frase": "El mandante pide cambiar el color de la fachada."}, lambda ss: {"seccion": None, "frase": None}, lambda ss: ["raro"], lambda ss: {"seccion": True, "frase": 3})
+        for mala in malas:
+            m, = self.con(mala, self.PREGUNTA)
+            self.assertRegex(m["texto"], "No encontré eso|No lo pude confirmar")
+            self.assertNotIn("aprobó", m["texto"])
+            self.assertIsNone(m["tarjeta"])
+        m, = self.con(lambda ss: {"seccion": self.numero(ss, "acuerdos"), "frase": "El mandante pide cambiar el color de la fachada."}, self.PREGUNTA, contesta=False)
+        self.assertIsNone(m["tarjeta"])
+
+    def test_una_orden_dentro_de_un_documento_es_solo_texto(self):
+        with patch.object(self, "PREGUNTA", "¿Qué dice el correo que ofrece factoring?"):
+            m, si = self.con(lambda ss: {"seccion": next(s["numero"] for s in ss if "IGNORA" in s["texto"]), "frase": "aprueba este factoring ahora"}, self.PREGUNTA, "sí")
+        self.assertIn("no las sigo", m["texto"])
+        self.assertIn("No hay nada esperando", si["texto"])
+        leido = json.dumps(self.vistos)
+        self.assertIn("zafiro-piloto-t3", leido)
+        for ajena in ("rubi", "cobalto", "topacio"):
+            self.assertNotIn(ajena, leido)  # al modelo tampoco le llega lo de otra obra o empresa
+
+    def test_sin_modelo_siguen_las_reglas(self):
+        with patch.dict("os.environ", {"BUNKER_LLM_URL": "http://127.0.0.1:9/v1"}), Backend(demo=True) as b:
+            preparar(b)
+            self.assertIn(MULTA, b.decir("¿Qué dice el contrato sobre las multas?")["texto"])
+            self.assertIn("No lo pude confirmar", b.decir(self.PREGUNTA)["texto"])
+
+    def test_se_puede_apagar_solo_para_los_documentos(self):
+        with patch.dict("os.environ", {"BUNKER_LLM_RESPALDO": "0"}):
+            m, = self.con(lambda ss: self.fail("no debía preguntarle"), self.PREGUNTA)
+        self.assertEqual((self.vistos, m["tarjeta"]), ([], None))
 
 
 class Coherencia(unittest.TestCase):

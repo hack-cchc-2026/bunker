@@ -255,15 +255,15 @@ class Respaldo:
         if p in citados and v not in citados:
             return f"Ojo: después avisaron otro plazo. {self.cita(avisado, v, secciones, [])} Es un aviso: no cambia lo pactado."
         if v in citados and p not in citados:
-            return f"Lo pactado es otra cosa. {self.cita(pactado, p, secciones, [])}"
-        if len(llegados) > 1 and v in citados and llegados[1]["dias"] != llegados[0]["dias"]:
-            return f"Antes habían avisado {llegados[1]['dias']} días."
+            antes = f"Antes habían avisado {llegados[1]['dias']} días. " if len(llegados) > 1 and llegados[1]["dias"] != llegados[0]["dias"] else ""
+            return f"{antes}Lo pactado es otra cosa. {self.cita(pactado, p, secciones, [])}"
         return ""
 
     # Qué se contesta
     def responder(self, texto, obra, avisos, fuente, abierta=False):
         """(texto, tarjeta). `fuente`: [tema, pregunta] de lo último que contestó Alba. `abierta`: el modelo ya dijo que la pregunta es por un documento."""
         t = entender.normal(texto)
+        papel = next((p for p in TIPOS if re.search(rf"\b{p}", t)), None)
         suyos = [x for x in avisos if x["obra_id"] == obra["obra_id"] and x["estado"] != "resuelto"]
         asunto = asunto_de(texto, obra["nombre"])
         try:
@@ -275,13 +275,14 @@ class Respaldo:
                 r = self.por_cifra(texto, obra, suyos)
             elif abierta or palabras(texto, obra["nombre"]):
                 r = self.abierta(texto, obra)
+            elif papel:
+                return "¿Sobre qué? Por ejemplo, el plazo de pago, la fecha de entrega, las multas, la retención, el banco o el factoring.", None  # «¿qué dice el contrato?»
             else:
                 r = self.lo_ultimo(obra, suyos, fuente)
         except FallaVecino as f:
             apoyo = next((x["respaldo"] for x in suyos if [x["obra_id"], x["clave"]] == self.a.e["ultimo"] and x["respaldo"].startswith("Calza con: ")), None)
             r = f"No pude abrir los documentos ahora ({f.servicio} no respondió), así que no te cito nada." + (f" El aviso se apoya en: {dominio._punto(apoyo[11:])}" if apoyo else "")
             self.citas = []
-        papel = next((p for p in TIPOS if re.search(rf"\b{p}", t)), None)
         if papel and self.citas and not any(c["tipo"] in TIPOS[papel] for c in self.citas):
             r = f"Con esas palabras, no lo encontré ahí; sí en otro documento. {r}"
         return self.cerrar(r, obra)
