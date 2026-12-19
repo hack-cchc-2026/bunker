@@ -131,7 +131,7 @@ def obra(avisos, semaforo):
     partes = [f"{o['nombre']} está en rojo: {_minuscula(_hablado(_punto(o['razon'])))}" for o in semaforo if o["color"] == "rojo"]
     for c, uno, varios in (("amarillo", "está en amarillo", "están en amarillo"), ("sin_revisar", "está sin revisar", "están sin revisar"), ("verde", "está en verde", "están en verde")):
         if de(c):
-            partes.append(f"{_lista(de(c))} {uno if len(de(c)) == 1 else varios}.")
+            partes.append(f"{lista(de(c))} {uno if len(de(c)) == 1 else varios}.")
     pendientes = abiertos(avisos)
     if pendientes:
         tuyos = sum(a["escalado_a"] == GERENTE for a in pendientes)
@@ -141,7 +141,41 @@ def obra(avisos, semaforo):
     return " ".join(partes), tarjeta, pendientes[0] if pendientes else None
 
 
-def _lista(xs):
+def una_obra(o, avisos):
+    """Solo la que nombró."""
+    suyos = [a for a in abiertos(avisos) if a["obra_id"] == o["obra_id"]]
+    texto = f"{o['nombre']} está {'sin revisar' if o['color'] == 'sin_revisar' else 'en ' + o['color']}: {_minuscula(_hablado(_punto(o['razon'])))}"
+    if suyos:
+        lo_primero = "" if suyos[0]["titulo"] in o["razon"] else f" Lo primero: {_minuscula(_hablado(_punto(suyos[0]['titulo'])))}"
+        texto += f"{lo_primero} Qué hacer: {_minuscula(_hablado(_punto(suyos[0]['texto'])))}"
+    return texto, {"tipo": "semaforo", "datos": [o]}, suyos[0] if suyos else None
+
+
+def detalle(que, clave, avisos, obra=None):
+    """Los avisos de un solo tema. Un aviso aprobado sigue contando: el problema no se ha ido."""
+    avisos = [a for a in avisos if obra is None or a["obra_id"] == obra["obra_id"]]
+    if que == "decisiones":
+        suyos = [a for a in avisos if puede_decidir(a)]
+        inicio = f"Te {'toca una decisión' if len(suyos) == 1 else f'tocan {len(suyos)} decisiones'}. "
+    else:
+        suyos, inicio = [a for a in avisos if a["estado"] != "resuelto" and re.match(clave, a["clave"])], ""
+    if not suyos:
+        return f"No tengo {'decisiones para ti' if que == 'decisiones' else 'avisos de ' + que}{' en ' + obra['nombre'] if obra else ''}. Solo veo lo que está cargado y revisado.", None, None
+    obras, a = list(dict.fromkeys(a["obra"] for a in suyos)), suyos[0]
+    partes = [f"En {o}: " + " ".join(_hablado(_punto(x["titulo"])) for x in suyos if x["obra"] == o) for o in obras]
+    return inicio + " ".join(partes) + f" {'Partiría por la primera' if len(suyos) > 1 else 'Qué hacer'}: {_minuscula(_hablado(_punto(a['texto'])))}", tarjeta_aviso(a), a
+
+
+def solo_la_caja(f, obra):
+    """Hasta cuándo aguanta y cuánto falta, sin la comparación completa."""
+    falta = -f["opciones"][0]["caja_minima_clp"]
+    if len(f["opciones"]) == 1:
+        return f"En {obra} la plata alcanza. {aguanta(f)}", {"tipo": "financiamiento", "datos": f}
+    return " ".join([f"En {obra} la plata no alcanza.", aguanta(f), f"En el peor mes faltarían {en_palabras(falta)}." if falta > 0 else "Quedarías bajo tu mínimo de caja.", "¿Vemos las salidas?"]), \
+        {"tipo": "financiamiento", "datos": f}
+
+
+def lista(xs):
     return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " y " + xs[-1]
 
 
@@ -155,19 +189,28 @@ def explicar(a):
 def macro(pregunta, informe):
     ids = next((v for k, v in MACRO.items() if k in pregunta), MACRO_GENERAL)
     cifras = [c for i in ids for c in informe["cifras"] if c["id"] == i]
-    frases = []
+    frases, anio = [], re.search(r"\b20\d\d\b", pregunta)
     for c in cifras:
         antes = c["anterior"] or c["promedio"]
         frase = f"{c['nombre']}: {_valor(c, c['hoy'])}, {c['hoy']['periodo']}"
         if c["tipo"].startswith("proyec"):
             frase += ", proyectado"
-        frases.append(frase + (f". {'El año anterior' if c['anterior'] else 'El promedio'} fue {_valor(c, antes)}, {antes['periodo']}. " if antes else ". ") + _punto(c["efecto_en_caja"]))
+        if "punto medio" in c["unidad"]:
+            frase += " (es el punto medio del rango que publica)"
+        frases.append(frase + (f". {'El año anterior' if c['anterior'] else 'El promedio'} fue {_valor(c, antes)}, {antes['periodo']}. " if antes else ". ") + _otro_anio(c, anio and anio[0]) + f"Nuestra lectura: {_minuscula(_punto(c['efecto_en_caja']))}")
     texto = "Esto dice la Cámara Chilena de la Construcción. " + " ".join(frases) + " Es contexto: no cambia sola la caja de tus obras."
     if ids is MACRO_GENERAL:
         texto += " También tengo sueldos, ventas e inversión."
     fuentes = {c["hoy"]["informe"] for c in cifras}
     return texto, {"tipo": "macro", "datos": {"cifras": cifras, "informes": {k: informe["informes"][k] for k in informe["informes"] if k in fuentes},
                                               "nota": "Las leyó una IA de los informes. Falta que una persona las apruebe."}}
+
+
+def _otro_anio(c, anio):
+    """Si preguntó por otro año, lo que dice el informe de ese año, o que no lo tenemos."""
+    if not anio or anio in c["hoy"]["periodo"] or (c["anterior"] and anio in c["anterior"]["periodo"]):
+        return ""
+    return next((f + " " for f in re.split(r"(?<=\.) ", c["nota"]) if anio in f), f"No tengo la cifra de {anio}. ")
 
 
 def pedir_confirmacion(a, decision, motivo="", probado=None):

@@ -68,23 +68,32 @@ class Asistente:
             if (r := self._seguir_decision(texto)) is not None:
                 return r
         elif ofrece and (entender.es_si(texto) or entender.normal(texto) in ("dale", "veamos", "bueno", "ok", "ya")):
-            return self._tema(ofrece, texto)
+            return self._tema(ofrece, texto, sigue=True)
         elif entender.es_si(texto):
             return "No hay nada esperando tu confirmación.", None
         return self._tema(entender.tema_de(texto), texto)
 
-    def _tema(self, tema, texto):
+    def _tema(self, tema, texto, sigue=False):
         if tema in ("aprobar", "rechazar"):
             return self._pedir_decision(tema, texto)
         if tema == "esperar":
             return "Listo, lo dejo pendiente. No registré nada.", None
         if tema == "financiamiento":
-            return self._financiamiento(texto)
+            return self._financiamiento(texto, sigue)
         if tema == "macro":
             return dominio.macro(entender.normal(texto), self.informe)
-        if tema == "obra":
+        if tema == "sin_dato":
+            return f"No tengo {entender.lo_que_falta(texto)}.", None
+        if tema in ("obra", "detalle"):
             semaforo = self.v.semaforo()
-            respuesta, tarjeta, primero = dominio.obra(dominio.con_nombre(self.v.avisos(), semaforo), semaforo)
+            una, desconocida = entender.obra_de(texto, semaforo)
+            if desconocida:
+                return self._no_esta(desconocida, semaforo), None
+            avisos = dominio.con_nombre(self.v.avisos(), semaforo)
+            if tema == "detalle" and semaforo:
+                respuesta, tarjeta, primero = dominio.detalle(*entender.detalle_de(texto), avisos, una)
+            else:
+                respuesta, tarjeta, primero = dominio.una_obra(una, avisos) if una else dominio.obra(avisos, semaforo)
             if primero:
                 self.e["ultimo"], self.e["ofrece"] = [primero["obra_id"], primero["clave"]], "explicar"
             return respuesta, tarjeta
@@ -95,24 +104,32 @@ class Asistente:
             return AYUDA, None
         return f"Eso no lo sé, y prefiero no inventarlo. {AYUDA}", None
 
+    @staticmethod
+    def _no_esta(nombre, semaforo):
+        return f"No tengo {nombre} entre tus obras." + (f" Veo {dominio.lista([o['nombre'] for o in semaforo])}." if semaforo else "")
+
     def _ultimo(self, avisos):
         return next((a for a in avisos if [a["obra_id"], a["clave"]] == self.e["ultimo"]), None)
 
-    def _financiamiento(self, texto):
+    def _financiamiento(self, texto, sigue=False):
         t = entender.normal(texto)
         nuevos, duda = entender.supuestos(t)
         if duda:
             return duda, None
         de_mas = nuevos.pop("dias_de_mas", None)
-        sigue = (nuevos or de_mas) and t.startswith(("y ", "pero ", "ahora "))  # «¿y si además…?» se suma a lo anterior; una pregunta nueva parte de los datos
-        cambios = {**(self.e["cambios"] if sigue else {}), **nuevos}
+        encima = t.startswith(("y ", "pero ", "ahora "))  # «¿y si además…?» se suma a lo anterior; una pregunta nueva parte de los datos
+        cambios = {**(self.e["cambios"] if encima and (nuevos or de_mas) else {}), **nuevos}
+        sigue = sigue or encima or ((nuevos or de_mas) and len(t.split()) <= 4)  # «a 60 días» contesta lo que Alba preguntó
         avisos, semaforo = self.v.avisos(), self.v.semaforo()
         obras = {o["obra_id"]: o["nombre"] for o in semaforo}  # la que está peor viene primero
         if not obras:
             return "Todavía no tengo una revisión de tus obras para calcularlo.", None
-        nombrada = next((o for o in obras if entender.normal(obras[o]) in t), None)
-        actual = self.e["ultimo"][0] if self.e["ultimo"] and self.e["ultimo"][0] in obras else next(iter(obras))
-        o = nombrada or actual
+        nombrada, desconocida = entender.obra_de(texto, semaforo)
+        if desconocida:
+            return self._no_esta(desconocida, semaforo), None
+        # Una pregunta nueva que no nombra obra va a la que está peor: «¿me va a faltar plata?» no se contesta con una obra sana que se miró recién.
+        actual = self.e["ultimo"][0] if sigue and self.e["ultimo"] and self.e["ultimo"][0] in obras else next(iter(obras))
+        o = nombrada["obra_id"] if nombrada else actual
         try:
             base = self.v.financiamiento(o, {}) if cambios or de_mas else None
             if de_mas:
@@ -127,6 +144,10 @@ class Asistente:
         self.e["cambios"] = cambios
         aviso = next((a for a in avisos if a["obra_id"] == o and a["clave"].startswith("financiamiento/")), None)
         self.e["ultimo"] = [o, aviso["clave"]] if aviso else [o, ""]
+        if not cambios and entender.solo_la_caja(texto):
+            if len(f["opciones"]) > 1:
+                self.e["ofrece"] = "financiamiento"
+            return dominio.solo_la_caja(f, obras[o])
         texto, tarjeta = dominio.financiamiento(f, cambios, base, obras[o] if len(obras) > 1 else None)
         return (f"{texto} Sumé {de_mas} a los {base['dias_avisados']} días que avisaron." if de_mas else texto), tarjeta
 

@@ -22,16 +22,37 @@ UNIDADES = {w: n for n, w in enumerate("cero un dos tres cuatro cinco seis siete
 UNIDADES |= {"uno": 1, "una": 1, "medio": 0.5, "media": 0.5, **{f"veinti{w}": 20 + n for w, n in list(UNIDADES.items())[1:10]}}
 DECENAS = {w: n for w, n in zip("treinta cuarenta cincuenta sesenta setenta ochenta noventa".split(), range(30, 100, 10))}
 NUM = r"(?<![\w.,])(\d+(?:[.,]\d+)*|cien|ciento \w+(?: y \w+)?|(?:" + "|".join(DECENAS) + r")(?: y \w+)?|" + "|".join(sorted(UNIDADES, key=len, reverse=True)) + r")"
+# Lo que un gerente pregunta y aquí no hay: se dice qué falta, en vez de contestar con otra cifra parecida.
+SIN_DATO = (
+    (r"(?!.*\bmi\b)(?=.*\b(constructora|inmobiliaria|empresa)s?\b).*\bqu(ie|e)br", "cifras de quiebras ni de deudas de otras empresas. Los informes de la Cámara que leí no las traen"),
+    (r"(?!.*\d)(?=.*\b(camara|cchc|inmobiliarias|industria|mercado)\b)(?=.*\bpag).*\b(demor|tard|atras)", "cuánto demoran en pagar las inmobiliarias. Los informes de la Cámara no traen ese número: tiene que salir de tus propios cobros"),
+    (r".*\bgobierno", "una comparación entre gobiernos. Los informes de la Cámara no la hacen"),
+    (r".*\bdolar\b|.*\ba cuanto\b.*\buf\b", "el valor del dólar ni de la UF, y tampoco los proyecto"),
+    (r".*\b(que|cual) (banco|factoring)\b", "cotizaciones de bancos ni de empresas de factoring: uso tasas supuestas. Si me dices la tasa mensual de cada uno, las comparo"),
+    (r".*\b(precio|vale|cuesta|costo)\b.*\b(cemento|hormigon|fierro|acero|cobre)\b", "el precio de cada material. De la Cámara solo tengo el alza general"),
+    (r".*(\ba ganar\b|\bcuanto gan(o|amos)\b|\bganancias?\b|\butilidad|\bmargen)", "el margen de tus obras: aquí solo veo la caja. Que la plata alcance no significa que la obra gane"),
+    (r".*\baccident", "los accidentes de tus obras"))
+# De qué avisos habla una pregunta puntual -> cómo parte la clave de esos avisos.
+DETALLE = (
+    ("decisiones", r".*\b(decision(es)?\b|(tengo|hay|debo) (que )?decidir)", r""),
+    ("atrasos de obra", r"(?!.*\b(pag|cobr|inmobiliaria))(?!.*\d).*(\batrasad[oa]s?\b|\batraso de (la |las )?obra)", r"planificacion/"),
+    ("retenciones", r"(?!.*(factoring|banco|%)).*\b(retuv|reten|retien)", r"contratos/.*/retencion$"),
+    ("pagos vencidos", r".*\bvencid[oa]s?\b", r"contratos/.*/vencido$"),
+    ("pérdidas de material", r"(?!.*\b(camara|cchc|precio|sub)).*(\b(perd|rob)\w*.*\bmaterial|\bmaterial\w*.*\b(perd|rob))", r"materiales/.*/sobreconsumo$"),
+    ("materiales", r"(?!.*\b(camara|cchc|precio|sub)).*(\b(falt|alcanz)\w*.*\bmaterial|\bmaterial\w*.*\b(falt|alcanz))", r"materiales/"))
+FALTA_PLATA = r"\b(falt|alcanz)\w*.*\b(plata|caja)\b|\b(plata|caja)\b.*\b(falt|alcanz)|\bcuando (me|nos) (van? a )?pag|\b(voy|vamos) a quebr"
 # En orden: gana la primera que calza.
 REGLAS = (
     ("esperar", r"\bno\b.*\b(apr[ou]e?b|rechaz)\w*.*\b(todavia|aun|por ahora)\b|\b(todavia|aun) no\b.*\b(apr[ou]e?b|rechaz)|\bno (lo |la )?((voy a|quiero|pienso) (aprob|rechaz)|rechac|rechaz)"),
     ("explicar", r"\bcomo (sacaste|calculaste|llegaste)|\b(que pasa|que pasaria|que significa|deberia|conviene|puedo|quien)\b.*\b(apr[ou]e?b|rechaz)"),
     ("rechazar", r"\b(rechaz(o|a|al[oa]|ar|arl[oa]|ado|emos)|no (lo |la |se )?aprueb\w+)\b"),
     ("aprobar", r"\b(aprueb(o|a|al[oa]|e|en)|aprobar(l[oa])?|aprobado)\b"),
-    ("financiamiento", r"factoring|caja propia|\blinea\b|\bcredito\b|\bbanco\b|financi|no (me|nos) (han )?pag|(me|nos) pag(an|aran|uen|aran)|aguant|\bprestamo\b|que (hago|me conviene|conviene)"),
-    ("macro", r"\bcamara\b|\bcchc\b|econom|\bmacro\w*|\bmercado\b|\binforme\b|precio\w* de|\bsueldos?\b|\bventas?\b|\binversion\b|\bviviendas?\b"),
+    ("sin_dato", "|".join(f"^(?:{p})" for p, _ in SIN_DATO)),
+    ("detalle", "|".join(f"^(?:{p})" for _, p, _ in DETALLE)),
+    ("financiamiento", FALTA_PLATA + r"|factoring|caja propia|\blinea\b|\bcredito\b|\bbanco\b|financi|no (me|nos) (han )?pag|(me|nos) pag(an|aran|uen|aran)|aguant|\bprestamo\b|que (hago|me conviene|conviene)"),
+    ("macro", r"\bcamara\b|\bcchc\b|econom|\bmacro\w*|\bmercado\b|\binforme\b|precio\w* de|\bsueldos?\b|\bventas?\b|\binversion\b|\bviviendas?\b|\b(sub|alza)\w*.*\bmaterial|\bmaterial\w*.*\b(sub|alza)"),
     ("explicar", r"por que|explica\w*|de donde sale|no entiendo|como (es|lo) (eso|calcul\w+|sabes)"),
-    ("obra", r"\bobras?\b|como va|como vamos|pendiente|resumen|que (hay|paso|tengo)|novedad|problema|riesgo|\baviso"),
+    ("obra", r"\bobras?\b|como va|como vamos|como (esta|anda)n? .*\b(edificio|mall)\b|pendiente|resumen|que (hay|paso|tengo)|novedad|problema|riesgo|\baviso"),
     ("saludo", r"^(hola|buen[oa]s?( dias| tardes| noches)?|gracias|ok|ya|perfecto)\b"),
 )
 
@@ -78,7 +99,7 @@ def _plazo(t):
         return {}, CUAL_PLAZO
     plazos = list(re.finditer(PLAZO, t))
     if not plazos:
-        return {}, None
+        return {}, "Todavía no sé calcular un pago parcial. Sí puedo ver qué pasa si te pagan todo más tarde." if re.search(r"\bpag\w* (solo )?(la mitad|una parte)\b", t) else None
     if re.search(r"\b(sub)?contratistas?\b|\bproveedor\w*|\btrabajador\w*", t):
         return {}, "Eso es plata que pagas tú, y todavía no sé calcular ese cambio. Sí puedo ver qué pasa si a ti te pagan más tarde."
     if re.search(r"\bobras?\b", t) and re.search(CORRER, t) and not re.search(r"\b(pag|cobr)\w*", t):
@@ -161,6 +182,29 @@ def tema_de(texto):
     if supuestos(t) != ({}, None):  # «¿y a 90 días?»
         return "financiamiento"
     return _con_modelo(texto)
+
+
+def lo_que_falta(texto):
+    return next(falta for patron, falta in SIN_DATO if re.match(patron, normal(texto)))
+
+
+def detalle_de(texto):
+    """(de qué habla, patrón de la clave de esos avisos)"""
+    return next((que, clave) for que, patron, clave in DETALLE if re.match(patron, normal(texto)))
+
+
+def solo_la_caja(texto):
+    """«¿Cuánto aguanta mi caja?» pide un dato, no la comparación completa."""
+    t = normal(texto)
+    return re.search(FALTA_PLATA + r"|\baguant", t) is not None and not re.search(r"factoring|banco|linea|credito|prestamo|caja propia|convien|que hago|financi", t)
+
+
+def obra_de(texto, semaforo):
+    """(la obra que nombra, o None; el nombre que dijo si no es de las suyas)"""
+    if o := next((o for o in semaforo if normal(o["nombre"]) in normal(texto)), None):
+        return o, None
+    otra = re.search(r"\b(?:[Ee]dificio|[Mm]all|[Cc]ondominio|[Tt]orre) [A-ZÁÉÍÓÚÑ]\w*", texto)
+    return None, otra and otra[0]
 
 
 def es_si(texto):

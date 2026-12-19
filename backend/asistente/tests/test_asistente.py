@@ -238,6 +238,52 @@ class Conversar(unittest.TestCase):
         self.decir("¿factoring en Edificio T3?")
         self.assertEqual(vistas, ["mall", "edificio"])
 
+    def test_una_pregunta_nueva_vuelve_a_la_obra_que_esta_peor(self):
+        vistas = []
+        self.v.financiamiento = lambda obra, cambios: vistas.append(obra) or comparacion()
+        for frase, obra in (("¿factoring en el Mall Poniente?", "mall"), ("¿y si me pagan a 60 días?", "mall"), ("¿cuánta plata me va a faltar?", "edificio"), ("sí", "edificio")):
+            vistas.clear()
+            self.decir(frase)
+            self.assertEqual(set(vistas), {obra}, frase)
+
+    def test_pide_solo_la_caja_y_contesta_corto(self):
+        for frase in ("¿Cuánta plata me va a faltar?", "¿Cuántos días aguanta mi caja?", "¿Me va a faltar plata para los sueldos?", "¿Cuándo me van a pagar?", "¿Voy a quebrar?"):
+            r = self.decir(frase)
+            self.assertIn("$314,9 millones", r, frase)
+            self.assertNotIn("cupo", r, frase)
+        self.assertIn("cupo", self.decir("sí"))
+
+    def test_una_obra_por_su_nombre(self):
+        r = self.alba().responder("¿Cómo va el Mall Poniente?")
+        self.assertEqual([o["obra_id"] for o in r["tarjeta"]["datos"]], ["mall"])
+        self.assertNotIn("Edificio T3", r["texto"])
+        for frase in ("¿Cómo va el Edificio Sur?", "¿Hago factoring en el Edificio Sur?"):
+            self.assertIn("No tengo Edificio Sur entre tus obras", self.decir(frase))
+
+    def test_preguntas_puntuales_usan_solo_sus_avisos(self):
+        self.v.lista = [aviso(subio=True), aviso("planificacion/obra_gruesa/atraso", "media", "Administrador de obra", titulo="Obra gruesa: 7 días de atraso"),
+                        aviso("contratos/ep-10/retencion", "media", "Administrador de contrato", titulo="Retuvieron $21.493.600 más")]
+        self.assertIn("Te toca una decisión", self.decir("¿Qué decisiones tengo que tomar?"))
+        for frase, dice in (("¿Vamos atrasados en alguna obra?", "7 días"), ("¿Cuánto me retuvieron de más?", "$21,5 millones"), ("¿Estamos perdiendo material?", "No tengo avisos")):
+            r = self.decir(frase)
+            self.assertIn(dice, r)
+            self.assertNotIn("Faltará caja", r)
+
+    def test_lo_que_no_tiene_lo_dice_sin_dar_otra_cifra(self):
+        for frase in ("¿Cuánto se demoran en pagar las inmobiliarias, según la Cámara?", "¿Cuántas constructoras han quebrado?", "¿A cuánto va a estar el dólar en marzo?", "¿Qué banco me presta más barato?",
+                      "¿Cuánto voy a ganar en la obra?", "¿Cuál es el precio del cemento?", "¿Cómo está la economía frente al gobierno anterior?"):
+            r = self.alba().responder(frase)
+            self.assertTrue(r["texto"].startswith("No tengo "), frase)
+            self.assertNotRegex(r["texto"], r"\d")
+            self.assertIsNone(r["tarjeta"])
+
+    def test_la_camara_por_anio_y_sin_mezclar_lo_nuestro(self):
+        r = self.decir("¿Cómo viene la inversión el 2027?")
+        self.assertIn("de 4,8 % a 6,8 %", r)
+        self.assertIn("punto medio", r)
+        self.assertIn("Nuestra lectura:", r)
+        self.assertIn("No tengo la cifra de 2029", self.decir("¿Y la inversión el 2029?"))
+
     def test_cada_empresa_su_conversacion(self):
         self.decir("hola")
         self.assertEqual(self.m.mensajes("otra"), [])
@@ -247,7 +293,8 @@ class Entender(unittest.TestCase):
     def test_temas(self):
         for frase, tema in (("No me pagan, ¿hago factoring o pongo caja propia?", "financiamiento"), ("¿cuánto aguanta mi caja?", "financiamiento"), ("¿y a 90 días?", "financiamiento"),
                             ("¿Cómo van mis obras?", "obra"), ("¿Qué hay pendiente?", "obra"), ("¿Qué dice el informe de la Cámara?", "macro"), ("¿cómo está la economía?", "macro"),
-                            ("¿por qué?", "explicar"), ("apruébalo", "aprobar"), ("no lo apruebes", "rechazar"), ("no lo aprueben", "rechazar"), ("hola", "saludo"), ("no tengo dudas, apruébalo hoy", "aprobar"), ("no lo rechazo", "esperar"), ("¿qué avisos ya se aprobaron?", "obra"), ("¿quién ganó el partido?", None)):
+                            ("¿por qué?", "explicar"), ("apruébalo", "aprobar"), ("no lo apruebes", "rechazar"), ("no lo aprueben", "rechazar"), ("hola", "saludo"), ("no tengo dudas, apruébalo hoy", "aprobar"), ("no lo rechazo", "esperar"), ("¿qué avisos ya se aprobaron?", "obra"), ("me atrasaron el pago, ¿qué hago?", "financiamiento"), ("la inmobiliaria está atrasada en el pago, ¿qué hago?", "financiamiento"), ("no lo apruebes, el dólar subió", "rechazar"),
+                            ("¿quién ganó el partido?", None)):
             self.assertEqual(entender.tema_de(frase), tema, frase)
 
     def test_numeros(self):
@@ -264,7 +311,7 @@ class Entender(unittest.TestCase):
 
     def test_si_duda_pregunta(self):
         for frase in ("¿y si cobran 2 %?", "el banco cobra 40 %", "me pagan a 900 días", "el banco cobra 12 % anual", "el banco cobra 12 % al año", "a 1060 días", "a 1.060 días", "entre 60 y 90 días", "a 60 o 90 días",
-                      "llevo 20 días sin que me paguen, ¿qué hago?", "¿puedo pagar a mis contratistas a 60 días?", "el banco me sube 1 %", "me pagan con 20 días de atraso", "la inmobiliaria se atrasó 45 días", "un mes después de lo pactado", "me pagan 30 días antes", "me adelantan 15 días",
+                      "llevo 20 días sin que me paguen, ¿qué hago?", "¿puedo pagar a mis contratistas a 60 días?", "el banco me sube 1 %", "me pagan con 20 días de atraso", "la inmobiliaria se atrasó 45 días", "un mes después de lo pactado", "me pagan 30 días antes", "me adelantan 15 días", "¿y si me pagan la mitad?",
                       "me pagan a 60 y no a 75 días", "me pagan el 15 de enero", "me pagan en marzo", "se demoran hasta 90 días", "si la obra se atrasa 30 días, ¿aguanta la caja?", "si tomo un crédito a 12 meses, ¿me conviene?", "¿y si el banco me presta a 180 días?",
                       "¿y si yo pago a 60 días?", "pago el acero a 60 días", "le pago a la ferretería a 45 días", "¿y si el factoring me paga en 5 días?", "¿y si me pagan la mitad a 30 días?",
                       "¿el banco me financia el 10 % de la obra?", "el banco me presta el 15 % del contrato", "la línea me cubre el 20 %", "el factoring me retiene el 10 %", "factoring con comisión del 1 %",
