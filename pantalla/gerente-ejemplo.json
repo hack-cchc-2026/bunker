@@ -194,5 +194,173 @@
  "vacio": {
   "obras": [],
   "mensajes": []
+ },
+ "llegada": {
+  "obras": [
+   {
+    "obra_id": "mall-poniente",
+    "nombre": "Mall Poniente",
+    "color": "amarillo",
+    "razon": "1 aviso por decidir; 1 aviso para saber",
+    "revisada_al": "2026-12-19T16:58:21.173256+00:00",
+    "datos_al": "2026-12-19T09:00:00-03:00",
+    "por_decidir": 1,
+    "escalados": 0
+   },
+   {
+    "obra_id": "edificio",
+    "nombre": "Edificio T3",
+    "color": "verde",
+    "razon": "Se revisó completa y no hay nada abierto",
+    "revisada_al": "2026-12-19T16:58:20.883984+00:00",
+    "datos_al": "2026-12-19T09:00:00-03:00",
+    "por_decidir": 0,
+    "escalados": 0
+   },
+   {
+    "obra_id": "edificio-norte",
+    "nombre": "Edificio Norte",
+    "color": "verde",
+    "razon": "Se revisó completa y no hay nada abierto",
+    "revisada_al": "2026-12-19T16:58:21.014847+00:00",
+    "datos_al": "2026-12-19T09:00:00-03:00",
+    "por_decidir": 0,
+    "escalados": 0
+   }
+  ],
+  "mensajes": [],
+  "correos": [],
+  "luego": "correo"
+ },
+ "correo": {
+  "base": "todos",
+  "hasta": 1,
+  "correos": [
+   {
+    "id": 1,
+    "obra_id": "edificio",
+    "de": "Pagos de la inmobiliaria (ejemplo inventado)",
+    "asunto": "Edificio T3: cambio en el plazo de pago",
+    "texto": "Estimados:\n\nDesde este mes, el plazo de pago de los estados de pago del Edificio T3 pasa de 30 a 75 días corridos. Esto incluye los que ya están presentados.\n\nSaludos,\nÁrea de pagos\n\n(Correo inventado para la demostración)",
+    "recibido": "2026-12-19T16:57:40+00:00",
+    "leido": true,
+    "dias_avisados": 75,
+    "motivo": "Pagarán a 75 días"
+   }
+  ]
+ },
+ "no-leido": {
+  "obras": [
+   {
+    "obra_id": "mall-poniente",
+    "nombre": "Mall Poniente",
+    "color": "amarillo",
+    "razon": "1 aviso por decidir; 1 aviso para saber",
+    "revisada_al": "2026-12-19T16:58:21.173256+00:00",
+    "datos_al": "2026-12-19T09:00:00-03:00",
+    "por_decidir": 1,
+    "escalados": 0
+   },
+   {
+    "obra_id": "edificio",
+    "nombre": "Edificio T3",
+    "color": "verde",
+    "razon": "Se revisó completa y no hay nada abierto",
+    "revisada_al": "2026-12-19T16:58:20.883984+00:00",
+    "datos_al": "2026-12-19T09:00:00-03:00",
+    "por_decidir": 0,
+    "escalados": 0
+   },
+   {
+    "obra_id": "edificio-norte",
+    "nombre": "Edificio Norte",
+    "color": "verde",
+    "razon": "Se revisó completa y no hay nada abierto",
+    "revisada_al": "2026-12-19T16:58:21.014847+00:00",
+    "datos_al": "2026-12-19T09:00:00-03:00",
+    "por_decidir": 0,
+    "escalados": 0
+   }
+  ],
+  "mensajes": [],
+  "correos": [
+   {
+    "id": 1,
+    "obra_id": "edificio",
+    "de": "Pagos de la inmobiliaria (ejemplo inventado)",
+    "asunto": "Edificio T3: cambio en el plazo de pago",
+    "texto": "Estimados:\nVamos a cambiar el calendario de pagos. Les contaremos los detalles más adelante.\nSaludos.",
+    "recibido": "2026-12-19T16:57:40+00:00",
+    "leido": false,
+    "dias_avisados": null,
+    "motivo": "No dice a cuántos días pagarán"
+   }
+  ]
+ },
+ "borradores": {
+  "base": "todos",
+  "hasta": 3,
+  "correos": [
+   {
+    "id": 1,
+    "obra_id": "edificio",
+    "de": "Pagos de la inmobiliaria (ejemplo inventado)",
+    "asunto": "Edificio T3: cambio en el plazo de pago",
+    "texto": "Estimados:\n\nDesde este mes, el plazo de pago de los estados de pago del Edificio T3 pasa de 30 a 75 días corridos. Esto incluye los que ya están presentados.\n\nSaludos,\nÁrea de pagos\n\n(Correo inventado para la demostración)",
+    "recibido": "2026-12-19T16:57:40+00:00",
+    "leido": true,
+    "dias_avisados": 75,
+    "motivo": "Pagarán a 75 días"
+   }
+  ],
+  "mas": [
+   {
+    "id": 4,
+    "de": "gerente",
+    "texto": "apruébalo",
+    "cuando": "2026-12-19T16:59:02+00:00",
+    "tarjeta": null
+   },
+   {
+    "id": 5,
+    "de": "asistente",
+    "texto": "Voy a registrar que apruebas la recomendación para Edificio T3. ¿Confirmas?",
+    "cuando": "2026-12-19T16:59:02+00:00",
+    "tarjeta": null
+   },
+   {
+    "id": 6,
+    "de": "gerente",
+    "texto": "Sí",
+    "cuando": "2026-12-19T16:59:10+00:00",
+    "tarjeta": null
+   },
+   {
+    "id": 7,
+    "de": "asistente",
+    "texto": "Quedó aprobado y registrado. Te dejé los borradores listos para que los revises y los mandes tú. No envié ni pagué nada.",
+    "cuando": "2026-12-19T16:59:11+00:00",
+    "tarjeta": {
+     "tipo": "borradores",
+     "datos": [
+      {
+       "para": "Inmobiliaria Los Robles",
+       "asunto": "Edificio T3: propuesta de calendario de pago",
+       "texto": "Estimados:\n\nRecibimos su aviso de que los estados de pago del Edificio T3 se pagarán a 75 días, y no a 30 como acordamos.\n\nEse plazo nos obliga a financiar la obra. Les proponemos revisar juntos un calendario de pago que podamos cumplir ambos.\n\n¿Podemos reunirnos esta semana?\n\nSaludos."
+      },
+      {
+       "para": "Empresa de factoring",
+       "asunto": "Edificio T3: solicitud de cotización",
+       "texto": "Estimados:\n\nQueremos cotizar la cesión de estados de pago del Edificio T3. El cliente avisó que pagará a 75 días.\n\nPor favor indíquennos tasa, comisión, porcentaje de adelanto y si la cesión es con responsabilidad.\n\nSaludos."
+      },
+      {
+       "para": "Ejecutivo del banco",
+       "asunto": "Edificio T3: uso de la línea de crédito",
+       "texto": "Estimado ejecutivo:\n\nEvaluamos usar la línea de crédito para cubrir el atraso de pago del Edificio T3.\n\nPor favor confírmenos el cupo disponible, la tasa vigente y los documentos que necesita.\n\nSaludos."
+      }
+     ]
+    }
+   }
+  ]
  }
 }
