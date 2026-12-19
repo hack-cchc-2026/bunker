@@ -126,7 +126,7 @@ class TestConVigia(Base):
             if cls.proceso.poll() is not None:
                 raise RuntimeError(f"No partió el servicio de agentes. ¿Está ocupado el puerto {PUERTO}?")
             try:
-                return urlopen(f"{URL}/vigia/grafo", timeout=1).close()
+                return urlopen(f"{URL}/estado", timeout=1).close()
             except OSError:
                 time.sleep(0.2)
         raise RuntimeError("El servicio de agentes no respondió")
@@ -189,9 +189,14 @@ class TestConVigiaYLlaves(TestConVigia):
         r = self.cerrar({"mo": 130, "ep": 50}, persona="Otro nombre")
         self.assertEqual((r["decidido_por"], r["propuesta"]["propuesto_por"]), ("Ana", "Ana"))
         self.assertEqual((r["vigia"]["revision"], r["vigia"]["resultado"]), ("hecha", "pendiente"))
-        ultimas = [(a["accion"], a["persona"], a["resultado"]) for a in self.api.get("/acciones?limite=4").json()]
+        ultimas = [(a["accion"], a["persona"], a["resultado"]) for a in self.api.get("/acciones?limite=3").json()]
         self.assertEqual(ultimas, [("revisar_vigia", "Ana", "hecho"), ("decidir_cierre", "Ana", "hecho"),
-                                   ("proponer_cierre", "Ana", "hecho"), ("revisar_vigia", None, "negado")])
+                                   ("proponer_cierre", "Ana", "hecho")])
+        with datos.conectar() as con:  # el pedido sin llave queda anotado, pero no en la obra
+            f = con.execute("select proyecto, detalle from bunker.acciones where accion = 'revisar_vigia' "
+                            "and resultado = 'negado' order by id desc limit 1").fetchone()
+        self.assertIsNone(f["proyecto"])
+        self.assertIn(ID, f["detalle"])
 
 
 if __name__ == "__main__":

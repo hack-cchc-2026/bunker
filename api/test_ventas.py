@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 from cierre import indicadores, monto
-from ventas import PASOS_PRECIO, semaforo, simular, tabla_precio, venta_necesaria
+from ventas import PASOS_PRECIO, SUPUESTOS, semaforo, simular, tabla_precio, venta_necesaria
 
 
 def proyecto(caja=0, mes_actual=0, rol="inmobiliaria", **partidas):
@@ -83,6 +83,33 @@ class TestSimular(unittest.TestCase):
                 n = simular(p, velocidad_pct=v)["proyecto"]
                 self.assertEqual(flujo(n, "comisiones"), {3: 50, 6: 7})
                 self.assertEqual(flujo(n, "intereses"), flujo(simular(con_credito(), velocidad_pct=v)["proyecto"], "intereses"))
+
+    def trimestral(self, pagos):
+        meses = lambda desde, hasta, v: {m: v for m in range(desde, hasta + 1)}
+        return proyecto(500, obra=("construccion", "egreso", meses(1, 12, 100)), giros=("credito", "ingreso", meses(1, 12, 80)),
+                        ventas=("ventas", "ingreso", meses(13, 18, 400)), pago=("credito", "egreso", meses(13, 18, 160)),
+                        intereses=("gastos_financieros", "egreso", pagos))
+
+    def test_los_intereses_cada_tres_meses_tambien_suben_al_vender_lento(self):
+        p = self.trimestral({3: 5, 6: 10, 9: 15, 12: 20, 15: 10, 18: 5})
+        r = simular(p, velocidad_pct=-50)
+        # Tasa: 65 sobre 8.640 de deuda acumulada. Deuda nueva desde el mes 14: 960 * 11 hasta el 24, y 6.240 del 25 al 36
+        # Quedan los pagos de los meses 3, 6, 9 y 12 (50), cuya deuda no cambió
+        self.assertAlmostEqual(total(r["proyecto"], "gastos_financieros", "egreso"), 50 + 65 / 8640 * (960 * 11 + 6240), places=4)
+        self.assertLess(r["despues"]["roi_pct"], r["antes"]["roi_pct"])
+        self.assertFalse(any("En este proyecto" in s for s in r["supuestos"]))
+
+    def test_avisa_si_trato_una_partida_como_comisiones(self):
+        for pagos in ({3: 5, 12: 20}, {3: 5, 7: 5, 12: 20}, {2: 5, 4: 5, 9: 5, 15: 5}):
+            p = self.trimestral(pagos)
+            with self.subTest(pagos):
+                r = simular(p, velocidad_pct=-50)
+                self.assertEqual(flujo(r["proyecto"], "intereses"), pagos)
+                aviso = [s for s in r["supuestos"] if "En este proyecto" in s]
+                self.assertEqual(len(aviso), 1)
+                self.assertIn("«intereses»", aviso[0])
+                self.assertIn(aviso[0], venta_necesaria(p, 5)["supuestos"])
+                self.assertEqual(simular(p, precio_pct=-5)["supuestos"], list(SUPUESTOS))  # ahí no influye
 
     def test_la_administracion_posterior_a_la_venta_no_deja_un_hueco(self):
         # Última venta en el mes 6 y administración hasta el 8. Al doble de velocidad se termina de vender en el 4.

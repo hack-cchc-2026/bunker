@@ -126,6 +126,24 @@ class TestLlaves(Base):
         ultima = self.pedir(f"/acciones?proyecto={B}&limite=1", llave=self.todo).json()[0]
         self.assertEqual((ultima["persona"], ultima["accion"], ultima["resultado"]), ("Vera", "acciones", "negado"))
 
+    def test_los_pedidos_sin_llave_no_tapan_las_acciones_de_la_obra(self):
+        self.pedir(f"/proyectos/{A}/cierre", CIERRE, self.propone)
+        for _ in range(3):
+            self.pedir(f"/proyectos/{A}/caja")
+        ultima, = self.pedir(f"/acciones?proyecto={A}&limite=1", llave=self.ve).json()
+        self.assertEqual((ultima["persona"], ultima["resultado"]), ("Pía", "hecho"))
+        intento, = self.pedir("/acciones?resultado=negado&limite=1", llave=self.todo).json()
+        self.assertEqual(intento["proyecto"], None)
+        self.assertIn(f"/proyectos/{A}/caja", intento["detalle"])
+        hecho, = self.pedir("/acciones?resultado=hecho&limite=1", llave=self.todo).json()
+        self.assertEqual(hecho["id"], ultima["id"])
+        self.assertEqual(self.pedir("/acciones?resultado=otro", llave=self.todo).status_code, 422)
+
+    def test_un_caracter_nulo_es_un_dato_invalido(self):
+        for ruta, cuerpo in (("/acciones?proyecto=%00", None), ("/proyectos/%00", None), ("/proyectos/%00/cierre", CIERRE)):
+            llave = self.todo if cuerpo is None else permisos.crear("Eva", "aprueba", ["*"])
+            self.assertEqual(self.pedir(ruta, cuerpo, llave).status_code, 422, ruta)
+
     def test_quitar_la_llave_rige_al_instante(self):
         self.archivo.write_text("[]", encoding="utf-8")
         self.assertEqual(self.pedir("/proyectos", llave=self.aprueba).status_code, 401)
@@ -208,6 +226,13 @@ class TestRegistro(Base):
         with datos.conectar() as con:
             datos.cargar(con, [obra(A)])
         self.assertEqual(len(self.filas()), 1)
+
+    def test_una_recarga_en_espera_no_frena_el_registro(self):
+        with datos.conectar() as recarga, datos.conectar() as otra:
+            datos.crear_tablas(recarga)  # sin confirmar
+            otra.execute("set lock_timeout = '1s'")
+            otra.execute("insert into bunker.acciones (verificada, accion, resultado) values (false, 'prueba', 'hecho')")
+            otra.rollback()
 
     def test_si_el_registro_falla_la_respuesta_no_miente(self):
         with patch.object(datos, "conectar", side_effect=OSError), self.assertLogs("uvicorn.error", "ERROR"):

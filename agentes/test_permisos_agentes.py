@@ -106,6 +106,41 @@ class TestPermisos(unittest.TestCase):
         self.assertEqual(self.api.get("/avisos", headers=h).json(), [])
         self.assertEqual(self.api.get(f"/avisos?proyecto={C}", headers=h).status_code, 403)
 
+    def test_la_caja_del_contratista_solo_la_ve_quien_puede(self):
+        with datos.conectar() as con:  # cualquier atraso lo deja sin caja: la opción «traspaso» lo dice en sus motivos
+            con.execute("update bunker.proyectos set caja_inicial = 0 where id = %s", (K,))
+        leer = lambda llave, id: next(x for x in self.api.get(
+            f"/avisos?proyecto={C}", headers={permisos.ENCABEZADO: llave} if llave else {}).json() if x["id"] == id)
+        id = self.post(f"/proyectos/{C}/consejero", {**CONSULTA, "contratista": K}, self.aprueba).json()["aviso"]
+        ana = permisos.crear("Ana", "aprueba", [C])  # pierde al contratista, pero sigue el caso
+        self.assertEqual(self.post(f"/avisos/{id}/decidir", {"estado": "aprobado"}, ana).status_code, 200)
+        nuevo = self.post(f"/avisos/{id}/respuesta", {"acepta": False}, ana).json()["aviso_nuevo"]
+        todo = permisos.crear("Tito", "ve", ["*"])
+        for n in (id, nuevo):
+            completo = leer(todo, n)["propuesta"]
+            self.assertEqual(completo["contratista"], K)
+            self.assertTrue(completo["contratista_hoy"]["meses"])
+            self.assertTrue(all(o["contratista"] for o in completo["opciones"]))
+            self.assertIn("contratista queda sin caja", str(completo["opciones"]))
+            for llave in (self.ve, ana):
+                visto = leer(llave, n)["propuesta"]
+                self.assertIsNone(visto["contratista"])
+                self.assertIsNone(visto["contratista_hoy"])
+                self.assertIsNone(visto["huella"][1])
+                self.assertTrue(all(o["contratista"] is None for o in visto["opciones"]))
+                self.assertNotIn("contratista queda sin caja", str(visto))
+                self.assertNotIn(K, str(visto))
+                self.assertEqual([o["constructora"] for o in visto["opciones"]], [o["constructora"] for o in completo["opciones"]])
+        del os.environ["BUNKER_LLAVES"]
+        self.assertEqual(leer(None, id)["propuesta"]["contratista"], K)
+
+    def test_los_diagramas_tambien_piden_llave(self):
+        for ruta in ("/vigia/grafo", "/consejero/grafo"):
+            self.assertEqual(self.api.get(ruta).status_code, 401)
+            self.assertIn("mermaid", self.api.get(ruta, headers={permisos.ENCABEZADO: self.ve}).json())
+        with patch.dict(os.environ, {"BUNKER_LLAVES": "/no/existe"}), self.assertLogs("uvicorn.error", "ERROR"):
+            self.assertEqual(self.api.get("/consejero/grafo").status_code, 503)
+
     def test_demostracion_pide_el_nombre_en_el_pedido(self):
         del os.environ["BUNKER_LLAVES"]
         id = self.post(f"/proyectos/{C}/consejero", CONSULTA).json()["aviso"]
