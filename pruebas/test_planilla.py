@@ -119,6 +119,26 @@ class Planilla(unittest.TestCase):
         self.p.dias_a_mano(self.pg)
         expect(self.pg.locator("#decidir")).to_be_visible()
 
+    def test_rechazar_y_preguntar_otro_plazo_no_apaga_el_atraso(self):
+        self.p.correo()
+        self.pg.reload()
+        self.pg.fill("#motivo", "Prefiero hablarlo antes")
+        self.firmar("rechazar")
+        self.ve("h1", "Si pagan a 75 días, te faltan $315 millones")
+        self.p.dias_a_mano(self.pg, "40")
+        self.ve("#error", "La alerta sigue")
+        self.ve("h1", "Si pagan a 75 días, te faltan $315 millones")
+        self.p.cerrar_mes(menos=20)
+        self.pg.reload()
+        self.ve("h1", "La caja cambió: hay que calcular de nuevo")
+        self.ve(".bajada", "75 días", "Prefiero hablarlo antes")
+        self.assertNotIn("315", self.pg.locator("#consejo").inner_text())
+        expect(self.pg.locator(".espera")).to_have_count(1)  # una sola cosa por hacer
+        expect(self.pg.locator("#texto")).to_be_visible()  # y se puede pegar un correo nuevo
+        self.assertEqual(self.pg.input_value("#dias"), "75")
+        self.pg.click("#evento button")
+        expect(self.pg.locator("button[value=aprobar]")).to_be_enabled()
+
     def test_una_pestana_vieja_no_anula_el_acuerdo(self):
         self.p.dias_a_mano(self.pg)
         expect(self.pg.locator("#decidir")).to_be_visible()

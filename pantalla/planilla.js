@@ -89,11 +89,11 @@ function formEvento(texto, boton, dias = 75) {
 }
 
 // El agente lee el correo y saca la fecha. Los días a mano quedan de respaldo.
-function formCorreo(cobro) {
+function formCorreo(cobro, conDias = true) {
   return `<section class="panel"><h2>¿Escribió la inmobiliaria?</h2><p>${esc(cobro.id)}, por ${plata(cobro.monto)}, ${cobro.pago_anunciado ? `tiene pago anunciado para el ${esc(cobro.pago_anunciado.split('-').reverse().join('-'))}. Si volvieron a escribir, pega el correo nuevo` : 'sigue sin fecha de pago'}.</p>
     <form id="correo"><label for="texto">Pega aquí su correo</label><textarea id="texto" maxlength="5000" required></textarea>
     <div class="botones"><button class="pri">Que lo lea Bunker</button><button type="button" id="ejemplo">Usar un correo de ejemplo</button></div></form>
-    <details><summary>Prefiero escribir los días</summary>${formEvento('¿Cambió el plazo de pago?', 'Ver qué pasa')}</details></section>`;
+    ${conDias ? `<details><summary>Prefiero escribir los días</summary>${formEvento('¿Cambió el plazo de pago?', 'Ver qué pasa')}</details>` : ''}</section>`;
 }
 
 // Ya aprobado, pedir otra propuesta dejaría este caso sin cerrar: solo se ofrece si la caja cambió y ya no se puede aplicar.
@@ -130,10 +130,12 @@ function pintar() {
     // Rechazar no hace desaparecer el atraso: mientras la caja sea la misma, se sigue alertando.
     const c = obra.caja, sigue = p && aviso.vigente !== false && p.sin_actuar?.sin_caja ? p.sin_actuar : null;
     const rechazo = p ? ` <b>${esc(aviso.decidido_por)}</b> rechazó la última propuesta: «${esc(aviso.motivo)}».` : '';
-    main.innerHTML = (sigue ? portada('alerta', null, `Si pagan a ${p.evento.dias_pago} días, te faltan ${cifra(sigue.saldo_peor)}`, `El peor mes es ${esc(sigue.mes_peor)} y la caja queda en rojo desde ${esc(sigue.sin_caja)}.${rechazo}`)
+    const cambio = p && cajaCambio(aviso) && p.sin_actuar?.sin_caja;   // las cifras del rechazo ya no valen
+    main.innerHTML = (cambio ? portada('alerta', null, 'La caja cambió: hay que calcular de nuevo', `El aviso de pago a ${p.evento.dias_pago} días sigue, pero las cifras de esa propuesta ya no valen.${rechazo}`)
+      : sigue ? portada('alerta', null, `Si pagan a ${p.evento.dias_pago} días, te faltan ${cifra(sigue.saldo_peor)}`, `El peor mes es ${esc(sigue.mes_peor)} y la caja queda en rojo desde ${esc(sigue.sin_caja)}.${rechazo}`)
       : portada(c.mes_sin_caja ? 'alerta' : 'calma', null, c.mes_sin_caja ? `Te faltan ${cifra(c.saldo_peor)}` : 'La caja alcanza', `En el peor mes ${c.mes_sin_caja ? 'llega a' : 'quedan'} ${plata(c.saldo_peor)}.${rechazo}`))
       + `<div class="dos">${planilla('empresa', 'Tu caja', sigue ? [['Proyección vigente', c.meses, 'antes'], [`Si pagan a ${p.evento.dias_pago} y no haces nada`, sigue.meses, 'sin']] : [['Proyección vigente', c.meses, 'con']])}</div>`
-      + (obra.cobro ? formCorreo(obra.cobro) : formEvento('¿Cambió el plazo de pago?', 'Ver qué pasa'));
+      + (cambio ? formEvento('Calcular con la caja de hoy', 'Calcular de nuevo', p.evento.dias_pago) + (obra.cobro ? formCorreo(obra.cobro, false) : '') : obra.cobro ? formCorreo(obra.cobro) : formEvento('¿Cambió el plazo de pago?', 'Ver qué pasa'));
   } else {
     const fija = p.seguimiento !== 'espera_decision', listo = p.seguimiento === 'aplicado', s = p.sin_actuar, o = opcion(p);
     const recalcula = !fija || cajaCambio(aviso) || p.seguimiento === 'no_aceptado';
@@ -157,7 +159,8 @@ function registro() {
     const c = obra.caja;
     yo(`Proyectó la caja: en el peor mes ${c.mes_sin_caja ? 'faltan' : 'quedan'} ${millones(c.saldo_peor)}`);
     if (p?.seguimiento === 'cerrado') persona(aviso.decidido_por, 'Rechazó la última propuesta');
-    if (obra.cobro) espera(`${obra.cobro.id}: ${obra.cobro.pago_anunciado ? 'que llegue el pago anunciado' : 'saber cuándo lo pagan'}`);
+    if (p?.seguimiento === 'cerrado' && cajaCambio(aviso) && p.sin_actuar?.sin_caja) espera('Calcular de nuevo: la caja cambió');
+    else if (obra.cobro) espera(`${obra.cobro.id}: ${obra.cobro.pago_anunciado ? 'que llegue el pago anunciado' : 'saber cuándo lo pagan'}`);
   } else {
     const o = p.opciones.find(x => x.id === p.opcion), malas = p.opciones.filter(x => x.por_que_no.length).length;
     if (p.origen?.cita) yo('Leyó el correo de la inmobiliaria'); else if (p.origen?.texto) yo('Detectó que un pago se atrasa');
@@ -226,7 +229,7 @@ $('#consejo').onsubmit = ev => {
     return hacer(b, 'Leyendo el correo…', async () => {
       const r = await pedir(`${AGENTES}/proyectos/${encodeURIComponent(OBRA)}/correos`, {texto});
       if (r.resultado === 'sin_problema') throw final(`Leí «${r.frase}». Aun así la caja alcanza: no hay nada que decidir.`);
-      if (r.resultado === 'sin_novedad') throw new Error(`Leí «${r.frase}». No cambia el plazo que ya conocíamos.`);
+      if (r.resultado === 'sin_novedad') throw new Error(`Leí «${r.frase}». Anoté la fecha, y no hay nada nuevo que decidir.`);
     });
   }
   if (ev.target.id === 'evento') {
@@ -235,6 +238,7 @@ $('#consejo').onsubmit = ev => {
       const compra = obra.partidas.some(x => x.id === COMPRA) ? COMPRA : null;
       const r = await pedir(`${AGENTES}/proyectos/${encodeURIComponent(OBRA)}/consejero`, {dias_pago: dias, contratista: obra.contratista, compra_partida: compra,
         visto: aviso ? `${aviso.id} ${aviso.propuesta.seguimiento}` : ''});   // si el caso ya cambió, el agente responde 409
+      if (r.sigue_anunciado) throw final(`Con pago a ${dias} días la caja alcanza, pero la inmobiliaria anunció una fecha más tardía. La alerta sigue. Si cambió la fecha, pega su correo.`);
       if (r.resultado === 'sin_problema') throw final(`Con pago a ${dias} días la caja igual alcanza. No hay nada que decidir.`);
     });
   }
