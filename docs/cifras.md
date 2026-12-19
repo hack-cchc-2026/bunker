@@ -26,6 +26,7 @@ Lo genera `scripts/cifras.py` desde el motor y el modelo. No editar a mano. Una 
 | Comprar por anticipado | −$474 millones | $21 millones | Ahorra $4 millones |
 | Usar una línea de crédito | $0 millones | $21 millones | $15 millones |
 
+- Los $315 millones suponen que **todos** los estados de pago que siguen se pagan a 75 días, como dice el correo de la demo. Si se atrasa solo el estado de pago 10, la caja baja hasta $10 millones en diciembre de 2026, pero alcanza. Bunker todavía no calcula ese caso aparte: aplica el plazo nuevo a todos los cobros que siguen y lo dice en pantalla.
 - La línea es de $319 millones y no de $315 millones, porque también cubre los intereses de los primeros meses.
 - Seguir igual supone que todos los pagos se hacen aunque falte caja. Con saldo negativo eso no ocurre: alguien deja de cobrar.
 - Al contratista se le simula solo el atraso que le traspasa la constructora.

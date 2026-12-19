@@ -53,7 +53,7 @@ def puerto_libre():
                 return puerto
 
 
-CORREO = "Estimados: por el cierre de año, el estado de pago 10 se pagará el 14 de febrero. Saludos."
+CORREO = "Estimados: por el cierre de año, el estado de pago 10 se pagará el 14 de febrero. Los siguientes se pagarán en el mismo plazo. Saludos."
 # Lo que el aviso dice antes, cuando el caso partió con el correo.
 ORIGEN = ("Estado de pago 10, presentado el 01-12-2026 a 30 días. La inmobiliaria anunció que lo pagará el 14-02-2027. "
           "Su correo dice: «Estimados: por el cierre de año, el estado de pago 10 se pagará el 14 de febrero». ")
