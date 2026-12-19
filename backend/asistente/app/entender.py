@@ -14,6 +14,7 @@ TEMAS = {
     "obra": "cómo van sus obras, qué está pendiente, qué problema hay hoy",
     "explicar": "por qué pasa el último problema o de dónde sale esa cifra",
     "macro": "economía, informe de la Cámara, precios de materiales, sueldos, ventas de viviendas",
+    "borradores": "ver los correos que quedaron preparados",
     "esperar": "dejar una decisión para después",
     "aprobar": "aprobar una recomendación", "rechazar": "rechazar una recomendación", "ninguno": "cualquier otra cosa"}
 INSTRUCCION = ("Clasificas lo que pide el gerente de una constructora chilena a su asistente. Elige UN tema de la lista; si no calza claramente, elige ninguno. "
@@ -47,6 +48,7 @@ REGLAS = (
     ("explicar", r"\bcomo (sacaste|calculaste|llegaste)|\b(que pasa|que pasaria|que significa|deberia|conviene|puedo|quien)\b.*\b(apr[ou]e?b|rechaz)"),
     ("rechazar", r"\b(rechaz(o|a|al[oa]|ar|arl[oa]|ado|emos)|no (lo |la |se )?aprueb\w+)\b"),
     ("aprobar", r"\b(aprueb(o|a|al[oa]|e|en)|aprobar(l[oa])?|aprobado)\b"),
+    ("borradores", r"\bborrador(es)?\b"),
     ("sin_dato", "|".join(f"^(?:{p})" for p, _ in SIN_DATO)),
     ("detalle", "|".join(f"^(?:{p})" for _, p, _ in DETALLE)),
     ("financiamiento", FALTA_PLATA + r"|factoring|caja propia|\blinea\b|\bcredito\b|\bbanco\b|financi|no (me|nos) (han )?pag|(me|nos) pag(an|aran|uen|aran)|aguant|\bprestamo\b|que (hago|me conviene|conviene)"),
