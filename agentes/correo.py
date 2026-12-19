@@ -28,10 +28,15 @@ INSTRUCCION = (
 DUDOSO = (r"\b(?:mitad|parcial\w*|cuotas?|abono\w*|saldo|no|tampoco|ni|"  # en partes, o negativa
           r"quizas?|tal vez|podria\w*|cerca|alrededor|aproximad\w*|estimamos|probable\w*|tentativ\w*|despues del?|a partir del?|"  # aproximada
           r"ret(?:en|ien|uv)\w*|suspend\w*|congel\w*|bloque\w*|"  # retenida
+          r"deberia\w*|espera(?:mos|ndo|n)|calcula(?:mos|ndo)|intentar\w*|trata(?:r\w*|mos)|lo posible|"  # promesa sin certeza
+          r"descont\w*|descuent\w*|entre el|\d+ o (?:el )?\d+|"  # monto o fecha que no es una sola
           # Plazo contado desde otro día: el del contrato corre desde la presentación, y el código no adivina.
           r"desde hoy|dentro de \d+|en \d+ dias|de aqui a \d+ dias|desde (?:esta fecha|la factura)|"
           r"dias\b.{0,40}\b(?:desde|contados|a contar|a partir|despues)|dias mas)\b")
-CONDICION = r"\b(?:si|siempre que|siempre y cuando|sujet[oa]s? a|condicionad\w*|depend\w*|salvo|en cuanto|apenas|cuando|en caso de)\b"
+CONDICION = r"\b(?:si|siempre que|siempre y cuando|sujet[oa]s? a|condicionad\w*|depend\w*|salvo|en cuanto|apenas|cuando|en caso de|una vez|tan pronto|previ[oa])\b|[¿?]"
+# Estas valen aunque estén en otra oración.
+EN_OTRA = (r"\b(?:siempre que|siempre y cuando|sujet[oa]s? a|condicionad\w*|depend\w*|en caso de|"
+           r"(?:aun|todavia) no (?:\w+ )?(?:confirm|aprob|aprueb|liber|autoriz)\w*)\b")
 SIN_ANO_MAX = 183  # una fecha sin año a más de seis meses suele ser un error o una fecha pasada
 
 
@@ -96,7 +101,7 @@ def interpretar(texto, pendientes, hoy):
         raise ValueError("No pude comprobar la fecha en el texto del correo")
     # La condición se busca con tildes («si» no es «sí»). Las más claras valen aunque estén en otra oración.
     if (re.search(DUDOSO, _normal(frase)) or re.search(CONDICION, unicodedata.normalize("NFC", frase).lower())
-            or re.search(r"\b(?:siempre que|siempre y cuando|sujet[oa]s? a|condicionad\w*|depend\w*|en caso de)\b", _normal(texto))):
+            or re.search(EN_OTRA, _normal(texto))):
         raise ValueError("El correo no deja clara la fecha del pago completo. Léelo y anota el cobro a mano")
     fecha = leer_fecha(trozo, pendientes[cobro], hoy)
     if not fecha or not pendientes[cobro] <= fecha <= hoy + timedelta(days=365):
