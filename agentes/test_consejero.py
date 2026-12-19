@@ -51,13 +51,20 @@ class TestAcciones(unittest.TestCase):
         self.assertEqual(r["recomendada"], "calendario")
 
     def test_traspaso_salva_a_una_y_quiebra_al_otro(self):
-        # Dos semanas menos de materiales: 80 - 40 - 30 = 10
+        # Una semana de materiales es 15: 80 - 100 + 15 = -5, no alcanza. Con dos: 10, y el contratista 10 - 25 = -15
         _, o = self.comparar()
         t = o["traspaso"]
-        self.assertEqual((t["constructora"]["saldo_peor"], t["contratista"]["saldo_peor"]), (10, -15))
+        self.assertEqual((t["datos"]["semanas"], t["constructora"]["saldo_peor"], t["contratista"]["saldo_peor"]), (2, 10, -15))
         self.assertFalse(t["sirve"])
-        self.assertIn("contratista", t["por_que_no"][0])
+        self.assertEqual(t["por_que_no"], ["el contratista queda sin caja en diciembre de 2026"])
         self.assertTrue(self.comparar(caja=100)[1]["traspaso"]["sirve"])
+
+    def test_si_ningun_traspaso_alcanza_usa_todo_el_atraso(self):
+        # Sin cobrar y sin pagar materiales un mes: 80 - 40 = 40. Con caja inicial 0 parte en 20 y queda en -20.
+        p = en_memoria({**constructora(), "caja_inicial": 0})
+        t = next(o for o in acciones.comparar(p, EV, en_memoria(contratista(100)))["opciones"] if o["id"] == "traspaso")
+        self.assertEqual((t["datos"]["semanas"], t["constructora"]["saldo_peor"]), (4, -20))
+        self.assertIn("constructora", t["por_que_no"][0])
 
     def test_traspaso_sin_datos_del_contratista_no_se_recomienda(self):
         r = acciones.comparar(en_memoria(constructora()), EV, descartadas=["calendario", "linea"])

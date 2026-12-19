@@ -108,8 +108,11 @@ def construir(id, p, evento, contratista=None, parametros=None):
         datos["dias_pago"] = max((d for d in plazos if caja(d)["mes_sin_caja"] is None), default=pactados)
         nuevo = atrasar_cobros(p, semanas_de(datos["dias_pago"], pactados))
     elif id == "traspaso":
-        datos["semanas"] = math.ceil(total / 2)
-        nuevo = correr(tarde, {"materiales", "subcontratos"}, datos["semanas"])
+        # Lo menos que debe traspasar para no quedar bajo cero; si no alcanza, todo el atraso.
+        tope = math.ceil(total)
+        traspasar = lambda k: correr(tarde, {"materiales", "subcontratos"}, k)
+        datos["semanas"] = next((k for k in range(1, tope) if cierre.indicadores(traspasar(k))["mes_sin_caja"] is None), tope)
+        nuevo = traspasar(datos["semanas"])
         contratista = contratista and atrasar_cobros(contratista, datos["semanas"])
     elif id == "compra":
         nuevo, datos["partida"], datos["compra"], datos["ahorro"] = comprar_antes(
