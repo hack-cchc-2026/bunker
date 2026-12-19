@@ -4,7 +4,7 @@
 
 - Proyecto: [Luckystrike561/terrarium](https://github.com/Luckystrike561/terrarium), commit `b38349dd54e1cd99a41e1a423719c1be88f04e0e`, derivado de [pixel-agents-hq/pixel-agents](https://github.com/pixel-agents-hq/pixel-agents).
 - Licencia: MIT, Copyright (c) 2026 Pablo De Lucca. Está en `LICENSE`, sin cambios.
-- Los personajes se basan en MetroCity, de JIK-A-4, publicado como CC0.
+- Pixel Agents indica que su arte se basa en MetroCity, de JIK-A-4 (CC0).
 
 ## Qué se tomó
 Todos los PNG de esta carpeta, sin cambios, desde `webview-ui/public/assets/`:

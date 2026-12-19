@@ -1,6 +1,7 @@
 """La oficina de los agentes: muestra lo que pasó de verdad, con todos los servicios andando y datos inventados."""
 import re
 import sys
+import time
 import unittest
 
 from servicios import RAIZ
@@ -101,6 +102,20 @@ class Oficina(unittest.TestCase):
         self.assertEqual(self.fallas, [])
         self.b.apagar("puerta")
         expect(self.pg.locator("#ahora")).to_have_text("Sin conexión con Bunker. Reintentando…", timeout=10000)
+
+    def test_el_correo_cabe_en_veinte_segundos_y_una_pregunta_no_espera(self):
+        self.levantar()
+        self.abrir(1920, 1080)
+        self.b.correo("Pagaremos a 75 días.")
+        expect(self.pg.locator("body[data-reproduce]")).to_have_count(1, timeout=10000)
+        parte = time.monotonic()
+        expect(self.pg.locator("body[data-reproduce]")).to_have_count(0, timeout=40000)
+        tardo = time.monotonic() - parte
+        print(f"\nHistoria del correo: {tardo:.1f} s")
+        self.assertLess(tardo, 20)
+        self.pg.get_by_role("button", name="Repetir lo último").click()
+        self.b.decir("¿Hago factoring o pongo caja propia?")
+        expect(self.pg.locator("#titulo")).to_have_text("Una pregunta a Alba", timeout=5000)
 
     def test_sin_movimiento_el_relato_cuenta_lo_mismo(self):
         self.levantar()

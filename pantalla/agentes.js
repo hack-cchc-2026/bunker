@@ -63,13 +63,13 @@ async function revisar(h) {
   if (!agentes.length) return;
   trabajar('orquestador', 'Pide revisar la obra');
   const li = paso(`El orquestador les pidió revisar a los ${agentes.length === 5 ? 'cinco' : agentes.length} a la vez.`), ul = nodo('ul'); li.append(ul);
-  await Promise.all(agentes.map(a => escena.volar('orquestador', a.quien)));
+  await Promise.all(agentes.map(a => escena.volar('orquestador', a.quien, {dura: .6})));
   agentes.forEach(a => trabajar(a.quien, 'Trabajando…'));
-  await espera(1400);
+  await espera(1000);
   const mayor = Math.max(1, ...agentes.map(a => a.ms ?? 0));   // llegan en su orden real, estirado para poder leerlo
   let t = 0;
   for (const a of agentes.toSorted((x, y) => (x.ms ?? 0) - (y.ms ?? 0))) {
-    const toca = (a.ms ?? 0) / mayor * 2400; await espera(Math.max(650, toca - t)); t = toca;
+    const toca = (a.ms ?? 0) / mayor * 900; await espera(Math.max(180, toca - t)); t = toca;
     const n = a.datos.cuantos, mas = n > 1 ? {texto: `y ${cuantos(n - 1, 'aviso más', 'avisos más')}`} : null;
     terminar(a.quien, a.estado === 'ok' ? 'hecho' : a.estado, a.estado === 'ok' ? n ? `Encontró: ${minuscula(a.resumen)}` : 'No encontró problemas' : a.estado === 'falla' ? 'No respondió' : a.resumen, mas);
     const item = nodo('li', '', {tono: a.estado}); item.append(nodo('b', `${NOMBRE[a.quien]}: `), punto(a.estado === 'falla' ? `no pudo revisar. ${a.resumen}` : minuscula(a.resumen)), ' ', nodo('time', a.ms == null ? '' : segundos(a.ms)));
@@ -77,12 +77,12 @@ async function revisar(h) {
     if (a.estado !== 'falla') escena.volar(a.quien, 'orquestador');
   }
   if (agentes.some(a => a.estado === 'falla')) paso('El agente que falló queda en rojo. Los demás siguieron.', {tono: 'falla'});
-  await espera(1300);
+  await espera(1000);
 
   const s = de(h, 'contrasto');
   if (s) {
     poner('orquestador', 'trabaja', 'Lleva la evidencia'); await escena.ir('orquestador', 'supervisor');
-    trabajar('supervisor', 'Compara con otra fuente', 'lee'); escena.poner('orquestador', {lleva: null}); await espera(1900);
+    trabajar('supervisor', 'Compara con otra fuente', 'lee'); escena.poner('orquestador', {lleva: null}); await espera(1000);
     const {confirmada: si, contradicha: no, sin_contraste: sin, sin_revisar: falta} = s.datos.total;
     const partes = [si && cuantos(si, 'confirmado', 'confirmados'), no && cuantos(no, 'contradicho', 'contradichos'), sin && `${sin} sin segunda fuente`, falta && `${falta} sin revisar`].filter(Boolean);
     const frase = partes.length > 1 ? `${partes.slice(0, -1).join(', ')} y ${partes.at(-1)}` : partes[0];
@@ -93,20 +93,20 @@ async function revisar(h) {
     }
     terminar('supervisor', s.estado === 'falla' ? 'falla' : 'hecho', `Avisos: ${frase}`); gesto('supervisor', 'muestra');
     paso(`El supervisor comparó cada aviso con una segunda fuente: ${frase}.`, {ms: s.ms, tono: s.estado === 'falla' ? 'falla' : no || sin ? 'duda' : 'ok'});
-    await espera(1700); gesto('supervisor', 'descansa');
+    await espera(700); gesto('supervisor', 'descansa');
     await escena.volver('orquestador');
   }
   const p = de(h, 'proyecto');
   if (p) {
-    trabajar('orquestador', 'Junta todo'); await escena.volar('orquestador', 'caja');
+    trabajar('orquestador', 'Junta todo'); await escena.volar('orquestador', 'caja', {dura: .5});
     const e = etiquetas.caja, antes = [e.dataset.estado, e.children[1].textContent, e.children[2] && {texto: e.children[2].textContent, duda: 'duda' in e.children[2].dataset}];
-    if (p.estado !== 'falla') { trabajar('caja', 'Proyecta la caja con todo junto'); await espera(1400); terminar('caja', ...antes); await escena.volar('caja', 'orquestador'); }
+    if (p.estado !== 'falla') { trabajar('caja', 'Proyecta la caja con todo junto'); await espera(800); terminar('caja', ...antes); await escena.volar('caja', 'orquestador', {dura: .5}); }
     terminar('orquestador', p.estado === 'falla' ? 'falla' : 'hecho', p.resumen.split('. ')[0]);
-    paso(`${punto(p.resumen)}${p.estado === 'falla' ? '' : ' Lo calculó el agente de caja.'}`, {ms: p.ms, tono: p.estado}); await espera(1700);
+    paso(`${punto(p.resumen)}${p.estado === 'falla' ? '' : ' Lo calculó el agente de caja.'}`, {ms: p.ms, tono: p.estado}); await espera(900);
   }
   const n = de(h, 'guardo');
   if (n) {
-    await escena.ir('orquestador', 'notificaciones'); trabajar('notificaciones', 'Guarda los avisos'); await espera(900);
+    await escena.ir('orquestador', 'notificaciones'); trabajar('notificaciones', 'Guarda los avisos'); await espera(500);
     const {cuantos: k, perdidos} = n.datos;
     terminar('notificaciones', n.estado === 'falla' ? 'falla' : 'hecho', `${cuantos(k, 'aviso', 'avisos')} en la bandeja`);
     paso(`Notificaciones dejó ${cuantos(k, 'aviso', 'avisos')} en la bandeja.${perdidos ? ` No llegaron ${perdidos}.` : ''} Nada se envía.`, {ms: n.ms, tono: n.estado});
@@ -117,15 +117,15 @@ async function revisar(h) {
 async function correo(h) {
   const leyo = de(h, 'leyo'), fallo = h.fin.estado === 'falla' && h.fin.resumen;
   poner('buzon', 'trabaja', 'Llegó un correo'); paso('Llegó un correo al buzón.');
-  await escena.volar(null, 'buzon', {sobre: true, dura: 1.3});
-  trabajar('buzon', 'Lee el correo', 'lee'); await espera(1500);
+  await escena.volar(null, 'buzon', {sobre: true, dura: .8});
+  trabajar('buzon', 'Lee el correo', 'lee'); await espera(900);
   if (leyo?.estado === 'ok') {
-    terminar('buzon', 'hecho', leyo.resumen); paso(`El buzón leyó: ${minuscula(punto(leyo.resumen))} El dato quedó guardado.`, {ms: leyo.ms}); await espera(1300);
+    terminar('buzon', 'hecho', leyo.resumen); paso(`El buzón leyó: ${minuscula(punto(leyo.resumen))} El dato quedó guardado.`, {ms: leyo.ms}); await espera(500);
   } else if (leyo) {
     terminar('buzon', 'duda', 'Lo revisa una persona'); paso(`${punto(leyo.resumen)} El buzón no cambió ningún dato y no pidió revisar.`, {tono: 'duda'}); return;
   }
   if (de(h, 'reparte')) {
-    await escena.ir('buzon', 'orquestador', 'sobre'); poner('orquestador', 'trabaja', 'Recibe el dato'); await espera(500);
+    await escena.ir('buzon', 'orquestador', 'sobre'); poner('orquestador', 'trabaja', 'Recibe el dato'); await espera(200);
     const vuelve = escena.volver('buzon'); await revisar(h); await vuelve;
   }
   if (fallo) { if (leyo && !de(h, 'fin', 'orquestador')) terminar('orquestador', 'falla', 'No respondió'); else if (!leyo) terminar('buzon', 'falla', 'No pudo guardar el dato'); paso(punto(fallo), {tono: 'falla'}); }
@@ -139,7 +139,7 @@ async function consultar(h, guarda) {
     if (c.quien === 'notificaciones') {
       const antes = etiquetas.notificaciones, era = [antes.dataset.estado, antes.children[1].textContent], decide = c.que === 'decidio';
       poner('alba', 'trabaja', decide ? 'Registra la decisión' : 'Busca los avisos'); await escena.ir('alba', 'notificaciones');
-      trabajar('notificaciones', decide ? 'Anota la decisión' : 'Muestra la bandeja', 'lee'); await espera(1000);
+      trabajar('notificaciones', decide ? 'Anota la decisión' : 'Muestra la bandeja', 'lee'); await espera(700);
       if (mal) terminar('notificaciones', 'falla', 'No respondió');
       else if (decide) terminar('notificaciones', c.estado === 'ok' ? 'hecho' : 'duda', c.estado === 'ok' ? 'Decisión registrada' : 'No quedó registrada');
       else if (guarda && era[0] !== 'quieto') terminar('notificaciones', ...era); else terminar('notificaciones', 'hecho', 'Mostró la bandeja');
@@ -156,11 +156,11 @@ async function consultar(h, guarda) {
       const deFinanzas = etiquetas.financiamiento, era = [deFinanzas.dataset.estado, deFinanzas.children[1].textContent, deFinanzas.children[2] && {texto: deFinanzas.children[2].textContent}];
       const delJefe = etiquetas.orquestador, jefe = [delJefe.dataset.estado, delJefe.children[1].textContent];
       trabajar('orquestador', 'Se lo pide a Financiamiento'); await escena.volar('orquestador', 'financiamiento');
-      trabajar('financiamiento', 'Compara las salidas'); await espera(1900);
+      trabajar('financiamiento', 'Compara las salidas'); await espera(1300);
       if (guarda && era[0] !== 'quieto' && f.estado === 'ok') terminar('financiamiento', ...era); else terminar('financiamiento', f.estado === 'ok' ? 'hecho' : f.estado, f.resumen);
       if (f.estado !== 'falla') await escena.volar('financiamiento', 'orquestador');
       if (guarda && jefe[0] !== 'quieto') terminar('orquestador', ...jefe); else terminar('orquestador', 'hecho', 'Pasó la respuesta');
-      paso(f.estado === 'falla' ? 'El agente de financiamiento no respondió.' : `El agente de financiamiento comparó las salidas. ${punto(f.resumen)}`, {ms: f.ms, tono: f.estado}); await espera(900);
+      paso(f.estado === 'falla' ? 'El agente de financiamiento no respondió.' : `El agente de financiamiento comparó las salidas. ${punto(f.resumen)}`, {ms: f.ms, tono: f.estado}); await espera(600);
     }
   }
 }
@@ -176,15 +176,14 @@ async function saludo(h) {
 
 async function pregunta(h) {
   const {como, tema} = de(h, 'entendio').datos, {borradores, pide_confirmar: confirma} = h.fin.datos, consultados = [...new Set(h.ev.filter(e => e.que === 'comparo').map(e => e.quien))];
-  poner('gerente', 'trabaja', 'Le escribe a Alba'); gesto('gerente', 'teclea'); paso('El gerente le escribió a Alba.'); await espera(900); await escena.volar('gerente', 'alba');
-  terminar('gerente', 'hecho', 'Espera la respuesta'); trabajar('alba', 'Lee el mensaje', 'lee'); await espera(1200);
+  poner('gerente', 'trabaja', 'Le escribe a Alba'); gesto('gerente', 'teclea'); paso('El gerente le escribió a Alba.'); await espera(600); await escena.volar('gerente', 'alba', {dura: .6});
+  terminar('gerente', 'hecho', 'Espera la respuesta'); trabajar('alba', 'Lee el mensaje', 'lee'); await espera(800);
   const regla = {reglas: 'con reglas', ia_local: 'con la IA local', ia: 'con IA'}[como];
   poner('alba', 'trabaja', regla ? `Lo entendió ${regla}` : 'No lo entendió');
   paso(regla ? `Alba lo entendió ${regla}. Tema: ${TEMA[tema] ?? tema}.${como === 'reglas' ? ' No usó IA.' : ' Las reglas no bastaban; la IA solo eligió el tema.'}`
     : `Alba no lo entendió${como === 'nadie_ni_ia' ? ': ni las reglas ni la IA encontraron un tema' : ' con sus reglas'}.`, {tono: regla ? 'ok' : 'duda'});
-  await espera(1700);
+  await espera(1100);
   await consultar(h, false);
-  if (h.ev.some(e => e.que === 'consulto' || e.que === 'decidio')) await escena.volver('alba');
   poner('alba', 'trabaja', 'Responde'); await escena.ir('alba', 'gerente'); etiquetas.alba.classList.remove('anda');
   terminar('gerente', 'hecho', borradores ? `${cuantos(borradores, 'borrador', 'borradores')} para revisar` : confirma ? 'Debe confirmar' : 'Tiene la respuesta');
   poner('alba', 'hecho', borradores ? `Dejó ${cuantos(borradores, 'borrador', 'borradores')}` : confirma ? 'Pide confirmar' : 'Respondió');
@@ -198,6 +197,9 @@ const titulo = h => de(h, 'decidio') ? 'El gerente decidió' : TITULO[h.tipo];
 
 // ---- La cola: se cuenta una historia a la vez. Si Alba habla a raíz de un correo, sigue sobre la misma escena.
 const sigue = (h, previa) => h.tipo === 'saludo' && ['correo', 'revision'].includes(previa?.tipo);
+function alFinal() { apurado = true; escena.apurar(true); apurar.splice(0).forEach(f => f()); }
+// Si mientras tanto pasó otra cosa, la de ahora se completa de inmediato y se pasa a la nueva. Ningún paso queda fuera del relato.
+const apurarSiHayOtra = () => { if (tocando && cola.some(h => !sigue(h, ultima[0]))) alFinal(); };
 async function tocar() {
   if (tocando) return;
   tocando = true;
@@ -205,7 +207,7 @@ async function tocar() {
     const h = cola.shift(), misma = sigue(h, ultima.at(-1));
     if (!misma) { limpiar(); $('#titulo').textContent = titulo(h); $('#cuando').textContent = [obras[h.obra], hora(h.ev[0].momento)].filter(Boolean).join(' · '); $('#duracion').hidden = false; $('#duracion').replaceChildren('Reproducido más lento. Duración real: ', nodo('b', segundos(h.fin.ms ?? 0)));
       ultima = [h]; } else if (!ultima.includes(h)) ultima = [...ultima, h];
-    document.body.dataset.reproduce = h.id; $('#repetir').textContent = 'Ir al final'; $('#repetir').disabled = false; ahora();
+    document.body.dataset.reproduce = h.id; $('#repetir').textContent = 'Ir al final'; $('#repetir').disabled = false; ahora(); apurarSiHayOtra();
     try { await CUENTA[h.tipo](h); } catch (e) { console.error(e); paso('No pudimos mostrar este paso.', {tono: 'falla'}); }
     for (const id in NOMBRE) if (etiquetas[id].dataset.estado === 'trabaja') terminar(id, 'hecho', etiquetas[id].children[1].textContent);
     apurado = false; escena.apurar(false); apurar.length = 0;
@@ -213,7 +215,7 @@ async function tocar() {
   tocando = false; delete document.body.dataset.reproduce; $('#repetir').textContent = 'Repetir lo último'; ahora();
 }
 $('#repetir').onclick = () => {
-  if (tocando) { apurado = true; escena.apurar(true); apurar.splice(0).forEach(f => f()); return; }
+  if (tocando) { alFinal(); return; }
   const otra = ultima; ultima = []; cola.unshift(...otra); tocar();
 };
 
@@ -244,7 +246,7 @@ async function mirar() {
       if (vistas.has(h.id)) continue;
       if (h.fin) { vistas.add(h.id); abiertas.delete(h.id); cola.push(h); } else if (!abiertas.has(h.id)) abiertas.set(h.id, {tipo: h.tipo, desde: Date.now()});
     }
-    if (cola.length) tocar();
+    if (cola.length) { tocar(); apurarSiHayOtra(); }
   } catch { conexion = 'Sin conexión con Bunker. Reintentando…'; tono = 'falla'; }
   ahora(); setTimeout(mirar, 1000);
 }

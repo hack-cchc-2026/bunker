@@ -12,12 +12,17 @@ def _tramo(tiempos, quien):
     return {"inicio": min(i for i, _ in t), "fin": max(f for _, f in t)} if t else {}
 
 
-def _meta(m):
+def _meta(m, efecto, filas):
     if m is None:
         return "No se pudo proyectar la caja"
     if m["cumple"]:
         return "Con todo junto, la caja no cruza la línea roja"
-    return f"Con todo junto, la caja cruza la línea roja en {mes(m['cruza_en'])}. Peor mes: {en_palabras(m['peor_saldo_clp'])}"
+    cruza = f"La caja cruza la línea roja en {mes(m['cruza_en'])}"
+    cuestan = {f["hallazgo"].causa for f in filas if f["hallazgo"].efecto_caja.costo_clp}
+    suma = (["el material" if cuestan == {"materiales"} else "los costos encontrados"] if efecto["costo_clp"] else []) + (["los días de atraso"] if efecto["dias_atraso"] else [])
+    if not suma or m["empeora_clp"] <= 0:  # nada la empeora: es la misma cifra que ya dio el agente de caja
+        return cruza
+    return f"Sumando {' y '.join(suma)}, el peor mes llegaría a {en_palabras(m['peor_saldo_clp'])}. {cruza}"
 
 
 def de_revision(r, tiempos, inicio):
@@ -36,7 +41,7 @@ def de_revision(r, tiempos, inicio):
     if filas:
         total = {q: sum(v.get(q, 0) for v in veredictos.values()) for q in ("confirmada", "contradicha", "sin_contraste", "sin_revisar")}
         eventos.append(evento("supervisor", "contrasto", estado="falla" if total["sin_revisar"] else "ok", obra=obra, veredictos=veredictos, total=total, **_tramo(tiempos, "supervisor")))
-    eventos.append(evento("orquestador", "proyecto", _meta(r["meta"]), estado="ok" if r["meta"] else "falla", obra=obra, **_tramo(tiempos, "meta")))
+    eventos.append(evento("orquestador", "proyecto", _meta(r["meta"], r["efecto_con_dudas"]["peor"], filas), estado="ok" if r["meta"] else "falla", obra=obra, **_tramo(tiempos, "meta")))
     if r["avisos"]:
         perdidos = sum(a["estado"] == "no_entregado" for a in r["avisos"])
         eventos.append(evento("notificaciones", "guardo", estado="falla" if perdidos else "ok", obra=obra, cuantos=len(r["avisos"]) - perdidos, perdidos=perdidos, **_tramo(tiempos, "notificaciones")))

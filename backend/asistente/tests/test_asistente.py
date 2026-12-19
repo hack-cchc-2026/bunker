@@ -74,6 +74,18 @@ class Conversar(unittest.TestCase):
             self.assertIn(x, ms[0]["texto"])
         self.assertIn("mixta", [o["id"] for o in self.alba().responder("sí")["tarjeta"]["datos"]["opciones"]])
 
+    def test_sin_novedad_no_recalcula_y_con_novedad_avisa_igual(self):
+        self.alba().ponerse_al_dia()
+        self.v.lista.append(aviso("meta/caja", estado="informado"))  # crítico, pero nadie lo decide: no es novedad
+        self.v.pedidos.clear()
+        self.alba().ponerse_al_dia()
+        self.assertEqual((len(self.m.mensajes("e")), self.v.pedidos), (1, []))
+        self.v.lista[0] = aviso(huella="b" * 64)  # llegó otro plazo: el aviso cambió
+        self.alba().ponerse_al_dia()
+        ms = self.m.mensajes("e")
+        self.assertEqual((len(ms), self.v.pedidos), (2, [{}]))
+        self.assertIn("$314,9 millones", ms[-1]["texto"])
+
     def test_dice_solo_lo_que_le_toca_al_gerente(self):
         otro = aviso("materiales/x", "critica")  # le toca a otro cargo
         for avisos, dice in (([aviso()], None), ([aviso(), otro], None), ([aviso(subio=True), otro], None),

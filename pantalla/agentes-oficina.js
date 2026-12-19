@@ -254,7 +254,8 @@ export async function oficina(canvas, etiquetas, {quieto = false} = {}) {
     for (const p of Object.values(gente)) {
       const [x, y] = iso(p.c, p.f), e = p.etiqueta;
       const medio = e.offsetWidth / 2, px = Math.max(medio + 4, Math.min(ancho - medio - 4, ox + x * z)), py = Math.max(e.offsetHeight + 4, oy + (y - 43) * z);
-      e.style.transform = `translate(${Math.round(px - medio)}px,${Math.round(py - e.offsetHeight)}px)`;
+      // Junto al gerente, Alba habla desde su lado derecho: así no tapa ninguna de las dos caras.
+      e.style.transform = p.aparte ? `translate(${Math.round(ox + (x + 15) * z)}px,${Math.round(oy + (y - 40) * z)}px)` : `translate(${Math.round(px - medio)}px,${Math.round(py - e.offsetHeight)}px)`;
     }
   }
   let antes = performance.now(), rapido = false;
@@ -273,7 +274,7 @@ export async function oficina(canvas, etiquetas, {quieto = false} = {}) {
     for (const v of [...vuelos]) if ((v.t += rapido ? 1 : dt / v.dura) >= 1) { vuelos.splice(vuelos.indexOf(v), 1); v.llego(); }
   }
   function cuadroSiguiente(ahora) {
-    const dt = Math.min(.1, (ahora - antes) / 1000); antes = ahora;
+    const dt = Math.min(.25, (ahora - antes) / 1000); antes = ahora;
     avanzar(dt); dibujar(); requestAnimationFrame(cuadroSiguiente);
   }
   new ResizeObserver(medir).observe(canvas.parentElement);
@@ -283,7 +284,7 @@ export async function oficina(canvas, etiquetas, {quieto = false} = {}) {
   const caminar = (p, a) => {
     if (quieto || rapido) { [p.c, p.f] = [a[0] + .5, a[1] + .5]; return Promise.resolve(); }
     const ruta = camino([Math.floor(p.c), Math.floor(p.f)], a);
-    p.sentado = p.duerme = false; p.pose = 'camina'; p.paso = Math.max(4.5, ruta.length / 2.6);   // nadie demora más de unos 2,6 s
+    p.sentado = p.duerme = false; p.pose = 'camina'; p.paso = Math.max(6, ruta.length / 1.5);   // nadie demora más de 1,5 s
     return new Promise(ok => Object.assign(p, {ruta, llego: ok}));
   };
   return {
@@ -292,23 +293,23 @@ export async function oficina(canvas, etiquetas, {quieto = false} = {}) {
     async ir(id, donde, lleva = 'hoja') {
       const p = gente[id]; p.lleva = lleva; p.etiqueta.classList.add('anda'); p.etiqueta.classList.remove('visita');
       await caminar(p, PUESTOS[donde].visita);
-      Object.assign(p, {pose: 'parado', mira: donde === 'gerente' ? IZQUIERDA : DERECHA, lleva: null});
+      Object.assign(p, {pose: 'parado', mira: donde === 'gerente' ? ABAJO : DERECHA, lleva: null, aparte: donde === 'gerente'});
       if (donde !== 'gerente') p.etiqueta.classList.add('visita');
     },
     async volver(id) {
-      const p = gente[id], {c, f} = PUESTOS[id]; p.etiqueta.classList.remove('visita');
+      const p = gente[id], {c, f} = PUESTOS[id]; p.etiqueta.classList.remove('visita'); p.aparte = false;
       await caminar(p, [c, f]);
       Object.assign(p, {pose: 'descansa', mira: ABAJO, sentado: true, lleva: null}); p.etiqueta.classList.remove('anda');
     },
     /** Un papel que va de un puesto a otro. `null` es desde afuera. */
-    volar(de, a, {sobre = false, dura = .9} = {}) {
+    volar(de, a, {sobre = false, dura = .7} = {}) {
       if (quieto || rapido) return Promise.resolve();
       const fin = cabeza(a);
       return new Promise(llego => vuelos.push({de: de ? cabeza(de) : [fin[0] - 170, fin[1] - 60], a: fin, t: 0, dura, sobre, llego}));
     },
     apurar(si) { rapido = si; },
     reiniciar() {
-      for (const p of Object.values(gente)) { p.ruta && (p.ruta = null, p.llego()); Object.assign(p, {c: PUESTOS[p.id].c + .5, f: PUESTOS[p.id].f + .5, mira: ABAJO, pose: 'descansa', sentado: true, lleva: null, trabaja: false, duerme: true, luz: null}); p.etiqueta.classList.remove('anda', 'visita'); }
+      for (const p of Object.values(gente)) { p.ruta && (p.ruta = null, p.llego()); Object.assign(p, {c: PUESTOS[p.id].c + .5, f: PUESTOS[p.id].f + .5, mira: ABAJO, pose: 'descansa', sentado: true, lleva: null, trabaja: false, duerme: true, luz: null, aparte: false}); p.etiqueta.classList.remove('anda', 'visita'); }
       for (const v of vuelos.splice(0)) v.llego();
     },
     /** Para las pruebas: las visitas que alguien no puede alcanzar caminando. */
