@@ -1,0 +1,70 @@
+"""Los plazos que se le escriben a Alba, en el navegador y sin micrófono (T31).
+
+Preguntar por otro plazo es solo una pregunta: no reemplaza la alerta que anunció la inmobiliaria.
+"""
+import unittest
+
+from servicios import CORREO, OBRA
+from test_pantalla import CAPTURAS, expect
+from un_origen import UnOrigen
+
+SIN_MICROFONO = "navigator.mediaDevices.getUserMedia = async () => { throw new DOMException('no', 'NotAllowedError'); }"
+
+
+class Plazos(UnOrigen):
+    def setUp(self):
+        super().setUp()
+        self.errores = []
+        contexto = self.contexto()
+        contexto.add_init_script(SIN_MICROFONO)
+        self.pg = contexto.new_page()
+        self.pg.on("pageerror", lambda e: self.errores.append(str(e)))
+        self.addCleanup(lambda: self.assertEqual(self.errores, [], "Errores de JavaScript"))
+        self.entrar(self.pg)
+
+    def escribir(self, frase):
+        self.pg.fill("#alba-texto", frase)
+        self.pg.press("#alba-texto", "Enter")
+        expect(self.pg.locator("#alba-oido")).to_contain_text(frase)
+
+    def vigente(self):
+        a = self.consejos(self.pg)[0]
+        return a["id"], a["estado"], a["propuesta"]["evento"]["dias_pago"]
+
+    def test_cada_plazo_da_su_cifra_por_teclado(self):
+        for frase, dias, falta in (("¿Y si me pagan a sesenta días?", 60, 67), ("¿Y si me pagan a setenta y cinco?", 75, 315),
+                                   ("No son 75, son 60 días", 60, 67)):
+            with self.subTest(frase=frase):
+                self.escribir(frase)
+                expect(self.pg.locator("h1")).to_contain_text(f"te faltan ${falta} millones")
+                self.assertEqual(self.vigente()[2], dias)
+        self.escribir("¿Y si me pagan a noventa días?")
+        expect(self.pg.locator(".bajada")).to_contain_text("a 90 días")
+        self.assertEqual(self.vigente()[2], 90)
+        self.assertIn("Edificio T3", self.pg.locator("#consejo").inner_text())  # la misma obra de siempre
+        self.saldo(self.api(self.pg, f"/api/caja/proyectos/{OBRA}/caja"), 419)
+
+    def test_preguntar_no_pisa_lo_que_anuncio_la_inmobiliaria(self):
+        self.pg.click("#ejemplo")
+        self.assertEqual(self.pg.input_value("#texto"), CORREO)
+        self.pg.click("#correo button.pri")
+        expect(self.pg.locator("h1")).to_contain_text("te faltan $315 millones")
+        antes = self.vigente()
+        self.escribir("¿Y si me pagan a sesenta días?")
+        self.pg.wait_for_timeout(6000)
+        self.assertEqual(self.vigente(), antes)
+        self.pg.reload()
+        expect(self.pg.locator("h1")).to_contain_text("te faltan $315 millones")
+        if CAPTURAS:
+            self.pg.screenshot(path=f"{CAPTURAS}/plazos-alerta-sigue.png")
+
+    def test_si_no_entiende_lo_dice_y_se_puede_seguir(self):
+        self.escribir("a mil días")
+        expect(self.pg.locator("#alba-linea")).to_contain_text("No")
+        self.assertEqual(self.consejos(self.pg), [])  # ante la duda no inventa un plazo
+        self.escribir("¿Y si me pagan a setenta y cinco días?")
+        expect(self.pg.locator("h1")).to_contain_text("te faltan $315 millones")
+
+
+if __name__ == "__main__":
+    unittest.main()
