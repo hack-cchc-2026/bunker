@@ -1,5 +1,7 @@
 import copy
+import json
 import unittest
+from pathlib import Path
 from unittest import mock
 
 import macro
@@ -75,6 +77,21 @@ class TestMacro(unittest.TestCase):
     def test_variable_desconocida_falla(self):
         with self.assertRaises(ValueError):
             aplicar(self.c, {"bitcoin": 1})
+
+    def test_edificio_t3_no_cuenta_dos_veces_la_misma_alza(self):
+        """Su proyección ya trae los precios del 18-12-2026: reajustar con esos valores no mueve la caja."""
+        ruta = Path(macro.__file__).resolve().parents[1] / "datos" / "edificio-api.json"
+        obras = json.loads(ruta.read_text(encoding="utf-8"))
+        peor = {"inmobiliaria": 356.4, "constructora": 419.2, "contratista": 21.4}
+        self.assertEqual({p["rol"] for p in obras}, set(peor))
+        for p in obras:
+            for x in p["partidas"]:
+                x["flujo"] = {c["mes"]: c for c in x["flujo"]}
+            for en_uf in (False, True):
+                with self.subTest(obra=p["id"], en_uf=en_uf):
+                    r = reajuste(p, macro.copia(), contrato_en_uf=en_uf)
+                    self.assertEqual(r["antes"], r["despues"])
+                    self.assertEqual(r["despues"]["saldo_peor"], peor[p["rol"]])
 
 
 if __name__ == "__main__":
