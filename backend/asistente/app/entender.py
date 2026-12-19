@@ -247,11 +247,24 @@ def solo_la_caja(texto):
 TIPO = r"edificio|mall|condominio|torre"
 
 
+TIPOS = TIPO + r"|bodegas|parque|hospital|colegio|hotel|loteo|plaza"
+LUGAR = r"norte|sur|oriente|poniente|centro|central"
+CON_NOMBRE = (r"\b((?i:" + TIPOS + r")(?: [A-ZÁÉÍÓÚÑ]\w*)+)", r"\b(?:(?i:obra|proyecto)) (?!Alba\b|Gruesa\b)([A-ZÁÉÍÓÚÑ]\w*(?: [A-ZÁÉÍÓÚÑ]\w*)*)")
+
+
+def obras_dichas(texto):
+    """Lo que suena a nombre de obra, sea suya o no: «Bodegas Sur», «la obra Los Aromos». «Los materiales de la obra» o «la tasa del banco» no nombran ninguna."""
+    t = normal(texto)
+    return [x for p in CON_NOMBRE for x in re.findall(p, texto)] + re.findall(r"\b(?:en|del?|va) (?:el |la )?((?:" + TIPO + r") (?!hoy|ahora|ya|atrasad)\w+)$", t) \
+        + re.findall(r"\b((?:" + TIPO + r"|bodegas) (?:" + LUGAR + r"))\b", t)
+
+
 def obras_de(texto, semaforo):
     """(las obras que nombra, en orden; el nombre que dijo si no es de las suyas). Basta una palabra que tenga una sola obra: «el norte», «el mall»."""
     t, nombres = normal(texto), [normal(o["nombre"]) for o in semaforo]
-    otras = re.findall(r"\b(?:(?i:" + TIPO + r")) [A-ZÁÉÍÓÚÑ]\w*", texto) + re.findall(r"\b(?:en|del?|va) (?:el |la )?((?:" + TIPO + r") (?!hoy|ahora|ya|atrasad)\w+)$", t)
-    if otra := next((x for x in otras if not any(n.startswith(normal(x)) for n in nombres)), None):
+    # «Obra Norte» vale por «Edificio Norte», pero «Bodegas Norte» no
+    suya = lambda p: any(n.startswith(" ".join(p[:2])) for n in nombres) or (not re.fullmatch(TIPOS, p[0]) and any(p[0] in n.split() for n in nombres))
+    if otra := next((x for x in obras_dichas(texto) if not suya(normal(x).split())), None):
         return [], otra
     lugar = {}
     for o, n in zip(semaforo, nombres):
@@ -263,7 +276,12 @@ def obras_de(texto, semaforo):
 
 def senala(texto):
     """«¿Y cuánta plata falta ahí?»: la obra de la que se venía hablando."""
-    return re.search(r"\b(ahi|alli|(esa|esta) (misma )?obra)\b", normal(texto)) is not None
+    return re.search(r"\b(ahi|alli|(esa|esta) (misma )?obra)\b|\b(va|esta|en) la obra( hoy| ahora)?$", normal(texto)) is not None
+
+
+def por_todas(texto):
+    """«¿En qué obra…?», «¿cómo van mis obras?»: pregunta por todas, no por la que se venía hablando."""
+    return re.search(r"\bobras\b|\b(que|cual|alguna|otra|cada|ninguna) obra\b|\b(cual|todas|todo|empresa|resumen|novedad\w*|urgente|primero|pendientes?)\b", normal(texto)) is not None
 
 
 def cosas_de(texto, avisos):

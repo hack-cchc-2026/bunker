@@ -26,13 +26,15 @@ Con la llave de la empresa en `X-Bunker-Llave`:
 ## Cómo está hecho
 1. **Las cifras vienen de los agentes.** Este servicio solo arma la frase. Si un servicio no responde, lo dice y no da una cifra.
 2. **Entiende con reglas.** Si no alcanzan y existe `BUNKER_LLM_URL`, un modelo elige un tema de una lista cerrada. Recibe la frase del gerente, no las cifras de sus obras, y no escribe respuestas.
-   Una pregunta nueva que no nombra obra va a la que está peor; «¿y si…?» sigue en la misma.
+   Una pregunta que no nombra obra sigue en la que se venía hablando. Si no se hablaba de ninguna, o pregunta por todas, va a la que está peor. Si la plata falta en otra, lo dice aparte y con su nombre.
+   Lo que se probó en una obra («¿y si me pagan a 60 días?») no pasa a otra, y una obra que no es suya se dice: «No tengo Bodegas Sur entre tus obras».
 3. **No tiene llave propia.** Usa la de la empresa que pregunta: no puede ver ni decidir más que ella.
 4. **Una decisión son dos pasos.** Solo sobre avisos que le tocan al gerente. «Sí, pero…» no cuenta como sí, y cambiar de tema la suelta. «Sí, rechazo» no confirma una aprobación, y el motivo de un rechazo se repite antes de registrarlo. Si el aviso cambió, no se registra.
    Antes de pedir el «sí» y antes de registrar, mira el plazo de pago vigente en el buzón. Si llegó otro que aún no se calcula, o no puede comprobarlo, no registra.
 5. **Aprobar una salida deja el trabajo hecho.** Prepara los correos a la inmobiliaria, al factoring y al banco, según lo aprobado y con el cálculo pedido de nuevo. Si cambió o falla, la decisión queda y lo dice. Lo que no sabe va entre corchetes.
 
 ## Límites
+- Reconoce una obra ajena si la nombran con su tipo («Bodegas Sur», «Torre Azul») o con «la obra…». «Los materiales de Los Aromos», sin más, no lo nota.
 - Quien tiene la llave de la empresa habla como gerente general. Falta unirlo con las cuentas.
 - Entiende frases con reglas: solo cambia el plazo de cobro y las tasas, y si duda pregunta. Siempre dice qué supuesto usó, para que un malentendido se note.
 - La conversación vive en memoria, salvo que se indique un archivo en `BUNKER_CONVERSACION`.
