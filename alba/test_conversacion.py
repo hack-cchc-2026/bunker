@@ -120,6 +120,11 @@ class Agente(unittest.TestCase):
     def test_las_instrucciones_no_traen_cifras(self):
         self.assertNotRegex(" ".join(self.d["instrucciones"]) + self.d["primera_frase"], r"\d")
 
+    def test_pide_decir_que_hay_que_fijar_las_fechas(self):
+        regla = next(p for p in " ".join(self.d["instrucciones"]).split(". ") if "fijar la fecha de cada pago" in p)
+        self.assertIn("en esa misma respuesta", regla)
+        self.assertNotIn("Si piden", regla)  # así estaba, y Alba a veces lo omitía
+
     def test_repetir_no_duplica_y_el_archivo_queda_cerrado(self):
         llamadas = []
 
