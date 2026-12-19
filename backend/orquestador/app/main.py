@@ -9,12 +9,13 @@ from bunker_shared.registro import evento
 from bunker_shared.seguridad import empresa
 from fastapi import Depends, HTTPException, Query
 
-from . import relato
+from . import pronostico, relato
 from .dominio import revisar_obra
 from .vecinos import Vecinos
 
 app = crear("orquestador")
 registro.activar(app)
+app.include_router(pronostico.rutas)  # obras con versiones. No toca el camino del correo al aviso
 
 
 class Pedido(Base):

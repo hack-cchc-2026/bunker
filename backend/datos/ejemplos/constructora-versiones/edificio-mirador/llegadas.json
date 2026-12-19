@@ -1,0 +1,777 @@
+{
+ "nota": "Todo es inventado: empresa, obra, personas, montos y fechas. Cada paso es lo que llega ese día.",
+ "llegadas": {
+  "inicio": [
+   {
+    "tipo": "contrato",
+    "nombre": "contrato.pdf",
+    "contenido": {
+     "plazo": {
+      "fecha_termino": "2027-02-15",
+      "precio_uf": 62000
+     },
+     "datos": {
+      "fecha": "2026-05-15",
+      "condiciones": {
+       "dias_pago": {
+        "valor": 30,
+        "pagina": 2,
+        "frase": "El Mandante pagará cada estado de pago a los 30 días corridos desde su presentación.",
+        "fecha": "2026-05-15",
+        "confirmada_por": "Administrador de contrato"
+       },
+       "retencion": {
+        "valor": 5,
+        "pagina": 2,
+        "frase": "De cada estado de pago se retendrá un 5 %.",
+        "fecha": "2026-05-15",
+        "confirmada_por": "Administrador de contrato"
+       },
+       "multa": {
+        "valor": 0.05,
+        "pagina": 3,
+        "frase": "Por cada día de atraso en la entrega se pagará una multa de 0,05 % del precio del contrato.",
+        "fecha": "2026-05-15",
+        "confirmada_por": "Administrador de contrato"
+       },
+       "tope_multa": {
+        "valor": 10,
+        "pagina": 3,
+        "frase": "Las multas no superarán el 10 % del precio del contrato.",
+        "fecha": "2026-05-15",
+        "confirmada_por": "Administrador de contrato"
+       }
+      },
+      "estados_de_pago": []
+     }
+    },
+    "confianza": 0.95,
+    "fuente": "Contrato de obra (inventado)",
+    "fecha": "2026-05-15"
+   },
+   {
+    "tipo": "respaldo",
+    "nombre": "acta-adjudicacion.pdf",
+    "contenido": {
+     "respaldos": {
+      "contratos/plazo/fecha_termino": "2027-02-15",
+      "contratos/plazo/precio_uf": 62000,
+      "contratos/condiciones/multa": 0.05,
+      "contratos/condiciones/tope_multa": 10
+     }
+    },
+    "confianza": 0.95,
+    "fuente": "Acta de adjudicación (inventada)",
+    "fecha": "2026-05-10"
+   },
+   {
+    "tipo": "configuracion",
+    "nombre": "supuestos-de-la-obra.json",
+    "contenido": {
+     "datos": {
+      "mes_extra_uf": 420,
+      "peso_alza_materiales": 0.8,
+      "umbral_dias": 10,
+      "umbral_uf": 600,
+      "nota": "Supuestos inventados, por validar con la obra. El peso es la parte de las compras que no tiene precio cerrado."
+     }
+    },
+    "confianza": 1,
+    "fuente": "Gerencia de obra (inventada)",
+    "fecha": "2026-06-01"
+   },
+   {
+    "tipo": "flujo_caja",
+    "nombre": "flujo-de-caja.xlsx",
+    "contenido": {
+     "datos": {
+      "fecha": "2026-11-20",
+      "proyecto": {
+       "id": "edificio-mirador",
+       "nombre": "Edificio Mirador (inventado)",
+       "rol": "constructora",
+       "mes_inicio": "2026-06-01",
+       "mes_actual": 6,
+       "caja_inicial": 260.0,
+       "supuestos": [],
+       "partidas": [
+        {
+         "id": "estados_de_pago_in",
+         "nombre": "Estados de pago in",
+         "tipo": "estado_pago",
+         "sentido": "ingreso",
+         "flujo": [
+          {
+           "mes": 2,
+           "proyectado": 250,
+           "real": 250
+          },
+          {
+           "mes": 3,
+           "proyectado": 250,
+           "real": 250
+          },
+          {
+           "mes": 4,
+           "proyectado": 250,
+           "real": 250
+          },
+          {
+           "mes": 5,
+           "proyectado": 250,
+           "real": 250
+          },
+          {
+           "mes": 6,
+           "proyectado": 250,
+           "real": 250
+          },
+          {
+           "mes": 7,
+           "proyectado": 250,
+           "real": null
+          },
+          {
+           "mes": 8,
+           "proyectado": 250,
+           "real": null
+          },
+          {
+           "mes": 9,
+           "proyectado": 250,
+           "real": null
+          },
+          {
+           "mes": 10,
+           "proyectado": 250,
+           "real": null
+          }
+         ]
+        },
+        {
+         "id": "materiales_out",
+         "nombre": "Materiales out",
+         "tipo": "materiales",
+         "sentido": "egreso",
+         "flujo": [
+          {
+           "mes": 1,
+           "proyectado": 95,
+           "real": 95
+          },
+          {
+           "mes": 2,
+           "proyectado": 95,
+           "real": 95
+          },
+          {
+           "mes": 3,
+           "proyectado": 95,
+           "real": 95
+          },
+          {
+           "mes": 4,
+           "proyectado": 95,
+           "real": 95
+          },
+          {
+           "mes": 5,
+           "proyectado": 95,
+           "real": 95
+          },
+          {
+           "mes": 6,
+           "proyectado": 95,
+           "real": 95
+          },
+          {
+           "mes": 7,
+           "proyectado": 95,
+           "real": null
+          },
+          {
+           "mes": 8,
+           "proyectado": 95,
+           "real": null
+          },
+          {
+           "mes": 9,
+           "proyectado": 95,
+           "real": null
+          }
+         ]
+        },
+        {
+         "id": "sueldos_out",
+         "nombre": "Sueldos out",
+         "tipo": "mano_obra",
+         "sentido": "egreso",
+         "flujo": [
+          {
+           "mes": 1,
+           "proyectado": 80,
+           "real": 80
+          },
+          {
+           "mes": 2,
+           "proyectado": 80,
+           "real": 80
+          },
+          {
+           "mes": 3,
+           "proyectado": 80,
+           "real": 80
+          },
+          {
+           "mes": 4,
+           "proyectado": 80,
+           "real": 80
+          },
+          {
+           "mes": 5,
+           "proyectado": 80,
+           "real": 80
+          },
+          {
+           "mes": 6,
+           "proyectado": 80,
+           "real": 80
+          },
+          {
+           "mes": 7,
+           "proyectado": 80,
+           "real": null
+          },
+          {
+           "mes": 8,
+           "proyectado": 80,
+           "real": null
+          },
+          {
+           "mes": 9,
+           "proyectado": 80,
+           "real": null
+          }
+         ]
+        },
+        {
+         "id": "gastos_generales_out",
+         "nombre": "Gastos generales out",
+         "tipo": "gastos_generales",
+         "sentido": "egreso",
+         "flujo": [
+          {
+           "mes": 1,
+           "proyectado": 28,
+           "real": 28
+          },
+          {
+           "mes": 2,
+           "proyectado": 28,
+           "real": 28
+          },
+          {
+           "mes": 3,
+           "proyectado": 28,
+           "real": 28
+          },
+          {
+           "mes": 4,
+           "proyectado": 28,
+           "real": 28
+          },
+          {
+           "mes": 5,
+           "proyectado": 28,
+           "real": 28
+          },
+          {
+           "mes": 6,
+           "proyectado": 28,
+           "real": 28
+          },
+          {
+           "mes": 7,
+           "proyectado": 28,
+           "real": null
+          },
+          {
+           "mes": 8,
+           "proyectado": 28,
+           "real": null
+          },
+          {
+           "mes": 9,
+           "proyectado": 28,
+           "real": null
+          }
+         ]
+        }
+       ]
+      },
+      "contratista": null,
+      "pago": {
+       "fecha_aviso": "2026-11-18",
+       "dias_pactados": 30,
+       "dias_avisados": 30
+      },
+      "linea_roja_clp": 0,
+      "horizonte_meses": 4
+     }
+    },
+    "confianza": 0.95,
+    "fuente": "Finanzas (inventado)",
+    "fecha": "2026-11-20"
+   },
+   {
+    "tipo": "gantt",
+    "nombre": "programa-de-obra.mpp",
+    "contenido": {
+     "datos": {
+      "fecha": "2026-11-20",
+      "fecha_avance": "2026-11-20",
+      "gasto_general_dia_clp": null,
+      "partidas": [
+       {
+        "id": "obra_gruesa",
+        "nombre": "Obra gruesa",
+        "inicio": "2026-06-01",
+        "termino": "2026-12-10",
+        "avance_programado_pct": 90,
+        "avance_pct": 88,
+        "critica": true,
+        "depende_de": []
+       },
+       {
+        "id": "instalaciones",
+        "nombre": "Instalaciones",
+        "inicio": "2026-10-01",
+        "termino": "2027-01-08",
+        "avance_programado_pct": 50,
+        "avance_pct": 48,
+        "critica": true,
+        "depende_de": [
+         "obra_gruesa"
+        ]
+       },
+       {
+        "id": "ventanas",
+        "nombre": "Ventanas y fachada",
+        "inicio": "2026-11-02",
+        "termino": "2026-12-31",
+        "avance_programado_pct": 31,
+        "avance_pct": 30,
+        "critica": false,
+        "depende_de": [
+         "obra_gruesa"
+        ]
+       },
+       {
+        "id": "terminaciones",
+        "nombre": "Terminaciones",
+        "inicio": "2026-12-11",
+        "termino": "2027-02-08",
+        "avance_programado_pct": 0,
+        "avance_pct": 0,
+        "critica": true,
+        "depende_de": [
+         "obra_gruesa",
+         "instalaciones",
+         "ventanas"
+        ]
+       },
+       {
+        "id": "recepcion",
+        "nombre": "Pruebas y recepción",
+        "inicio": "2027-02-09",
+        "termino": "2027-02-15",
+        "avance_programado_pct": 0,
+        "avance_pct": 0,
+        "critica": true,
+        "depende_de": [
+         "terminaciones"
+        ]
+       }
+      ]
+     }
+    },
+    "confianza": 0.95,
+    "fuente": "Oficina técnica (inventada)",
+    "fecha": "2026-11-20"
+   },
+   {
+    "tipo": "presupuesto",
+    "nombre": "control-de-costos.xlsx",
+    "contenido": {
+     "datos": {
+      "fecha": "2026-11-20",
+      "partidas": [
+       {
+        "id": "obra_gruesa",
+        "nombre": "Obra gruesa",
+        "presupuesto_uf": 22000,
+        "costo_real_uf": 19800,
+        "materiales_por_comprar_uf": 1500
+       },
+       {
+        "id": "instalaciones",
+        "nombre": "Instalaciones",
+        "presupuesto_uf": 9000,
+        "costo_real_uf": 4500,
+        "materiales_por_comprar_uf": 3800
+       },
+       {
+        "id": "ventanas",
+        "nombre": "Ventanas y fachada",
+        "presupuesto_uf": 6500,
+        "costo_real_uf": 2100,
+        "materiales_por_comprar_uf": 3600
+       },
+       {
+        "id": "terminaciones",
+        "nombre": "Terminaciones",
+        "presupuesto_uf": 12500,
+        "costo_real_uf": 0,
+        "materiales_por_comprar_uf": 8200
+       },
+       {
+        "id": "recepcion",
+        "nombre": "Pruebas y recepción",
+        "presupuesto_uf": 500,
+        "costo_real_uf": 0,
+        "materiales_por_comprar_uf": 0
+       }
+      ]
+     }
+    },
+    "confianza": 0.95,
+    "fuente": "Control de costos (inventado)",
+    "fecha": "2026-11-20"
+   },
+   {
+    "tipo": "respaldo",
+    "nombre": "informe-inspeccion.pdf",
+    "contenido": {
+     "respaldos": {
+      "planificacion/obra_gruesa/avance_pct": 88,
+      "planificacion/instalaciones/avance_pct": 48,
+      "planificacion/ventanas/avance_pct": 30
+     }
+    },
+    "confianza": 0.95,
+    "fuente": "Informe de la inspección técnica del 20-11-2026 (inventado)",
+    "fecha": "2026-11-20"
+   }
+  ],
+  "medicion_diciembre": [
+   {
+    "tipo": "gantt",
+    "nombre": "programa-de-obra.mpp",
+    "contenido": {
+     "datos": {
+      "fecha": "2026-12-04",
+      "fecha_avance": "2026-12-04",
+      "gasto_general_dia_clp": null,
+      "partidas": [
+       {
+        "id": "obra_gruesa",
+        "nombre": "Obra gruesa",
+        "inicio": "2026-06-01",
+        "termino": "2026-12-10",
+        "avance_programado_pct": 96,
+        "avance_pct": 93,
+        "critica": true,
+        "depende_de": []
+       },
+       {
+        "id": "instalaciones",
+        "nombre": "Instalaciones",
+        "inicio": "2026-10-01",
+        "termino": "2027-01-08",
+        "avance_programado_pct": 65,
+        "avance_pct": 58,
+        "critica": true,
+        "depende_de": [
+         "obra_gruesa"
+        ]
+       },
+       {
+        "id": "ventanas",
+        "nombre": "Ventanas y fachada",
+        "inicio": "2026-11-02",
+        "termino": "2026-12-31",
+        "avance_programado_pct": 55,
+        "avance_pct": 50,
+        "critica": false,
+        "depende_de": [
+         "obra_gruesa"
+        ]
+       },
+       {
+        "id": "terminaciones",
+        "nombre": "Terminaciones",
+        "inicio": "2026-12-11",
+        "termino": "2027-02-08",
+        "avance_programado_pct": 0,
+        "avance_pct": 0,
+        "critica": true,
+        "depende_de": [
+         "obra_gruesa",
+         "instalaciones",
+         "ventanas"
+        ]
+       },
+       {
+        "id": "recepcion",
+        "nombre": "Pruebas y recepción",
+        "inicio": "2027-02-09",
+        "termino": "2027-02-15",
+        "avance_programado_pct": 0,
+        "avance_pct": 0,
+        "critica": true,
+        "depende_de": [
+         "terminaciones"
+        ]
+       }
+      ]
+     }
+    },
+    "confianza": 0.95,
+    "fuente": "Oficina técnica (inventada)",
+    "fecha": "2026-12-04"
+   },
+   {
+    "tipo": "presupuesto",
+    "nombre": "control-de-costos.xlsx",
+    "contenido": {
+     "datos": {
+      "fecha": "2026-12-04",
+      "partidas": [
+       {
+        "id": "obra_gruesa",
+        "nombre": "Obra gruesa",
+        "presupuesto_uf": 22000,
+        "costo_real_uf": 21300,
+        "materiales_por_comprar_uf": 700
+       },
+       {
+        "id": "instalaciones",
+        "nombre": "Instalaciones",
+        "presupuesto_uf": 9000,
+        "costo_real_uf": 5600,
+        "materiales_por_comprar_uf": 3000
+       },
+       {
+        "id": "ventanas",
+        "nombre": "Ventanas y fachada",
+        "presupuesto_uf": 6500,
+        "costo_real_uf": 3500,
+        "materiales_por_comprar_uf": 2200
+       },
+       {
+        "id": "terminaciones",
+        "nombre": "Terminaciones",
+        "presupuesto_uf": 12500,
+        "costo_real_uf": 0,
+        "materiales_por_comprar_uf": 8200
+       },
+       {
+        "id": "recepcion",
+        "nombre": "Pruebas y recepción",
+        "presupuesto_uf": 500,
+        "costo_real_uf": 0,
+        "materiales_por_comprar_uf": 0
+       }
+      ]
+     }
+    },
+    "confianza": 0.95,
+    "fuente": "Control de costos (inventado)",
+    "fecha": "2026-12-04"
+   },
+   {
+    "tipo": "respaldo",
+    "nombre": "informe-inspeccion.pdf",
+    "contenido": {
+     "respaldos": {
+      "planificacion/obra_gruesa/avance_pct": 93,
+      "planificacion/instalaciones/avance_pct": 58,
+      "planificacion/ventanas/avance_pct": 50
+     }
+    },
+    "confianza": 0.95,
+    "fuente": "Informe de la inspección técnica del 04-12-2026 (inventado)",
+    "fecha": "2026-12-04"
+   }
+  ],
+  "medicion_mala": [
+   {
+    "tipo": "gantt",
+    "nombre": "programa-de-obra.mpp",
+    "contenido": {
+     "datos": {
+      "fecha": "2026-12-18",
+      "fecha_avance": "2026-12-18",
+      "gasto_general_dia_clp": null,
+      "partidas": [
+       {
+        "id": "obra_gruesa",
+        "nombre": "Obra gruesa",
+        "inicio": "2026-06-01",
+        "termino": "2026-12-10",
+        "avance_programado_pct": 100,
+        "avance_pct": 97,
+        "critica": true,
+        "depende_de": []
+       },
+       {
+        "id": "instalaciones",
+        "nombre": "Instalaciones",
+        "inicio": "2026-10-01",
+        "termino": "2027-01-08",
+        "avance_programado_pct": 79,
+        "avance_pct": 64,
+        "critica": true,
+        "depende_de": [
+         "obra_gruesa"
+        ]
+       },
+       {
+        "id": "ventanas",
+        "nombre": "Ventanas y fachada",
+        "inicio": "2026-11-02",
+        "termino": "2026-12-31",
+        "avance_programado_pct": 79,
+        "avance_pct": 72,
+        "critica": false,
+        "depende_de": [
+         "obra_gruesa"
+        ]
+       },
+       {
+        "id": "terminaciones",
+        "nombre": "Terminaciones",
+        "inicio": "2026-12-11",
+        "termino": "2027-02-08",
+        "avance_programado_pct": 13,
+        "avance_pct": 4,
+        "critica": true,
+        "depende_de": [
+         "obra_gruesa",
+         "instalaciones",
+         "ventanas"
+        ]
+       },
+       {
+        "id": "recepcion",
+        "nombre": "Pruebas y recepción",
+        "inicio": "2027-02-09",
+        "termino": "2027-02-15",
+        "avance_programado_pct": 0,
+        "avance_pct": 0,
+        "critica": true,
+        "depende_de": [
+         "terminaciones"
+        ]
+       }
+      ]
+     }
+    },
+    "confianza": 0.95,
+    "fuente": "Oficina técnica (inventada)",
+    "fecha": "2026-12-18"
+   },
+   {
+    "tipo": "presupuesto",
+    "nombre": "control-de-costos.xlsx",
+    "contenido": {
+     "datos": {
+      "fecha": "2026-12-18",
+      "partidas": [
+       {
+        "id": "obra_gruesa",
+        "nombre": "Obra gruesa",
+        "presupuesto_uf": 22000,
+        "costo_real_uf": 22600,
+        "materiales_por_comprar_uf": 200
+       },
+       {
+        "id": "instalaciones",
+        "nombre": "Instalaciones",
+        "presupuesto_uf": 9000,
+        "costo_real_uf": 6400,
+        "materiales_por_comprar_uf": 2400
+       },
+       {
+        "id": "ventanas",
+        "nombre": "Ventanas y fachada",
+        "presupuesto_uf": 6500,
+        "costo_real_uf": 4900,
+        "materiales_por_comprar_uf": 1200
+       },
+       {
+        "id": "terminaciones",
+        "nombre": "Terminaciones",
+        "presupuesto_uf": 12500,
+        "costo_real_uf": 600,
+        "materiales_por_comprar_uf": 7700
+       },
+       {
+        "id": "recepcion",
+        "nombre": "Pruebas y recepción",
+        "presupuesto_uf": 500,
+        "costo_real_uf": 0,
+        "materiales_por_comprar_uf": 0
+       }
+      ]
+     }
+    },
+    "confianza": 0.95,
+    "fuente": "Control de costos (inventado)",
+    "fecha": "2026-12-18"
+   },
+   {
+    "tipo": "respaldo",
+    "nombre": "informe-inspeccion.pdf",
+    "contenido": {
+     "respaldos": {
+      "planificacion/obra_gruesa/avance_pct": 97,
+      "planificacion/instalaciones/avance_pct": 64,
+      "planificacion/ventanas/avance_pct": 72,
+      "planificacion/terminaciones/avance_pct": 4
+     }
+    },
+    "confianza": 0.95,
+    "fuente": "Informe de la inspección técnica del 18-12-2026 (inventado)",
+    "fecha": "2026-12-18"
+   }
+  ],
+  "anexo_firmado": [
+   {
+    "tipo": "anexo",
+    "nombre": "anexo-1-aumento-de-plazo.pdf",
+    "contenido": {
+     "datos": {
+      "aumento_plazo_dias": 12,
+      "causa": "Lluvias y cambio de proyecto pedido por el mandante"
+     }
+    },
+    "confianza": 0.95,
+    "fuente": "Anexo firmado por ambas partes (inventado)",
+    "fecha": "2026-12-19"
+   },
+   {
+    "tipo": "respaldo",
+    "nombre": "correo-mandante.eml",
+    "contenido": {
+     "respaldos": {
+      "anexo/anexo-1-aumento-de-plazo.pdf/aumento_plazo_dias": 12
+     }
+    },
+    "confianza": 0.95,
+    "fuente": "Correo del mandante (inventado)",
+    "fecha": "2026-12-19"
+   }
+  ]
+ }
+}

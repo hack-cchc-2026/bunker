@@ -8,6 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from app import main
+from app.almacen import huella_de
 from app.versiones import Choque, Versiones, huella
 from fastapi.testclient import TestClient
 
@@ -211,6 +212,36 @@ class Reglas(ConRegistro):
                 self.assertIsNone(ver())
         self.publicar(nueva("respaldo", "informe.pdf", contenido={"respaldos": {ref: 41}}, fuente="Inspección técnica"))
         self.assertEqual(ver(), {"valor": 41, "documento": "Inspección técnica"})
+
+    def test_la_version_lleva_la_referencia_al_archivo_original(self):
+        original = {"nombre": "Gantt diciembre.mpp", "huella": "a" * 64, "donde": "local:gantt-diciembre"}
+        self.publicar(nueva(original=original))
+        self.assertEqual(self.pedir("historico", "GET", "/v1/versiones").json()["versiones"][0]["original"], original)
+        self.assertEqual(self.publicar(nueva(nombre="b", original=original | {"huella": "x"})).status_code, 422)
+
+    def test_un_contenido_cambiado_por_fuera_no_se_entrega(self):
+        h = self.publicar(nueva()).json()["version"]["hash_contenido"]
+        archivo = Path(f"{self.ruta}.contenidos") / h
+        archivo.write_text('{"datos":999}')
+        self.assertEqual(self.usar("planificacion", "tema"), 503)
+        archivo.unlink()
+        self.assertEqual(self.usar("historico", "todas"), 503)
+
+    def test_el_almacen_se_puede_cambiar(self):
+        """Lo que tendría que cumplir el de Drive: guardar y leer por huella."""
+        class EnMemoria(dict):
+            def guardar(self, b):
+                self[huella_de(b)] = b
+                return huella_de(b)
+            leer = dict.__getitem__
+        almacen = EnMemoria()
+        with tempfile.TemporaryDirectory() as carpeta:
+            v = Versiones(f"{carpeta}/v.sqlite", almacen)
+            self.addCleanup(v._con.close)
+            fila, _ = v.agregar("1-9", "o", "supervisor", tipo="gantt", nombre="g", contenido={"a": 1}, estado="vigente", reemplaza_a=[], sobre=None, calculado_con=None, anexo_de=None,
+                                confianza=1, fuente="f", fecha="2026-12-01")
+            self.assertEqual((fila["contenido"], list(almacen)), ({"a": 1}, [fila["hash_contenido"]]))
+            self.assertFalse(Path(f"{carpeta}/v.sqlite.contenidos").exists())
 
     def test_el_historico_no_repite_un_evento_y_una_alerta_se_puede_cerrar(self):
         alerta = EVENTO | {"clave": "alerta/x", "que": "alerta"}

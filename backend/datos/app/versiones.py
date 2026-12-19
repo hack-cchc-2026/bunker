@@ -1,17 +1,18 @@
 """Registro de versiones. Solo se agrega: nada se edita ni se borra, y la propia base lo impide.
 
-`versiones` guarda el contenido; `estados`, cada cambio de estado (el último es el que vale); `historico`, lo que anota el agente histórico.
+`versiones` guarda metadatos y huella, y el contenido va al almacén; `estados`, cada cambio de estado (el último es el que vale); `historico`, lo que anota el agente histórico.
 """
-import hashlib
 import json
 import sqlite3
 import threading
 from datetime import datetime, timezone
 
+from .almacen import AlmacenLocal, huella_de
+
 TABLAS = """
 create table if not exists versiones (
   id integer primary key autoincrement, rut_empresa text not null, obra_id text not null, tipo text not null, nombre text not null, version integer not null,
-  hash_contenido text not null, contenido text not null, reemplaza_a text not null, sobre integer, calculado_con text, anexo_de integer references versiones(id),
+  hash_contenido text not null, original text, reemplaza_a text not null, sobre integer, calculado_con text, anexo_de integer references versiones(id),
   confianza real not null check (confianza between 0 and 1), fuente text not null, fecha text not null, autor text not null, creada text not null,
   unique (rut_empresa, obra_id, tipo, nombre, version));
 create table if not exists estados (
@@ -25,7 +26,7 @@ create view if not exists con_estado as select v.*, (select estado from estados 
   (select que from estados e where e.version_id = v.id order by n desc limit 1) as ultimo_cambio from versiones v;
 """ + "".join(f"create trigger if not exists {t}_sin_{x} before {x} on {t} begin select raise(abort, 'Solo se agrega'); end;\n"
               for t in ("versiones", "estados", "historico") for x in ("update", "delete"))
-LISTAS = ("contenido", "reemplaza_a", "calculado_con")
+EN_JSON = ("original", "reemplaza_a", "calculado_con")
 
 
 class Choque(Exception):
@@ -36,9 +37,13 @@ class NoCalza(ValueError):
     pass
 
 
+def en_bytes(contenido):
+    """Siempre igual para el mismo contenido, aunque cambie el orden de las claves."""
+    return json.dumps(contenido, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+
+
 def huella(contenido):
-    """La misma para el mismo contenido, aunque cambie el nombre del archivo o el orden de las claves."""
-    return hashlib.sha256(json.dumps(contenido, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()).hexdigest()
+    return huella_de(en_bytes(contenido))
 
 
 def _ahora():
@@ -46,7 +51,8 @@ def _ahora():
 
 
 class Versiones:
-    def __init__(self, ruta):
+    def __init__(self, ruta, almacen=None):
+        self._almacen = AlmacenLocal(f"{ruta}.contenidos") if almacen is None else almacen
         self._con = sqlite3.connect(ruta, check_same_thread=False, isolation_level=None, timeout=10)
         self._con.row_factory = sqlite3.Row
         self._con.execute("pragma foreign_keys = on")
@@ -69,7 +75,8 @@ class Versiones:
     def _filas(self, consulta, *valores):
         with self._candado:
             filas = [dict(f) for f in self._con.execute(consulta, valores)]
-        return [{k: json.loads(v) if k in LISTAS and v is not None else v for k, v in f.items()} for f in filas]
+        filas = [{k: json.loads(v) if k in EN_JSON and v is not None else v for k, v in f.items()} for f in filas]
+        return [f | {"contenido": json.loads(self._almacen.leer(f["hash_contenido"]))} if "hash_contenido" in f else f for f in filas]
 
     def vigentes(self, rut, obra, tipo=None):
         return self._filas("select * from con_estado where rut_empresa = ? and obra_id = ? and estado = 'vigente' and tipo = coalesce(?, tipo) order by id", rut, obra, tipo)
@@ -104,11 +111,12 @@ class Versiones:
         if calculado_con is not None and {v["id"] for v in vigentes if v["tipo"] != tipo} != set(calculado_con):
             raise Choque("Los documentos cambiaron desde que se calculó")
 
-    def agregar(self, rut, obra, autor, *, tipo, nombre, contenido, estado, reemplaza_a, sobre, calculado_con, anexo_de, confianza, fuente, fecha, motivo=""):
-        """Inserta una fila nueva. `sobre`: id de la vigente que leyó quien escribe, o None si no había. Devuelve (version, si es nueva)."""
+    def agregar(self, rut, obra, autor, *, tipo, nombre, contenido, estado, reemplaza_a, sobre, calculado_con, anexo_de, confianza, fuente, fecha, original=None, motivo=""):
+        """Inserta una fila nueva. `original`: dónde está el archivo del que se leyó, si se guardó. `sobre`: id de la vigente que leyó quien escribe, o None si no había. Devuelve (version, si es nueva)."""
+        h = self._almacen.guardar(en_bytes(contenido))
+
         def hacer():
             self._comprobar_base(rut, obra, tipo, nombre, sobre, calculado_con)
-            h = huella(contenido)
             # Mismo nombre y mismo contenido es el mismo documento. Con otro nombre se guarda, y el histórico lo reporta.
             for v in self.vigentes(rut, obra, tipo) + self.por_revisar(rut, obra):
                 if (v["tipo"], v["nombre"], v["hash_contenido"]) == (tipo, nombre, h):
@@ -121,9 +129,9 @@ class Versiones:
                 raise Choque("Una de las versiones que reemplaza ya no está en uso")
             anteriores = [v["version"] for v in self.todas(rut, obra) if v["tipo"] == tipo and (v["nombre"] == nombre or v["id"] in reemplaza)]
             id = self._con.execute(
-                "insert into versiones (rut_empresa, obra_id, tipo, nombre, version, hash_contenido, contenido, reemplaza_a, sobre, calculado_con, anexo_de, confianza, fuente, fecha, autor, creada) "
+                "insert into versiones (rut_empresa, obra_id, tipo, nombre, version, hash_contenido, original, reemplaza_a, sobre, calculado_con, anexo_de, confianza, fuente, fecha, autor, creada) "
                 "values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                (rut, obra, tipo, nombre, max(anteriores, default=0) + 1, h, json.dumps(contenido, ensure_ascii=False, sort_keys=True), json.dumps(reemplaza), sobre,
+                (rut, obra, tipo, nombre, max(anteriores, default=0) + 1, h, original and json.dumps(original, ensure_ascii=False), json.dumps(reemplaza), sobre,
                  None if calculado_con is None else json.dumps(sorted(calculado_con)), anexo_de, confianza, fuente, fecha, autor, _ahora())).lastrowid
             self._estado(id, estado, "publicada" if estado == "vigente" else "por_revisar", autor, motivo)
             for v in viejas:  # una versión por revisar todavía no reemplaza a la vigente; sí a otra que también esperaba

@@ -12,14 +12,23 @@ from typing import Any, Literal
 
 from bunker_shared.contratos import Base, Cargo
 from fastapi import Depends, HTTPException
+from fastapi.responses import JSONResponse
 from pydantic import AwareDatetime, Field
 
+from .almacen import ContenidoMalo
 from .versiones import Choque, NoCalza, Versiones
 
 TIPO_DE = {"planificacion": "gantt", "caja": "flujo_caja", "contratos": "contrato"}  # qué documento lee cada agente interno
 COSTOS = "presupuesto"  # también lo lee caja, en su propia ruta
 Tipo = Literal["contrato", "anexo", "gantt", "flujo_caja", "presupuesto", "configuracion", "respaldo", "pronostico"]
 SIN_DATOS_DE_OBRA = ("economia",)  # trabaja con fuentes públicas: nunca recibe permiso para una obra
+
+
+class Original(Base):
+    """El archivo tal como llegó. `donde` lo entiende el almacén que lo guardó; la huella permite comprobar que es el mismo."""
+    nombre: str = Field(min_length=1, max_length=200)
+    huella: str = Field(pattern=r"^[0-9a-f]{64}$")
+    donde: str = Field(min_length=1, max_length=300)
 
 
 class Nueva(Base):
@@ -34,6 +43,7 @@ class Nueva(Base):
     confianza: float = Field(ge=0, le=1)
     fuente: str = Field(min_length=1, max_length=200)
     fecha: date
+    original: Original | None = None
     motivo: str = Field(default="", max_length=1000)
 
 
@@ -104,6 +114,10 @@ class Registro:
 
 def conectar(app, casos, corrida):
     registro = Registro(casos)
+
+    @app.exception_handler(ContenidoMalo)
+    def contenido_malo(_, e):
+        return JSONResponse({"detail": str(e)}, 503)
 
     def intentar(hacer):
         try:
