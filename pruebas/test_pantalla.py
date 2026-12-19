@@ -334,6 +334,9 @@ class Pantalla(ConServicios):
         pg.fill("#dias", "40")
         pg.click("#evento button")
         self.ve(pg.locator("#error"), "La alerta sigue", "rechaza esta propuesta")
+        pg.fill("#dias", "60")  # un plazo intermedio se responde, pero no rebaja la alerta
+        pg.click("#evento button")
+        self.ve(pg.locator("#error"), "Con pago a 60 días faltarían $67 millones en febrero de 2027", "La alerta sigue")
         self.ve(pg.locator("h1"), "En marzo de 2027 te faltan $315 millones")
         pg.fill("#persona", "Gerencia")
         pg.fill("#motivo", "Prefiero hablarlo antes")
