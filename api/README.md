@@ -69,6 +69,7 @@ Por qué así: una sola llamada, sin cola ni tabla nueva. La API no carga LangGr
 
 ## Para el equipo
 - Pruebas: `cd api && python -m unittest` (necesita Postgres; borra su proyecto de prueba). `test_punta_a_punta.py` levanta el servicio de agentes en 127.0.0.1:19108, sin modelo, y lo apaga
+- **Reiniciar la demo antes de cada ensayo:** `python datos.py --demo`. Deja como al inicio la proyección, los supuestos, los avisos y los casos del Consejero de `edificio-t3-constructora` y `edificio-t3-contratista`. No toca las demás obras.
 - Recargar el ejemplo: `python datos.py` (solo reemplaza los proyectos de `ejemplo.json`, que sale de `generar_ejemplo.py`). Borra los avisos y cierres de esos proyectos.
 - Tablas: `psql hackcchc`, esquema `bunker`. Los `tipo` de la constructora son los mismos de `motor/riesgos.py`.
 - Servicio: `systemctl --user restart hack-api`; registro: `journalctl --user -u hack-api`.
