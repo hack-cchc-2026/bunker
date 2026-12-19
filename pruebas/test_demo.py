@@ -55,7 +55,7 @@ class Demo(ConServicios):
         self.assertTrue(a["decidido"], "Falta cuándo se decidió")
         self.assertEqual(self.caja(), inicio)
 
-        # «¿Y si la inmobiliaria dice que no? Propone la siguiente, una línea de crédito que cuesta 29 millones.»
+        # «¿Y si la inmobiliaria dice que no? Propone la siguiente, una línea de crédito que cuesta 15 millones.»
         self.reiniciar_agentes()  # «Puede esperar días una respuesta y seguir donde quedó.»
         self.responder(a["id"], False)
         previo = next(x for x in self.pedir(f"{self.AGENTES}/avisos?proyecto={OBRA}") if x["id"] == a["id"])["propuesta"]["respuesta"]
@@ -67,16 +67,16 @@ class Demo(ConServicios):
         self.assertEqual((b["estado"], p["opcion"], p["seguimiento"]), ("pendiente", "linea", "espera_decision"))
         self.assertEqual((b["mensaje"], p["mensaje"]), (ORIGEN + AVISO_2, MENSAJE_BANCO))
         self.assertNotIn("calendario", [x["id"] for x in p["opciones"]])
-        self.assertEqual(round(next(x for x in p["opciones"] if x["id"] == "linea")["costo"]), 29)
+        self.assertEqual(round(next(x for x in p["opciones"] if x["id"] == "linea")["costo"]), 15)
         self.assertEqual(self.caja(), inicio)
 
-        # El banco acepta: recién ahora cambia la proyección, que llega justo a cero y paga los 29.
+        # El banco acepta: recién ahora cambia la proyección, que llega justo a cero y paga los 15.
         self.decidir(b["id"], estado="aprobado")
         self.responder(b["id"], True)
         final = self.caja()
         self.saldo(final, 0)
         self.assertIsNone(final["mes_sin_caja"])
-        self.assertEqual(round(inicio["saldo_final"] - final["saldo_final"]), 29)
+        self.assertEqual(round(inicio["saldo_final"] - final["saldo_final"]), 15)
         self.assertEqual(self.ultimo()["propuesta"]["seguimiento"], "aplicado")
 
     def test_el_correo_y_los_dias_a_mano_llegan_a_lo_mismo(self):

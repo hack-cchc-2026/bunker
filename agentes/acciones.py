@@ -15,7 +15,7 @@ import cierre  # noqa: E402
 from falta_caja import con_choques, fecha  # noqa: E402
 
 # Supuestos del equipo, por validar con mentores. Se pueden cambiar en cada consulta.
-PARAMETROS = {"tasa_linea_mensual_pct": 1.5, "compra_partida": None, "compra_alza_anual_pct": 7.7, "compra_meses": 3}
+PARAMETROS = {"tasa_linea_mensual_pct": 0.8, "compra_partida": None, "compra_alza_anual_pct": 7.7, "compra_meses": 3}
 NOMBRES = {"calendario": "Acordar un calendario de pago con la inmobiliaria",
            "traspaso": "Pagar más tarde a contratistas y proveedores",
            "compra": "Comprar por anticipado", "linea": "Usar una línea de crédito"}

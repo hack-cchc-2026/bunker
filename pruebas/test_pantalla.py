@@ -139,7 +139,7 @@ class Pantalla(ConServicios):
         self.ve(opcion("calendario"), "Recomendada", "Acordar un calendario de pago con la inmobiliaria", "45 días", "$190 M", "Sin costo financiero")
         self.ve(opcion("traspaso"), "Pagar más tarde a contratistas y proveedores", "$60 M", "−$36 M", "enero de 2027", "No la recomiendo")
         self.ve(opcion("compra"), "−$474 M", "No la recomiendo")
-        self.ve(opcion("linea"), "Cuesta $29 M")
+        self.ve(opcion("linea"), "Cuesta $15 M")
         self.foto(pg, "2-consejo")
         pg.check("input[value=traspaso]")
         # «Miren los dos gráficos. La constructora se salva. Pero el contratista eléctrico queda sin caja en enero.»
@@ -165,7 +165,7 @@ class Pantalla(ConServicios):
 
         pg.fill("#persona", "Gerencia")
         pg.click("button[value=no]")
-        self.ve(opcion("linea"), "Recomendada", "Cuesta $29 M")
+        self.ve(opcion("linea"), "Recomendada", "Cuesta $15 M")
         expect(opcion("calendario")).to_have_count(0)
         self.ve(pg.locator("h1"), FALTA)
         self.ve(pg.locator(".bajada"), "No aceptaron la propuesta anterior")
