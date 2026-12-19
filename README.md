@@ -70,7 +70,7 @@ python3 modelo/edificio.py
 ## Límites de hoy
 - **La pantalla muestra los consejos y el cierre de mes, no los avisos del Vigía.** Esos se ven solo por la API.
 - En la pantalla del cierre, los montos reales vienen fijos: todavía no se pueden escribir.
-- Falta un importador de planillas: hoy agregar una obra requiere ayuda técnica.
+- Para [cargar una obra](docs/instalacion.md#cargar-tu-propia-obra) hay que usar nuestra plantilla de Excel: todavía no lee planillas con otra forma.
 - La revisión de las 7:00 se programa [al instalar](docs/instalacion.md#opcional-revisión-diaria).
 - **Las obras de la demo son inventadas.** Las cifras de mercado llevan enlace a su fuente.
 - **Hay supuestos sin validar con mentores:** la tasa de la línea de crédito, el alza de los materiales y nuestra lectura de la ley de pago a 30 días.

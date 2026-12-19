@@ -1,0 +1,9 @@
+/* Cargar una obra: sobre estilo.css y mando.css */
+#cargar{display:grid;gap:18px;align-content:start;max-width:980px}
+#cargar label{font-weight:600}#cargar input{font:inherit;color:var(--ink);background:#07110f;border:1px solid #3a5a53;border-radius:3px;padding:12px;width:100%;max-width:520px}
+#cargar .acciones{display:flex;flex-wrap:wrap;gap:10px}
+#resultado{display:grid;gap:16px;border-top:1px solid var(--ln);padding-top:22px}#resultado:focus{outline:0}
+#resultado form{display:grid;gap:10px}#resultado td:nth-child(-n+2),#resultado th:nth-child(-n+2){text-align:left}
+#resultado .corregir td:last-child,#resultado .corregir th:last-child{text-align:left}
+#resultado .cifra{font:700 38px/1.1 BC;color:#fff}#resultado .cifra.mala{color:#ff8a4c}
+#resultado .ojo{border-left:3px solid #ffd24a;padding:8px 14px}
