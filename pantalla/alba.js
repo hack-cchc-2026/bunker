@@ -47,6 +47,7 @@ const voz = new Voz((texto, pos) => { cara.texto = texto; cara.pos = pos; $('#al
   f => { $('#alba-fuente').textContent = ['ElevenLabs', 'voz local'].includes(f) ? '' : f === 'solo subtítulos' ? 'Sin voz: solo subtítulos' : `Con ${f}`; });
 let callada = 0;
 async function decir(t) {
+  if (document.body.classList.contains('en-llamada')) return;   // en la conversación por voz habla la otra Alba
   const n = ++turno; $('#alba').dataset.estado = 'habla';
   await voz.decir(t, senalar);
   if (n === turno) callada = Date.now();

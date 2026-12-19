@@ -2,7 +2,7 @@
 import unittest
 
 import test_pantalla
-from test_pantalla import RAIZ, expect
+from test_pantalla import expect
 
 
 class Planilla(unittest.TestCase):
@@ -22,16 +22,6 @@ class Planilla(unittest.TestCase):
         self.errores = []
         self.pg.on("pageerror", lambda e: self.errores.append(str(e)))
         self.addCleanup(lambda: self.assertEqual(self.errores, []))
-        puertos = {":19005": self.p.API, ":19007": self.p.AGENTES}
-
-        def con_puertos(nombre):
-            js = (RAIZ / "pantalla" / nombre).read_text(encoding="utf-8")
-            for puerto, destino in puertos.items():
-                js = js.replace(puerto, ":" + destino.rsplit(":", 1)[1])
-            return lambda r: r.fulfill(body=js, content_type="text/javascript")
-        self.con_puertos = con_puertos
-        for nombre in ("planilla.js", "alba.js"):
-            self.pg.route(f"**/{nombre}", con_puertos(nombre))
         self.pg.goto(self.base.url.replace("consejo.html", "planilla.html"))
 
     def ve(self, lugar, *textos):
@@ -87,8 +77,6 @@ class Planilla(unittest.TestCase):
 
     def test_un_caso_sigue_en_la_otra_pantalla(self):
         """Parte en la planilla, sigue en el centro de mando y vuelve, siempre en la misma obra."""
-        for nombre in ("consejo.js", "mando.js"):
-            self.pg.route(f"**/{nombre}", self.con_puertos(nombre))
         self.p.dias_a_mano(self.pg)
         self.ve("h1", "te faltan $315 millones")
         obra = self.pg.url.partition("?")[2]
