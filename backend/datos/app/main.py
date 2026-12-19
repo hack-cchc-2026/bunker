@@ -1,5 +1,6 @@
 """Único dueño de los datos. Los agentes no entran a la base: piden aquí, con el permiso de su corrida."""
 import os
+from datetime import date
 from pathlib import Path
 from typing import Literal
 
@@ -7,9 +8,10 @@ from bunker_shared.agente import crear
 from bunker_shared.contratos import Agente, Base
 from bunker_shared.seguridad import permiso, solo
 from fastapi import Depends, HTTPException
+from pydantic import Field
 
 from .corridas import VIGENCIA, Corridas, PermisoInvalido
-from .repositorio import CasosJson, NoExiste
+from .repositorio import CasosJson, NoExiste, SinPago
 
 app = crear("datos")
 casos = CasosJson(os.environ.get("BUNKER_CASOS") or Path(__file__).resolve().parent.parent / "ejemplos")
@@ -20,6 +22,14 @@ class Pedido(Base):
     tenant_id: str
     obra_id: str
     agente: Agente | Literal["supervisor"]
+
+
+class AvisoDePago(Base):
+    tenant_id: str
+    obra_id: str
+    dias_avisados: int = Field(ge=1, le=365, strict=True)
+    fecha_aviso: date
+    documento: str = Field(min_length=1, max_length=120)
 
 
 def corrida(p: str = Depends(permiso)):
@@ -40,8 +50,19 @@ def abrir(pedido: Pedido, _=Depends(solo("orquestador"))):
 
 
 @app.get("/v1/obras")
-def obras(tenant_id: str, _=Depends(solo("orquestador"))):
+def obras(tenant_id: str, _=Depends(solo("orquestador", "buzon"))):
     return casos.obras(tenant_id)
+
+
+@app.post("/v1/avisos-de-pago", status_code=201)
+def aviso_de_pago(a: AvisoDePago, _=Depends(solo("buzon"))):
+    try:
+        casos.avisar_pago(a.tenant_id, a.obra_id, a.dias_avisados, a.fecha_aviso, a.documento)
+    except NoExiste as e:
+        raise HTTPException(404, str(e)) from None
+    except SinPago as e:
+        raise HTTPException(409, str(e)) from None
+    return {"estado": "guardado"}
 
 
 @app.delete("/v1/corridas/{run_id}")

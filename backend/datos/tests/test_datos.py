@@ -6,12 +6,13 @@ from app import main
 from app.corridas import VIGENCIA, Corridas, PermisoInvalido
 from fastapi.testclient import TestClient
 
-S = "s" * 32
+S, B = "s" * 32, "b" * 32
 
 
 class Datos(unittest.TestCase):
     def setUp(self):
-        self.enterContext(patch.dict(os.environ, {"BUNKER_LLAVES": f"orquestador:{S}"}))
+        self.enterContext(patch.dict(os.environ, {"BUNKER_LLAVES": f"orquestador:{S},buzon:{B}"}))
+        self.enterContext(patch.dict(main.casos._avisos, clear=True))
         self.web = TestClient(main.app)
 
     def abrir(self, agente, tenant="constructora-demo", obra="edificio"):
@@ -54,6 +55,40 @@ class Datos(unittest.TestCase):
         ahora[0] = VIGENCIA
         with self.assertRaises(PermisoInvalido):
             corridas.de(permiso)
+
+    def avisar(self, llave=B, **mas):
+        return self.web.post("/v1/avisos-de-pago", headers={"X-Bunker-Llave": llave}, json={
+            "tenant_id": "constructora-demo", "obra_id": "edificio", "dias_avisados": 50, "fecha_aviso": "2026-12-19", "documento": "Correo", **mas})
+
+    def test_un_aviso_de_pago_cambia_caja_y_financiamiento_con_su_respaldo(self):
+        ver = lambda agente, **de: self.web.get("/v1/tema", headers=self.con(self.abrir(agente, **de).json())).json()
+        antes, contratos = ver("caja"), ver("contratos")["datos"]
+        self.assertEqual(self.avisar().status_code, 201)
+        for tema in ("caja", "financiamiento"):
+            r = ver(tema)
+            self.assertEqual(r["datos"]["pago"], {"fecha_aviso": "2026-12-19", "dias_pactados": 30, "dias_avisados": 50})
+            self.assertNotEqual(r["actualizado"], antes["actualizado"])
+            s = self.web.get("/v1/respaldo", params={"ref": f"{tema}/pago/dias_avisados"}, headers=self.con(self.abrir("supervisor").json())).json()
+            self.assertEqual(s["respaldo"], {"valor": 50, "documento": "Correo"})
+        self.assertEqual(ver("contratos")["datos"], contratos)  # lo pactado no cambia por un correo
+        self.assertEqual(ver("caja", tenant="constructora-dos")["datos"]["pago"]["dias_avisados"], 30)
+        self.avisar(dias_avisados=40)
+        self.assertEqual(ver("caja")["datos"]["pago"], ver("financiamiento")["datos"]["pago"])
+
+    def test_los_ejemplos_dicen_el_mismo_pago_en_caja_y_financiamiento(self):
+        for o in main.casos.obras("constructora-demo"):
+            caja, financiamiento = (main.casos.tema("constructora-demo", o["obra_id"], t)[1]["pago"] for t in ("caja", "financiamiento"))
+            self.assertEqual(caja, financiamiento, o["obra_id"])
+
+    def test_solo_el_buzon_avisa_y_con_datos_validos(self):
+        self.assertEqual(self.avisar(llave=S).status_code, 403)
+        self.assertEqual(self.web.post("/v1/corridas", json={"tenant_id": "constructora-demo", "obra_id": "edificio", "agente": "caja"}, headers={"X-Bunker-Llave": B}).status_code, 403)
+        self.assertEqual(self.avisar(obra_id="nadie").status_code, 404)
+        for malo in ({"dias_avisados": 0}, {"dias_avisados": 366}, {"dias_avisados": "50"}, {"dias_pactados": 50}):
+            self.assertEqual(self.avisar(**malo).status_code, 422)
+        with patch.object(main.casos, "tema", return_value=(None, None)):
+            self.assertEqual(self.avisar().status_code, 409)
+        self.assertEqual(main.casos._avisos, {})
 
     def test_solo_el_orquestador_abre_corridas(self):
         r = self.web.post("/v1/corridas", json={"tenant_id": "constructora-demo", "obra_id": "edificio", "agente": "caja"})
