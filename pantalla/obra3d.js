@@ -72,7 +72,7 @@ async function iniciar() {
     const falta = V.falta >= 5e5; $('#caja').classList.toggle('falta', falta || V.caja + V.linea < 5e5); pon($('#caja small'), falta ? 'Falta para seguir al ritmo' : 'En caja'); pon($('#caja b'), `$${num.format((falta ? V.falta : V.caja) / 1e6)}`);
     const corta = V.flujo < .05; $('#linea').hidden = V.linea < 5e5; pon($('#linea b'), `$${num.format(V.linea / 1e6)} millones`); $('#pago').classList.toggle('no', corta); $('#pago').classList.toggle('lento', V.tarde && !corta); pon($('#pago'), corta ? 'No está pagando' : `Paga a ${V.tarde ? D.pago.avisado_dias : D.pago.pactado_dias} días`); $('#banco').style.opacity = S.r;
     const multas = $('#multas').classList; multas.toggle('corre', V.corre); multas.toggle('baja', S.r >= .6); multas.toggle('hecho', hecho && !seq); pon($('#multa b'), num.format(V.multa));
-    $('#condicion').hidden = !S.a || V.multa < 1; $('#tarifa').hidden = !$('#condicion').hidden; pon($('#atraso b'), num.format(V.atraso)); pon($('#atraso span'), V.atraso === 1 ? 'día de atraso' : 'días de atraso');
+    $('#condicion').hidden = !S.a || V.multa < 1; $('#tarifa').hidden = !!S.r; pon($('#atraso b'), num.format(V.atraso)); pon($('#atraso span'), V.atraso === 1 ? 'día de atraso' : 'días de atraso');
     pon($('#rescatar'), hecho && !seq ? 'Repetir el rescate' : 'Rescatar la obra'); $('#ver-carta').hidden = !S.carta; $('#mensaje').hidden = !S.mensaje; $('#frase').classList.toggle('larga', !S.foco && S.frase.length > 38); pon($('#frase'), S.foco ? D.tareas.find(x => x.id === S.foco).nombre : S.frase);
     for (const b of barras) {
       const p = [0, 1].map(i => mezcla(b.g.plan[i], b.g.con[i], S.r)), q = [0, 1].map(i => mezcla(b.g.sin[i], b.g.con[i], S.r)), va = limite(t, ...q), e = V.nivel[b.t.id];
@@ -107,10 +107,10 @@ async function iniciar() {
     const caja = (x, y, w, h, o) => { const e = document.createElementNS(NS, 'rect'); for (const [k, v] of Object.entries({x, y, width: w, height: h, ...o})) e.setAttribute(k, v); return e; };
     for (const i of [0, 1, 2]) { const p = document.createElementNS(NS, 'pattern'); for (const [k, v] of Object.entries({id: `trama${i}`, width: 3, height: 3, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)'})) p.setAttribute(k, v); p.append(caja(0, 0, 3, 3, {fill: c[i]})); if (i) p.append(caja(0, 0, i === 1 ? .7 : 1.5, 3, {opacity: .45})); defs.append(p); }
     for (const t of D.tareas) {
-      const [a, b] = t.pisos, n = b - a + 1, juntas = D.tareas.filter(o => o.partida === t.partida && o.pisos[0] <= b && o.pisos[1] >= a), h = (alto - .7) / juntas.length, fila = juntas.indexOf(t), x = 1 + orden.indexOf(t.partida) * 33, op = S.foco && S.foco !== t.id ? .15 : 1;
+      const [a, b] = t.pisos, n = b - a + 1, juntas = D.tareas.filter(o => o.partida === t.partida && o.pisos[0] <= b && o.pisos[1] >= a), h = (alto - .7) / juntas.length, fila = juntas.length - 1 - juntas.indexOf(t), peor = S.foco ? V.nivel[t.id] : Math.max(...juntas.map(o => V.nivel[o.id])), x = 1 + orden.indexOf(t.partida) * 33, op = S.foco && S.foco !== t.id ? .15 : 1;
       for (let p = a; p <= b; p++) {
         const y = 102 - p * alto + fila * h, plan = limite(V.plan[t.id] * n - (p - a)), real = limite(V.real[t.id] * n - (p - a)), o = {fill: 'none', stroke: '#cfe4ff'};
-        partes.push(caja(x, y, 32, h - .25, {...o, 'stroke-width': .15, opacity: .4 * op})); if (plan > .01) partes.push(caja(x, y, 32 * plan, h - .25, {...o, fill: '#cfe4ff', 'fill-opacity': .13, 'stroke-width': .4, opacity: op})); if (real > .01) partes.push(caja(x, y, 32 * real, h - .25, {fill: `url(#trama${V.nivel[t.id]})`, opacity: op}));
+        partes.push(caja(x, y, 32, h - .25, {...o, 'stroke-width': .15, opacity: .4 * op})); if (plan > .01) partes.push(caja(x, y, 32 * plan, h - .25, {...o, fill: '#cfe4ff', 'fill-opacity': .13, 'stroke-width': .4, opacity: op})); if (real > .01) partes.push(caja(x, y, 32 * real, h - .25, {fill: `url(#trama${peor})`, opacity: op}));
       }
     }
     s.style.display = ''; s.removeAttribute('hidden'); s.setAttribute('viewBox', '0 0 100 103'); s.setAttribute('preserveAspectRatio', 'none'); s.replaceChildren(defs, ...partes);
@@ -131,7 +131,7 @@ async function iniciar() {
     if (!chico) trazo(TUBO, 26, X1 + 12, 490, 440, 490, 440, 640, 600, 640);
     const punto = (x, y, f) => { g.globalAlpha = limite(f); g.beginPath(); g.arc(x, y, 5.5, 0, 7); g.fill(); };
     for (let i = 0; i < N; i++) {
-      const orden = (i * 17 % N) / N, q = i / N, lado = Math.sin(i * 12.9) * 7, p = (q + agua.fase * .42) % 1; g.fillStyle = '#7dffd0';
+      const orden = (i * 17 % N) / N, q = i / N, lado = Math.sin(i * i * 3.7 + i * 91.7) * 8, p = (q + agua.fase * .42) % 1; g.fillStyle = '#7dffd0';
       if (orden < agua.pago - .02) punto(cx + lado, mezcla(134, sup, p), p * 9); if (!chico && agua.sale > .02) { const d = (q + agua.fase * .28) % 1 * 400, v = d >= 90 && d < 240; punto(...(d < 90 ? [X1 + d, 490] : v ? [440, 400 + d] : [200 + d, 640]).map((z, k) => z + (v === !k ? lado * .7 : 0)), agua.sale * (400 - d) / 60); }
       if (agua.banco > .02 && i % 2) { g.fillStyle = '#b5dcff'; punto(bx + lado * .8, mezcla(196, sup, p), agua.banco * p * 9); }
     }

@@ -51,8 +51,8 @@ html{font-size:min(.5208333vw,.9259259vh)}
 
 /* Lo que se dice en grande */
 #frase{left:48rem;width:96rem;top:80.2rem;height:7rem;display:grid;place-items:center;text-align:center;font:700 6.2rem/1 BC;color:#fff;text-shadow:0 .3rem 2rem #000;white-space:nowrap;transition:opacity .35s}#frase:empty{opacity:0}
-#mensaje{left:62rem;width:68rem;top:33rem;padding:3.4rem 4rem;background:rgb(6 22 19/.94);border-top:.6rem solid var(--verde);box-shadow:0 3rem 12rem #000;animation:hoja .6s cubic-bezier(.16,1,.3,1)}
-#mensaje h2{font:700 5.4rem/1 BC;color:#fff}#mensaje p{font-size:3.4rem;line-height:1.3;margin:1.4rem 0}#mensaje b{font:700 4rem/1 BC;color:var(--verde)}
+#mensaje{left:60rem;width:72rem;top:33rem;padding:3.4rem 4rem;background:rgb(6 22 19/.94);border-top:.6rem solid var(--verde);box-shadow:0 3rem 12rem #000;animation:hoja .6s cubic-bezier(.16,1,.3,1)}
+#mensaje h2{font:700 5rem/1 BC;color:#fff}#mensaje p{font-size:3.4rem;line-height:1.3;margin:1.4rem 0}#mensaje b{font:700 4rem/1 BC;color:var(--verde)}
 
 /* La carta Gantt: la línea de fecha es el único control del tiempo */
 #mandos{left:6rem;top:81.4rem;display:flex;gap:1rem}#mandos button{padding:.8rem 1.4rem}#claves{right:6rem;top:82.6rem;display:flex;gap:2.4rem;font-size:2.4rem;color:#dbe8e3}
@@ -73,23 +73,23 @@ html{font-size:min(.5208333vw,.9259259vh)}
 
 .obra3d dialog{margin:auto;width:min(110rem,94vw);max-height:90vh;overflow:auto;background:#f4f3ec;color:#14211f;border:0;border-radius:.6rem;padding:4rem 5rem;font-size:2.8rem;color-scheme:light}.obra3d dialog::backdrop{background:rgb(2 8 7/.72)}
 dialog h2{font:700 4.4rem/1.1 BC;margin-bottom:1.6rem}dialog ul{padding-left:1.1em;display:grid;gap:1rem;margin-bottom:2.4rem}.obra3d dialog button{background:#fff;color:#14211f;border-color:#8c9a94}.obra3d dialog #copiar{background:#10302b;color:#fff}
-.sello-borrador{font:700 3rem/1 BC;color:#a3300a;letter-spacing:.03em;margin-bottom:1.6rem}#texto-carta{white-space:pre-line;background:#fff;border:1px solid #cdd5cd;padding:2.4rem 3rem;margin:1.6rem 0 2.4rem}dialog .botones{align-items:center;gap:1.6rem}
+.sello-borrador{font:700 3rem/1 BC;color:#a3300a;letter-spacing:.03em;margin-bottom:1.6rem}#texto-carta{white-space:pre-line;background:#fff;border:1px solid #cdd5cd;padding:2.4rem 3rem;margin:1.6rem 0 2.4rem}dialog .botones{align-items:center;gap:1.6rem;position:sticky;bottom:-4rem;margin:0 -5rem -4rem;padding:1.6rem 5rem 2rem;background:#f4f3ec;border-top:1px solid #cdd5cd}
 #falla{position:fixed;inset:auto 0 40%;text-align:center;font-size:3.4rem}
 
 /* Teléfono y ventanas angostas: la lámina se vuelve una columna. */
 @media(max-width:900px){html{font-size:10px}.obra3d{height:auto;min-height:100vh;overflow:auto;font-size:16px}
 #lienzo{position:absolute;inset:auto;left:0;top:0;width:100%;height:560px}
-.obra3d main{position:relative;left:0;top:0;transform:none;width:100%;height:auto;display:grid;grid-template-columns:1fr 1fr;padding-bottom:20px}.obra3d main>*{position:relative;inset:auto}
+.obra3d main{position:relative;left:0;top:0;transform:none;width:100%;height:auto;display:grid;grid-template-columns:1fr 1fr;padding-bottom:20px}.obra3d main>*{position:relative;inset:auto!important}
 .obra3d main>:is(header,#edificio,#frase,#mandos,#claves,#gantt){grid-column:1/-1}.obra3d main>.oculto{position:absolute}
-.obra3d main>header{padding:8px 14px;display:block;width:100%}.marca b{font-size:26px;margin-right:8px}.obra3d button{font-size:16px;min-height:44px;padding:8px 12px}#ver-supuestos{width:100%;margin-top:6px}
-#edificio{width:auto;height:390px;order:1}#plano{left:20px;top:30px;width:calc(100% - 130px);height:350px}#senal{font-size:24px;right:14px;gap:8px}#senal::before{width:16px;height:16px}#regla{right:14px;top:50px;bottom:14px;width:72px}#regla b{font-size:30px}#regla small{font-size:15px}#regla p{left:22px}#regla .hueco{width:14px}
+.obra3d main>header{padding:8px 14px;display:block;width:100%}.marca b{font-size:26px;margin-right:8px}#ver-supuestos{font-size:15px!important}.obra3d button{font-size:16px;min-height:44px;padding:8px 12px}#ver-supuestos{width:100%;margin-top:6px}
+#edificio{width:auto;height:390px;order:1}#plano{left:14px;top:40px;width:calc(100% - 150px);height:350px}#senal{font-size:24px;right:14px;gap:8px}#senal::before{width:16px;height:16px}#regla{right:14px;top:50px;bottom:14px;width:98px}#regla b{font-size:30px}#regla small{font-size:15px}#regla p{left:22px}#regla .hueco{width:14px}
 #frase{order:2;width:auto;height:72px;font-size:29px;white-space:normal;padding:0 14px;text-wrap:balance}
-#multas{order:3;width:auto;padding:0 14px 0 8px}#plata{order:3;width:auto;height:300px}.cifra-grande b,#multa b{font-size:54px}.cifra-grande span{font-size:20px}.cifra-grande small{font-size:16px}
-#caja{left:14px;top:200px}#quien{left:88px;top:6px;font-size:16px}#atraso{font-size:17px}#atraso b{font-size:28px}#condicion{font-size:17px;padding-left:8px;border-width:3px}#rescatar{font-size:25px;min-height:64px;margin-top:14px}#multas.hecho #rescatar{font-size:19px;min-height:46px;margin-top:10px}
+#multas{order:3;width:auto;padding:8px 14px 0 8px}#plata{order:3;width:auto;height:330px}.cifra-grande b,#multa b{font-size:54px}.cifra-grande span{font-size:20px}.cifra-grande small{font-size:16px}
+#caja{left:14px;top:226px}#quien{left:88px;top:6px;font-size:16px}#atraso{font-size:17px}#atraso b{font-size:28px}#condicion{font-size:17px;padding-left:8px;border-width:3px}#rescatar{font-size:23px;min-height:64px;margin-top:14px}#multas.hecho #rescatar{font-size:19px;min-height:46px;margin-top:10px}
 #ver-carta{padding:10px;margin-top:10px;gap:5px}#ver-carta strong{font-size:18px}#hoja{height:24px;background-size:auto}
-#mensaje{order:0;position:absolute!important;left:14px;right:14px;top:250px;width:auto;padding:18px;z-index:2}#mensaje h2{font-size:28px}#mensaje p{font-size:18px;margin:8px 0}#mensaje b{font-size:24px}
+#mensaje{order:0;position:absolute!important;inset:250px 14px auto!important;width:auto;padding:18px;z-index:2}#mensaje h2{font-size:28px}#mensaje p{font-size:18px;margin:8px 0}#mensaje b{font-size:24px}
 #mandos{order:4;padding:12px 14px 0}#mandos button{flex:1}#claves{order:5;padding:12px 14px;font-size:15px;gap:16px}
-#linea{left:14px;top:276px;font-size:14px}#frase.larga{font-size:23px}#banco{left:145px;top:54px;font-size:14px}#condicion small,#tarifa{font-size:15px}
+#linea{left:14px;top:302px;font-size:14px}#frase.larga{font-size:23px}#banco{left:118px;top:50px;font-size:14px;line-height:1.15;width:74px;white-space:normal}#condicion small,#tarifa{font-size:15px}
 #gantt{order:6;height:280px;width:100%}#nombres{left:14px;top:40px;width:88px;font-size:15px;line-height:1.1}#cancha{left:104px;right:16px}#meses{height:40px}#meses span{font-size:15px;top:9px;padding-left:4px}#meses span::before{height:240px}#filas{inset:40px 0 0}#fecha{width:44px;margin-left:-22px}#fecha output{font-size:18px;line-height:30px;padding:0 10px;top:4px}
-.obra3d dialog{padding:20px;font-size:17px;width:calc(100vw - 20px);max-width:none}dialog h2{font-size:25px}.sello-borrador{font-size:19px}#texto-carta{padding:14px}#falla{font-size:20px}}
+.obra3d dialog{padding:20px;font-size:17px;width:calc(100vw - 20px);max-width:none}dialog h2{font-size:25px}.sello-borrador{font-size:19px}#texto-carta{padding:14px}dialog .botones{bottom:-20px;margin:0 -20px -20px;padding:12px 20px}#falla{font-size:20px}}
 @media(prefers-reduced-motion:reduce){.obra3d *,.obra3d *::before{animation:none!important;transition:none!important}}
