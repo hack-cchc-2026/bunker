@@ -79,6 +79,8 @@ if (sesion) {
   if ($('#obra')) $('#obra').onchange = ev => { location.href = `${pagina === 'index.html' ? 'mando.html' : pagina}?obra=${encodeURIComponent(ev.target.value)}`; };
   // El cierre de mes es un caso inventado para una sola obra: se muestra solo a quien la tiene.
   if (!obras.some(o => o.id === 'edificio-constructora')) document.querySelectorAll('nav a[href="index.html"]').forEach(a => a.remove());
+  // «Cómo funciona» trae escritas las cifras del Edificio T3: a otra empresa le parecerían las suyas.
+  if (!obras.some(o => o.id === 'edificio-t3-constructora')) document.querySelectorAll('nav a[href="flujo.html"]').forEach(a => a.remove());
   if (pedida && !existe(pedida) && OBRA) { const p = document.createElement('p'); p.className = 'obra-ajena'; p.setAttribute('role', 'status'); p.textContent = 'Esa obra no está entre las de tu empresa. Te muestro una de las tuyas.'; $('body>header').after(p); history.replaceState(null, '', `${pagina}?obra=${encodeURIComponent(OBRA)}`); }
   // Si en otra pestaña salen o entra otra persona, esta no sigue mostrando lo anterior.
   if (canal) canal.onmessage = () => aEntrar();
