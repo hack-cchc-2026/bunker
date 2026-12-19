@@ -50,4 +50,15 @@ body>footer{padding:0 36px 18px;background:none}
 @media(max-width:1000px){.sala{padding:0 12px 16px}aside{height:auto;margin-top:16px}}
 @media(max-width:820px){body>header{height:60px;padding:0 14px;gap:8px}body>header b{font-size:21px}nav a,nav a[aria-current],nav .aqui{padding:0 9px!important;height:36px;font-size:14px}.sub,#casos{padding:0 14px 8px;flex-wrap:wrap}body>main,#aviso{padding:0 12px 16px}.portada,.aviso,#resumen,.principal,body>main>.lema{padding:20px 18px 84px!important}main>.portada~*,main>.lema~section,.principal~*{margin-left:8px;margin-right:8px}main>.lema~section{padding:20px 16px}#grafico,#tarjetas,#guardar,#registro{margin-left:8px;margin-right:8px;padding:18px 16px}#tarjetas{margin-top:12px}#cerrado{margin:0;padding:20px 16px!important;overflow-x:auto}}
 @media(max-width:700px){.opcion{grid-template-columns:22px repeat(3,minmax(0,1fr))}}
-@media(max-width:820px){body>header{height:auto;flex-wrap:wrap;padding:12px 14px 8px;gap:4px}body>header nav{flex-wrap:wrap;width:100%;margin-left:-9px}}
+/* Qué es cada barra */
+.barras>span:first-child{display:grid;align-content:center;gap:6px;padding-left:28px}.clave{display:flex;align-items:center;gap:8px;font-weight:400}.barras .clave i{position:static;flex:none;width:16px;height:12px;background:var(--am)}.barras .clave .no{border:1.5px dashed #df3601;background:repeating-linear-gradient(135deg,rgb(223 54 1/.17) 0 4px,transparent 4px 9px)}
+.portada .pri,.solo{justify-self:start}
+/* Proyector y pantallas grandes: todo más grande, y el menú alineado con la portada */
+@media(min-width:1700px){html{zoom:1.2}aside{height:calc(100vh/1.2 - 24px)}body>header,.sub,#casos,body>footer{width:100%;max-width:1720px;margin-left:auto;margin-right:auto}}
+@media(max-width:700px){.barras>span:first-child{padding-left:16px}.pasos li+li::before{margin:0 5px}.pasos{font-size:13px}}
+.num{white-space:nowrap}.num small{white-space:normal}
+/* Menú en celular: su propia fila, que se desliza si no cabe */
+@media(max-width:820px){body>header{flex-wrap:wrap;height:auto;padding:12px 14px 10px;row-gap:8px}nav[aria-label=Vistas]{flex-basis:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:0 14px}nav[aria-label=Vistas] a{flex:none;font-size:13.5px;padding:0 8px!important}}
+@media(max-width:700px){.grafico{position:relative}.empresa .cab h2 small::after{content:"Desliza →";display:block}.fila>:first-child{align-self:stretch;display:grid;align-content:center}.contratista .cab>:first-child{display:block}.opcion{column-gap:10px}.opcion .num b{font-size:15px}}
+/* Que se vean todos los enlaces, en dos filas */
+@media(max-width:820px){nav[aria-label=Vistas]{flex-wrap:wrap;overflow:visible}}
