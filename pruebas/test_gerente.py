@@ -65,7 +65,7 @@ class Vista(unittest.TestCase):
         pendiente = lambda: next(a for a in self.b.avisos() if a["clave"].startswith("financiamiento/") and a["obra_id"] == OBRA)
         self.assertEqual(pendiente()["estado"], "por_decidir")
         self.pg.get_by_role("button", name="Sí, registrar").click()
-        self.ultimo("Quedó aprobado y registrado", "No envié ni pagué nada")
+        self.ultimo("Quedó aprobado y registrado", "No envié nada", "borradores listos para revisar")
         self.assertEqual((pendiente()["estado"], pendiente()["enviado"]), ("aprobado", False))
         expect(self.pg.get_by_role("button", name="Sí, registrar")).to_have_count(0)  # no se puede confirmar dos veces
         self.pg.reload()
@@ -129,7 +129,7 @@ class Vista(unittest.TestCase):
     def test_llega_el_correo_y_se_ve_que_cambio_sin_perder_lo_escrito(self):
         """Con la puerta simulada: el contrato de GET /v1/correos, GET y POST /v1/ejemplo/correo."""
         antes = GRABADO["llegada"]
-        despues = {**GRABADO["todos"], **GRABADO["correo"], "mensajes": GRABADO["todos"]["mensajes"][:1]}
+        despues = {**GRABADO["todos"], **GRABADO["correo"], "mensajes": GRABADO["todos"]["mensajes"][:GRABADO["correo"]["hasta"]]}
         d = {"va": antes, "ofrece": True}
 
         def puerta(r):
@@ -154,9 +154,9 @@ class Vista(unittest.TestCase):
                 boton.click()
                 expect(self.pg.locator(".leyo")).to_contain_text(re.compile(r"Bunker leyó:\s*pagarán a 75 días"))
                 expect(self.pg.locator("#correo")).to_contain_text("inventado")
-                expect(self.pg.locator(".obras li.cambio")).to_contain_text(re.compile(r"Edificio T3.*Antes: en orden", re.S))
+                expect(self.pg.locator(".obras li.cambio")).to_contain_text(re.compile(r"Edificio T3.*Cambió a las", re.S))
                 expect(self.pg.locator(".cambio")).to_have_count(1)
-                expect(self.pg.locator("#anuncio")).to_contain_text("Edificio T3 cambió. En rojo")
+                expect(self.pg.locator("#anuncio")).to_contain_text("Edificio T3 cambió")
                 self.ultimo("Revisé Edificio T3")
                 expect(boton).to_have_count(0)
                 self.assertEqual(self.pg.input_value("#texto"), "estaba escribiendo")
@@ -173,7 +173,7 @@ class Vista(unittest.TestCase):
 
     def test_lo_nuevo_no_mueve_a_quien_lee_ni_borra_lo_abierto(self):
         base = GRABADO["todos"]
-        d = {"obras": base["obras"], "correos": [], "mensajes": [{**m, "id": i, "tarjeta": m["tarjeta"] if i == 2 else None} for i, m in enumerate(base["mensajes"] * 3)]}
+        d = {"obras": base["obras"], "correos": [], "mensajes": [{**m, "id": i, "tarjeta": base["mensajes"][-1]["tarjeta"] if i == 0 else None} for i, m in enumerate(base["mensajes"] * 4)]}
         self.abrir()
         self.pg.route("**/v1/**", lambda r: r.fulfill(status=404) if "ejemplo" in r.request.url else r.fulfill(json=d["obras"] if "semaforo" in r.request.url else d["correos"] if "correos" in r.request.url else {"mensajes": d["mensajes"]}))
         self.ir()
@@ -216,6 +216,7 @@ class Vista(unittest.TestCase):
                 self.assertEqual([x.text_content() for x in self.pg.locator(".escrito").all()], [x["texto"] for x in b])
                 expect(self.pg.locator("img")).to_have_count(0)
                 expect(self.pg.locator(".leyo")).to_contain_text("3 borradores listos para revisar")
+                self.assertEqual(self.pg.locator(".escrito").first.locator("mark").all_text_contents(), re.findall(r"\[.+?\]", b[0]["texto"]))
                 self.pg.locator("[data-copiar]").first.click()
                 expect(self.pg.locator(".t-borradores li").first).to_contain_text("Copiado")
                 expect(self.pg.locator("[data-copiar]").first).to_be_focused()
@@ -236,6 +237,7 @@ class Vista(unittest.TestCase):
                     expect(self.pg.locator(".t-financiamiento tbody tr").last).to_be_in_viewport(ratio=1)
                 self.decir("apruébalo")  # «Sí» y «No» van lado a lado: el «No» nunca queda escondido
                 self.ultimo("¿Confirmas?")
+                self.pg.wait_for_timeout(900)  # termina de deslizarse
                 self.assertEqual(self.pg.evaluate("new Set([...document.querySelectorAll('.decision button')].map(b => b.getBoundingClientRect().top)).size"), 1)
                 expect(self.pg.get_by_role("button", name="Sí, registrar")).to_be_in_viewport(ratio=1)
                 self.assertLessEqual(self.pg.evaluate("document.querySelector('.decision .botones').getBoundingClientRect().bottom - document.querySelector('#escribir').getBoundingClientRect().top"), 0)

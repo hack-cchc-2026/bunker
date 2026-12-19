@@ -12,7 +12,7 @@ let grabado = null, cual = ejemplo;
 async function leerGrabado() {
   if (ejemplo === 'error') throw new Error('sin conexión');
   grabado ??= await (await fetch('gerente-ejemplo.json')).json();
-  const x = grabado[cual] ?? grabado.todos, base = grabado[x.base];   // un ejemplo puede partir de otro: las cifras se graban una sola vez
+  const x = Object.hasOwn(grabado, cual) ? grabado[cual] : grabado.todos, base = grabado[x.base];   // un ejemplo puede partir de otro: las cifras se graban una sola vez
   return base ? {...base, ...x, mensajes: [...base.mensajes.slice(0, x.hasta), ...(x.mas ?? [])]} : x;
 }
 export const enVivo = !ejemplo;

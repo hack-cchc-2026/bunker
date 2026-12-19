@@ -113,8 +113,8 @@ function financiamiento(f) {
   const orden = [...f.opciones].sort((a, b) => (b.id === f.recomendada) - (a.id === f.recomendada) || b.alcanza - a.alcanza || a.costo_clp - b.costo_clp);
   return `${aguante(f)}<table><thead><tr><th scope="col">Salida</th><th scope="col">Cuesta en ${f.horizonte_meses} meses</th><th scope="col">Tu caja en el peor mes</th></tr></thead><tbody>${orden.map(o =>
     `<tr class="${o.id === f.recomendada ? 'elegida' : o.alcanza ? '' : 'no'}"><th scope="row">${esc(o.nombre)}${o.id === f.recomendada ? '<small>Recomendada</small>' : ''}</th><td>${o.costo_clp ? millones(o.costo_clp) : 'Nada'}</td>
-      <td>${o.alcanza ? `${caja(o.caja_minima_clp)}<small>${o.deuda_final_clp ? `Alcanza. Al mes ${f.horizonte_meses} aún debes ${millones(o.deuda_final_clp)}` : 'Alcanza'}</small>` : `${o.caja_minima_clp < 0 ? millones(o.caja_minima_clp) : ''}<small>${o.por_que_no ? enMillones(punto(o.por_que_no)) : 'No alcanza'}</small>`}</td></tr>`).join('')}</tbody></table>
-    ${f.supuestos?.length ? `<details class="letra"><summary>Supuestos usados</summary><ul>${f.supuestos.map(s => `<li>${junto(punto(s))}</li>`).join('')}</ul></details>` : ''}`;
+      <td>${o.alcanza ? `${caja(o.caja_minima_clp)}<small>${o.deuda_final_clp ? `Alcanza. Al mes ${f.horizonte_meses} aún debes ${millones(o.deuda_final_clp)}` : o.deuda_final_clp === 0 ? `Alcanza. En ${f.horizonte_meses} meses queda pagado el banco` : 'Alcanza'}</small>` : `${o.caja_minima_clp < 0 ? millones(o.caja_minima_clp) : ''}<small>${o.por_que_no ? enMillones(punto(o.por_que_no)) : 'No alcanza'}</small>`}</td></tr>`).join('')}</tbody></table>
+    ${f.supuestos?.length ? `<details class="letra" open><summary>Supuestos usados</summary><ul>${f.supuestos.map(s => `<li>${junto(punto(s))}</li>`).join('')}</ul></details>` : ''}`;
 }
 const aviso = (a, ultima) => `<div class="decision" data-nivel="${esc(a.severidad)}"><h3>${junto(a.titulo)}</h3>${a.confirmar ? '' : `<p>${junto(punto(a.texto))}</p>`}<small>${esc(a.obra)}. ${junto(punto(a.respaldo))}</small>
   ${a.confirmar && ultima ? '<div class="botones"><button type="button" class="pri" data-decir="Sí">Sí, registrar</button><button type="button" data-decir="No">No</button></div>' : ''}</div>`;
@@ -127,9 +127,13 @@ function macro({cifras, informes, nota}) {
       <small>${esc(c.hoy.periodo[0].toUpperCase() + c.hoy.periodo.slice(1))}${c.promedio ? `. Promedio ${esc(c.promedio.periodo)}: ${valor(c.promedio.valor)}` : ''}. ${u ? `<a href="${esc(u)}#page=${Number(c.hoy.pagina)}" target="_blank" rel="noopener">` : ''}${esc(i?.titulo)}, página ${Number(c.hoy.pagina)}${u ? '</a>' : ''}</small></li>`;
   }).join('')}</ul>${nota ? `<p class="letra">${esc(nota)}</p>` : ''}`;
 }
+// Lo que Bunker no sabe viene entre corchetes. Se marca sobre el texto ya escapado; lo que se copia sale igual al original.
+const HUECO = /\[[^[\]\n]{1,80}\]/g;
+const porCompletar = t => esc(t).replace(HUECO, '<mark>$&</mark>');
+const huecos = t => { const n = String(t ?? '').match(HUECO)?.length ?? 0; return n ? `<p class="huecos">${n === 1 ? 'Falta completar un dato' : `Falta completar ${n} datos`}: ${n === 1 ? 'está marcado' : 'están marcados'} en el texto.</p>` : ''; };
 function borradores(xs) {
   return `<h3>${xs.length === 1 ? 'Un borrador listo' : `${xs.length} borradores listos`} para revisar</h3><ul>${xs.map(b => `<li><p class="sin-enviar">Borrador: no se ha enviado</p>
-    <dl><div><dt>Para</dt><dd>${esc(b.para)}</dd></div><div><dt>Asunto</dt><dd>${esc(b.asunto)}</dd></div></dl><p class="escrito">${esc(b.texto)}</p>
+    <dl><div><dt>Para</dt><dd>${esc(b.para)}</dd></div><div><dt>Asunto</dt><dd>${esc(b.asunto)}</dd></div></dl><p class="escrito">${porCompletar(b.texto)}</p>${huecos(b.texto)}
     <div class="botones"><button type="button" data-copiar aria-label="Copiar el texto para ${esc(b.para)}">Copiar el texto</button><span role="status"></span></div></li>`).join('')}</ul>`;
 }
 async function copiar(boton) {
@@ -143,7 +147,7 @@ async function copiar(boton) {
     t.remove(); boton.focus({preventScroll: true});
   }
   if (!listo) getSelection().selectAllChildren(cuerpo);
-  dice.textContent = listo ? 'Copiado. Pégalo en tu correo.' : 'No se pudo copiar. El texto quedó seleccionado: cópialo tú.';
+  dice.textContent = listo ? `Copiado. ${cuerpo.querySelector('mark') ? 'Completa lo marcado antes de mandarlo.' : 'Pégalo en tu correo.'}` : 'No se pudo copiar. El texto quedó seleccionado: cópialo tú.';
   clearTimeout(boton.espera); boton.espera = setTimeout(() => { dice.textContent = ''; }, 6000);
 }
 const DIBUJO = {financiamiento, aviso, macro, borradores};   // el semáforo no se repite: está siempre a la vista
