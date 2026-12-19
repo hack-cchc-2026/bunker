@@ -255,7 +255,7 @@ class Voz(UnOrigen):
                 campo.fill("¿Y si me pagan a 75 días?")
                 self.sesion = (503 if final == "falla" else 200, None)
                 if final == "sin micrófono":
-                    pg.evaluate(SIN_MICROFONO)
+                    pg.evaluate("() => { " + SIN_MICROFONO + " }")  # entre llaves: si no, Playwright llama a la función
                 pg.route("**/api/voz/sesion", frenados.append)
                 self.boton(pg).click()
                 self.hasta(pg, lambda: frenados, "pide la sesión de voz")
