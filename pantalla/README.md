@@ -35,6 +35,14 @@ Cómo vería cada cargo los avisos del backend por agentes (`backend/`): urgenci
 - **Para conectarla** se cambia solo `avisos-datos.js`. La llave de la empresa no puede llegar al navegador: la agrega el servidor, igual que el cargo, según la sesión.
 - **Límites:** el cargo se elige en la lista; debe salir de la sesión. Al recargar, se pierden las decisiones del ejemplo.
 
+## Gerente general: `gerente.html` (T196, diseño sin conectar)
+Lo que vería el gerente general: cómo está cada obra, qué avisos subieron porque nadie los decidió y si conviene factoring o caja propia cuando la inmobiliaria no paga. **Los datos son inventados y la demo no la enlaza.**
+
+- **Semáforo:** rojo, con atención, sin revisar y en orden, con la razón en una línea. Una obra sin datos nuevos se muestra «sin revisar», nunca en verde.
+- **Factoring o caja propia:** costo de cada salida, cuánto se recibe hoy, la caja en el peor mes y desde qué día cambia la más barata. Los supuestos van a la vista. Bunker compara; no contrata.
+- `?ejemplo=` muestra los otros estados: `propia`, `ninguna`, `tranquilo`, `vacio` y `error`.
+- **Para conectarla** se cambia solo `gerente-datos.js`, que dice qué campos espera.
+
 ## Cierre de mes: `index.html` (T6 y T16)
 
 El aviso que recibe el gerente y la pantalla donde aprueba, edita o rechaza.

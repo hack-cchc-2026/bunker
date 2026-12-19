@@ -1,0 +1,304 @@
+{
+ "todos": {
+  "ahora": "2026-12-19T15:10:00-03:00",
+  "obras": [
+   {
+    "obra_id": "edificio",
+    "nombre": "Edificio Central",
+    "tipo": "vivienda",
+    "luz": "rojo",
+    "razon": "Faltarán $314.900.000 desde enero de 2027",
+    "datos_al": "2026-12-19T09:00:00-03:00"
+   },
+   {
+    "obra_id": "boldos",
+    "nombre": "Condominio Los Boldos",
+    "tipo": "vivienda",
+    "luz": "rojo",
+    "razon": "La inmobiliaria no paga un estado de pago de $180.000.000",
+    "datos_al": "2026-12-19T09:00:00-03:00"
+   },
+   {
+    "obra_id": "mall",
+    "nombre": "Centro Comercial Poniente",
+    "tipo": "mall",
+    "luz": "amarillo",
+    "razon": "Entre 5 y 9 días de atraso en la obra gruesa",
+    "datos_al": "2026-12-19T09:00:00-03:00"
+   },
+   {
+    "obra_id": "bodegas",
+    "nombre": "Bodegas Lampa",
+    "tipo": null,
+    "luz": "sin_revisar",
+    "razon": "No llegaron los datos de esta semana",
+    "datos_al": "2026-12-11T09:00:00-03:00"
+   },
+   {
+    "obra_id": "casas",
+    "nombre": "Casas del Sur",
+    "tipo": "vivienda",
+    "luz": "verde",
+    "razon": "La caja alcanza y el plazo se cumple",
+    "datos_al": "2026-12-19T09:00:00-03:00"
+   }
+  ],
+  "escalados": [
+   {
+    "obra_id": "edificio",
+    "clave": "contratos/ep-10/retencion",
+    "severidad": "critica",
+    "para": "Administrador de contrato",
+    "titulo": "Estado de pago 10: retuvieron $21.493.600 más que lo pactado",
+    "texto": "Pedir al mandante que corrija la retención al 5 %",
+    "estado": "por_decidir",
+    "pendiente_desde": "2026-12-19T09:05:00-03:00",
+    "escalado": "2026-12-19T13:05:00-03:00",
+    "escalado_a": "Gerente general"
+   },
+   {
+    "obra_id": "mall",
+    "clave": "planificacion/obra_gruesa/atraso",
+    "severidad": "media",
+    "para": "Administrador de obra",
+    "titulo": "Obra gruesa: entre 5 y 9 días de atraso",
+    "texto": "Acordar cómo recuperar los días y confirmar la fecha de término",
+    "estado": "por_decidir",
+    "pendiente_desde": "2026-12-17T09:05:00-03:00",
+    "escalado": "2026-12-18T09:05:00-03:00",
+    "escalado_a": "Gerente general"
+   }
+  ],
+  "financiamiento": {
+   "obra_id": "boldos",
+   "documento": "Estado de pago 7",
+   "monto_clp": 180000000,
+   "dias_espera": 75,
+   "opciones": [
+    {
+     "id": "factoring",
+     "nombre": "Factoring",
+     "costo_clp": 8550000,
+     "recibe_hoy_clp": 171450000,
+     "caja_minima_clp": 41500000,
+     "alcanza": true
+    },
+    {
+     "id": "caja_propia",
+     "nombre": "Caja propia",
+     "costo_clp": 9000000,
+     "recibe_hoy_clp": 0,
+     "caja_minima_clp": -28000000,
+     "alcanza": false
+    }
+   ],
+   "equilibrio_dias": 60,
+   "recomendada": "factoring",
+   "por_que": "Cuesta $450.000 menos y la caja no queda en rojo",
+   "supuestos": [
+    "Factoring: 1 % de comisión y 1,5 % al mes",
+    "Reponer la caja propia: 2 % al mes"
+   ]
+  }
+ },
+ "propia": {
+  "ahora": "2026-12-19T15:10:00-03:00",
+  "obras": [
+   {
+    "obra_id": "edificio",
+    "nombre": "Edificio Central",
+    "tipo": "vivienda",
+    "luz": "rojo",
+    "razon": "Faltarán $314.900.000 desde enero de 2027",
+    "datos_al": "2026-12-19T09:00:00-03:00"
+   },
+   {
+    "obra_id": "boldos",
+    "nombre": "Condominio Los Boldos",
+    "tipo": "vivienda",
+    "luz": "rojo",
+    "razon": "La inmobiliaria no paga un estado de pago de $180.000.000",
+    "datos_al": "2026-12-19T09:00:00-03:00"
+   },
+   {
+    "obra_id": "mall",
+    "nombre": "Centro Comercial Poniente",
+    "tipo": "mall",
+    "luz": "amarillo",
+    "razon": "Entre 5 y 9 días de atraso en la obra gruesa",
+    "datos_al": "2026-12-19T09:00:00-03:00"
+   },
+   {
+    "obra_id": "bodegas",
+    "nombre": "Bodegas Lampa",
+    "tipo": null,
+    "luz": "sin_revisar",
+    "razon": "No llegaron los datos de esta semana",
+    "datos_al": "2026-12-11T09:00:00-03:00"
+   },
+   {
+    "obra_id": "casas",
+    "nombre": "Casas del Sur",
+    "tipo": "vivienda",
+    "luz": "verde",
+    "razon": "La caja alcanza y el plazo se cumple",
+    "datos_al": "2026-12-19T09:00:00-03:00"
+   }
+  ],
+  "escalados": [],
+  "financiamiento": {
+   "obra_id": "boldos",
+   "documento": "Estado de pago 7",
+   "monto_clp": 180000000,
+   "dias_espera": 45,
+   "opciones": [
+    {
+     "id": "factoring",
+     "nombre": "Factoring",
+     "costo_clp": 5850000,
+     "recibe_hoy_clp": 174150000,
+     "caja_minima_clp": 52000000,
+     "alcanza": true
+    },
+    {
+     "id": "caja_propia",
+     "nombre": "Caja propia",
+     "costo_clp": 5400000,
+     "recibe_hoy_clp": 0,
+     "caja_minima_clp": 12000000,
+     "alcanza": true
+    }
+   ],
+   "equilibrio_dias": 60,
+   "recomendada": "caja_propia",
+   "por_que": "Cuesta $450.000 menos",
+   "supuestos": [
+    "Factoring: 1 % de comisión y 1,5 % al mes",
+    "Reponer la caja propia: 2 % al mes"
+   ]
+  }
+ },
+ "ninguna": {
+  "ahora": "2026-12-19T15:10:00-03:00",
+  "obras": [
+   {
+    "obra_id": "edificio",
+    "nombre": "Edificio Central",
+    "tipo": "vivienda",
+    "luz": "rojo",
+    "razon": "Faltarán $314.900.000 desde enero de 2027",
+    "datos_al": "2026-12-19T09:00:00-03:00"
+   },
+   {
+    "obra_id": "boldos",
+    "nombre": "Condominio Los Boldos",
+    "tipo": "vivienda",
+    "luz": "rojo",
+    "razon": "La inmobiliaria no paga un estado de pago de $180.000.000",
+    "datos_al": "2026-12-19T09:00:00-03:00"
+   },
+   {
+    "obra_id": "mall",
+    "nombre": "Centro Comercial Poniente",
+    "tipo": "mall",
+    "luz": "amarillo",
+    "razon": "Entre 5 y 9 días de atraso en la obra gruesa",
+    "datos_al": "2026-12-19T09:00:00-03:00"
+   },
+   {
+    "obra_id": "bodegas",
+    "nombre": "Bodegas Lampa",
+    "tipo": null,
+    "luz": "sin_revisar",
+    "razon": "No llegaron los datos de esta semana",
+    "datos_al": "2026-12-11T09:00:00-03:00"
+   },
+   {
+    "obra_id": "casas",
+    "nombre": "Casas del Sur",
+    "tipo": "vivienda",
+    "luz": "verde",
+    "razon": "La caja alcanza y el plazo se cumple",
+    "datos_al": "2026-12-19T09:00:00-03:00"
+   }
+  ],
+  "escalados": [
+   {
+    "obra_id": "edificio",
+    "clave": "contratos/ep-10/retencion",
+    "severidad": "critica",
+    "para": "Administrador de contrato",
+    "titulo": "Estado de pago 10: retuvieron $21.493.600 más que lo pactado",
+    "texto": "Pedir al mandante que corrija la retención al 5 %",
+    "estado": "por_decidir",
+    "pendiente_desde": "2026-12-19T09:05:00-03:00",
+    "escalado": "2026-12-19T13:05:00-03:00",
+    "escalado_a": "Gerente general"
+   },
+   {
+    "obra_id": "mall",
+    "clave": "planificacion/obra_gruesa/atraso",
+    "severidad": "media",
+    "para": "Administrador de obra",
+    "titulo": "Obra gruesa: entre 5 y 9 días de atraso",
+    "texto": "Acordar cómo recuperar los días y confirmar la fecha de término",
+    "estado": "por_decidir",
+    "pendiente_desde": "2026-12-17T09:05:00-03:00",
+    "escalado": "2026-12-18T09:05:00-03:00",
+    "escalado_a": "Gerente general"
+   }
+  ],
+  "financiamiento": {
+   "obra_id": "boldos",
+   "documento": "Estado de pago 7",
+   "monto_clp": 180000000,
+   "dias_espera": 75,
+   "opciones": [
+    {
+     "id": "factoring",
+     "nombre": "Factoring",
+     "costo_clp": 8550000,
+     "recibe_hoy_clp": 171450000,
+     "caja_minima_clp": -12000000,
+     "alcanza": false
+    },
+    {
+     "id": "caja_propia",
+     "nombre": "Caja propia",
+     "costo_clp": 9000000,
+     "recibe_hoy_clp": 0,
+     "caja_minima_clp": -81500000,
+     "alcanza": false
+    }
+   ],
+   "equilibrio_dias": 60,
+   "recomendada": null,
+   "por_que": "Con las dos salidas la caja queda en rojo",
+   "supuestos": [
+    "Factoring: 1 % de comisión y 1,5 % al mes",
+    "Reponer la caja propia: 2 % al mes"
+   ]
+  }
+ },
+ "tranquilo": {
+  "ahora": "2026-12-19T15:10:00-03:00",
+  "obras": [
+   {
+    "obra_id": "casas",
+    "nombre": "Casas del Sur",
+    "tipo": "vivienda",
+    "luz": "verde",
+    "razon": "La caja alcanza y el plazo se cumple",
+    "datos_al": "2026-12-19T09:00:00-03:00"
+   }
+  ],
+  "escalados": [],
+  "financiamiento": null
+ },
+ "vacio": {
+  "ahora": "2026-12-19T15:10:00-03:00",
+  "obras": [],
+  "escalados": [],
+  "financiamiento": null
+ }
+}

@@ -1,0 +1,28 @@
+/* Gerente general: el semáforo de sus obras a la izquierda; a la derecha, lo que espera por él. Usa los tonos de mando.css y avisos.css. */
+.mando>main#gerente{display:grid;grid-template-columns:clamp(360px,32vw,560px) minmax(0,1fr);max-width:none;margin:0;padding:0;flex:1}
+#gerente>.cargando,#gerente>.vacio{grid-column:1/-1;padding:8vh 44px 0}#gerente .vacio h1{font-size:40px;color:#fff;margin-bottom:10px}#gerente .vacio button{margin-top:20px}.pide>.vacio{padding-top:4px}
+[data-luz=rojo]{--luz-obra:#ff5a3c}[data-luz=amarillo]{--luz-obra:#ffd24a}[data-luz=verde]{--luz-obra:#3ddc97}[data-luz=sin_revisar]{--luz-obra:#93aca5}
+.obras{border-right:1px solid var(--ln);padding:34px 0 30px}.obras h1{font-size:clamp(34px,3vw,52px);line-height:1.06;color:#fff;padding:0 32px;margin-bottom:24px;text-wrap:balance}
+.obras ul,.subio ul{list-style:none;padding:0}.obras li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:4px 16px;padding:17px 32px;border-top:1px solid var(--ln)}.obras li:last-child{border-bottom:1px solid var(--ln)}
+.obras i{width:22px;height:22px;margin-top:2px;border-radius:50%;background:var(--luz-obra);box-shadow:0 0 18px -2px var(--luz-obra)}.obras [data-luz=sin_revisar] i{background:none;border:3px dashed var(--luz-obra);box-shadow:none}
+.obras li b{font-size:20px;line-height:1.25;font-weight:600;color:#fff}.obras li p{margin-top:3px;line-height:1.35;color:#d5e3de;text-wrap:pretty}.obras small,.subio small{display:block;font-size:15px;color:var(--mut);margin-top:4px}
+.obras em{font-style:normal;font-weight:600;font-size:16px;line-height:1.6;color:var(--luz-obra);white-space:nowrap}
+
+.pide{padding:34px 44px 44px;display:grid;gap:40px;align-content:start;max-width:1240px}
+.pide h2{font-size:30px;line-height:1.12;color:#fff;text-wrap:balance}
+.subio ul{margin-top:14px}.subio li{display:grid;grid-template-columns:112px minmax(0,1fr);gap:20px;padding:16px 0;border-top:1px solid var(--ln)}.subio li:last-child{border-bottom:1px solid var(--ln)}
+.espera{color:var(--mut);font-size:15px;line-height:1.3}.espera b{display:block;font:700 30px/1 BC;color:var(--nivel);white-space:nowrap;margin-bottom:3px}
+.subio h3{font:600 19px/1.3 B,Arial;color:#fff;text-wrap:pretty}.subio h3+p{color:#d5e3de;margin-top:3px}
+.plata{background:linear-gradient(160deg,#12332c,#0b1d19);border:1px solid #2f6356;border-radius:4px;padding:26px 30px 24px}.caso{color:#c9dbd5;font-size:16px;margin-bottom:6px}
+.plata h2{font-size:clamp(30px,2.7vw,44px)}.respuesta{font-size:22px;line-height:1.35;color:#d5e3de;margin:12px 0 20px;text-wrap:pretty}.respuesta b{color:var(--ok);font-weight:600}
+.plata table{table-layout:fixed;font-size:17px}.plata :is(th,td){text-align:left;padding:11px 16px;border-color:#26483f;vertical-align:top}.plata tr>:first-child{padding-left:0;width:30%;font-weight:400;color:#c9dbd5}
+.plata thead :is(th,td){border:0;font:700 24px/1.1 BC;color:#fff;padding-top:14px}.plata thead small{display:block;font:600 14px/1.3 B,Arial;color:var(--ok);margin-top:3px}.plata tbody td{font-weight:600;color:#fff;font-size:20px}.plata td small{display:block;font-size:15px;font-weight:400;color:var(--mut)}
+.plata .elegida{background:#1a473c}.plata .mal,.plata .respuesta .mal,.plata .mal small{color:var(--urge)}
+.cruce{margin:26px 0 0}.cruce figcaption{color:#d5e3de;text-wrap:pretty}.cruce figcaption b{color:#fff;font-weight:600}.cruce-nota{margin-top:20px;color:#d5e3de}
+.linea{position:relative;height:40px;margin:38px 0 36px;font-size:16px}.linea>span{position:absolute;top:0;height:40px;line-height:40px;padding:0 14px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.linea .antes{left:0;background:#17302b;color:#c9dbd5}.linea .luego{right:0;background:#226253;color:#fff;font-weight:600}
+.linea i{position:absolute;top:-8px;height:56px;width:0;border-left:2px solid #fff;font-style:normal}.linea b{position:absolute;font:600 15px/1 B,Arial;white-space:nowrap;transform:translateX(-50%);left:0;color:#fff}.corte b{bottom:calc(100% + 6px)}.linea .pago{border-color:var(--urge);top:40px;height:10px}.pago b{top:calc(100% + 4px);color:var(--urge)}
+.letra{font-size:15px;color:#b3c8c1;line-height:1.45}.letra b{font-weight:600;color:var(--ink)}
+@media(min-width:1700px){.pide{padding-left:60px}.plata{padding:34px 40px 30px}}
+@media(max-width:980px){.mando>main#gerente{display:block}.obras{border:0;padding:22px 0 0}.obras h1{padding:0 18px;margin-bottom:16px}.obras li{padding:14px 18px;gap:2px 12px}.obras li b{font-size:18px}.obras em{font-size:15px}.pide{padding:32px 18px 30px;gap:34px}#gerente>.vacio,#gerente>.cargando{padding:24px 18px 0}
+.subio li{grid-template-columns:86px minmax(0,1fr);gap:12px}.espera b{font-size:25px}.plata{margin:0 -18px;border-left:0;border-right:0;border-radius:0;padding:24px 18px}}
+@media(max-width:620px){.plata table,.plata tbody{display:block}.plata thead{display:block}.plata tr{display:grid;grid-template-columns:1fr 1fr}.plata thead tr>td{display:none}.plata tr>:first-child{width:auto}.plata tbody tr>th{grid-column:1/-1;border:0;padding:12px 0 2px}.plata :is(td,thead th),.plata thead tr>:nth-child(2){padding:8px 10px}.plata tbody td{font-size:18px}}
