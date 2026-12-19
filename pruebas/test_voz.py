@@ -126,6 +126,35 @@ class Voz(UnOrigen):
         self.saldo(self.api(pg, f"/api/caja/proyectos/{OBRA}/caja"), 419)  # preguntar no cambia la caja oficial
         self.assertIn({"type": "pong", "event_id": 77}, self.agente.recibido)  # sin esto, ElevenLabs corta la llamada
 
+    @unittest.skipUnless(LOGIN, "El servidor no tiene login")
+    def test_el_guion_de_la_visita(self):
+        """Obra, 60 días, aviso de 75, qué hago, y Ana aprueba con el botón sin cortar la conversación."""
+        pg = self.abrir([("ver_caja", {}), ("simular_atraso", {"dias": 60}), ("simular_atraso", {"dias": 75}), ("ver_opciones", {})])
+        self.hasta(pg, lambda: len(self.agente.lista) == 4, "las cuatro respuestas del guion", 30)
+        caja, sesenta, setenta_y_cinco, opciones = [m["result"] for m in self.agente.lista]
+        self.assertIn("419", caja)
+        self.assertRegex(sesenta, r"faltan 67 millones.*febrero de 2027")
+        self.assertRegex(setenta_y_cinco, r"faltan 315 millones")
+        self.assertNotRegex(setenta_y_cinco, r"\b67\b")  # nada de la pregunta anterior
+        self.assertRegex(opciones, r"45 días.*190 millones")
+        expect(pg.locator("h1")).to_contain_text("En marzo de 2027 te faltan $315 millones")
+
+        pg.click("button[value=aprobar]")
+        expect(pg.locator("h1")).to_contain_text("Falta la respuesta de la inmobiliaria")
+        aviso = self.consejos(pg)[0]
+        self.assertEqual((aviso["estado"], aviso["decidido_por"], aviso["propuesta"]["opcion"]), ("aprobado", "Ana Rojas", "calendario"))
+        self.saldo(self.api(pg, f"/api/caja/proyectos/{OBRA}/caja"), 419)  # aprobar no mueve la caja
+        self.assertEqual(self.agente.abiertas, 1)
+        self.agente.guion = [("ver_caja", {}), ("simular_atraso", {"dias": 90})]
+        self.agente.seguir()
+        self.hasta(pg, lambda: len(self.agente.lista) == 6, "Alba sigue conversando después de aprobar")
+        self.assertIn("ya aprobó", self.agente.lista[4]["result"])
+        self.assertEqual(self.consejos(pg)[0]["id"], aviso["id"])  # otra pregunta no pisa lo aprobado
+        pg.wait_for_timeout(1500)
+        if CAPTURAS:
+            pg.screenshot(path=f"{CAPTURAS}/voz-guion-aprobado.png")
+        self.assertEqual(self.errores, [])
+
     def test_hablando_no_se_aprueba_ni_se_envia_nada(self):
         prohibidas = ["aprobar", "decidir", "rechazar", "enviar_mensaje", "pagar"]
         pg = self.abrir([("simular_atraso", {"dias": 75}), *[(h, {}) for h in prohibidas]])
