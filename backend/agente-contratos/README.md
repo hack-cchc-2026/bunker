@@ -11,7 +11,9 @@ Compara cada estado de pago con lo que dice el contrato. El servicio no usa IA.
 - **Decide:** administrador de contrato.
 
 ## Leer el PDF
-Es un paso aparte, con `agentes/contrato.py`: la IA local ubica la frase, el código comprueba la cifra y una persona confirma, corrige o descarta. `app/lectura.py` solo pasa ese resultado a la forma de `contratos.json`. Una instrucción escrita en el contrato es un dato: la frase no entra en los avisos.
+Es un paso aparte, con `agentes/contrato.py`: la IA local ubica la frase, el código comprueba la cifra y una persona confirma, corrige o descarta. `app/lectura.py` solo pasa ese resultado a la forma de `contratos.json`. Una instrucción escrita en el contrato es un dato: la frase va solo como cita en la evidencia, nunca en el título ni en la acción.
+
+Distingue tres casos: la condición no aparece, aparece sin una cifra única, o no se sabe porque faltó leer una página. Una página queda por revisar si no se distingue el texto, si la IA falla o si cita algo que no está ahí. También se avisa cuando la condición sí se encontró, porque en esa página puede haber un anexo que la cambie.
 
 ```bash
 cd backend/agente-contratos
@@ -24,5 +26,7 @@ La fecha es la del contrato. Muestra las condiciones sin confirmar. No guarda na
 - Falta la pantalla para confirmar y guardar las condiciones: hoy se escriben en `contratos.json`.
 - La retención de más de un cobro pendiente no se suma a la proyección. Baja la caja el día del cobro y `efecto_caja` no lleva fecha: sumarla hoy adelantaría en falso la falta de caja.
 - Todas las condiciones leídas de un PDF quedan con la fecha del contrato. Si una viene de un anexo, la persona corrige esa fecha.
+- Si la IA responde bien pero se salta una cláusula, no hay cómo notarlo: por eso «no aparece» también lo revisa una persona.
+- Una página en blanco queda por revisar: no se distingue de una que no se pudo leer.
 - No revisa todavía multas ni la devolución del anticipo.
 - Una diferencia de hasta $1.000 se toma como redondeo. Es un supuesto.

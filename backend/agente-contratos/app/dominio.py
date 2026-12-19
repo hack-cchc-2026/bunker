@@ -25,6 +25,7 @@ class Condicion(Base):
     pagina: int | None = Field(default=None, ge=1)
     frase: str | None = None
     fecha: date  # del contrato o del anexo que la fija
+    paginas_por_revisar: list[Annotated[int, Field(ge=1)]] = []  # las que la máquina no pudo leer: ahí puede haber otra cláusula
     confirmada_por: str | None = Field(default=None, min_length=1, max_length=80)  # cargo, no el nombre
 
     @model_validator(mode="after")
@@ -93,7 +94,8 @@ def _cita(c):
 
 
 def _leido(campo, c):
-    return Evidencia(tipo="documento", ref=f"contratos/condiciones/{campo}", valor="sin cifra" if c.valor is None else c.valor, fecha=c.fecha)
+    return Evidencia(tipo="documento", ref=f"contratos/condiciones/{campo}", valor="sin cifra" if c.valor is None else c.valor, fecha=c.fecha,
+                     pagina=c.pagina, cita=c.frase and c.frase[:600])
 
 
 def _fila(e, dato, fecha):
@@ -138,14 +140,23 @@ def _retencion(e, retencion, pactado, hoy):
 
 
 def _sin_confirmar(campo, c, hoy):
-    """La frase del contrato es texto ajeno: no pasa al aviso."""
+    """La frase del contrato es texto ajeno: va solo como cita en la evidencia, nunca en el título ni en la acción."""
     nombre, unidad, _ = CONDICIONES[campo]
-    leido = "sin una cifra única" if c.valor is None else f"se leyó {_num(c.valor)} {unidad}"
+    if c.valor is not None:
+        leido = f"se leyó {_num(c.valor)} {unidad} y nadie lo ha confirmado"
+    elif c.frase:
+        leido = "está en el contrato, pero sin una cifra única"
+    elif c.paginas_por_revisar:
+        leido = "no se sabe si está, porque faltó leer una parte del contrato"
+    else:
+        leido = "no aparece en el contrato"
+    por_revisar = sorted({*c.paginas_por_revisar, *([c.pagina] if c.pagina else [])})
+    donde = f"{'la página' if len(por_revisar) == 1 else 'las páginas'} {', '.join(map(str, por_revisar))} del contrato" if por_revisar else "el contrato"
     falta = campo in NECESARIAS
     return Hallazgo(
         id=f"contratos/{campo}/sin_confirmar", causa="contratos", partida="contrato", fecha=hoy,
-        titulo=f"{nombre}: {leido} y nadie lo ha confirmado", severidad="media" if falta else "baja",
+        titulo=f"{nombre}: {leido}", severidad="media" if falta else "baja",
         evidencia=[_leido(campo, c)],
-        accion_recomendada=f"Revisar {f'la página {c.pagina} del' if c.pagina else 'el'} contrato y confirmar o corregir el dato"
+        accion_recomendada=f"Revisar {donde} y confirmar o corregir el dato"
                            + (". Mientras tanto, los estados de pago no se comparan con esta condición" if falta else ""),
         decide=DECIDE, deriva_por=["contrato"], confianza=0.5)  # sin efecto_caja: no se sabe
