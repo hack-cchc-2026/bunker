@@ -122,6 +122,12 @@ class Planilla(unittest.TestCase):
     def test_rechazar_y_preguntar_otro_plazo_no_apaga_el_atraso(self):
         self.p.correo()
         self.pg.reload()
+        self.pg.click("summary:has-text('Calcular de nuevo')")  # primero con la propuesta sin decidir
+        self.pg.fill("#dias", "40")
+        self.pg.click("#evento button")
+        self.ve("#error", "La alerta sigue", "rechaza esta propuesta")
+        self.ve("h1", "te faltan $315 millones")
+        expect(self.pg.locator("#decidir")).to_be_visible()
         self.pg.fill("#motivo", "Prefiero hablarlo antes")
         self.firmar("rechazar")
         self.ve("h1", "Si pagan a 75 días, te faltan $315 millones")
