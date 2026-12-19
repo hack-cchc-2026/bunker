@@ -18,9 +18,8 @@ PLAZO = rf"(?:(?:el )?(?:nuevo )?plazo de pago(?: de los estados de pago)?|{PAGO
 CAMBIA = r"(?:pasan?|pasaran?|cambian?|cambiaran?|suben?|subiran?|aumentan?|aumentaran?|se extienden?|se extenderan?)"
 AVISO = re.compile(rf"\b(?:(?:les )?(?:pagaremos|vamos a pagar)(?: {PAGO})?(?: {OBRA})? a|{PAGO}(?: {OBRA})? se (?:pagaran?|haran?) a|{PLAZO} (?:es|seran?) (?:a|de)"
                    rf"|{PLAZO} {CAMBIA}(?: de {N}(?: dias)?)? a) (?:los )?([0-9]{{1,3}}) dias?(?: corridos)?(?: {PAGO})?(?: {OBRA})?(?:,? (?:(?:y )?no a|en vez de(?: a)?) {N}(?: dias)?)?\b")
-MESES = "enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre"
 CORTESIA = re.compile(r"\b(?:estimad[oa]s?|hola|buen[oa]s (?:dias|tardes)|junto con saludar|(?:les )?(?:aviso|avisamos|informo|informamos|comunico|comunicamos) que"
-                      rf"|(?:desde|a partir de) (?:este mes|hoy|ahora|{MESES})|incluye (?:a )?los (?:que )?(?:ya )?(?:estan )?presentados"
+                      rf"|(?:desde|a partir de) (?:este mes|hoy|ahora)|incluye (?:a )?los (?:que )?(?:ya )?(?:estan )?presentados"
                       r"|si tienen dudas,? escribannos|(?:muchas )?gracias|saludos(?: cordiales)?|atentamente|area de pagos"
                       rf"|(?:aviso de )?(?:cambio (?:en el|del?) |nuevo )?plazo de pago|pagos?|{OBRA})\b")
 
