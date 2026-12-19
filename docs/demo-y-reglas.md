@@ -15,10 +15,12 @@ Obra: el edificio de 80 departamentos de T3, vista desde la constructora.
 2. **Señal.** La inmobiliaria avisa que pagará a 75 días. Se carga el dato.
 3. **Aviso.** El Vigía recalcula y dice qué mes falta plata, cuánto y por qué.
 4. **Opciones.** El Consejero simula y compara:
-   - **Pagar más tarde a los contratistas:** alivia a la constructora, pero deja sin caja al eléctrico. El agente lo advierte y no lo recomienda.
-   - **Comprar terminaciones por anticipado:** puede ahorrar, pero gasta caja justo cuando falta. Por ahora, no.
-   - **Acordar un calendario de pago con la inmobiliaria:** es la que se espera recomendar, si el cálculo lo confirma.
-5. **Decisión.** El gerente aprueba, la curva cambia y queda el mensaje redactado. Lo envía una persona.
+   - **Pagar 4 semanas más tarde a los contratistas:** la constructora queda con $60 millones a favor, pero al eléctrico le faltan $36 millones. El agente lo advierte y no lo recomienda.
+   - **Comprar terminaciones por anticipado:** ahorra $4 millones, pero la falta de caja sube a $474 millones. Por ahora, no.
+   - **Línea de crédito:** alcanza justo y cuesta $29 millones. Es el plan B.
+   - **Acordar un calendario de pago con la inmobiliaria, a 45 días:** la caja no baja de $190 millones y no tiene costo financiero. **Es la recomendada.**
+5. **Decisión.** El gerente aprueba y queda el mensaje redactado. Lo envía una persona.
+6. **Respuesta.** Si la inmobiliaria acepta, la curva cambia. Si no, el agente propone solo la línea de crédito.
 
 **Cierre:** una constructora puede salvar su caja quebrando a su contratista. Bunker muestra ese costo antes de decidir.
 
