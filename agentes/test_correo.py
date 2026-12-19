@@ -34,6 +34,13 @@ class TestCorreo(unittest.TestCase):
             with self.assertRaises(ValueError, msg=r):
                 self.leer("El EP 10 se paga el 14 de febrero.", **r)
 
+    def test_condicion_en_otra_oracion(self):
+        frase = "Pagamos el 14 de febrero."
+        with patch.object(correo, "pedir", return_value={"cobro": "EP 10", "frase": frase, "fecha": "14 de febrero"}):
+            self.assertEqual(correo.interpretar(frase + " Saludos.", UNO, HOY)[1], date(2027, 2, 14))
+            with self.assertRaises(ValueError):
+                correo.interpretar(frase + " Todo sujeto a la aprobación del directorio.", UNO, HOY)
+
     def test_no_adivina_entre_dos_cobros(self):
         with self.assertRaises(ValueError):
             self.leer("Se paga el 10 de febrero.", DOS, fecha="10 de febrero")

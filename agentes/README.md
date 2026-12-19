@@ -80,7 +80,7 @@ Variables: `BUNKER_DB`, `BUNKER_LLM_URL`, `BUNKER_LLM_MODELO`, `BUNKER_LLM_LLAVE
 Archivos: `acciones.py` (opciones y regla, sin IA), `consejero.py` y `vigia.py` (grafos), `cobros.py` (detecta atrasos), `correo.py` (lee el correo), `redactor.py` (IA y controles), `memoria.py` y `servidor.py`.
 
 ## Cuánto acierta la IA
-Medido el 18-12-2026 con `evaluar.py`, sobre casos inventados por nosotros: 4 mensajes y 35 correos. Con los controles actuales, 39 de 39.
+Medido el 18-12-2026 con `evaluar.py`, sobre casos inventados por nosotros: 4 mensajes y 37 correos. Con los controles actuales, 41 de 41.
 
 | Tanda de correos | Al primer intento | Qué corregimos |
 |---|---|---|

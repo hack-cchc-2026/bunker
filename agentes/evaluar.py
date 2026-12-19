@@ -54,6 +54,8 @@ CORREOS = [
     ("Retenemos el pago del EP 10 hasta el 14 de febrero por observaciones.", UNO, None),
     ("Sí, confirmado: el EP 10 se paga el 14 de febrero.", UNO, ("Estado de pago 10", F14)),
     ("El pago del EP 10 se posterga hasta el 14 de febrero.", UNO, ("Estado de pago 10", F14)),
+    ("El estado de pago 10 sale el 14 de febrero. Todo esto está sujeto a la aprobación del directorio.", UNO, None),
+    ("Apenas escrituremos los departamentos les pagamos, sería el 30 de marzo.", UNO, None),
 ]
 
 
