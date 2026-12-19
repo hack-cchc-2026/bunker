@@ -13,6 +13,7 @@ import socket
 import subprocess
 import sys
 import time
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 AQUI = Path(__file__).resolve().parent
@@ -110,6 +111,12 @@ class Backend:
         return llamar("GET", self.urls["notificaciones"] + "/v1/avisos", "notificaciones", llave=self.llave(empresa))
 
 
+    def escalar(self, ahora, empresa=DEMO):
+        """Como si fuera esa hora: sirve para mostrar el escalamiento sin esperar."""
+        return llamar("POST", self.urls["notificaciones"] + "/v1/avisos/escalar", "notificaciones", llave=self._servicio["notificaciones"],
+                      cuerpo={"tenant_id": empresa, "ahora": ahora.isoformat()})["escalados"]
+
+
 def main():
     with Backend(silencio="--ver" not in sys.argv) as b:
         r = b.revisar()
@@ -118,6 +125,12 @@ def main():
             print("Todavía sin construir:", ", ".join(r["sin_conectar"]))
         for a in b.avisos():
             print(f"\n[{a['severidad']}] {a['titulo']}\n  Para: {a['para']} · {a['plazo']} · {a['estado']} · sin enviar\n  {a['texto']}" + "".join(f"\n  {n}: {a[c]}" for n, c in (("Por qué te llega", "motivo"), ("Respaldo", "respaldo")) if a[c]))
+        cuando = datetime.now(timezone.utc) + timedelta(hours=5)
+        b.escalar(cuando)
+        print("\nComo si hubieran pasado 5 horas sin decidir, sube al gerente general (sin enviar):")
+        for a in b.avisos():
+            if a["escalado_a"]:
+                print(f"  - {a['titulo']} (le tocaba a: {a['para']})")
         if "--quedar" in sys.argv:
             print("\nServicios:", json.dumps(b.urls, indent=2), "\nLlave de la empresa de ejemplo (dura hasta apagar):", b.llave(DEMO))
             try:

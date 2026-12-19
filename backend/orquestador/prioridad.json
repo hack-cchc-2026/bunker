@@ -1,0 +1,8 @@
+{
+  "nota": "Cuánto pesa cada tema según el tipo de obra. Son supuestos del equipo, por validar con cada empresa. Peso 1 no cambia nada.",
+  "tema_de_cada_agente": {"caja": "caja", "contratos": "caja", "financiamiento": "caja", "meta": "caja", "planificacion": "plazo"},
+  "pesos": {
+    "vivienda": {"caja": 1.5, "plazo": 1},
+    "mall": {"caja": 1, "plazo": 2}
+  }
+}

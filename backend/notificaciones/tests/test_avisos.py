@@ -1,5 +1,8 @@
 import os
+import sqlite3
+import tempfile
 import unittest
+from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
 from app import main
@@ -89,6 +92,84 @@ class Avisos(unittest.TestCase):
         self.assertEqual(self.guardar(datos_al="2026-12-19T09:00:00Z"), "sin_cambios")
         a, = self.ver()
         self.assertEqual((a["estado"], a["datos_al"][:10]), ("aprobado", "2026-12-19"))
+
+    def escalar(self, horas, llave=S, tenant="uno", **mas):
+        ahora = (datetime.now(timezone.utc) + timedelta(hours=horas)).isoformat()
+        r = self.web.post("/v1/avisos/escalar", json={"tenant_id": tenant, "ahora": ahora, **mas}, headers={"X-Bunker-Llave": llave})
+        return [e["clave"] for e in r.json()["escalados"]] if r.status_code == 200 else r.status_code
+
+    def test_si_nadie_decide_a_tiempo_sube_al_gerente_general(self):
+        self.guardar()
+        self.assertEqual(self.decidir(cargo="Gerente general"), 403)  # antes del plazo no le toca
+        self.assertEqual([self.escalar(3.9), self.escalar(4.1), self.escalar(5)], [[], ["caja/falta"], []])  # una sola vez
+        a, = self.ver()
+        self.assertEqual((a["escalado_a"], a["estado"], a["para"], a["enviado"]), ("Gerente general", "por_decidir", "Gerente de finanzas", False))
+        r = self.web.get("/v1/registro", headers={"X-Bunker-Llave": A}).json()[-1]
+        self.assertEqual((r["que"], r["cargo"]), ("escalado", "Gerente general"))
+        self.assertIn("Gerente de finanzas no decidió en 4 horas", r["motivo"])
+        self.assertEqual(self.decidir(cargo="Jefe de bodega"), 403)
+        self.assertEqual(self.decidir(cargo="Gerente general"), 200)
+        self.assertEqual(self.ver()[0]["decision"]["decidio"], "Gerente general")
+
+    def test_el_cargo_original_todavia_puede_decidir(self):
+        self.guardar()
+        self.escalar(5)
+        self.assertEqual(self.decidir(), 200)
+
+    def test_el_plazo_depende_de_la_severidad(self):
+        self.guardar(clave="a/1", severidad="media")
+        self.guardar(clave="a/2", severidad="baja")
+        self.assertEqual([self.escalar(23), self.escalar(25), self.escalar(169)], [[], ["a/1"], ["a/2"]])
+
+    def test_cambiar_el_texto_no_regala_plazo_ni_borra_el_escalamiento(self):
+        self.guardar()
+        antes = self.ver()[0]["decidir_antes_de"]
+        self.guardar(texto="un día más de atraso")
+        self.assertEqual(self.ver()[0]["decidir_antes_de"], antes)
+        self.escalar(5)
+        self.guardar(texto="dos días más")
+        self.assertEqual(self.ver()[0]["escalado_a"], "Gerente general")
+
+    def test_lo_decidido_no_sube_y_si_vuelve_parte_de_cero(self):
+        self.guardar()
+        self.decidir()
+        self.assertEqual(self.escalar(5), [])
+        self.guardar(texto="cambió")
+        self.assertIsNone(self.ver()[0]["escalado_a"])
+        self.assertEqual(self.escalar(5), ["caja/falta"])
+
+    def test_solo_sube_lo_que_pide_decision_y_no_es_del_gerente(self):
+        self.guardar(clave="a/1", requiere_decision=False)
+        self.guardar(clave="a/2", para="Gerente general")
+        self.assertEqual(self.escalar(900), [])
+
+    def test_escalar_respeta_empresa_obra_y_llave(self):
+        self.guardar()
+        self.assertEqual([self.escalar(5, tenant="dos"), self.escalar(5, obra_id="otra"), self.escalar(5, llave=A)], [[], [], 403])
+        self.assertEqual(self.escalar(5, ahora="2027-01-01T00:00:00"), 422)  # sin zona horaria no se sabe qué hora es
+        self.assertEqual(self.escalar(5, obra_id="o"), ["caja/falta"])
+
+    def test_ordena_por_prioridad_y_lo_critico_primero(self):
+        for clave, severidad, prioridad in (("a/1", "media", 900), ("a/2", "critica", 10), ("a/3", "critica", 50), ("a/4", "baja", 950)):
+            self.guardar(clave=clave, severidad=severidad, prioridad=prioridad)
+        self.assertEqual([a["clave"] for a in self.ver()], ["a/3", "a/2", "a/4", "a/1"])
+
+    def test_cambiar_la_prioridad_no_reabre_lo_decidido(self):
+        self.guardar(prioridad=1)
+        self.decidir()
+        self.assertEqual((self.guardar(prioridad=9), self.ver()[0]["prioridad"], self.ver()[0]["estado"]), ("sin_cambios", 9, "aprobado"))
+
+    def test_abre_una_bandeja_guardada_antes_de_este_cambio(self):
+        from app.bandeja import TABLAS
+        with tempfile.TemporaryDirectory() as d:
+            con = sqlite3.connect(f"{d}/b.db")
+            con.executescript(TABLAS)
+            con.execute("insert into avisos values ('uno','o','a/1','critica','Jefe de obra','t','x','','',1,'por_decidir','2026-12-19T10:00:00+00:00',null)")
+            con.commit()
+            con.close()
+            b = Bandeja(f"{d}/b.db")
+            self.assertEqual(len(b.escalar("uno", datetime(2026, 12, 19, 15, tzinfo=timezone.utc), main.HORAS)), 1)
+            self.assertEqual(Bandeja(f"{d}/b.db").listar("uno")[0]["escalado_a"], "Gerente general")
 
     def test_lo_critico_va_primero(self):
         self.guardar(clave="b", severidad="baja", requiere_decision=False)

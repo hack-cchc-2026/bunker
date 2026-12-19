@@ -5,6 +5,10 @@ Deja borradores para un cargo, con urgencia y acción recomendada. **No envía:*
 - Crítica: WhatsApp, a la brevedad. Media: correo, durante el día. Baja: resumen semanal. Son canales previstos.
 - Un aviso repetido se actualiza. Si cambia después de decidido, vuelve a quedar pendiente.
 - **Se aprueba lo que se leyó:** cada aviso trae una `huella`. Si cambió antes de decidir, responde 409 y hay que leerlo de nuevo.
+- **Si nadie decide a tiempo, sube.** Cada severidad tiene su plazo en `plazos.json`: 4 horas, un día o una semana. Son supuestos. Al vencer, el aviso queda marcado como escalado a «Gerente general», que también puede decidirlo. El registro lo anota. No se envía nada.
+- El plazo corre desde que el aviso pide decisión. Que cambie el texto no lo reinicia.
+- `POST /v1/avisos/escalar` recibe la hora, así se puede mostrar sin esperar. El orquestador lo llama con la hora real en cada revisión. El registro guarda la hora usada y la real.
+- **Orden:** primero lo crítico; después, por la prioridad que calcula el orquestador. `orden_por` explica la cuenta. Cambiar la prioridad no reabre una decisión.
 - Decide el cargo al que va dirigido. El registro guarda qué decía el aviso en ese momento: `GET /v1/registro`.
 - `datos_al` dice de cuándo son los datos. Todavía no hay un plazo que obligue a revisar de nuevo.
 - `GET /v1/avisos` y `POST /v1/avisos/decision` usan la llave de la empresa: cada una ve y decide solo lo suyo.
