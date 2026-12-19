@@ -7,6 +7,7 @@ Necesita lo mismo que `test_demo.py` y no toca la base ni los servicios del equi
 import hashlib
 import http.cookies
 import json
+import shutil
 import subprocess
 import sys
 import unittest
@@ -94,7 +95,11 @@ class Empresas(ConServicios):
                 return r.status, r.read().decode("utf-8", "replace"), r.headers
         except HTTPError as x:
             with x:
-                return x.code, x.read().decode("utf-8", "replace"), x.headers
+                try:
+                    texto = x.read().decode("utf-8", "replace")
+                except ConnectionResetError:  # rechazó el pedido sin leer el cuerpo: el estado ya llegó
+                    texto = ""
+                return x.code, texto, x.headers
 
     def entrar(self, correo, clave=None):
         estado, texto, h = self.ir("POST", "/api/caja/sesion", {"correo": correo, "clave": clave or self.clave[correo]})
@@ -266,6 +271,33 @@ class Empresas(ConServicios):
             self.assertLess(estado, 500, f"{ruta}: {texto[:200]}")
         for ruta in ("/api/caja/docs", "/api/caja/openapi.json", "/api/agentes/docs", "/api/agentes/openapi.json"):
             self.assertIn(self.ir("GET", ruta)[0], (401, 403, 404), ruta)
+
+    @unittest.skipUnless((RAIZ / "pantalla" / "alba-herramientas.js").exists() and shutil.which("node"), "necesita la voz y Node")
+    def test_alba_no_tiene_como_aprobar_enviar_ni_pagar(self):
+        """Corre todas las herramientas de Alba con la sesión de quien sí aprueba y mira a qué rutas llaman y qué queda guardado."""
+        aviso, ana = self.consejo(ROCANORTE), self.entrar(ANA)[0]
+        guion = """
+        const {crear} = await import(process.argv[1]); const [web, cookie, obra] = process.argv.slice(2), usadas = [];
+        const pedir = async (url, cuerpo) => { usadas.push((cuerpo ? 'POST ' : 'GET ') + url.replace(web, ''));
+          const r = await fetch(url, {method: cuerpo ? 'POST' : 'GET', headers: {'content-type': 'application/json', cookie: 'bunker_sesion=' + cookie}, body: cuerpo && JSON.stringify(cuerpo)});
+          if (!r.ok) throw Object.assign(new Error(), {codigo: r.status}); return r.json(); };
+        const h = crear({pedir, API: web + '/api/caja', AGENTES: web + '/api/agentes', obra}), dicho = {};
+        for (const [n, f] of Object.entries(h)) dicho[n] = await f({dias: 75, vista: 'decision', estado: 'aprobado', aviso: 1, persona: 'Ana Rojas'});
+        dicho.ajena = await h.ver_caja({obra: 'Edificio Arrayán'});
+        console.log(JSON.stringify({usadas, dicho}));"""
+        r = subprocess.run(["node", "--input-type=module", "-e", guion, (RAIZ / "pantalla" / "alba-herramientas.js").as_uri(), self.WEB, ana, OBRA],
+                           capture_output=True, text=True, timeout=120)
+        self.assertEqual(r.returncode, 0, r.stderr[-800:])
+        salida = json.loads(r.stdout)
+        self.assertEqual(set(salida["dicho"]) - {"ajena"}, {"ver_obras", "ver_caja", "simular_atraso", "ver_opciones", "mostrar"})
+        escribe = {u for u in salida["usadas"] if u.startswith("POST ")}
+        self.assertLessEqual(escribe, {f"POST /api/caja/proyectos/{OBRA}/diagnostico", f"POST /api/agentes/proyectos/{OBRA}/consejero"})
+        self.assertIn("315 millones", salida["dicho"]["simular_atraso"])
+        self.assertEqual(salida["dicho"]["ajena"], "No tienes acceso a esa obra.")
+        self.assertEqual(self.leer_aviso(aviso, ANA)["estado"], "pendiente")
+        with psycopg.connect(self.entorno["BUNKER_DB"]) as con:
+            self.assertEqual(con.execute("select count(*) from bunker.avisos where estado <> 'pendiente' and proyecto = %s and decidido_por is not null "
+                                         "and decidido_por <> 'sistema'", (OBRA,)).fetchone()[0], 0)
 
     def test_la_cookie_y_la_base_no_entregan_la_sesion(self):
         token, cookie, texto = self.entrar(ANA)
