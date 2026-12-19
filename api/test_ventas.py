@@ -75,6 +75,20 @@ class TestSimular(unittest.TestCase):
         r = simular(con_credito(cierre=("gastos_financieros", "egreso", {6: 7})), velocidad_pct=100)
         self.assertEqual(flujo(r["proyecto"], "cierre"), {6: 7})
 
+    def test_dos_comisiones_sueltas_no_son_intereses(self):
+        # Apertura en el mes 3 y cierre en el 6, en la misma partida
+        p = con_credito(comisiones=("gastos_financieros", "egreso", {3: 50, 6: 7}))
+        for v in (-50, 10, 100):
+            with self.subTest(v):
+                n = simular(p, velocidad_pct=v)["proyecto"]
+                self.assertEqual(flujo(n, "comisiones"), {3: 50, 6: 7})
+                self.assertEqual(flujo(n, "intereses"), flujo(simular(con_credito(), velocidad_pct=v)["proyecto"], "intereses"))
+
+    def test_la_administracion_posterior_a_la_venta_no_deja_un_hueco(self):
+        # Última venta en el mes 6 y administración hasta el 8. Al doble de velocidad se termina de vender en el 4.
+        p = con_credito(admin=("gastos_generales", "egreso", {3: 10, 4: 10, 5: 10, 6: 10, 7: 2, 8: 3}))
+        self.assertEqual(flujo(simular(p, velocidad_pct=100)["proyecto"], "admin"), {3: 10, 4: 10, 5: 2, 6: 3})
+
     def test_intereses_siguen_a_la_deuda(self):
         # 1 % mensual sobre la deuda al partir cada mes
         p = proyecto(0, 1, obra=("construccion", "egreso", {1: 100, 2: 100}), giros=("credito", "ingreso", {1: 100, 2: 100}),

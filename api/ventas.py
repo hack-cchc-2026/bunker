@@ -16,8 +16,9 @@ Cómo se mueve cada cosa:
 - IVA: se paga el mes siguiente a la escritura y se mueve con ella. Con el precio cambia en 19/119 de la diferencia.
 - Más rápido tiene un tope: nadie escritura antes de la entrega. Lo previsto desde la entrega no se
   adelanta más allá de ella, tampoco el pago del crédito. Intereses, administración y publicidad
-  terminan con la última venta.
-- Un gasto de un solo mes (una comisión, por ejemplo) no se repite ni se elimina.
+  terminan con la última venta. Si estaba previsto que siguieran después, siguen los mismos meses.
+- Un gasto de un solo mes (una comisión, por ejemplo) no se repite ni se elimina. Tampoco los pagos
+  financieros sueltos, como la comisión de apertura y la de cierre en una misma partida.
 - Tasa: puntos anuales sobre la deuda del crédito al partir cada mes. Una baja no deja intereses negativos.
 - Construcción y giros del crédito no cambian. Al vender más lento tampoco se alarga la publicidad.
 """
@@ -46,7 +47,10 @@ SUPUESTOS = (
     "El IVA se paga el mes siguiente a la escritura. Si cambia el precio, cambia en 19/119 de la diferencia: "
     "se asume que el precio incluye IVA.",
     "Al vender más lento, la administración sigue a su promedio hasta la última venta. La publicidad no se alarga.",
-    "Un gasto de un solo mes, como una comisión, no se repite ni se elimina.",
+    "No se recalcula el IVA a favor que se arrastra entre meses. El tratamiento del IVA no está validado con un contador.",
+    "Un gasto de un solo mes, como una comisión, no se repite ni se elimina. Los gastos financieros que en general "
+    "no van en meses seguidos se tratan como comisiones sueltas, no como intereses.",
+    "Los gastos previstos para después de la última venta se mueven con ella.",
     "La construcción y los giros del crédito no cambian con las ventas.",
     "Nadie escritura antes de la entrega. Se toma como entrega el primer pago del crédito o el último de la construcción.",
 )
@@ -91,6 +95,13 @@ def _deuda(p):
     return salida
 
 
+def _son_sueltos(gasto):
+    """Los intereses se pagan mes a mes; las comisiones, en meses separados. {mes: monto}"""
+    meses = sorted(gasto)
+    seguidos = sum(b - a == 1 for a, b in zip(meses, meses[1:]))
+    return seguidos < (len(meses) - 1) / 2
+
+
 def _mover_ventas(p, velocidad):
     hoy, deuda_antes = p["mes_actual"], _deuda(p)
     mueve = lambda x: x["tipo"] == "ventas" or _es_pago(x)
@@ -121,9 +132,15 @@ def _mover_ventas(p, velocidad):
         gasto = {m: monto(c) for m, c in x["flujo"].items() if monto(c) > 0}
         if x["tipo"] not in ("publicidad", *siguen) or len(gasto) < 2:  # un gasto único no se repite ni se elimina
             continue
+        if x["tipo"] == "gastos_financieros" and _son_sueltos(gasto):
+            continue
         sigue_deuda = x["tipo"] == "gastos_financieros" and deuda_futura
         if fin < fin_antes:
-            x["flujo"] = {m: c for m, c in x["flujo"].items() if m <= hoy or not fin < m <= fin_antes}
+            # Lo que venía después de la última venta se adelanta con ella: si no, queda un hueco entremedio.
+            # Los intereses no: abajo se calculan de nuevo según la deuda de cada mes.
+            adelanto = 0 if sigue_deuda else fin_antes - fin
+            x["flujo"] = {m - adelanto if m > fin_antes else m: c
+                          for m, c in x["flujo"].items() if not fin < m <= fin_antes}
         elif x["tipo"] in siguen and not sigue_deuda and max(gasto) > hoy:  # lo que ya terminó no revive
             for i in range(1, fin - fin_antes + 1):
                 x["flujo"][max(gasto) + i] = {"proyectado": sum(gasto.values()) / len(gasto), "real": None}

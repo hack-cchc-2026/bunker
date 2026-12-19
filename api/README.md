@@ -18,6 +18,14 @@ Todo se escribió durante el evento. **Los datos de ejemplo son inventados**; la
 | `POST /proyectos/{id}/cierre` | Igual, pero lo deja **pendiente** de aprobación. La proyección no cambia |
 | `POST /cierres/{aviso}/decidir` | Aprueba, edita o rechaza. Al aprobar o editar, guarda el mes y el Vigía revisa la obra de nuevo |
 | `GET /proyectos/{id}/cierres` | Historial: qué se propuso, quién decidió, cuándo y por qué |
+| `POST /proyectos/{id}/ventas/simular` | Antes y después de cambiar `precio_pct`, `velocidad_pct` y `tasa_puntos` |
+| `GET /proyectos/{id}/ventas/precios` | Tabla: tres precios abajo, el actual y tres arriba |
+| `GET /proyectos/{id}/ventas/necesaria?baja_precio_pct=5` | Cuánto más rápido hay que vender para que la rebaja convenga |
+| `GET /proyectos/{id}/ventas/semaforo?umbral_tir=12` | Verde, amarillo o rojo, con sus motivos |
+| `GET /acciones?proyecto=&limite=` | Registro de acciones, de la más nueva a la más antigua |
+| `GET /estado` | Si se piden llaves: `demostracion`, `activos` o `error`. No necesita llave |
+
+Las rutas de ventas son solo para proyectos de inmobiliaria (si no, 422) y no guardan nada. Cada respuesta trae sus supuestos o reglas.
 
 ```bash
 curl -X POST http://100.65.253.46:19005/proyectos/edificio-inmobiliaria/cierre/simular \
@@ -49,6 +57,39 @@ Si falta el dato real de una partida con monto en el mes, es un error: no se tom
 - Si la proyección cambió después de proponer, responde 409 y hay que proponer de nuevo: nadie aprueba cifras que no vio.
 - Una propuesta nueva reemplaza a la pendiente. La planilla original se conserva siempre.
 
+## Permisos
+**Por defecto no se piden llaves** (modo demostración): `persona` viene en el pedido y no se verifica. Lo dicen `GET /estado` y el registro de arranque.
+
+Para activarlos, define `BUNKER_LLAVES` con la ruta de un archivo **fuera del repo**, la misma en la API y en los agentes. Cada persona manda su llave en el encabezado `X-Bunker-Llave`.
+
+| Rol | Puede |
+|---|---|
+| `ve` | Consultar y simular en sus proyectos, y leer su registro de acciones |
+| `propone` | Además: proponer un cierre, pedir un consejo y pedir una revisión del Vigía |
+| `aprueba` | Además: decidir cierres y avisos, y anotar la respuesta de la contraparte, que cambia la caja |
+
+```bash
+export BUNKER_LLAVES=~/.config/hack/bunker-llaves.json
+python permisos.py crear "Ana" aprueba edificio-t3-constructora edificio-t3-contratista   # '*' = todos
+curl -H "X-Bunker-Llave: $LLAVE" http://100.65.253.46:19005/proyectos
+```
+Desde la pantalla: `fetch(url, {headers: {'content-type': 'application/json', 'X-Bunker-Llave': llave}})`, en **todas** las llamadas a la API y a los agentes, también las `GET`. La llave la escribe la persona: no va en el código.
+
+- El comando muestra la llave una sola vez; el archivo guarda solo su hash. Repetirlo para la misma persona reemplaza su llave. Para quitarla, borra su entrada. Rige al instante, sin reiniciar.
+- La persona que queda registrada sale de la llave. Si el pedido trae `persona`, se ignora.
+- Responde 401 sin llave o con una que no existe, y 403 si el rol o el proyecto no alcanzan.
+- **Falla cerrado:** si la variable está definida y el archivo falta o está malo, todo responde 503.
+- Tras aprobar, la API llama al Vigía con la llave de quien aprobó. Así no existe una llave maestra entre servicios.
+- El código está en `permisos.py` y lo usan los dos servicios.
+
+## Registro de acciones
+La tabla `bunker.acciones` guarda quién, qué, sobre qué proyecto, cuándo y el resultado: `hecho`, `fallido` (se permitió, pero no resultó) o `negado`. `verificada` dice si la persona salió de una llave.
+
+- Anota lo que cambia el estado y todo intento negado. No anota las consultas permitidas.
+- Solo se agrega: la base rechaza cambiar, borrar o vaciar. Protege de errores, no de quien administra la base.
+- Recargar una obra o reiniciar la demo no lo borra.
+- Se escribe después de la acción. Si esa escritura falla, la acción vale y la fila queda en el registro del servicio.
+
 ## El Vigía después del cierre
 Al aprobar o editar, la API guarda el cierre y recién entonces llama a `POST /proyectos/{id}/vigia` del servicio de agentes. La respuesta trae `vigia`:
 
@@ -65,11 +106,14 @@ Por qué así: una sola llamada, sin cola ni tabla nueva. La API no carga LangGr
 - TIR sin crédito ni aportes de socios, pero con gastos financieros. Con más de un cambio de signo (por ejemplo, IVA al final) se calcula si lo acumulado pasa de negativo a positivo una sola vez (criterio de Norstrom). Si no, es `null`: no existe o no se puede asegurar que sea única.
 - En la constructora la TIR sale muy alta porque casi no invierte capital propio: mirar caja y ROI.
 - `valor_hoy` de los supuestos es una copia del 18-12-2026, todavía no se actualiza sola.
-- Actualizar un supuesto aún no recalcula las partidas. `persona` no se verifica: los permisos son T25.
+- Actualizar un supuesto aún no recalcula las partidas.
+- Las llaves no vencen y no hay límite de intentos. Viajan por HTTP dentro de Tailscale, que cifra; fuera de ahí haría falta HTTPS.
+- Quien aprueba también puede proponer, así que puede aprobar su propia propuesta. El registro lo muestra.
 
 ## Para el equipo
-- Pruebas: `cd api && python -m unittest` (necesita Postgres; borra su proyecto de prueba). `test_punta_a_punta.py` levanta el servicio de agentes en 127.0.0.1:19108, sin modelo, y lo apaga
+- Pruebas: `cd api && python -m unittest` (necesita Postgres; borra su proyecto de prueba). `test_punta_a_punta.py` levanta el servicio de agentes en 127.0.0.1:19108, sin modelo, y lo apaga. Las pruebas dejan filas `prueba-...` en el registro de acciones, porque no se pueden borrar: usa una base aparte con `BUNKER_DB`
 - **Reiniciar la demo antes de cada ensayo:** `python datos.py --demo`. Deja como al inicio la proyección, los supuestos, los avisos y los casos del Consejero de `edificio-t3-constructora` y `edificio-t3-contratista`. No toca las demás obras.
 - Recargar el ejemplo: `python datos.py` (solo reemplaza los proyectos de `ejemplo.json`, que sale de `generar_ejemplo.py`). Borra los avisos y cierres de esos proyectos.
 - Tablas: `psql hackcchc`, esquema `bunker`. Los `tipo` de la constructora son los mismos de `motor/riesgos.py`.
+- Las tablas que falten se crean solas al partir la API o los agentes.
 - Servicio: `systemctl --user restart hack-api`; registro: `journalctl --user -u hack-api`.
