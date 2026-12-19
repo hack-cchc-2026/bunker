@@ -75,7 +75,7 @@ export function estado(obra, p, quien = '') {
   if (p.seguimiento !== 'espera_decision') return `[[decision]]${quien ? `${quien} ya aprobó` : 'Ya está aprobado'}. El mensaje está listo, y lo envías tú. Cuando respondan, anótalo aquí.`;
   const s = p.sin_actuar, inicio = p.ronda ? '[[opciones]]No aceptaron, así que descarté esa opción y volví a comparar. '
     : `[[aviso]]Si la inmobiliaria paga a ${p.evento.dias_pago} días en vez de ${p.evento.dias_pactados}, ${suCaja(s, true)}. [[opciones]]Comparé ${p.opciones.length} opciones. `;
-  if (!p.recomendada) return inicio + 'Ninguna alcanza por sí sola: hay que combinar medidas.';
+  if (!p.recomendada) return inicio + 'No hay una que pueda recomendar. Revisa el motivo de cada una.';
   const o = p.opciones.find(x => x.id === p.recomendada);
   return `${inicio}[[opcion_${o.id}]]Recomiendo esta: ${mayus(QUE_ES[o.id](o.datos)).replace(/^./, c => c.toLowerCase())}. ${mayus(suCaja(o.constructora, true))}. ${costo(o.costo)} [[decision]]Tú decides.`;
 }

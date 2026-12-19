@@ -194,6 +194,45 @@ class TestConsejero(unittest.TestCase):
         self.assertEqual((r["resultado"], r["aviso_nuevo"]), ("sin_problema", None))
         p = self.aviso(a["aviso"])["propuesta"]
         self.assertEqual((p["seguimiento"], p["respuesta"]["acepta"]), ("reemplazado", False))
+        with datos.conectar() as con:  # como si se hubiera cortado justo antes de cerrarlo: repetir el «no» lo termina
+            con.execute("update bunker.avisos set propuesta = propuesta || '{\"seguimiento\": \"no_aceptado\"}' where id = %s", (a["aviso"],))
+        consejero.responder(self.grafo, a["aviso"], False, "Ana")
+        self.assertEqual(self.aviso(a["aviso"])["propuesta"]["seguimiento"], "reemplazado")
+
+    def test_una_pantalla_vieja_no_anula_lo_aprobado(self):
+        pedir = lambda visto: consejero.aconsejar(self.grafo, C, 60, contratista=K, visto=visto)
+        a = pedir("")["aviso"]
+        consejero.decidir(self.grafo, a, "aprobado", "Ana")
+        for viejo in ("", f"{a} espera_decision"):
+            with self.assertRaises(consejero.Conflicto):
+                pedir(viejo)
+        self.assertEqual(self.aviso(a)["propuesta"]["seguimiento"], "espera_respuesta")
+        nuevo = pedir(f"{a} espera_respuesta")["aviso"]
+        self.assertNotEqual(nuevo, a)
+        consejero.decidir(self.grafo, nuevo, "aprobado", "Ana")
+        with datos.conectar() as con:  # el viejo había quedado con un «no» a medias
+            con.execute("update bunker.avisos set propuesta = propuesta || '{\"seguimiento\": \"no_aceptado\"}' where id = %s", (a,))
+        with self.assertRaisesRegex(consejero.Conflicto, "más nuevo"):
+            consejero.responder(self.grafo, a, False, "Ana")
+        self.assertEqual(self.aviso(nuevo)["propuesta"]["seguimiento"], "espera_respuesta")
+
+    def test_una_linea_sobre_el_maximo_legal_no_se_puede_aprobar(self):
+        with datos.conectar() as con:  # la misma obra, mil veces más grande: la línea pasa de 5.000 UF
+            con.execute("update bunker.proyectos set caja_inicial = caja_inicial * 1000 where id = %s", (C,))
+            con.execute("update bunker.flujo set proyectado = proyectado * 1000, real = real * 1000 where proyecto = %s", (C,))
+        def pedir(tasa):
+            return consejero.aconsejar(self.grafo, C, 60, parametros={"tasa_linea_mensual_pct": tasa})
+        a = pedir(1.5)
+        with self.assertRaisesRegex(ValueError, "máximo legal"):
+            consejero.decidir(self.grafo, a["aviso"], "editado", "Ana", opcion="linea")
+        self.assertEqual(self.aviso(a["aviso"])["estado"], "pendiente")  # sigue abierto: se puede elegir otra
+        consejero.decidir(self.grafo, a["aviso"], "aprobado", "Ana")
+        r = consejero.responder(self.grafo, a["aviso"], False, "Ana")
+        texto = self.aviso(r["aviso_nuevo"])["mensaje"]
+        self.assertIn("a esta tasa supera el máximo legal", texto)
+        self.assertNotIn("combinar", texto)
+        a = pedir(0.8)
+        self.assertEqual(consejero.decidir(self.grafo, a["aviso"], "editado", "Ana", opcion="linea")["opcion"], "linea")
 
     def test_editar_con_otra_opcion_y_con_otro_mensaje(self):
         a = self.pedir()
