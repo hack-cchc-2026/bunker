@@ -34,6 +34,15 @@ La idea de fondo: una constructora puede salvar su caja quebrando a su contratis
 - **La IA lee el correo y redacta.** Es un modelo abierto que corre en un servidor propio. Es opcional: sin él, los textos salen de plantillas y los días se escriben a mano.
 - **La persona decide.** Bunker no envía, no paga y no firma.
 
+## Las cinco preguntas del desafío
+- **¿Quién es su dueño?** El gerente de finanzas de la constructora.
+- **¿Cuándo actúa?** Cada día a las 7:00, al llegar un aviso de atraso y al aprobar un cierre de mes.
+- **¿Hasta dónde llega solo?** Detecta, calcula, compara, recomienda y redacta.
+- **¿Cómo se corrige?** La persona elige otra opción, edita el mensaje o rechaza.
+- **¿Qué necesita en una empresa real?** La caja de la obra por mes, los estados de pago con sus fechas y alguien que decida.
+
+El detalle está en [arquitectura y decisiones](docs/arquitectura.md#las-cinco-preguntas-del-desafío).
+
 ## Cómo correrlo
 Necesitas Python 3.12 o más nuevo y PostgreSQL. La guía paso a paso, desde cero, está en **[docs/instalacion.md](docs/instalacion.md)**.
 
@@ -57,6 +66,10 @@ python3 modelo/edificio.py
 **Para leer más:** [arquitectura y decisiones](docs/arquitectura.md), [la demo y las reglas del agente](docs/demo-y-reglas.md) y [variables con sus fuentes](docs/variables-y-actores.md).
 
 ## Límites de hoy
+- **La pantalla muestra los consejos y el cierre de mes, no los avisos del Vigía.** Esos se ven solo por la API.
+- En la pantalla del cierre, los montos reales vienen fijos: todavía no se pueden escribir.
+- Falta un importador de planillas: hoy agregar una obra requiere ayuda técnica.
+- La revisión de las 7:00 se programa [al instalar](docs/instalacion.md#opcional-revisión-diaria).
 - **Las obras de la demo son inventadas.** Las cifras de mercado llevan enlace a su fuente.
 - **Hay supuestos sin validar con mentores:** la tasa de la línea de crédito, el alza de los materiales y nuestra lectura de la ley de pago a 30 días.
 - El correo se pega en la pantalla. Falta conectar una casilla, el banco y el sistema contable.

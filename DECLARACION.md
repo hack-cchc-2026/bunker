@@ -9,7 +9,9 @@ Investigación propia del 11 y 12 de diciembre, en un repositorio privado del eq
 - Búsqueda de contactos para entrevistas.
 - Documentos de la postulación.
 
-Esa investigación orientó el problema que elegimos. No está en este repositorio, porque incluye datos de contacto de terceros. Está disponible para la organización y el jurado si la piden.
+Además, este repositorio tiene un commit del jueves 17 de diciembre (`11c6276`): un README de 5 líneas con el nombre del equipo y el track, sin código.
+
+La investigación orientó el problema que elegimos. No está en este repositorio, porque incluye datos de contacto de terceros. Está disponible para la organización y el jurado si la piden.
 
 ## Qué se construyó durante el evento
 Todo el código de este repositorio: motor de caja, riesgos, modelo del edificio, gestor de riesgo, API, permisos y registro de acciones, los agentes Vigía y Consejero, la lectura del correo, la detección de cobros atrasados y la pantalla. Las obras de ejemplo son inventadas.

@@ -16,14 +16,14 @@ flowchart TD
   V & I & X --> A[(Tabla de avisos<br/>en pausa)]
   A --> G{Gerente de finanzas<br/>aprueba, corrige o rechaza}
   G -->|aprueba el cierre| B[(Proyección de caja)]
-  B -->|cambió: revisar de nuevo| V
+  B -->|tras un cierre: de inmediato<br/>tras un acuerdo: a las 7:00| V
   G -->|aprueba el consejo| S[La persona envía el mensaje<br/>y anota la respuesta]
   S -->|aceptaron| B
   S -->|no aceptaron| K
   G -.->|quién, qué y cuándo| Z[(Registro de acciones)]
 ```
 
-Los cilindros son tablas que viven en la misma base, Postgres. La pantalla muestra el cierre y los consejos; los avisos del Vigía, por ahora, se ven solo por la API (`GET /avisos`).
+Los cilindros son tablas que viven en la misma base, Postgres. La pantalla muestra el cierre y los consejos; los avisos del Vigía, por ahora, se ven solo por la API (`GET /avisos`). En la pantalla del cierre los montos reales vienen fijos, con datos inventados; los de otra obra o mes se mandan por la API.
 
 ## Las cinco preguntas del desafío
 | Pregunta | Respuesta |
@@ -31,8 +31,8 @@ Los cilindros son tablas que viven en la misma base, Postgres. La pantalla muest
 | ¿Quién es su dueño? | El gerente de finanzas de la constructora |
 | ¿Cuándo actúa? | Cada día a las 7:00, al recibir un correo o anotar un cobro que anuncia atraso, y al aprobar un cierre de mes. El reloj lo pone el servidor: ver [instalación](instalacion.md) |
 | ¿Hasta dónde llega solo? | Detecta, calcula, compara, recomienda y redacta. También cierra sus propios avisos cuando el problema ya no existe. No envía, no paga y no firma |
-| ¿Cómo se corrige? | Se elige otra opción, se edita el mensaje o se rechaza con un motivo. Queda registrado quién, cuándo y por qué |
-| ¿Qué necesita en una empresa real? | La planilla de caja de la obra, los estados de pago con sus fechas y una persona que decida. Para uso real, además: llaves activas, conexión cifrada, respaldo de la base y validar los supuestos |
+| ¿Cómo se corrige? | Se elige otra opción, se edita el mensaje o se rechaza. Queda registrado quién y cuándo. El motivo es obligatorio al rechazar un cierre o un consejo; en lo demás es opcional |
+| ¿Qué necesita en una empresa real? | La caja de la obra por partida y mes (hoy se carga a mano: no hay importador de planillas), los estados de pago con sus fechas y una persona que decida. Para uso real, además: llaves activas, conexión cifrada, respaldo de la base y validar los supuestos |
 
 ## Decisiones técnicas
 | Decisión | Por qué | Qué dejamos de lado |
@@ -103,7 +103,7 @@ Es una lectura nuestra de la ley, no asesoría legal. Supone que la factura se e
 
 ## Cómo escalaría
 **Qué ayuda hoy**
-- Agregar una obra es cargar sus datos, no escribir código. El mismo cálculo sirve para inmobiliaria, constructora y contratista.
+- El mismo cálculo sirve para inmobiliaria, constructora y contratista.
 - El cálculo no usa IA. El modelo se llama para el aviso, el correo y el mensaje.
 - Los casos en pausa y los candados viven en Postgres, no en la memoria del programa. Por diseño se podría correr más de una copia del servicio; **no lo hemos probado**.
 
@@ -111,12 +111,17 @@ Es una lectura nuestra de la ley, no asesoría legal. Supone que la factura se e
 
 **Qué habría que hacer, en este orden (futuro)**
 1. Llaves en la pantalla, conexión cifrada y respaldos.
-2. Leer solo la casilla de correo, la cartola y los estados de pago del sistema contable.
-3. Separar los datos de cada empresa. Hoy las llaves separan obras, no empresas: lo simple es una instalación por constructora.
-4. Revisar varias obras a la vez y vigilar que la revisión diaria corra. Hoy van una tras otra.
-5. Borrar o archivar los casos cerrados. Hoy se acumulan.
+2. Un importador de planillas, para agregar una obra sin ayuda técnica.
+3. Leer solo la casilla de correo, la cartola y los estados de pago del sistema contable.
+4. Separar los datos de cada empresa. Hoy las llaves separan obras, no empresas: lo simple es una instalación por constructora.
+5. Revisar varias obras a la vez y vigilar que la revisión diaria corra. Hoy van una tras otra.
+6. Borrar o archivar los casos cerrados. Hoy se acumulan.
 
 ## Límites de hoy
+- No hay importador de planillas ni pantalla para crear una obra. Hoy alguien técnico arma un archivo JSON como `datos/edificio-api.json` y lo carga con un programa.
+- Aprobar un aviso del Vigía solo lo da por visto. Si pregunta «¿Lo actualizo?» por el dólar o la UF, aprobarlo no cambia el supuesto ni recalcula la caja.
+- Cuando la contraparte acepta, la caja cambia, pero el Vigía la revisa recién a las 7:00 o si alguien se lo pide.
+- Si la persona edita el mensaje del Consejero, el aviso guarda el texto nuevo, no el anterior.
 - El correo se pega o llega por la API. Falta conectar una casilla, el banco o el ERP.
 - El edificio de la demo es ficticio. La tasa de la línea de crédito y el alza de los materiales son supuestos sin validar con mentores.
 - El control del texto de la IA es una lista de palabras: reduce el riesgo, no lo elimina. Por eso lo lee una persona.

@@ -3,7 +3,7 @@
 Al terminar tendrás la demo funcionando en tu computador. No necesitas inteligencia artificial, claves ni cuentas.
 
 ## 1. Lo que necesitas
-- **Python** 3.12 o más nuevo. Míralo con `python3 --version`.
+- **Python** 3.12 o más nuevo. Míralo con `python3 --version`. En Debian y Ubuntu instala también el paquete `python3-venv`.
 - **PostgreSQL**, la base de datos, instalado y andando.
 - **Git**, para bajar el código.
 - Los puertos 19005, 19006 y 19007 libres.
@@ -38,7 +38,7 @@ cd ..
 Cada comando termina con «cargados:» y el nombre de las obras. Son inventadas.
 
 ## 5. Encender Bunker
-Son tres programas. Abre **tres terminales** en la carpeta `bunker` y deja uno en cada una.
+Son tres programas. Abre **tres terminales** en la carpeta `bunker` y deja uno en cada una. Si en el paso 3 usaste la dirección completa de la base, ponla también en las terminales 1 y 2, en vez de `dbname=bunker`.
 
 **Terminal 1, el cálculo:**
 ```bash
@@ -70,9 +70,17 @@ Abre **http://127.0.0.1:19006/consejo.html**
 4. Escribe un nombre y aprueba. Queda un mensaje listo. Nada se envía y la caja no cambia.
 5. Aprieta «Aceptaron». Recién ahí cambia la proyección: la caja no baja de $190 millones.
 
-Para empezar de nuevo, repite `python datos.py --demo` y recarga la página. Borra los avisos de esa obra.
+La otra pantalla, el cierre de mes, está en http://127.0.0.1:19006/ y usa otra obra inventada. Los montos reales de ese mes vienen fijos: la pantalla todavía no deja escribirlos. **Guardar el cierre hace avanzar la obra un mes**, y así queda hasta que la recargues.
 
-La otra pantalla, el cierre de mes, está en http://127.0.0.1:19006/
+**Para empezar de nuevo**, abre otra terminal en la carpeta `bunker`, con la misma base del paso 3:
+```bash
+source .venv/bin/activate
+export BUNKER_DB="dbname=bunker"
+cd api
+python datos.py --demo   # la obra del atraso de pago
+python datos.py          # la obra del cierre de mes
+```
+Después recarga la página. Cada comando borra los avisos y cierres de sus obras, no los de las otras.
 
 **¿Prefieres comprobarlo sin pantalla?** Con la demo recién cargada:
 ```bash
