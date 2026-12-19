@@ -18,7 +18,7 @@ DEMO = ("edificio-t3-constructora", "edificio-t3-contratista")
 # El cobro que la inmobiliaria atrasa en la demo. Parte sin fecha de pago: la trae su correo.
 COBRO_DEMO = {"id": "Estado de pago 10", "presentado": "2026-12-01", "partida": "estados_de_pago_in", "mes": 10,
               "compra_partida": "materiales__terminaciones_out"}
-DSN = os.environ.get("BUNKER_DB", "dbname=hackcchc")
+DSN = os.environ.get("BUNKER_DB", "")  # vacío: la base que usa psql si no se le dice otra
 
 
 def conectar():

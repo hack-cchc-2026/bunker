@@ -53,7 +53,7 @@ class Base(unittest.TestCase):
                     con.execute(f"delete from bunker_grafo.{t} where thread_id like %s", (f"vigia:{ID}:%",))
 
     def cerrar(self, reales, **decision):
-        a = self.api.post(f"/proyectos/{ID}/cierre", json={"reales": reales})
+        a = self.api.post(f"/proyectos/{ID}/cierre", json={"mes": self.mes_actual() + 1, "reales": reales})
         self.assertEqual(a.status_code, 201, a.text)
         r = self.api.post(f"/cierres/{a.json()['id']}/decidir", json={"estado": "aprobado", "persona": "Ana", **decision})
         self.assertEqual(r.status_code, 200, r.text)
@@ -64,6 +64,17 @@ class Base(unittest.TestCase):
 
 
 class TestSinAgentes(Base):
+    def test_dos_personas_cierran_el_mismo_mes(self):
+        """La segunda, sin recargar, no puede cerrar el mes siguiente con los datos de este."""
+        viejo = {"mes": 1, "reales": {"mo": 100, "ep": 50}}
+        with patch.object(main, "AGENTES", ""), self.assertLogs(level="WARNING"):
+            self.cerrar(viejo["reales"])
+        r = self.api.post(f"/proyectos/{ID}/cierre", json=viejo)
+        self.assertEqual((r.status_code, self.mes_actual()), (409, 1), r.text)
+        self.assertEqual(len(self.api.get(f"/proyectos/{ID}/cierres").json()), 1)
+        self.assertEqual(self.api.post(f"/proyectos/{ID}/cierre", json={**viejo, "mes": 3}).status_code, 409)
+        self.assertEqual(self.api.post(f"/proyectos/{ID}/cierre", json={"reales": {"mo": 100}}).status_code, 422)
+
     def test_sin_el_vigia_el_cierre_igual_queda(self):
         for url in ("", "http://127.0.0.1:9"):  # sin configurar, y caído
             with self.subTest(url), patch.object(main, "AGENTES", url), self.assertLogs(level="WARNING"):
@@ -72,6 +83,11 @@ class TestSinAgentes(Base):
                 self.assertEqual((r["estado"], r["vigia"]["revision"]), ("aprobado", "pendiente"))
                 self.assertIn(f"/proyectos/{ID}/vigia", r["vigia"]["mensaje"])
                 self.assertEqual(self.mes_actual(), antes + 1)
+
+    def test_busca_a_los_agentes_en_su_misma_direccion(self):
+        with patch.object(main, "AGENTES", None), patch.object(main, "urlopen", side_effect=OSError) as llamada, self.assertLogs(level="WARNING"):
+            self.cerrar({"mo": 100, "ep": 50})
+        self.assertEqual(llamada.call_args.args[0].full_url, f"http://testserver:19007/proyectos/{ID}/vigia")
 
     def test_rechazar_no_llama_al_vigia(self):
         with patch.object(main, "revisar_vigia") as llamada:
