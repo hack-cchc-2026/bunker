@@ -87,6 +87,9 @@ def tipo(c, rol, entra):
     return "estado_pago" if entra else "subcontratos"
 
 
+# La proyección ya usa los precios de diciembre: con los de marzo, un reajuste contaría la misma alza dos veces.
+SUPUESTOS = (("dolar", "Dólar", "CLP", 1012.70), ("libra_cobre", "Cobre", "dólares por libra", 5.25),
+             ("tpm", "Tasa del Banco Central", "%", 4.75), ("uf", "UF", "CLP", 41574.08))
 api = []
 for a in USUARIOS:
     part = defaultdict(lambda: defaultdict(float))
@@ -95,8 +98,8 @@ for a in USUARIOS:
             part[(c, hacia == a)][m] += x
     api.append({"id": f"edificio-t3-{a}", "nombre": "Edificio T3", "rol": a, "mes_inicio": "2026-03-01", "mes_actual": 9, "caja_inicial": round(s["caja_inicial"][a], 2),
         "nota": "Edificio ficticio (T3). Supuestos sin validar con mentores. Montos en millones de pesos, con IVA.",
-        "supuestos": [{"id": i, "nombre": n, "unidad": u, "valor": v, "valor_hoy": h, "fecha": "2026-03-02", "fuente": "mindicador.cl", "fecha_hoy": "2026-12-18", "fuente_hoy": "mindicador.cl"}
-                      for i, n, u, v, h in (("dolar", "Dólar", "CLP", 871.41, 1012.70), ("tpm", "Tasa del Banco Central", "%", 4.5, 4.75), ("uf", "UF", "CLP", 39796.31, 41574.08))],
+        "supuestos": [{"id": i, "nombre": n, "unidad": u, "valor": v, "valor_hoy": v, "fecha": "2026-12-18", "fuente": "mindicador.cl", "fecha_hoy": "2026-12-18", "fuente_hoy": "mindicador.cl"}
+                      for i, n, u, v in SUPUESTOS],
         "partidas": [{"id": "".join(ch if ch.isalnum() else "_" for ch in c.lower()) + ("_in" if e else "_out"), "nombre": c, "sentido": "ingreso" if e else "egreso", "tipo": tipo(c, a, e),
                       "flujo": [{"mes": m, "proyectado": round(x, 2), "real": round(x, 2) if m <= 9 else None} for m, x in sorted(v.items())]} for (c, e), v in part.items()]})
 (R / "datos/edificio-api.json").write_text(json.dumps(api, ensure_ascii=False, indent=1) + "\n")
