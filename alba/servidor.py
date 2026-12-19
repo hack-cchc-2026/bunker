@@ -19,7 +19,7 @@ from pydantic import BaseModel, Field
 RAIZ = Path(__file__).resolve().parent
 CACHE = RAIZ / ".cache-voz"
 LLAVES = Path(os.environ.get("BUNKER_VOZ_ENV", Path.home() / ".config/hack/elevenlabs.env"))
-VOZ_MODELO = "eleven_multilingual_v2"
+VOZ_MODELOS = os.environ.get("BUNKER_ELEVENLABS_MODELOS", "eleven_v4,eleven_multilingual_v2").split(",")   # en orden; el segundo es respaldo
 VOZ_SOCKET = os.environ.get("BUNKER_VOZ_SOCKET", str(Path.home() / ".local/share/bunker-voz/voz.sock"))
 VOZ_LOCAL = os.environ.get("BUNKER_VOZ_LOCAL", "mexicana")   # mexicana, argentina o kokoro
 LLM_URL = os.environ.get("BUNKER_LLM_URL", "http://127.0.0.1:11434/v1")
@@ -52,10 +52,11 @@ def llaves():
     return d.get("ELEVENLABS_API_KEY"), d.get("ELEVENLABS_VOICE_ID")
 
 
-async def por_elevenlabs(texto, llave, id):
-    async with httpx.AsyncClient(timeout=20) as c:
+async def por_elevenlabs(texto, llave, id, modelo):
+    idioma = {} if modelo == "eleven_multilingual_v2" else {"language_code": "es"}   # el antiguo no acepta idioma
+    async with httpx.AsyncClient(timeout=15) as c:
         r = await c.post(f"https://api.elevenlabs.io/v1/text-to-speech/{id}/with-timestamps", headers={"xi-api-key": llave},
-                         json={"text": texto, "model_id": VOZ_MODELO, "voice_settings": {"stability": .5, "similarity_boost": .75}})
+                         json={"text": texto, "model_id": modelo, **idioma, "voice_settings": {"stability": .5, "similarity_boost": .75}})
     r.raise_for_status()
     d = r.json()
     return {"audio": d["audio_base64"], "tiempos": (d.get("alignment") or {}).get("character_start_times_seconds"), "fuente": "ElevenLabs"}
@@ -74,7 +75,7 @@ async def voz(f: Frase):
     llave, id = llaves()
     caminos = [(f"local:{f.voz or VOZ_LOCAL}", lambda: por_local(f.texto, f.voz or VOZ_LOCAL))]
     if llave and id and not f.voz:
-        caminos.insert(0, (f"{VOZ_MODELO}{id}", lambda: por_elevenlabs(f.texto, llave, id)))
+        caminos = [(f"{m}{id}", lambda m=m: por_elevenlabs(f.texto, llave, id, m)) for m in VOZ_MODELOS] + caminos
     for nombre, pedir in caminos:
         copia = CACHE / (hashlib.sha256(f"v2|{nombre}|{f.texto}".encode()).hexdigest() + ".json")
         if copia.exists():
