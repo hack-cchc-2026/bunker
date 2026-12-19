@@ -161,7 +161,7 @@ function seguirOyendo() {
 }
 function oido(texto, final) {
   const habla = $('#alba').dataset.estado === 'habla' || Date.now() - callada < 700;
-  if (habla && !/alba.*(para|calla|silencio|basta)/i.test(texto)) return;   // no se escucha a sí misma
+  if (habla && !/(alba|alma|alva|al va).*(para|calla|silencio|basta)/i.test(texto)) return;   // no se escucha a sí misma
   $('#alba-dicho').textContent = texto.trim().slice(-150); $('#alba-resto').textContent = ''; aviso('Te sigo. Di «Alba» para preguntarle.');
   const pregunta = G.paraAlba(texto);
   if (pregunta) { if (final) { ultima = null; atender(pregunta).then(() => { if (enVivo) $('#alba').dataset.estado = 'escucha'; }); } return; }

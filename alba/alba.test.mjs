@@ -72,3 +72,43 @@ test('los labios siguen la letra', () => {
   for (const [t, i, v] of [['mamá', 0, 'PP'], ['mamá', 3, 'aa'], ['cinco', 0, 'SS'], ['caja', 0, 'KK'], ['chile', 0, 'CH'], ['chile', 1, 'CH'], ['hoy', 0, 'O'], ['año', 1, 'nn'], ['a b', 1, null], ['fin.', 3, null]]) assert.equal(G.bocaDe(t, i), v, `${t}[${i}]`);
   assert.ok(G.bocaDe('75', 0)); assert.equal(G.bocaDe('ah', 1), null);
 });
+
+test('lo que el micrófono oye en vez de «Alba»', () => {
+  for (const n of ['Alma', 'alva', 'Al va', 'oye alma']) assert.equal(G.paraAlba(`${n} qué me recomiendas`), 'qué me recomiendas');
+  assert.equal(G.paraAlba('alma de constructor'), null);
+  assert.equal(G.paraAlba('el alma de la caja'), null);
+});
+
+test('un mes y medio no es un mes', () => {
+  assert.deepEqual(G.entender('y si nos pagan a dos meses y medio'), {accion: 'atraso', dias: 75});
+  assert.equal(G.diasEn('un mes y medio'), 45);
+  assert.equal(G.diasEn('3 meses y medio'), 105);
+  assert.equal(G.diasEn('dos meses'), 60);
+});
+
+test('preguntar por el acuerdo no reemplaza el caso', () => {
+  for (const f of ['y si acordamos 45 días con la inmobiliaria', 'acordar un pago a 45 días', 'negociemos 45 días'])
+    assert.equal(G.entender(f).accion, 'calendario');
+  assert.deepEqual(G.entender('y si nos pagan a 75 días'), {accion: 'atraso', dias: 75});
+});
+
+test('presentar a Alba no es llamarla', () => {
+  for (const f of ['Ella es Alba la analista financiera de Bunker', 'ella es Alba me sigue mientras hablo y explica la caja no decide', 'se llama Alba y cuida la caja',
+    'Alba la analista financiera', 'Ella es Alba este es un edificio de 80 departamentos con pago a 30 días', 'alma de la caja', 'al va a faltar caja en enero'])
+    assert.equal(G.paraAlba(f), null, f);
+  for (const f of ['ella es Alba la analista financiera Alba cómo está la caja', 'Alba cómo está la caja', 'hola alma cómo está la caja']) assert.equal(G.paraAlba(f), 'cómo está la caja', f);
+});
+
+test('una cifra que no es un plazo no abre un atraso', () => {
+  for (const f of ['cuánto falta en el mes 3', 'qué pasa el mes 10', 'cómo está la caja del mes 12', 'los 319 millones del peor mes', 'qué pasa con el estado de pago 10', 'son 10 uf al mes por obra'])
+    assert.notEqual(G.entender(f)?.accion, 'atraso', f);
+  for (const [f, n] of [['a 2 meses', 60], ['dos meses y quince días', 75], ['mes y medio', 45], ['este edificio de 80 departamentos se paga a 30 días', 30], ['el estado de pago 10 se paga a 75 días', 75]])
+    assert.equal(G.diasEn(f), n, f);
+});
+
+test('acuerdo, atraso y por qué', () => {
+  for (const f of ['y si acordáramos 45 días', 'y si acuerdan 45 días', 'y si pactamos 45 días', 'y si acordamos que nos pagan a 45 días']) assert.equal(G.entender(f).accion, 'calendario', f);
+  for (const [f, n] of [['qué pasa si no respetan el acuerdo y pagan a 75 días', 75], ['la inmobiliaria no respetó el acuerdo nos paga a 90 días', 90], ['y si no logramos negociar y pagan a 90 días', 90], ['cambió el calendario de pago a 75 días', 75]])
+    assert.deepEqual(G.entender(f), {accion: 'atraso', dias: n}, f);
+  for (const f of ['por qué 45 días', 'por qué recomiendas 45 días', 'por qué no 60 días']) assert.equal(G.entender(f).accion, 'recomendada', f);
+});
