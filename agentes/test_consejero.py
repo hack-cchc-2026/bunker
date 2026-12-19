@@ -114,6 +114,11 @@ class TestAcciones(unittest.TestCase):
         acciones.comparar(p, EV, en_memoria(contratista()), {"compra_partida": "mat"})
         self.assertEqual(p, en_memoria(constructora()))
 
+    def test_advierte_si_el_contratista_ya_estaba_sin_caja(self):
+        texto = lambda caja: consejero.resumen({"comparacion": self.comparar(caja)[0], "evento": EV, "descartadas": []}, "la obra")
+        self.assertIn("Ojo: el contratista ya estaba sin caja y sigue así desde diciembre de 2026.", texto(-5))
+        self.assertNotIn("Ojo", texto(10))
+
 
 class TestRedactor(unittest.TestCase):
     def test_mensaje_solo_con_casilleros(self):
@@ -179,6 +184,16 @@ class TestConsejero(unittest.TestCase):
         consejero.decidir(self.grafo, r["aviso_nuevo"], "aprobado", "Ana")
         consejero.responder(self.grafo, r["aviso_nuevo"], True, "Ana")
         self.assertIsNone(self.caja()["mes_sin_caja"])
+
+    def test_si_no_aceptan_y_la_caja_ya_alcanza_el_caso_termina(self):
+        a = self.pedir()
+        consejero.decidir(self.grafo, a["aviso"], "aprobado", "Ana")
+        with datos.conectar() as con:
+            con.execute("update bunker.proyectos set caja_inicial = caja_inicial + 1000 where id = %s", (C,))
+        r = consejero.responder(self.grafo, a["aviso"], False, "Ana")
+        self.assertEqual((r["resultado"], r["aviso_nuevo"]), ("sin_problema", None))
+        p = self.aviso(a["aviso"])["propuesta"]
+        self.assertEqual((p["seguimiento"], p["respuesta"]["acepta"]), ("reemplazado", False))
 
     def test_editar_con_otra_opcion_y_con_otro_mensaje(self):
         a = self.pedir()

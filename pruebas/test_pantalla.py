@@ -181,6 +181,79 @@ class Pantalla(ConServicios):
         self.ve(pg.locator("#consejo"), "rechazó la última propuesta", "Prefiero hablarlo antes")
         self.saldo(self.caja(), 419)
 
+    def test_corregir_el_plazo_no_traba_la_pantalla(self):
+        pg = self.abrir()
+        for aprobada in (False, True):  # con la propuesta sin decidir, y aprobada y con la caja cambiada
+            self.dias_a_mano(pg)
+            self.ve(pg.locator("h1"), "Falta caja desde enero de 2027")
+            if aprobada:
+                pg.fill("#persona", "Gerencia")
+                pg.click("button[value=aprobar]")
+                self.ve(pg.locator("h1"), "Esperando la respuesta")
+                self.cerrar_mes()
+                pg.reload()
+            else:
+                pg.click("text=Calcular de nuevo >> nth=0")
+            pg.fill("#dias", "40")
+            pg.click("#evento button")
+            for _ in range(2):
+                self.ve(pg.locator("h1"), "la caja alcanza")
+                expect(pg.locator("#responder, #decidir")).to_have_count(0)
+                expect(pg.locator("#correo")).to_be_visible()  # se puede seguir
+                if not _:
+                    self.ve(pg.locator("#error"), "Con pago a 40 días la caja igual alcanza")
+                pg.reload()
+
+    def test_si_la_caja_cambio_no_deja_aprobar_ni_aplicar(self):
+        pg = self.abrir()
+        self.dias_a_mano(pg)
+        pg.fill("#mensaje", pg.input_value("#mensaje") + " Quedamos atentos.")
+        pg.fill("#persona", "Gerencia")
+        self.cerrar_mes()  # otra persona cierra diciembre mientras esta mira la propuesta
+        pg.click("button[value=aprobar]")
+        self.ve(pg.locator("#error"), "La caja cambió")
+        self.assertIn("Quedamos atentos.", pg.input_value("#mensaje"))  # lo escrito no se pierde
+        self.assertEqual(pg.input_value("#persona"), "Gerencia")
+        for _ in range(2):
+            self.ve(pg.locator("#decidir"), "La caja cambió después de esta propuesta")
+            expect(pg.locator("button[value=aprobar]")).to_be_disabled()
+            pg.check("input[value=linea]")  # cambiar de opción no lo habilita
+            expect(pg.locator("button[value=aprobar]")).to_be_disabled()
+            pg.reload()  # y tampoco recargar
+        pg.click("#evento button")
+        expect(pg.locator("button[value=aprobar]")).to_be_enabled()
+        pg.fill("#persona", "Gerencia")
+        pg.click("button[value=aprobar]")
+        expect(pg.locator("button[value=si]")).to_be_enabled()
+        self.cerrar_mes()
+        pg.reload()
+        self.ve(pg.locator("#responder"), "La caja cambió después de esta propuesta")
+        expect(pg.locator("button[value=si]")).to_be_disabled()
+        expect(pg.locator("button[value=no]")).to_be_enabled()
+        expect(pg.locator("#evento button")).to_be_visible()
+
+    def test_un_no_aceptaron_a_medias_se_puede_reintentar(self):
+        pg = self.abrir()
+        self.dias_a_mano(pg)
+        pg.fill("#persona", "Gerencia")
+        pg.click("button[value=aprobar]")
+        self.ve(pg.locator("h1"), "Esperando la respuesta")
+
+        def a_medias(ruta):  # como si el agente se hubiera caído después de anotar el «no»
+            r = ruta.fetch()
+            avisos = r.json()
+            avisos[0]["propuesta"]["seguimiento"], avisos[0]["vigente"] = "no_aceptado", None
+            ruta.fulfill(response=r, json=avisos)
+        pg.route("**/avisos?*", a_medias)
+        pg.reload()
+        self.ve(pg.locator("#responder"), "falta la propuesta que sigue")
+        expect(pg.locator("button[value=si]")).to_be_disabled()
+        expect(pg.locator("#evento button")).to_be_visible()
+        pg.unroute("**/avisos?*")
+        pg.fill("#persona", "Gerencia")
+        pg.click("button[value=no]")
+        self.ve(pg.locator("#consejo"), AVISO_2)
+
     def test_en_el_celular_nada_se_sale(self):
         pg = self.abrir(390, 844)
         self.dias_a_mano(pg)

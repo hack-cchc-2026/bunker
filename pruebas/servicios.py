@@ -101,8 +101,10 @@ class ConServicios(unittest.TestCase):
         base = f"{cls.carpeta}/base"
         subprocess.run([initdb, "-D", base, "-U", "bunker", "-A", "trust", "-E", "UTF8", "--no-sync"], env=cls.entorno, check=True, capture_output=True)
         cls.addClassCleanup(subprocess.run, [pg_ctl, "-D", base, "-m", "immediate", "stop"], env=cls.entorno, capture_output=True)
-        subprocess.run([pg_ctl, "-D", base, "-w", "-l", f"{cls.carpeta}/base.log", "-o",
-                        f"-c listen_addresses='' -k {cls.carpeta}", "start"], env=cls.entorno, check=True, stdout=subprocess.DEVNULL)
+        cls.base = lambda orden: subprocess.run(
+            [pg_ctl, "-D", base, "-w", "-m", "fast", "-l", f"{cls.carpeta}/base.log", "-o",
+             f"-c listen_addresses='' -k {cls.carpeta}", orden], env=cls.entorno, check=True, stdout=subprocess.DEVNULL)
+        cls.base("start")
 
         modelo = ThreadingHTTPServer(("127.0.0.1", 0), ModeloSimulado)
         cls.addClassCleanup(modelo.server_close)
@@ -166,6 +168,14 @@ class ConServicios(unittest.TestCase):
     def avisar(self, dias):
         return self.pedir(f"{self.AGENTES}/proyectos/{OBRA}/consejero", {
             "dias_pago": dias, "contratista": ELECTRICO, "compra_partida": "materiales__terminaciones_out"})
+
+    def cerrar_mes(self):
+        """Cierra el mes que sigue, tal como estaba proyectado."""
+        p = self.pedir(f"{self.API}/proyectos/{OBRA}")
+        mes = p["mes_actual"] + 1
+        reales = {x["id"]: x["flujo"][str(mes)]["proyectado"] for x in p["partidas"] if str(mes) in x["flujo"]}
+        a = self.pedir(f"{self.API}/proyectos/{OBRA}/cierre", {"mes": mes, "reales": reales}, 201)
+        self.pedir(f"{self.API}/cierres/{a['id']}/decidir", {"estado": "aprobado", "persona": "Finanzas"})
 
     def decidir(self, aviso, espera=200, **cuerpo):
         return self.pedir(f"{self.AGENTES}/avisos/{aviso}/decidir", {"persona": "Gerencia", **cuerpo}, espera)

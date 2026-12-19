@@ -24,14 +24,27 @@ INSTRUCCION = (
     "Si paga en partes, o solo dice cuándo NO pagará, todo es null. No cuentan la fecha de una reunión, de una factura, de un pago ya hecho ni la fecha antigua que se reemplaza.")
 
 
+# «Esperamos pagar» es una promesa; «esperamos su comprensión», una cortesía. Las separa lo que viene después.
+PAGAR = r"(?:pag\w+|gir\w+|transfer\w+|deposit\w+|cancel\w+|abonar)"
 # La fecha existe, pero no dice con seguridad cuándo llega toda la plata. Lo lee una persona.
 DUDOSO = (r"\b(?:mitad|parcial\w*|cuotas?|abono\w*|saldo|no|tampoco|ni|"  # en partes, o negativa
           r"quizas?|tal vez|podria\w*|cerca|alrededor|aproximad\w*|estimamos|probable\w*|tentativ\w*|despues del?|a partir del?|"  # aproximada
           r"ret(?:en|ien|uv)\w*|suspend\w*|congel\w*|bloque\w*|"  # retenida
+          r"deberia\w*|calcula(?:mos|ndo)|intentar\w*|tratar\w*|trata(?:mos|ndo) de|lo posible|en principio|la idea es|ojala|"  # promesa sin certeza
+          rf"espera(?:mos|ndo|n) (?:(?:\w+ ){{0,3}}{PAGAR}|que (?:se|este|quede|salga)|poder|tener|hacer\w*|realizar\w*|concretar\w*|cumplir|(?:\w+ ){{0,2}}\d+)|"
+          rf"quer(?:emos|iamos|riamos) (?:poder )?(?:pagar|girar|transferir|depositar|cancelar|hacer)|quisieramos|"
+          r"descont\w*|(?<!sin )(?<!sin ningun )descuent\w*|entre el|\d+ o (?:el )?\d+|"  # monto o fecha que no es una sola
           # Plazo contado desde otro día: el del contrato corre desde la presentación, y el código no adivina.
           r"desde hoy|dentro de \d+|en \d+ dias|de aqui a \d+ dias|desde (?:esta fecha|la factura)|"
           r"dias\b.{0,40}\b(?:desde|contados|a contar|a partir|despues)|dias mas)\b")
-CONDICION = r"\b(?:si|siempre que|siempre y cuando|sujet[oa]s? a|condicionad\w*|depend\w*|salvo|en cuanto|apenas|cuando|en caso de)\b"
+CONDICION = (r"\b(?:si|siempre que|siempre y cuando|sujet[oa]s? a|condicionad\w*|depend\w*|salvo|en cuanto|apenas|cuando|en caso de|una vez(?! más| mas)|tan pronto)\b|[¿?]|"
+             r"\bprevi[oa] (?:a |al )?(?:la |el |su |nuestra )?(?:aprob|autoriz|visto|revis|confirm|firma|recep|acuerdo|liber|entrega|valid|reuni|sesi|pago)")
+# Pedir acuse de recibo no pone en duda la fecha.
+ACUSE = r"¿(?:me |nos )?(?:pueden |podr[ií]an )?(?:confirm\w+|acus\w+) (?:la |de )?(?:recepci[oó]n|recibo|recibido)\?"
+# Estas valen aunque estén en otra oración.
+EN_OTRA = (r"\b(?:siempre que|siempre y cuando|sujet[oa]s? a|condicionad\w*|depend\w*|en caso de|"
+           r"(?<!hace )falta que)\b")
+SIN_APROBAR = r"\b(?:aun|todavia) no (?:\w+ )?(?:confirm|aprob|aprueb|liber|autoriz)\w*"
 SIN_ANO_MAX = 183  # una fecha sin año a más de seis meses suele ser un error o una fecha pasada
 
 
@@ -70,6 +83,15 @@ def lo_nombra(texto, cobro):
     return bool(n) and bool(re.search(rf"(?<![\d/.-])0*{n}(?!\d|[/.-]\d|(?:o|º)? de \w| dias)", _normal(texto)))
 
 
+def _sin_aprobar(texto, cobro):
+    """¿Algo sigue sin aprobarse? No cuenta la oración que habla solo de otro estado de pago."""
+    for o in re.split(r"[.;\n]+", texto):
+        nombrados = re.findall(r"\b(?:ep|estado de pago) ?(?:n[°º]? ?)?0*(\d+)", _normal(o))
+        if re.search(SIN_APROBAR, _normal(o)) and (not nombrados or lo_nombra(o, cobro)):
+            return True
+    return False
+
+
 class SinLectura(Exception):
     """El modelo no respondió a tiempo. La persona puede escribir los días y seguir."""
 
@@ -95,8 +117,9 @@ def interpretar(texto, pendientes, hoy):
     if _normal(frase) not in _normal(texto) or _normal(trozo) not in _normal(frase):
         raise ValueError("No pude comprobar la fecha en el texto del correo")
     # La condición se busca con tildes («si» no es «sí»). Las más claras valen aunque estén en otra oración.
-    if (re.search(DUDOSO, _normal(frase)) or re.search(CONDICION, unicodedata.normalize("NFC", frase).lower())
-            or re.search(r"\b(?:siempre que|siempre y cuando|sujet[oa]s? a|condicionad\w*|depend\w*|en caso de)\b", _normal(texto))):
+    dicho = re.sub(ACUSE, " ", unicodedata.normalize("NFC", frase).lower())
+    if (re.search(DUDOSO, _normal(dicho)) or re.search(CONDICION, dicho)
+            or re.search(EN_OTRA, _normal(texto)) or _sin_aprobar(texto, cobro)):
         raise ValueError("El correo no deja clara la fecha del pago completo. Léelo y anota el cobro a mano")
     fecha = leer_fecha(trozo, pendientes[cobro], hoy)
     if not fecha or not pendientes[cobro] <= fecha <= hoy + timedelta(days=365):

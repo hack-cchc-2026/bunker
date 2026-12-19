@@ -159,6 +159,9 @@ def resumen(e, obra):
     texto += f" Recomiendo: {o['nombre'].lower()}{plazo}. "
     texto += "La caja llega justo a cero. " if o["constructora"]["saldo_peor"] < 0.5 else \
              f"La caja no baja de {_plata(o['constructora']['saldo_peor'])}. "
+    otro = o["contratista"]
+    if otro and otro["sin_caja"]:  # la regla no lo hunde más, pero la persona debe saberlo antes de decidir
+        costo += f" Ojo: el contratista ya estaba sin caja y sigue así desde {otro['sin_caja']}."
     return texto + costo
 
 
@@ -377,5 +380,8 @@ def responder(grafo, aviso, acepta, persona, motivo=None):
     if not persona.strip():
         raise ValueError("Falta quién anota la respuesta")
     e = _retomar(grafo, aviso, "respuesta", {"acepta": acepta, "persona": persona.strip(), "motivo": motivo}, acepta)
+    if e["resultado"] == "sin_problema":  # no aceptaron, pero con la caja de hoy ya alcanza: el caso terminó
+        with datos.conectar() as con:
+            con.execute("update bunker.avisos set propuesta = propuesta || '{\"seguimiento\": \"reemplazado\"}' where id = %s", (aviso,))
     nuevo = e["aviso"] if e["aviso"] != aviso else None
     return {"aviso": aviso, "resultado": e["resultado"], "aviso_nuevo": nuevo, "recomendada": e["opcion"] if nuevo else None}

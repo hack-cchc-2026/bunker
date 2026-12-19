@@ -73,13 +73,16 @@ function formDecision(p) {
     ${propia ? `<label for="mensaje">Mensaje para ${DESTINO[elegida]}. Puedes corregirlo</label><textarea id="mensaje" maxlength="2000" required>${esc(corregido ?? p.mensaje)}</textarea>`
       : elegida ? `<p>Elegiste otra opción. Al aprobar, el agente redacta el mensaje para ${DESTINO[elegida]} y podrás leerlo antes de enviarlo.</p>` : '<p>Ninguna opción alcanza por sí sola. Elige una o rechaza.</p>'}
     ${campoNombre}<label for="motivo">Motivo (obligatorio si rechazas)</label><input id="motivo" maxlength="300">
-    <div class="botones"><button class="pri" value="aprobar" ${elegida ? '' : 'disabled'}>Aprobar esta opción</button><button value="rechazar">Rechazar todo</button></div>
-    <p><small>Aprobar no envía nada ni cambia la proyección. Eso ocurre cuando confirmes la respuesta.</small></p></form></section>`;
+    <div class="botones"><button class="pri" value="aprobar" ${elegida && !cajaCambio(aviso) ? '' : 'disabled'}>Aprobar esta opción</button><button value="rechazar">Rechazar todo</button></div>
+    <p>${cajaCambio(aviso) ? `<b>${YA_NO} aprobar.</b> Calcula de nuevo aquí abajo.` : '<small>Aprobar no envía nada ni cambia la proyección. Eso ocurre cuando confirmes la respuesta.</small>'}</p></form></section>`;
 }
 function formRespuesta(p) {
+  const trabada = p.seguimiento === 'no_aceptado';   // se anotó que no, y algo falló antes de proponer lo que sigue
+  const nota = trabada ? '<b>Quedó anotado que no aceptaron, pero falta la propuesta que sigue.</b> Aprieta «No aceptaron» para reintentar, o calcula de nuevo aquí abajo.'
+    : cajaCambio(aviso) ? `<b>${YA_NO} aplicar.</b> Calcula de nuevo aquí abajo. Si no aceptaron, anótalo.` : '';
   return `<section class="panel"><h2>Mensaje listo para ${DESTINO[p.opcion]}</h2><p class="borrador">${esc(p.mensaje)}</p>
     <button id="copiar" type="button">Copiar mensaje</button><p>Aprobó <b>${esc(aviso.decidido_por)}</b>. Envíalo tú y anota aquí qué respondieron.</p>
-    <form id="responder">${campoNombre}<div class="botones"><button class="pri" value="si">Aceptaron</button><button value="no">No aceptaron</button></div></form></section>`;
+    <form id="responder">${nota && `<p>${nota}</p>`}${campoNombre}<div class="botones"><button class="pri" value="si" ${nota ? 'disabled' : ''}>Aceptaron</button><button value="no">No aceptaron</button></div></form></section>`;
 }
 function formEvento(texto, boton, dias = 75) {
   return `<section class="panel"><h2>${texto}</h2><form id="evento"><label for="dias">¿A cuántos días avisó que pagará la inmobiliaria?</label>
@@ -96,9 +99,11 @@ function formCorreo(cobro) {
 
 // Ya aprobado, pedir otra propuesta dejaría este caso sin cerrar: solo se ofrece si la caja cambió y ya no se puede aplicar.
 const cajaCambio = a => a.vigente === false;   // lo dice el agente: compara la obra y el contratista
+const YA_NO = 'La caja cambió después de esta propuesta, así que ya no se puede';
 
 function pintar() {
-  const p = aviso?.propuesta, main = $('#consejo');
+  // Una propuesta reemplazada ya terminó: se muestra la caja de hoy.
+  const p = aviso?.propuesta.seguimiento === 'reemplazado' ? null : aviso?.propuesta, main = $('#consejo');
   if (!p || p.seguimiento === 'cerrado') {
     const c = obra.caja;
     main.innerHTML = `<div><h1>${esc(obra.nombre)}: ${c.mes_sin_caja ? 'falta caja' : 'la caja alcanza'}</h1>
@@ -106,14 +111,17 @@ function pintar() {
       <div class="dos">${grafico('Caja de la constructora', [['Proyección vigente', VERDE, c.meses]])}${obra.cobro ? formCorreo(obra.cobro) : formEvento('¿Cambió el plazo de pago?', 'Ver qué pasa')}</div>`;
   } else {
     const fija = p.seguimiento !== 'espera_decision', listo = p.seguimiento === 'aplicado', s = p.sin_actuar;
+    const recalcula = !fija || cajaCambio(aviso) || p.seguimiento === 'no_aceptado';
     const titulo = listo ? 'Acuerdo aplicado a la proyección' : fija ? 'Esperando la respuesta' : `Falta caja desde ${esc(s.sin_caja)}`;
     main.innerHTML = `<div><h1>${titulo}</h1><p>${listo ? `${esc(p.opciones.find(o => o.id === p.opcion)?.nombre)}. Lo aprobó <b>${esc(aviso.decidido_por)}</b>. La respuesta la anotó <b>${esc(p.respuesta?.persona)}</b>.` : esc(aviso.mensaje)}</p></div>
       <div class="dos" id="curvas">${curvas(p)}</div>${lista(p, fija)}
       ${listo ? formEvento('¿Volvió a cambiar el plazo?', 'Calcular de nuevo') : fija ? formRespuesta(p) : `<div id="accion">${formDecision(p)}</div>`}
-      ${listo || (fija && !cajaCambio(aviso)) ? '' : `<details ${fija ? 'open' : ''}><summary>¿Cambió el plazo o la caja? Calcular de nuevo</summary>${formEvento('Reemplazar esta propuesta', 'Calcular de nuevo', p.evento.dias_pago)}</details>`}`;
+      ${listo || !recalcula ? '' : `<details ${fija || cajaCambio(aviso) ? 'open' : ''}><summary>¿Cambió el plazo o la caja? Calcular de nuevo</summary>${formEvento('Reemplazar esta propuesta', 'Calcular de nuevo', p.evento.dias_pago)}</details>`}`;
   }
 }
 
+// El cálculo terminó bien y cerró el caso: lo cambió esta misma persona, no otra.
+const final = texto => Object.assign(new Error(texto), {final: true});
 // Una sola acción a la vez. Si algo falla, se lee el estado real: si otra persona ya decidió, se muestra; si no, queda lo escrito.
 async function hacer(boton, texto, accion) {
   if (ocupado) return;
@@ -123,7 +131,7 @@ async function hacer(boton, texto, accion) {
   catch (e) { const previo = aviso && `${aviso.id} ${aviso.propuesta.seguimiento}`;
     await cargar(true).catch(() => {});
     const otro = aviso && previo !== `${aviso.id} ${aviso.propuesta.seguimiento}`;
-    falla(otro ? new Error('Otra persona ya decidió o cambió este caso. Esto es lo que quedó.') : e); boton.textContent = antes; }
+    falla(otro && !e.final ? new Error('Otra persona ya decidió o cambió este caso. Esto es lo que quedó.') : e); boton.textContent = antes; }
   finally { ocupado = false; $('#consejo').inert = false; }
 }
 // Enter no decide: el navegador usaría el primer botón, que es aprobar.
@@ -150,7 +158,7 @@ $('#consejo').onsubmit = ev => {
     const texto = $('#texto').value.trim();
     return hacer(b, 'Leyendo el correo…', async () => {
       const r = await pedir(`${AGENTES}/proyectos/${encodeURIComponent(OBRA)}/correos`, {texto});
-      if (r.resultado === 'sin_problema') throw new Error(`Leí «${r.frase}». Aun así la caja alcanza: no hay nada que decidir.`);
+      if (r.resultado === 'sin_problema') throw final(`Leí «${r.frase}». Aun así la caja alcanza: no hay nada que decidir.`);
       if (r.resultado === 'sin_novedad') throw new Error(`Leí «${r.frase}». No cambia el plazo que ya conocíamos.`);
     });
   }
@@ -159,7 +167,7 @@ $('#consejo').onsubmit = ev => {
     return hacer(b, 'Calculando y redactando…', async () => {
       const compra = obra.partidas.some(x => x.id === COMPRA) ? COMPRA : null;
       const r = await pedir(`${AGENTES}/proyectos/${encodeURIComponent(OBRA)}/consejero`, {dias_pago: dias, contratista: obra.contratista, compra_partida: compra});
-      if (r.resultado === 'sin_problema') throw new Error(`Con pago a ${dias} días la caja igual alcanza. No hay nada que decidir.`);
+      if (r.resultado === 'sin_problema') throw final(`Con pago a ${dias} días la caja igual alcanza. No hay nada que decidir.`);
     });
   }
   if (!persona) return falla(new Error('Escribe tu nombre.'));
@@ -176,7 +184,7 @@ $('#consejo').onsubmit = ev => {
 };
 
 function falla(e) { $('#error').hidden = false; $('#error').textContent = e.message === 'Failed to fetch' ? 'No hay conexión con Bunker. Revisa los puertos 19005 y 19007 y recarga.' : e.message; scrollTo(0, 0); }
-const estadoDe = a => a && `${a.id} ${a.propuesta.seguimiento} ${a.propuesta.seguimiento === 'espera_respuesta' && cajaCambio(a)}`;
+const estadoDe = a => a && `${a.id} ${a.propuesta.seguimiento} ${cajaCambio(a)}`;
 async function cargar(soloSiCambio) {
   const id = encodeURIComponent(OBRA), previo = obra && estadoDe(aviso);
   const [o, caja, avisos, obras, cobros] = await Promise.all([pedir(`${API}/proyectos/${id}`), pedir(`${API}/proyectos/${id}/caja`), pedir(`${AGENTES}/avisos?proyecto=${id}`), pedir(`${API}/proyectos`),
@@ -185,8 +193,12 @@ async function cargar(soloSiCambio) {
     cobro: cobros.find(x => !x.pagado && !x.pago_anunciado) ?? null};
   const nuevo = avisos.find(a => a.propuesta?.agente === 'consejero') ?? null;   // vienen del más nuevo al más antiguo
   if (soloSiCambio && estadoDe(nuevo) === previo) return;
-  aviso = nuevo; corregido = null;
-  elegida = aviso?.propuesta.opcion;
+  // Si es la misma propuesta y solo cambió la caja, lo que la persona escribió sigue ahí.
+  const misma = nuevo?.id === aviso?.id && nuevo?.propuesta.seguimiento === 'espera_decision' && $('#decidir');
+  const escrito = misma && [$('#persona').value, $('#motivo').value];
+  aviso = nuevo;
+  if (!misma) { corregido = null; elegida = aviso?.propuesta.opcion; }
   pintar();
+  if (escrito) [$('#persona').value, $('#motivo').value] = escrito;
 }
 cargar().catch(e => { $('#consejo').innerHTML = ''; falla(e); });
