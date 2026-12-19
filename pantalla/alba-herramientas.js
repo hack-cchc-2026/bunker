@@ -105,9 +105,11 @@ export function crear({pedir, API, AGENTES, obra, senalar = () => {}, actualizar
     if (ocupada()) return 'La persona está escribiendo su decisión, así que no cambié la propuesta en pantalla.';
     const trabajo = (async () => {
       const obras = await pedir(`${API}/proyectos`), otro = obra.replace(/constructora$/, 'contratista');
-      await pedir(`${AGENTES}/proyectos/${id}/consejero`, {dias_pago: dias, contratista: otro !== obra && obras.some(x => x.id === otro) ? otro : null,
+      const {resultado} = await pedir(`${AGENTES}/proyectos/${id}/consejero`, {dias_pago: dias, contratista: otro !== obra && obras.some(x => x.id === otro) ? otro : null,
         compra_partida: o.partidas?.some(x => x.id === COMPRA) ? COMPRA : null, visto: previo ? `${previo.id} ${p.seguimiento}` : ''});
-      const nuevo = await ultimo();
+      const nuevo = await ultimo(), en = nuevo?.propuesta, pendiente = en && ABIERTOS.includes(en.seguimiento) ? en.evento.dias_pago : null;
+      // Ya hay un cobro anunciado para más tarde: la pregunta no cambia esa alerta, y sus opciones no sirven para este plazo.
+      if (resultado === 'solo_pregunta') return `No guardé nada: fue solo una pregunta. ${pendiente ? `La propuesta pendiente es la de ${pendiente} días` : 'Hay un cobro que se atrasa más'}, y sigue igual. No hay una salida calculada para ${dias} días: no uses la de otro plazo.`;
       await actualizar(); senalar('aviso');
       return nuevo?.propuesta.evento.dias_pago === dias ? contar(nuevo.propuesta, true) : 'Usa ver_opciones para la recomendación.';
     })();
