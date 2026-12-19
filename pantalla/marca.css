@@ -60,3 +60,5 @@ body>footer{padding:0 36px 18px;background:none}
 /* Menú en celular: su propia fila, que se desliza si no cabe */
 @media(max-width:820px){body>header{flex-wrap:wrap;height:auto;padding:12px 14px 10px;row-gap:8px}nav[aria-label=Vistas]{flex-basis:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:0 14px}nav[aria-label=Vistas] a{flex:none;font-size:13.5px;padding:0 8px!important}}
 @media(max-width:700px){.grafico{position:relative}.empresa .cab h2 small::after{content:"Desliza →";display:block}.fila>:first-child{align-self:stretch;display:grid;align-content:center}.contratista .cab>:first-child{display:block}.opcion{column-gap:10px}.opcion .num b{font-size:15px}}
+/* Que se vean todos los enlaces, en dos filas */
+@media(max-width:820px){nav[aria-label=Vistas]{flex-wrap:wrap;overflow:visible}}
