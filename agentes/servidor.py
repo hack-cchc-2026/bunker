@@ -53,6 +53,8 @@ class Consulta(BaseModel):
     compra_alza_anual_pct: float = Field(default=7.7, ge=0, le=200)
     compra_meses: int = Field(default=3, ge=1, le=12)
     tasa_linea_mensual_pct: float = Field(default=0.8, ge=0, le=20)
+    visto: str | None = Field(default=None, max_length=60, description="El caso que muestra la pantalla: «<aviso> <seguimiento>», o vacío "
+                              "si no hay. Si ya cambió, no se calcula nada. Si falta, no se revisa")
 
 
 class Respuesta(BaseModel):
@@ -90,7 +92,7 @@ def revisar(id: Proyecto, q: Quien = Depends(quien)):
 def aconsejar(id: Proyecto, c: Consulta, q: Quien = Depends(quien)):
     """Compara las opciones ante un pago más tardío y deja una recomendación para decidir."""
     d = c.model_dump()
-    fijos = {k: d.pop(k) for k in ("dias_pago", "dias_pactados", "contratista")}
+    fijos = {k: d.pop(k) for k in ("dias_pago", "dias_pactados", "contratista", "visto")}
     if c.contratista:  # el consejo muestra la caja de esa otra obra
         q.exigir("ve", c.contratista)
     with datos.conectar() as con:  # pedir otro deja sin efecto el acuerdo que espera respuesta: lo pide quien puede aprobar

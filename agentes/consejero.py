@@ -297,10 +297,18 @@ def construir(memoria):
 
 
 # --- Uso desde la API ---
-def aconsejar(grafo, proyecto, dias_pago, dias_pactados=None, contratista=None, parametros=None, origen=None):
-    """`origen` viene solo si lo activó un cobro atrasado. En ese caso no puede anular lo que ya aprobó una persona."""
+def aconsejar(grafo, proyecto, dias_pago, dias_pactados=None, contratista=None, parametros=None, origen=None, visto=None):
+    """`origen` viene solo si lo activó un cobro atrasado. En ese caso no puede anular lo que ya aprobó una persona.
+
+    `visto` es el caso que la persona tiene en pantalla: así una pestaña vieja no anula un acuerdo que no muestra.
+    """
     with datos.conectar() as con:
         _bloquear(con, proyecto)
+        if visto is not None:
+            a = con.execute("select concat(id, ' ', propuesta->>'seguimiento') as caso from bunker.avisos where proyecto = %s "
+                            "and propuesta->>'agente' = 'consejero' order by id desc limit 1", (proyecto,)).fetchone()
+            if visto != (a["caso"] if a else ""):
+                raise Conflicto("Este caso cambió mientras lo mirabas. Revisa cómo quedó antes de calcular de nuevo")
         if origen:
             a = con.execute("update bunker.avisos set propuesta = propuesta || jsonb_build_object('atraso_mayor', %s::jsonb) "
                             "where proyecto = %s and propuesta->>'agente' = 'consejero' "
@@ -348,6 +356,8 @@ def _retomar(grafo, aviso, clave, valor, exige_vigente):
             s = grafo.get_state(cfg)
             if s.values.get("aviso") == aviso and s.next and s.next[0] in ("anotar_respuesta", "comparar", "redactar", "proponer"):
                 return grafo.invoke(None, cfg)  # ya estaba anotado; faltó proponer lo que sigue
+            if s.values.get("aviso") == aviso and not s.next and s.values.get("resultado") == "sin_problema":
+                return s.values  # la caja ya alcanzaba; faltó cerrar el caso
         if pr["seguimiento"] != f"espera_{clave}":
             raise Conflicto(f"El consejo {aviso} no está esperando eso: {a['estado']}, {pr['seguimiento']}")
         if exige_vigente and _huellas(con, a["proyecto"], pr.get("contratista")) != pr["huella"]:
