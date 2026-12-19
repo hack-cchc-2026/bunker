@@ -8,19 +8,35 @@ from app.corridas import VIGENCIA, Corridas, PermisoInvalido
 from fastapi.testclient import TestClient
 
 S, B = "s" * 32, "b" * 32
+AGENTES = {n: n.ljust(32, "x") for n in ("caja", "financiamiento", "contratos", "supervisor", "sin_archivo")}
 
 
 class Datos(unittest.TestCase):
     def setUp(self):
-        self.enterContext(patch.dict(os.environ, {"BUNKER_LLAVES": f"orquestador:{S},buzon:{B}"}))
+        self.enterContext(patch.dict(os.environ, {"BUNKER_LLAVES": f"orquestador:{S},buzon:{B}," + ",".join(f"{n}:{x}" for n, x in AGENTES.items())}))
         self.enterContext(patch.dict(main.casos._avisos, clear=True))
         self.web = TestClient(main.app)
 
     def abrir(self, agente, tenant="constructora-demo", obra="edificio"):
-        return self.web.post("/v1/corridas", json={"tenant_id": tenant, "obra_id": obra, "agente": agente}, headers={"X-Bunker-Llave": S})
+        r = self.web.post("/v1/corridas", json={"tenant_id": tenant, "obra_id": obra, "agente": agente}, headers={"X-Bunker-Llave": S})
+        self.dueno = {**getattr(self, "dueno", {}), r.json().get("permiso"): agente}
+        return r
 
-    def con(self, c):
-        return {"Authorization": f"Bearer {c['permiso']}"}
+    def con(self, c, quien=None):
+        return {"Authorization": f"Bearer {c['permiso']}", "X-Bunker-Llave": AGENTES[quien or self.dueno[c["permiso"]]]}
+
+    def test_un_permiso_prestado_no_sirve(self):
+        c = self.abrir("contratos").json()
+        for quien in ("caja", "supervisor"):
+            self.assertEqual(self.web.get("/v1/tema", headers=self.con(c, quien)).status_code, 403)
+        self.assertEqual(self.web.get("/v1/tema", headers={**self.con(c), "X-Bunker-Llave": S}).status_code, 403)
+        self.assertEqual(self.web.get("/v1/tema", headers={"Authorization": f"Bearer {c['permiso']}"}).status_code, 401)
+        self.assertEqual(self.web.get("/v1/tema", headers=self.con(c)).status_code, 200)
+
+    def test_un_correo_puede_empeorar_el_aviso_pero_no_mejorarlo(self):
+        self.assertEqual(self.avisar(dias_avisados=60).status_code, 422)
+        self.assertEqual(main.casos._avisos, {})
+        self.assertEqual(self.avisar(dias_avisados=75).status_code, 201)
 
     def test_cada_empresa_ve_lo_suyo(self):
         for tenant, dias in (("constructora-demo", 75), ("constructora-dos", 30)):
@@ -59,7 +75,7 @@ class Datos(unittest.TestCase):
 
     def avisar(self, llave=B, **mas):
         return self.web.post("/v1/avisos-de-pago", headers={"X-Bunker-Llave": llave}, json={
-            "tenant_id": "constructora-demo", "obra_id": "edificio", "dias_avisados": 50, "fecha_aviso": "2026-12-19", "documento": "Correo", **mas})
+            "tenant_id": "constructora-demo", "obra_id": "edificio", "dias_avisados": 80, "fecha_aviso": "2026-12-19", "documento": "Correo", **mas})
 
     def test_un_aviso_de_pago_cambia_caja_y_financiamiento_con_su_respaldo(self):
         ver = lambda agente, **de: self.web.get("/v1/tema", headers=self.con(self.abrir(agente, **de).json())).json()
@@ -67,13 +83,13 @@ class Datos(unittest.TestCase):
         self.assertEqual(self.avisar().status_code, 201)
         for tema in ("caja", "financiamiento"):
             r = ver(tema)
-            self.assertEqual(r["datos"]["pago"], {"fecha_aviso": "2026-12-19", "dias_pactados": 30, "dias_avisados": 50})
+            self.assertEqual(r["datos"]["pago"], {"fecha_aviso": "2026-12-19", "dias_pactados": 30, "dias_avisados": 80})
             self.assertNotEqual(r["actualizado"], antes["actualizado"])
             s = self.web.get("/v1/respaldo", params={"ref": f"{tema}/pago/dias_avisados"}, headers=self.con(self.abrir("supervisor").json())).json()
-            self.assertEqual(s["respaldo"], {"valor": 50, "documento": "Correo"})
+            self.assertEqual(s["respaldo"], {"valor": 80, "documento": "Correo"})
         self.assertEqual(ver("contratos")["datos"], contratos)  # lo pactado no cambia por un correo
         self.assertEqual(ver("caja", tenant="constructora-dos")["datos"]["pago"]["dias_avisados"], 30)
-        self.avisar(dias_avisados=40)
+        self.avisar(dias_avisados=90)
         self.assertEqual(ver("caja")["datos"]["pago"], ver("financiamiento")["datos"]["pago"])
 
     def test_los_ejemplos_dicen_el_mismo_pago_en_caja_y_financiamiento(self):
@@ -99,7 +115,7 @@ class Datos(unittest.TestCase):
         self.assertEqual(self.avisar(llave=S).status_code, 403)
         self.assertEqual(self.web.post("/v1/corridas", json={"tenant_id": "constructora-demo", "obra_id": "edificio", "agente": "caja"}, headers={"X-Bunker-Llave": B}).status_code, 403)
         self.assertEqual(self.avisar(obra_id="nadie").status_code, 404)
-        for malo in ({"dias_avisados": 0}, {"dias_avisados": 366}, {"dias_avisados": "50"}, {"dias_pactados": 50}):
+        for malo in ({"dias_avisados": 0}, {"dias_avisados": 366}, {"dias_avisados": "80"}, {"dias_pactados": 50}):
             self.assertEqual(self.avisar(**malo).status_code, 422)
         with patch.object(main.casos, "tema", return_value=(None, None)):
             self.assertEqual(self.avisar().status_code, 409)

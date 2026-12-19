@@ -25,7 +25,7 @@ def crear(servicio, **mas):
 
 def pedir_tema(permiso_corrida):
     """El agente pide los datos de su corrida. No dice de qué empresa: eso ya está en el permiso."""
-    return llamar("GET", os.environ["BUNKER_DATOS_URL"] + "/v1/tema", "datos", permiso=permiso_corrida)
+    return llamar("GET", os.environ["BUNKER_DATOS_URL"] + "/v1/tema", "datos", permiso=permiso_corrida, llave=os.environ["BUNKER_DATOS_LLAVE"])
 
 
 def comprobar_corrida(entrada, tema):

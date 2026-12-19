@@ -22,6 +22,7 @@ No adivina, y no cambia nada, si:
 
 ## Límites
 - No está conectado a una casilla: alguien le pasa el correo, y no comprueba quién lo mandó. Antes de usarlo de verdad hay que hacerlo.
+- Un correo sin confirmar puede empeorar el aviso de pago, nunca mejorarlo. Si dice que pagarán antes, nada cambia y una persona debe confirmarlo. Falta la pantalla para hacerlo.
 - Los correos y el dato viven en memoria: al reiniciar se pierden. Guarda los últimos 100 de cada empresa.
 - Vale el último correo que llegó, aunque su fecha sea anterior.
 - Las reglas conocen frases comunes. Una redacción rara queda sin leer, y una que no previmos podría leerse mal: la persona ve el correo y los días que se leyeron.

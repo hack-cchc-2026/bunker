@@ -14,7 +14,7 @@ app = crear("supervisor")
 @app.post("/v1/contrastar")
 def revisar(pedido: Contraste, _=Depends(solo("orquestador")), p: str = Depends(permiso)) -> Veredicto:
     def buscar(ref):
-        r = llamar("GET", os.environ["BUNKER_DATOS_URL"] + "/v1/respaldo", "datos", permiso=p, params={"ref": ref})
+        r = llamar("GET", os.environ["BUNKER_DATOS_URL"] + "/v1/respaldo", "datos", permiso=p, llave=os.environ["BUNKER_DATOS_LLAVE"], params={"ref": ref})
         if r["run_id"] != pedido.run_id:
             raise HTTPException(403, "El permiso es de otra corrida")
         return r["respaldo"]
