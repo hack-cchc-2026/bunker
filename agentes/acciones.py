@@ -40,6 +40,7 @@ NOTAS = {
                   "lo demás es tiempo para aprobarlo. Si pagan después, corresponde interés y una comisión de 1 % del saldo.",
     "traspaso": "Si la constructora es grande y el contratista es de menor tamaño, la ley no permite acordar un pago a más de "
                 "30 días desde la factura, salvo excepciones que lo beneficien.",
+    "linea": "Supone que el banco presta todo el monto. Con un cupo menor no alcanza.",
 }
 
 
