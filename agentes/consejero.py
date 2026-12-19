@@ -332,9 +332,11 @@ def aconsejar(grafo, proyecto, dias_pago, dias_pactados=None, contratista=None, 
         # Si un cobro se atrasa más que esto, anunciado o detectado, es solo una pregunta: se responde, y la alerta no cambia.
         u = con.execute("select propuesta->>'seguimiento' as paso from bunker.avisos where proyecto = %s "
                         "and propuesta->>'agente' = 'consejero' order by id desc limit 1", (proyecto,)).fetchone()
-        if not origen and u and u["paso"] in ("cerrado", "espera_decision", "espera_respuesta", "no_aceptado") and con.execute(
-                "select 1 from bunker.cobros where proyecto = %s and pagado is null and least(coalesce(pago_anunciado - presentado, dias_consultados), 365) > %s limit 1",
-                (proyecto, dias_pago)).fetchone():  # 365 es el tope de una consulta
+        # Con 365, el tope de una consulta, siempre se calcula. Una fecha anunciada que ya venció no tapa el atraso detectado.
+        if not origen and dias_pago < 365 and u and u["paso"] in ("cerrado", "espera_decision") and con.execute(
+                "select 1 from bunker.cobros where proyecto = %s and pagado is null and case when pago_anunciado >= current_date "
+                "then pago_anunciado - presentado else greatest(pago_anunciado - presentado, dias_consultados) end > %s limit 1",
+                (proyecto, dias_pago)).fetchone():
             c = comparar({"proyecto": proyecto, "contratista": contratista, "parametros": parametros or {}, "descartadas": [], "evento": evento})
             return {"proyecto": proyecto, "resultado": "solo_pregunta", "aviso": None, "recomendada": None,
                     "sin_actuar": {k: c["comparacion"]["sin_actuar"][k] for k in ("saldo_peor", "mes_peor", "sin_caja")}}
