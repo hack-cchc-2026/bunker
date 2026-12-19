@@ -19,9 +19,10 @@ export function diasEn(texto) {
 /** Reglas primero: rápidas y predecibles en vivo. Null si no calza ninguna, y ahí se consulta al modelo. */
 export function entender(texto) {
   const t = plano(texto), dias = diasEn(texto), es = r => r.test(t);
-  if (es(/\b(callate|calla|silencio|para|detente|basta)\b/)) return {accion: 'callar'};
+  // «Para» suelto es una orden; «opciones para esta obra», no.
+  if (es(/\b(callate|calla|silencio|detente|basta)\b/) || es(/^\W*(oye )?(alba\W+)?para(te)?( ya| ahi| por favor| alba)*\W*$/)) return {accion: 'callar'};
   // Decidir es de una persona. Va antes que el resto: «aprueba el calendario» no es «muéstrame el calendario».
-  if (es(/\b(aprueb\w*|aprob\w*|rechaz\w*|envia\w*|manda\w*|firma\w*|transfier\w*|acept\w*|paga(le|les)\b)/)) return {accion: 'decidir'};
+  if (es(/\b(aprueb\w*|aprob\w*|rechaz\w*|envia\w*|manda(r|le|les|lo|selo)?\b|firma\w*|transfier\w*|acept\w*|paga(le|les)\b)/)) return {accion: 'decidir'};
   if (es(/\b(linea|credito|banco|prestamo)\b/)) return {accion: 'linea'};
   if (es(/\b(compr\w+|anticipad\w+|terminaciones|adelantar)\b/)) return {accion: 'compra'};
   if (es(/\b(contratistas?|subcontratistas?|proveedores|electrico)\b/))
@@ -80,6 +81,7 @@ export function estado(obra, p, quien = '') {
 }
 
 export const FRASES = {
+  firmando: 'Ya empezaste a escribir tu decisión, así que no cambio nada. Si quieres otra opción, márcala tú.',
   ayuda: 'Soy Alba. Miro la caja de la obra y te muestro qué pasa si algo cambia. Pregúntame cómo estamos, qué pasa si te pagan a 75 días, o qué opción te conviene.',
   decidir: '[[decision]]Eso lo decides tú. Yo no apruebo, no rechazo y no envío nada. Escribe tu nombre y usa el botón.',
   noEntendi: 'No te entendí. Puedes preguntarme cómo estamos, por una opción, o qué pasa si te pagan más tarde.',
