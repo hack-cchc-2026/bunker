@@ -20,9 +20,7 @@ DOC, LAMINA = RAIZ / "docs" / "cifras.md", RAIZ / "docs" / "img" / "problema-y-v
 EVENTO = {"dias_pactados": 30, "dias_pago": 75}
 COMPRA = {"compra_partida": "materiales__terminaciones_out"}
 TASAS = (0.6, 0.8, 1.0, 1.5)  # % mensual
-# Interés máximo convencional, pesos no reajustables, 90 días o más. CMF, Diario Oficial del 15-12-2026, CVE 2918444.
-CORTE_UF, MAXIMA_GRANDE, MAXIMA_CHICA = 5000, 10.05, 30.03  # UF, % anual sobre y bajo el corte
-FUENTE_TASA = "https://www.diariooficial.interior.gob.cl/publicaciones/2026/12/15/44624/01/2918444.pdf"
+MAXIMA_GRANDE, FUENTE_TASA = acciones.TASA_LEGAL["anual_sobre"], acciones.TASA_LEGAL["enlace"]
 
 # Un supuesto cambia y el resto queda igual. Valores elegidos por el equipo para tensionar, no son pronósticos.
 CAMBIOS = [
@@ -70,11 +68,6 @@ def linea(tasa):
     return next(x for x in opciones(tasa_linea_mensual_pct=tasa)["opciones"] if x["id"] == "linea")
 
 
-def maxima_mensual(monto):
-    """Tasa mensual más alta que permite la ley para una deuda de `monto` millones de pesos."""
-    return (MAXIMA_GRANDE if monto * 1e6 / edificio.UF_HOY > CORTE_UF else MAXIMA_CHICA) / 12
-
-
 def documento():
     r, filas = opciones(), sensibilidad()
     o = {x["id"]: x for x in r["opciones"]}
@@ -120,7 +113,7 @@ def documento():
         "## La línea de crédito según la tasa", "",
         "| Tasa mensual | Costo | ¿Se puede cobrar por ese monto? |", "|---|---|---|",
         *(f"| {str(t).replace('.', ',')} % | {m(linea(t)['costo'])} | "
-          f"{'Sí' if t <= maxima_mensual(linea(t)['datos']['monto']) else 'No: supera el máximo legal'} |" for t in TASAS), "",
+          f"{'Sí' if t <= acciones.tasa_maxima(linea(t)['datos']['monto']) else 'No: supera el máximo legal'} |" for t in TASAS), "",
         f"- La demo usa {str(acciones.PARAMETROS['tasa_linea_mensual_pct']).replace('.', ',')} % mensual, un supuesto del equipo. "
         + "La línea equivale a unas " + f"{round(o['linea']['datos']['monto'] * 1e6 / edificio.UF_HOY, -2):,.0f} UF.".replace(",", "."),
         f"- Sobre 5.000 UF, el máximo es {str(MAXIMA_GRANDE).replace('.', ',')} % anual, cerca de {MAXIMA_GRANDE / 12:.2f} % mensual, ".replace(".", ",").replace("5,000", "5.000")
