@@ -10,6 +10,7 @@ const NOMBRE = {caja: 'Caja', financiamiento: 'Financiamiento', contratos: 'Cont
 const CINCO = ['caja', 'financiamiento', 'contratos', 'materiales', 'planificacion'];
 const TEMA = {financiamiento: 'cómo financiarse', obra: 'cómo van las obras', detalle: 'un problema de la obra', cosa: 'un problema de la obra', explicar: 'por qué pasa', macro: 'el informe de la Cámara', borradores: 'los borradores',
   esperar: 'dejarlo para después', aprobar: 'aprobar', rechazar: 'rechazar', saludo: 'un saludo', sin_dato: 'un dato que Bunker no tiene', seguimiento: 'sigue lo anterior', decision: 'responde a lo que Alba preguntó'};
+const REPOSO = id => id === 'gerente' ? 'Espera el aviso de Alba' : 'Descansando';   // el gerente es la persona que decide, no un agente
 const COLOR = {trabaja: '#ffd24a', hecho: '#5fe3bf', duda: '#ffd24a', falla: '#ff4d2e'};
 const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const cuantos = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
@@ -20,7 +21,7 @@ const hora = t => new Date(t).toLocaleTimeString('es-CL', {hour: '2-digit', minu
 
 const etiquetas = Object.fromEntries(Object.entries(NOMBRE).map(([id, n]) => {
   const e = nodo('div', '', {quien: id, estado: 'quieto'}); e.className = 'etq';
-  e.append(nodo('b', n), nodo('span', 'Descansando')); $('#etiquetas').append(e); return [id, e];
+  e.append(nodo('b', n), nodo('span', REPOSO(id))); $('#etiquetas').append(e); return [id, e];
 }));
 let escena, obras = {}, historias = [], ultima = [], vistas = null, tocando = false, apurado = false;
 const cola = [], abiertas = new Map();
@@ -46,13 +47,13 @@ const apurar = [];
 function poner(id, estado, texto, chico) {
   const e = etiquetas[id]; e.dataset.estado = estado; e.children[1].textContent = junto(texto);
   e.children[2]?.remove(); if (chico) { const s = nodo('small', chico.texto); if (chico.duda) s.dataset.duda = ''; e.append(s); }
-  escena.poner(id, {trabaja: estado === 'trabaja', duerme: estado === 'quieto', luz: COLOR[estado] ?? null});
+  escena.poner(id, {trabaja: estado === 'trabaja', duerme: estado === 'quieto' && id !== 'gerente', luz: COLOR[estado] ?? null});
 }
 const gesto = (id, pose) => escena.poner(id, {pose});
 function trabajar(id, texto, pose = 'teclea') { poner(id, 'trabaja', texto); gesto(id, pose); }
 function terminar(id, estado, texto, chico) { poner(id, estado, texto, chico); gesto(id, 'descansa'); }
 function limpiar() {
-  escena.reiniciar(); for (const id in NOMBRE) poner(id, 'quieto', 'Descansando'); $('#relato').replaceChildren();
+  escena.reiniciar(); for (const id in NOMBRE) poner(id, 'quieto', REPOSO(id)); $('#relato').replaceChildren();
 }
 function paso(texto, {tono = 'ok', ms} = {}) {
   const li = nodo('li', texto, {tono});
@@ -174,7 +175,7 @@ async function saludo(h) {
   poner('alba', 'trabaja', 'Va donde el gerente'); await escena.ir('alba', 'gerente');
   poner('alba', 'hecho', `«${h.fin.resumen}»`); etiquetas.alba.classList.remove('anda'); gesto('gerente', 'lee'); poner('gerente', 'hecho', 'Escucha a Alba');
   paso(`Alba habló primero, al abrirse la conversación: «${h.fin.resumen}»`, {ms: h.fin.ms}); await espera(2600);
-  gesto('gerente', 'descansa'); await escena.volver('alba');
+  terminar('gerente', 'duda', 'Decide'); await escena.volver('alba');
 }
 
 async function pregunta(h) {
@@ -188,7 +189,7 @@ async function pregunta(h) {
   await espera(1100);
   await consultar(h, false);
   poner('alba', 'trabaja', 'Responde'); await escena.ir('alba', 'gerente'); etiquetas.alba.classList.remove('anda');
-  terminar('gerente', 'hecho', borradores ? `${cuantos(borradores, 'borrador', 'borradores')} para revisar` : confirma ? 'Debe confirmar' : 'Tiene la respuesta');
+  terminar('gerente', confirma ? 'duda' : 'hecho', borradores ? `${cuantos(borradores, 'borrador', 'borradores')} para revisar` : confirma ? 'Decide' : 'Tiene la respuesta');
   poner('alba', 'hecho', borradores ? `Dejó ${cuantos(borradores, 'borrador', 'borradores')}` : confirma ? 'Pide confirmar' : 'Respondió');
   paso(borradores ? `Alba dejó ${cuantos(borradores, 'borrador', 'borradores')} para copiar. Nada se envía.` : confirma ? 'Alba pidió confirmar antes de registrar. Todavía no se decide nada.' : 'Alba le respondió al gerente.');
   if (!consultados.length) paso('No consultó a ninguno de los cinco agentes.', {tono: 'nota'});

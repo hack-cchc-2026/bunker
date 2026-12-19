@@ -312,7 +312,7 @@ export async function oficina(canvas, etiquetas, {quieto = false, ritmo = 1} = {
     },
     apurar(si) { rapido = si; },
     reiniciar() {
-      for (const p of Object.values(gente)) { p.ruta && (p.ruta = null, p.llego()); Object.assign(p, {c: PUESTOS[p.id].c + .5, f: PUESTOS[p.id].f + .5, mira: ABAJO, pose: 'descansa', sentado: true, lleva: null, trabaja: false, duerme: true, luz: null, aparte: false}); p.etiqueta.classList.remove('anda', 'visita'); }
+      for (const p of Object.values(gente)) { p.ruta && (p.ruta = null, p.llego()); Object.assign(p, {c: PUESTOS[p.id].c + .5, f: PUESTOS[p.id].f + .5, mira: ABAJO, pose: 'descansa', sentado: true, lleva: null, trabaja: false, duerme: p.id !== 'gerente', luz: null, aparte: false}); p.etiqueta.classList.remove('anda', 'visita'); }
       for (const v of vuelos.splice(0)) v.llego();
     },
     /** Para las pruebas: las visitas que alguien no puede alcanzar caminando. */

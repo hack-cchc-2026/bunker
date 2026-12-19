@@ -90,11 +90,14 @@ class Oficina(unittest.TestCase):
         self.b.correo("Pagaremos a 75 días.")
         self.abrir()
         expect(self.pg.locator("#relato")).to_contain_text("Puedes repetirlo")  # al recargar no se anima sola una historia vieja
+        gerente = self.pg.locator("[data-quien=gerente] span")
+        expect(gerente).to_have_text("Espera el aviso de Alba")  # es una persona que decide: no descansa como un agente
         self.pg.get_by_role("button", name="Repetir lo último").click()
         self.contado("Llegó un correo")
         for frase in ("¿Hago factoring o pongo caja propia?", "apruébalo"):
             self.b.decir(frase)
             self.contado("Una pregunta a Alba")
+        expect(gerente).to_have_text("Decide")  # Alba pidió confirmar
         expect(self.pg.locator("#relato")).to_contain_text("Todavía no se decide nada")
         self.b.decir("sí")
         self.contado("El gerente decidió")
@@ -118,6 +121,7 @@ class Oficina(unittest.TestCase):
         expect(self.pg.locator("body[data-reproduce]")).to_have_count(0, timeout=40000)
         expect(self.pg.locator("#relato")).to_contain_text("Alba habló primero")
         tardo = time.monotonic() - parte
+        expect(self.pg.locator("[data-quien=gerente] span")).to_have_text("Decide")
         print(f"\nCorreo y aviso de Alba: {tardo:.1f} s")
         self.assertLess(tardo, 20)
         self.pg.get_by_role("button", name="Repetir lo último").click()
