@@ -150,7 +150,7 @@ class TestDespertar(unittest.TestCase):
         for fila, llamadas in ((cobro, 1), ({**cobro, "pago_anunciado": date(2027, 2, 14)}, 0), ({**cobro, "pagado": date(2026, 12, 15)}, 0)):
             with self.subTest(fila=fila), patch.object(datos, "conectar") as con, patch.object(redactor, "despertar") as d:
                 con.return_value.__enter__.return_value.execute.return_value.fetchall.return_value = [fila]
-                servidor.ver_cobros("x")
+                servidor.ver_cobros("x", servidor.Quien("ver_cobros"))
                 self.assertEqual(d.call_count, llamadas)
 
 
