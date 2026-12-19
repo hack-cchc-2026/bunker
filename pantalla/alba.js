@@ -38,7 +38,7 @@ function senalar(marca) {
 
 const voz = new Voz((texto, pos) => { $('#alba-dicho').textContent = texto.slice(0, pos); $('#alba-resto').textContent = texto.slice(pos);
     const l = $('#alba-linea'), d = $('#alba-dicho').getClientRects(), u = d[d.length - 1]; if (u) l.scrollTop += u.bottom - l.getBoundingClientRect().top - l.clientHeight * .67; },
-  f => { $('#alba-fuente').textContent = f === 'ElevenLabs' ? '' : f === 'solo subtítulos' ? 'Sin voz: solo subtítulos' : `Con ${f}`; });
+  f => { $('#alba-fuente').textContent = ['ElevenLabs', 'voz local'].includes(f) ? '' : f === 'solo subtítulos' ? 'Sin voz: solo subtítulos' : `Con ${f}`; });
 let callada = 0;
 async function decir(t) {
   const n = ++turno; $('#alba').dataset.estado = 'habla';

@@ -1,6 +1,6 @@
 // Habla un texto y dispara acciones en el momento justo.
 // Las acciones van dentro del texto: "La caja [[caja]]alcanza para..."
-// Orden: ElevenLabs → voz del navegador → solo subtítulos.
+// Orden: ElevenLabs si está configurada → voz local del servidor → voz del navegador → solo subtítulos.
 export function separar(t) {
   const cues = []; let plano = '', u = 0
   for (const m of t.matchAll(/\[\[(\w+)\]\]/g)) { plano += t.slice(u, m.index); cues.push({ en: plano.length, accion: m[1] }); u = m.index + m[0].length }
@@ -35,7 +35,7 @@ export class Voz {
       const src = this.#ctx.createBufferSource(), an = this.#ctx.createAnalyser(), onda = new Uint8Array(512)
       an.fftSize = 512; src.buffer = buf; src.connect(an).connect(this.#ctx.destination)
       limpiar.push(() => { src.onended = null; try { src.stop() } catch {} })
-      src.onended = () => terminar(true); const t0 = this.#ctx.currentTime; src.start(); this.#usa('ElevenLabs')
+      src.onended = () => terminar(true); const t0 = this.#ctx.currentTime; src.start(); this.#usa(d.fuente)
       cuadro(() => {
         an.getByteTimeDomainData(onda); let e = 0; for (const v of onda) e += ((v - 128) / 128) ** 2
         this.nivel = Math.min(1, Math.sqrt(e / onda.length) * 5)

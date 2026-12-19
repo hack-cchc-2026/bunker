@@ -1,5 +1,6 @@
-"""Servidor de Alba: entrega la pantalla, pide la voz a ElevenLabs y usa el modelo local para entender frases nuevas.
+"""Servidor de Alba: entrega la pantalla, pide la voz y usa el modelo local para entender frases nuevas.
 
+La voz sale de este servidor (voz_local.py). Si se configura ElevenLabs, se usa esa y la local queda de respaldo.
 La llave de ElevenLabs se lee del servidor en cada pedido y nunca llega al navegador.
 """
 import asyncio
@@ -19,6 +20,8 @@ RAIZ = Path(__file__).resolve().parent
 CACHE = RAIZ / ".cache-voz"
 LLAVES = Path(os.environ.get("BUNKER_VOZ_ENV", Path.home() / ".config/hack/elevenlabs.env"))
 VOZ_MODELO = "eleven_multilingual_v2"
+VOZ_SOCKET = os.environ.get("BUNKER_VOZ_SOCKET", str(Path.home() / ".local/share/bunker-voz/voz.sock"))
+VOZ_LOCAL = os.environ.get("BUNKER_VOZ_LOCAL", "mexicana")   # mexicana, argentina o kokoro
 LLM_URL = os.environ.get("BUNKER_LLM_URL", "http://127.0.0.1:11434/v1")
 LLM_MODELO = os.environ.get("BUNKER_LLM_MODELO", "qwen3.6:27b")
 LLM_LLAVE = os.environ.get("BUNKER_LLM_LLAVE", "ollama")
@@ -37,6 +40,7 @@ app = FastAPI(title="Bunker: Alba", docs_url=None, redoc_url=None, openapi_url=N
 
 class Frase(BaseModel):
     texto: str = Field(min_length=1, max_length=1200)
+    voz: str | None = None
 
 
 def llaves():
@@ -48,28 +52,42 @@ def llaves():
     return d.get("ELEVENLABS_API_KEY"), d.get("ELEVENLABS_VOICE_ID")
 
 
+async def por_elevenlabs(texto, llave, id):
+    async with httpx.AsyncClient(timeout=20) as c:
+        r = await c.post(f"https://api.elevenlabs.io/v1/text-to-speech/{id}/with-timestamps", headers={"xi-api-key": llave},
+                         json={"text": texto, "model_id": VOZ_MODELO, "voice_settings": {"stability": .5, "similarity_boost": .75}})
+    r.raise_for_status()
+    d = r.json()
+    return {"audio": d["audio_base64"], "tiempos": (d.get("alignment") or {}).get("character_start_times_seconds"), "fuente": "ElevenLabs"}
+
+
+async def por_local(texto, voz):
+    async with httpx.AsyncClient(timeout=30, transport=httpx.AsyncHTTPTransport(uds=VOZ_SOCKET)) as c:
+        r = await c.post("http://voz/voz", json={"texto": texto, "voz": voz})
+    r.raise_for_status()
+    return {**r.json(), "fuente": "voz local"}
+
+
 @app.post("/api/voz")
 async def voz(f: Frase):
-    """Audio y segundo en que parte cada letra. Lo ya dicho sale de la copia local y no gasta créditos."""
+    """Audio y segundo en que parte cada letra. Lo ya dicho sale de la copia guardada."""
     llave, id = llaves()
-    if not llave or not id:
-        raise HTTPException(503, "Falta configurar ElevenLabs")
-    copia = CACHE / (hashlib.sha256(f"{VOZ_MODELO}{id}{f.texto}".encode()).hexdigest() + ".json")
-    if copia.exists():
-        return json.loads(copia.read_text())
-    try:
-        async with httpx.AsyncClient(timeout=20) as c:
-            r = await c.post(f"https://api.elevenlabs.io/v1/text-to-speech/{id}/with-timestamps", headers={"xi-api-key": llave},
-                             json={"text": f.texto, "model_id": VOZ_MODELO, "voice_settings": {"stability": .5, "similarity_boost": .75}})
-        r.raise_for_status()
-        d = r.json()
-        salida = {"audio": d["audio_base64"], "tiempos": (d.get("alignment") or {}).get("character_start_times_seconds")}
-    except (httpx.HTTPError, KeyError, ValueError) as e:
-        logging.warning("ElevenLabs no respondió bien: %s", type(e).__name__)
-        raise HTTPException(502, "ElevenLabs no respondió bien")
-    CACHE.mkdir(exist_ok=True)
-    copia.write_text(json.dumps(salida))
-    return salida
+    caminos = [(f"local:{f.voz or VOZ_LOCAL}", lambda: por_local(f.texto, f.voz or VOZ_LOCAL))]
+    if llave and id and not f.voz:
+        caminos.insert(0, (f"{VOZ_MODELO}{id}", lambda: por_elevenlabs(f.texto, llave, id)))
+    for nombre, pedir in caminos:
+        copia = CACHE / (hashlib.sha256(f"v2|{nombre}|{f.texto}".encode()).hexdigest() + ".json")
+        if copia.exists():
+            return json.loads(copia.read_text())
+        try:
+            salida = await pedir()
+        except (httpx.HTTPError, KeyError, ValueError) as e:
+            logging.warning("La voz %s no respondió bien: %s", nombre.split(":")[0], type(e).__name__)
+            continue
+        CACHE.mkdir(exist_ok=True)
+        copia.write_text(json.dumps(salida))
+        return salida
+    raise HTTPException(503, "No hay voz disponible")
 
 
 async def clasificar(texto):
