@@ -192,7 +192,7 @@ El contrato de ejemplo dice dos plazos distintos a propósito: debe pedir que un
 python agentes/combinar.py
 ```
 
-**El retorno de un piloto** compara el tiempo y los costos antes y después. Necesita un CSV con tus datos, porque no trae uno de ejemplo. Columnas: `periodo`, `segmento`, `precio`, `implementacion`, `minutos_base`, `minutos_piloto`, `valor_hora`, `costo_base`, `costo_real` y `respaldo`.
+**El retorno de un piloto** compara el tiempo y los costos antes y después. Necesita un CSV con tus datos, porque no trae uno de ejemplo. Columnas: `periodo`, `segmento`, `precio`, `implementacion`, `minutos_base`, `minutos_piloto`, `valor_hora`, `costo_base`, `costo_real` y `respaldo`. Separa con comas, no con punto y coma, y escribe los montos en pesos, sin puntos ni decimales.
 ```bash
 python scripts/piloto.py mis-datos.csv
 ```
