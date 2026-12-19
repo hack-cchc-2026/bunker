@@ -3,6 +3,8 @@
 ## Atraso de pago: `consejo.html` (T11, la demo)
 La inmobiliaria avisa que pagará más tarde. La pantalla compara las opciones del Consejero y muestra su efecto en la caja de la constructora **y** del contratista.
 
+Orden de la pantalla, pensado para el gerente: cuánto falta y cuándo, qué se recomienda, las opciones junto a la curva y, al final, la decisión. Al elegir, la curva se mueve con la escala fija. Con «reducir movimiento» activado no hay animaciones.
+
 1. La persona pega el correo de la inmobiliaria (`POST :19007/proyectos/{id}/correos`). El agente saca la fecha, cita la frase y compara. Requiere un estado de pago anotado y sin fecha (`POST .../cobros`); si no hay, o si se prefiere, se escriben los días (`POST .../consejero`).
 2. Elige una opción, corrige el mensaje si quiere y aprueba, o rechaza con motivo. Aprobar no envía nada ni cambia la proyección.
 3. Envía el mensaje por su cuenta y anota la respuesta. Si aceptaron, cambia la proyección; si no, el Consejero propone otra opción.
@@ -39,3 +41,6 @@ Con `?obra=<id>` se usa otra obra que tenga las mismas partidas y el mes 9 cerra
 - Las propuestas y los textos están fijos en `app.js`; los redactará el agente en T12.
 - Usa la obra de la constructora. Falta que T2 confirme quién es el usuario.
 - Tipografía Barlow (licencia OFL).
+
+## Centro de mando (`mando.html`)
+La misma lógica de `consejo.js` y `alba.js`, con otro aspecto: la agente a la izquierda, con lo que hizo, y el caso a la derecha. `mando.js` arma los pasos con lo que guardaron las API; no muestra pasos de adorno. Necesita el servidor de `alba/` para la voz. `consejo.html` queda de respaldo.
