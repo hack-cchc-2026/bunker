@@ -2,7 +2,7 @@
 
   python backend/asistente/medir_respaldo.py propias.txt            solo reglas, y con el modelo si está BUNKER_LLM_URL
   python backend/asistente/medir_respaldo.py ajenas.txt --detalle   además, cada respuesta
-  python backend/asistente/medir_respaldo.py propias.txt --conversar   la misma pregunta escrita a Alba, con la obra y sin decirle que busque un documento. Solo las obras que ella ve
+  python backend/asistente/medir_respaldo.py propias.txt --conversar   la misma pregunta escrita a Alba, con la obra y sin decirle que busque un documento. El modelo elige frases solo con BUNKER_LLM_RESPALDO=1. Solo las obras que ella ve
 
 Cuenta qué documento cita, no si la respuesta le sirve a una persona: eso lo tiene que corregir alguien.
 """
@@ -71,10 +71,10 @@ def main():
         b.correo("Estimados: Desde este mes pagaremos los estados de pago del Edificio T3 a 75 días corridos, no a 30. Incluye los ya presentados. Saludos.")
         con_modelo = {k: v for k, v in os.environ.items() if k.startswith("BUNKER_LLM_")}
         os.environ.update(b._entorno("asistente"))
-        for nombre, entorno in (("Solo reglas", {}), ("Reglas y modelo", con_modelo)):
+        for nombre, entorno in (("Solo reglas", {}), ("Reglas y modelo", {**con_modelo, "BUNKER_LLM_RESPALDO": "1"})):
             if (nombre == "Solo reglas") is conversar and conversar or (nombre != "Solo reglas" and "BUNKER_LLM_URL" not in con_modelo):
                 continue
-            for k in con_modelo:
+            for k in {*con_modelo, "BUNKER_LLM_RESPALDO"}:
                 os.environ.pop(k, None)
             os.environ.update(entorno)
             cuenta = medir(b, archivo, detalle, conversar)

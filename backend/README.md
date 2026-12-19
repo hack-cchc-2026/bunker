@@ -60,7 +60,7 @@ Usa las dependencias de `requirements.txt`. No usa Postgres.
 - **Por qué hay dos cifras:** por el atraso del pago faltan $314,9 millones, los 315 de la demo. Si se suman el material sin explicar y hasta 13 días de atraso, faltarían $350,4 millones. Podría ser más: tres avisos todavía no tienen cifra completa.
 
 ## Reglas
-1. **El código calcula y decide.** Solo `asistente` puede usar un modelo, y solo para elegir: el tema de una pregunta que sus reglas no entendieron, o la frase de un documento que la responde. El código comprueba que la frase esté escrita ahí, tal cual. Si un agente usa IA para leer un documento, el código comprueba lo leído y los montos salen del código.
+1. **El código calcula y decide.** Solo `asistente` puede usar un modelo, y solo para elegir el tema de una pregunta que sus reglas no entendieron. Los documentos se buscan con reglas; que el modelo elija la frase está probado y viene apagado. Si un agente usa IA para leer un documento, el código comprueba lo leído y los montos salen del código.
 2. **Sin evidencia no hay aviso.** Cada hallazgo cita un dato que se puede volver a pedir.
 3. **La empresa sale del permiso o de la llave,** nunca del texto del pedido.
 4. **Los agentes no se hablan entre sí** ni entran a los datos de otro tema.
@@ -98,7 +98,7 @@ Si no está en `orquestador/agentes.json`, se agrega ahí. `levantar.py` lo cone
 - No hay reloj: sin un correo nuevo, alguien tiene que llamar a `POST /v1/revisar`. El escalamiento al gerente general se revisa en esa misma llamada.
 - Los plazos para decidir corren de noche y en feriados.
 - Quien aprueba escribe su cargo. Falta unirlo con las cuentas de la API.
-- Alba cita documentos solo del Edificio T3 y del Edificio Norte. Si la frase la eligió el modelo puede ser verdadera y no contestar lo preguntado: Alba lo avisa. [Cuántas veces pasó](biblioteca/README.md#cita-el-documento-correcto).
+- Alba cita documentos solo del Edificio T3 y del Edificio Norte. Los busca con reglas: muchas preguntas quedan en «no lo pude confirmar». [La medición](biblioteca/README.md#cita-el-documento-correcto).
 - Si `biblioteca` se cae, Alba dice que no pudo abrir los documentos y lo demás sigue.
 - Las reglas de severidad, los plazos para decidir, los pesos por tipo de obra y el 2 % de tolerancia son supuestos del equipo.
 

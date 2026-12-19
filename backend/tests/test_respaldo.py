@@ -48,7 +48,7 @@ def preparar(b, correo=True):
 
 
 @contextmanager
-def modelo_falso(contestar):
+def modelo_falso(contestar, encendido="1"):
     """Un modelo que responde lo que diga `contestar(instrucción, contenido)`."""
     class M(BaseHTTPRequestHandler):
         def do_POST(self):
@@ -65,7 +65,7 @@ def modelo_falso(contestar):
     s = ThreadingHTTPServer(("127.0.0.1", 0), M)
     threading.Thread(target=s.serve_forever, daemon=True).start()
     try:
-        with patch.dict("os.environ", {"BUNKER_LLM_URL": f"http://127.0.0.1:{s.server_port}/v1"}):
+        with patch.dict("os.environ", {"BUNKER_LLM_URL": f"http://127.0.0.1:{s.server_port}/v1", "BUNKER_LLM_RESPALDO": encendido}):
             yield
     finally:
         s.shutdown()
@@ -229,10 +229,10 @@ class Conexion(unittest.TestCase):
 
 
 class ConModelo(unittest.TestCase):
-    """El modelo elige; el código comprueba. Aquí el modelo se porta mal a propósito."""
+    """Viene apagado; aquí se enciende. El modelo elige; el código comprueba. Aquí el modelo se porta mal a propósito."""
     PREGUNTA = "¿Qué dice el acta sobre la fachada?"
 
-    def con(self, elegir, *frases, contesta=True):
+    def con(self, elegir, *frases, contesta=True, encendido="1"):
         self.vistos = []
 
         def contestar(instruccion, contenido):
@@ -241,7 +241,7 @@ class ConModelo(unittest.TestCase):
                 self.vistos.append(c)
                 return elegir(c["secciones"])
             return {"contesta": contesta} if "frase" in c else {"carpetas": ["contratos"]} if "pregunta" in c else {"tema": "ninguno"}
-        with modelo_falso(contestar), Backend(demo=True) as b:
+        with modelo_falso(contestar, encendido), Backend(demo=True) as b:
             preparar(b)
             return [b.decir(f) for f in frases]
 
@@ -278,7 +278,7 @@ class ConModelo(unittest.TestCase):
             self.assertNotIn(ajena, leido)  # al modelo tampoco le llega lo de otra obra o empresa
 
     def test_sin_modelo_siguen_las_reglas(self):
-        with patch.dict("os.environ", {"BUNKER_LLM_URL": "http://127.0.0.1:9/v1"}), Backend(demo=True) as b:
+        with patch.dict("os.environ", {"BUNKER_LLM_URL": "http://127.0.0.1:9/v1", "BUNKER_LLM_RESPALDO": "1"}), Backend(demo=True) as b:
             preparar(b)
             self.assertIn(MULTA, b.decir("¿Qué dice el contrato sobre las multas?")["texto"])
             self.assertIn("No lo pude confirmar", b.decir(self.PREGUNTA)["texto"])
@@ -295,7 +295,7 @@ class ConModelo(unittest.TestCase):
                 self.assertRegex(m["texto"], no_sabe, caso)
                 self.assertNotRegex(m["texto"], "“|900|color", caso)
                 self.assertNotEqual((m["tarjeta"] or {}).get("tipo"), "respaldo", caso)
-        for apagado in ({"BUNKER_LLM_URL": ""}, {"BUNKER_LLM_URL": "http://127.0.0.1:9/v1"}):
+        for apagado in ({"BUNKER_LLM_URL": "", "BUNKER_LLM_RESPALDO": "1"}, {"BUNKER_LLM_URL": "http://127.0.0.1:9/v1", "BUNKER_LLM_RESPALDO": "1"}):
             with patch.dict("os.environ", apagado), Backend(demo=True) as b:
                 preparar(b)
                 for frase in ("¿Qué dice el contrato sobre el seguro?", "¿Cuánto cubre el seguro de la obra?", self.PREGUNTA):
@@ -304,10 +304,13 @@ class ConModelo(unittest.TestCase):
                     self.assertNotIn("“", m["texto"])
                     self.assertIsNone(m["tarjeta"])
 
-    def test_se_puede_apagar_solo_para_los_documentos(self):
-        with patch.dict("os.environ", {"BUNKER_LLM_RESPALDO": "0"}):
-            m, = self.con(lambda ss: self.fail("no debía preguntarle"), self.PREGUNTA)
-        self.assertEqual((self.vistos, m["tarjeta"]), ([], None))
+    def test_viene_apagado_aunque_haya_un_modelo(self):
+        """Sin encenderlo no se le pregunta por los documentos: las reglas citan lo suyo y el resto no se contesta."""
+        for encendido in ("", "0"):
+            multas, fachada = self.con(lambda ss: {"seccion": 1, "frase": ss[0]["texto"]}, "¿Qué dice el contrato sobre las multas?", self.PREGUNTA, encendido=encendido)
+            self.assertIn(MULTA, multas["texto"])
+            self.assertIn("No lo pude confirmar", fachada["texto"])
+            self.assertEqual((self.vistos, fachada["tarjeta"]), ([], None))
 
 
 class Coherencia(unittest.TestCase):

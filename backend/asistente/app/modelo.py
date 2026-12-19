@@ -1,4 +1,5 @@
-"""El modelo local elige; no escribe. Recibe solo las secciones ya autorizadas y contesta un número de sección y una frase, que el código comprueba aparte."""
+"""Apagado por defecto: en la medición citó algo equivocado sin avisar, y las reglas no. Se enciende con BUNKER_LLM_RESPALDO=1.
+El modelo local elige; no escribe. Recibe solo las secciones ya autorizadas y contesta un número de sección y una frase, que el código comprueba aparte."""
 import contextvars
 import json
 import os
@@ -18,8 +19,8 @@ COMPROBAR = ("Recibes una pregunta y una frase de un documento. ¿La frase conte
 
 
 def hay():
-    """BUNKER_LLM_RESPALDO=0 deja los documentos solo con reglas, sin apagar el modelo para lo demás."""
-    return bool(os.environ.get("BUNKER_LLM_URL")) and os.environ.get("BUNKER_LLM_RESPALDO") != "0"
+    """Solo si se pide con BUNKER_LLM_RESPALDO=1. El modelo conectado para lo demás no basta."""
+    return bool(os.environ.get("BUNKER_LLM_URL")) and os.environ.get("BUNKER_LLM_RESPALDO") == "1"
 
 
 def _pedir(instruccion, contenido):

@@ -12,7 +12,8 @@ Alba, la asistente del gerente general. Una sola conversación que sigue donde q
 Contesta con el documento, la página y la frase textual: «Contrato, página 2 (pago): “El Mandante pagará cada estado de pago a los 30 (treinta) días…”». Lo hace `app/respaldo.py`.
 
 - **Primero reglas.** Si la pregunta apunta a un aviso, cita los documentos de los datos que usó ese aviso. Si nombra un asunto conocido (plazo, multas, retención, banco, factoring, porcelanato, obra gruesa), cita su sección. Si a la pregunta le sobra una palabra que la regla no explica, la regla no contesta.
-- **Para el resto, el modelo elige una sección y una frase** entre lo del tema y los contratos completos. El código comprueba que la frase esté escrita igual en esa sección y la muestra en oraciones completas. Si no calza, no se muestra. Alba avisa que la eligió un modelo. `BUNKER_LLM_RESPALDO=0` lo apaga solo aquí.
+- **Viene solo con reglas.** Lo que no reconocen, Alba dice que no lo pudo confirmar.
+- **Probado y apagado: que un modelo elija una sección y una frase** entre lo del tema y los contratos completos. El código comprueba que la frase esté escrita igual en esa sección y la muestra en oraciones completas. Si no calza, no se muestra. Alba avisa que la eligió un modelo. Aun así, en 10 preguntas ajenas citó 2 veces algo equivocado sin advertirlo; las reglas, ninguna. Para un gerente vale más «no lo pude confirmar». Se enciende con `BUNKER_LLM_RESPALDO=1`.
 - **Una cifra calculada no está en un documento.** Lo dice, y cita los datos de entrada que sí lo están.
 - **Dice qué cambió:** el anexo que reemplazó al contrato, la oferta vencida, el correo que avisa otro plazo sin cambiar lo pactado y el anexo que falta.
 - **Si no lo encuentra, lo dice.** [Cuántas veces cita bien y cuántas no](../biblioteca/README.md#cita-el-documento-correcto).
@@ -35,7 +36,7 @@ Con la llave de la empresa en `X-Bunker-Llave`:
 
 ## Cómo está hecho
 1. **Las cifras vienen de los agentes.** Este servicio solo arma la frase. Si un servicio no responde, lo dice y no da una cifra.
-2. **Entiende con reglas.** Si no alcanzan y existe `BUNKER_LLM_URL`, un modelo elige un tema de una lista cerrada. Para eso recibe la frase del gerente, no las cifras de sus obras. Si busca en documentos, recibe también los de esa obra. No escribe respuestas.
+2. **Entiende con reglas.** Si no alcanzan y existe `BUNKER_LLM_URL`, un modelo elige un tema de una lista cerrada. Para eso recibe la frase del gerente, no las cifras de sus obras. No recibe documentos, salvo que se encienda `BUNKER_LLM_RESPALDO`. No escribe respuestas.
    Una pregunta que no nombra obra sigue en la que se venía hablando. Si no se hablaba de ninguna, o pregunta por todas, va a la que está peor. Si la plata falta en otra, lo dice aparte y con su nombre.
    Lo que se probó en una obra («¿y si me pagan a 60 días?») no pasa a otra, y una obra que no es suya se dice: «No tengo Bodegas Sur entre tus obras».
 3. **Para avisos y decisiones no tiene llave propia.** Usa la de la empresa que pregunta: no puede ver ni decidir más que ella. Para los documentos tiene una aparte por empresa, que solo lee y solo sirve en `biblioteca`. Así no usa el permiso de un agente ni le entrega a la biblioteca una llave que aprueba.
