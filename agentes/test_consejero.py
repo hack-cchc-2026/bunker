@@ -207,7 +207,14 @@ class TestConsejero(unittest.TestCase):
             with self.assertRaises(consejero.Conflicto):
                 pedir(viejo)
         self.assertEqual(self.aviso(a)["propuesta"]["seguimiento"], "espera_respuesta")
-        self.assertNotEqual(pedir(f"{a} espera_respuesta")["aviso"], a)
+        nuevo = pedir(f"{a} espera_respuesta")["aviso"]
+        self.assertNotEqual(nuevo, a)
+        consejero.decidir(self.grafo, nuevo, "aprobado", "Ana")
+        with datos.conectar() as con:  # el viejo había quedado con un «no» a medias
+            con.execute("update bunker.avisos set propuesta = propuesta || '{\"seguimiento\": \"no_aceptado\"}' where id = %s", (a,))
+        with self.assertRaisesRegex(consejero.Conflicto, "más nuevo"):
+            consejero.responder(self.grafo, a, False, "Ana")
+        self.assertEqual(self.aviso(nuevo)["propuesta"]["seguimiento"], "espera_respuesta")
 
     def test_editar_con_otra_opcion_y_con_otro_mensaje(self):
         a = self.pedir()

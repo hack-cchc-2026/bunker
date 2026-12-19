@@ -353,6 +353,9 @@ def _retomar(grafo, aviso, clave, valor, exige_vigente):
         pr = a["propuesta"]
         cfg = {"configurable": {"thread_id": pr["hilo"]}}
         if pr["seguimiento"] == "no_aceptado" and valor.get("acepta") is False:
+            if con.execute("select 1 from bunker.avisos where proyecto = %s and id > %s and propuesta->>'agente' = 'consejero' limit 1",
+                           (a["proyecto"], aviso)).fetchone():  # reintentar el viejo anularía el nuevo
+                raise Conflicto("Ya hay un caso más nuevo en esta obra")
             s = grafo.get_state(cfg)
             if s.values.get("aviso") == aviso and s.next and s.next[0] in ("anotar_respuesta", "comparar", "redactar", "proponer"):
                 return grafo.invoke(None, cfg)  # ya estaba anotado; faltó proponer lo que sigue
