@@ -56,7 +56,7 @@ function decision(a) {
     ${rechazando ? `<label for="motivo">¿Por qué no?</label><textarea id="motivo" maxlength="400" rows="3" placeholder="Por ejemplo: ya se conversó con la inmobiliaria" aria-describedby="falta">${esc(motivo)}</textarea>` : ''}
     <p id="falta" role="alert"></p>
     <div class="botones">${rechazando ? '<button class="pri">Guardar el rechazo</button><button type="button" id="volver">Volver</button>'
-      : `<button class="pri">${a.motivo || a.respaldo ? 'Aprobar la recomendación' : 'Aprobar'}</button><button type="button" id="rechazar">Rechazar</button>`}</div>
+      : `<button class="pri">Aprobar la recomendación</button><button type="button" id="rechazar">Rechazar</button>`}</div>
     <p class="nada"><b>${rechazando ? 'Rechazar' : 'Aprobar'} no envía nada.</b> Solo deja anotada tu decisión.</p></form>`;
 }
 

@@ -60,8 +60,8 @@ class Vista(unittest.TestCase):
 
     def test_cada_aviso_dice_cargo_urgencia_respaldo_y_que_hacer(self):
         self.pg.goto(self.url)
-        self.ve("#lista h1", "2 avisos esperan tu decisión")
-        self.ve("#detalle", "Actuar a la brevedad", "Urgencia crítica", "$314.900.000", "Para: Gerente de finanzas", "Acordar un calendario de pago", "con fechas fijas",
+        self.ve("#lista h1", "1 aviso espera tu decisión")
+        self.ve("#detalle", "Actuar a la brevedad", "Urgencia crítica", "$314.900.000", "Para: Gerente de finanzas", "es crítico: hay $314.900.000 en juego", "Acordar un calendario de pago", "con fechas fijas",
                 "podrían faltar $66.600.000", "Otra fuente lo confirma", "Correo de la inmobiliaria", "Aprobar no envía nada", "Sin enviar", "Datos del 19 de diciembre")
         self.como("Encargado de compras")
         self.pg.click(f"#lista a[href='{CEMENTO}']")
@@ -95,9 +95,10 @@ class Vista(unittest.TestCase):
         self.pg.click("form.decidir .pri")
         self.ve(".decidir", "Aprobado", "Decidió: Gerente de finanzas", "Bunker no envió nada")
         self.ve(".historial", "Gerente de finanzas lo aprobó", "Bunker lo avisó")
-        self.ve("#lista h1", "1 aviso espera tu decisión")
-        self.pg.click("text=Ver el siguiente")
-        expect(self.pg.locator("form.decidir .pri")).to_have_text("Aprobar")  # este aviso no trae recomendación
+        self.ve("#lista h1", "Nada espera tu decisión")
+        self.pg.click("#lista a:has-text('empeoran la falta de caja')")  # crítico, pero solo informa: no se cuenta ni se decide
+        self.ve("#detalle", "Actuar a la brevedad", "Qué pasó", "Solo para saber")
+        expect(self.pg.locator("form.decidir, .decidir button")).to_have_count(0)
         self.como("Administrador de contrato")
         self.ve(".titular", "retuvieron $21.493.600")
         self.ve(".historial", "lo rechazó: «Ya se pidió por teléfono»", "Bunker lo actualizó", "Qué decía entonces")
@@ -132,7 +133,7 @@ class Vista(unittest.TestCase):
                 self.pg.click("form.decidir .pri")
                 self.ve("#falta", dice)
                 expect(self.pg.locator("form.decidir .pri")).to_be_enabled()
-                self.ve("#lista h1", "2 avisos esperan tu decisión")
+                self.ve("#lista h1", "1 aviso espera tu decisión")
 
     def test_no_poder_revisar_no_parece_que_todo_esta_bien(self):
         for ejemplo, donde, dice in (("error", "#lista", "No significa que esté todo bien"), ("vacio", "#detalle", "Sin avisos por ahora"),
