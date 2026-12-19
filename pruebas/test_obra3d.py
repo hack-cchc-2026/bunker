@@ -317,7 +317,7 @@ class Obra(unittest.TestCase):
         for ancho, alto in ((1920, 1080), (1366, 768)):
             vistas = []
             for inicio in ("?", "?proyecto=t3&"):
-                self.abrir(f"{inicio}momento=sin-actuar", ancho, alto, "3d")
+                self.abrir(f"{inicio}momento=sin-actuar", ancho, alto, "3d", reduced_motion="reduce")  # quieto: si no, el edificio gira unos segundos y los bordes cambian
                 self.asentar()
                 vistas.append(self.pg.evaluate(ver))
                 if inicio != "?":
