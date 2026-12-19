@@ -28,6 +28,7 @@ Con la llave de la empresa en `X-Bunker-Llave`:
 
 ## Límites
 - Quien tiene la llave de la empresa habla como gerente general. Falta unirlo con las cuentas.
+- Entiende frases con reglas: solo cambia el plazo de cobro y las tasas, y si duda pregunta. Siempre dice qué supuesto usó, para que un malentendido se note.
 - La conversación vive en memoria, salvo que se indique un archivo en `BUNKER_CONVERSACION`.
 - Habla primero cuando alguien abre la conversación: no manda notificaciones al celular.
 - Las cifras de la CChC las leyó una IA y falta que una persona las apruebe.

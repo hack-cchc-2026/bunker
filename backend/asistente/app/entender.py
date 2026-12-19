@@ -25,8 +25,8 @@ NUM = r"(?<![\w.,])(\d+(?:[.,]\d+)*|cien|ciento \w+(?: y \w+)?|(?:" + "|".join(D
 # En orden: gana la primera que calza.
 REGLAS = (
     ("esperar", r"\bno\b.*\b(apr[ou]e?b|rechaz)\w*.*\b(todavia|aun|por ahora)\b|\b(todavia|aun) no\b.*\b(apr[ou]e?b|rechaz)|\bno (lo |la )?((voy a|quiero|pienso) (aprob|rechaz)|rechac|rechaz)"),
-    ("explicar", r"\b(que pasa|que pasaria|que significa|deberia|conviene|puedo|quien)\b.*\b(apr[ou]e?b|rechaz)"),
-    ("rechazar", r"\b(rechaz(o|a|al[oa]|ar|arl[oa]|ado|emos)|no (lo |la )?aprueb\w+)\b"),
+    ("explicar", r"\bcomo (sacaste|calculaste|llegaste)|\b(que pasa|que pasaria|que significa|deberia|conviene|puedo|quien)\b.*\b(apr[ou]e?b|rechaz)"),
+    ("rechazar", r"\b(rechaz(o|a|al[oa]|ar|arl[oa]|ado|emos)|no (lo |la |se )?aprueb\w+)\b"),
     ("aprobar", r"\b(aprueb(o|a|al[oa]|e|en)|aprobar(l[oa])?|aprobado)\b"),
     ("financiamiento", r"factoring|caja propia|\blinea\b|\bcredito\b|\bbanco\b|financi|no (me|nos) (han )?pag|(me|nos) pag(an|aran|uen|aran)|aguant|\bprestamo\b|que (hago|me conviene|conviene)"),
     ("macro", r"\bcamara\b|\bcchc\b|econom|\bmacro\w*|\bmercado\b|\binforme\b|precio\w* de|\bsueldos?\b|\bventas?\b|\binversion\b|\bviviendas?\b"),
@@ -63,6 +63,7 @@ EN_DIAS = {"dia": 1, "semana": 7, "quincena": 15, "mes": 30, "ano": 365}
 PLAZO = NUM + r" (dia|semana|quincena|mes|ano)(?:e?s)?\b( y medio| y media)?(,? (?:mas|despues|tarde|extra|adicional(?:es)?)\b)?"
 CUAL_PLAZO = "¿A cuántos días en total te pagarían? Por ejemplo, «a 90 días»."
 HORIZONTE = r"\b(?:proxim\w+|durante) " + NUM + r" (?:mes(?:es)?|semanas|dias)\b|\b(?:cuest|cost|sal[ei]|val[ei])\w*\b[^,.]*? en " + NUM + r" meses\b"
+OTRO_PLAZO = r"\bprest(a|an|en|o|amo)\b|\bcredito\b|\b(yo|si|le|les) pago\b|\bpago (el|la|las|los|al|a (la|el|los|las|mis?|un|una))\b|\bmitad\b|\bparte\b|\b(banco|factoring) (me |se )?(pag|demor|atras)"
 CORRER = r"\b(atras(a|an|en|e|ar\w*)|retras(a|an|en|e|ar\w*)|demor\w+|corr(e|en|an|a|ieran?)|posterg\w+|aplaz\w+|pate(a|an|en|aran?)|estir\w+|alarg\w+)\b"
 MESES = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".replace(" ", "|")
 
@@ -71,7 +72,8 @@ def _plazo(t):
     """({dias_avisados} o {dias_de_mas}, duda). Solo acepta formas claras: «a 90 días» es el total y «se corre 30 días» se suma a lo avisado. Lo demás se pregunta."""
     t = re.sub(r"(%|por ciento) (al|por|cada) (mes|ano)", r"\1", t)
     t = re.sub(HORIZONTE, " ", t)  # «los próximos 6 meses» es cuánto mirar, no cuándo pagan
-    t = re.sub(r"(?:^|\ba )(?:los )?(\d{2,3})$", r"a \1 dias", t)  # «¿y a 90?», o «90» como respuesta
+    t = re.sub(r"\ben vez de (?:los )?" + NUM + r"( dias)?|(?<!a )\blos " + NUM + r" dias|\baguant\w* (?:hasta )?" + NUM + r" dias", " ", t).strip()  # una cifra que dio Alba
+    t = re.sub(r"(?:^|\ba |\bson |\bcon )(?:los )?(\d{2,3})$", r"a \1 dias", t)  # «¿y a 90?», o «90» como respuesta
     if re.search(r"\b(\d{1,2} de|en) (" + MESES + r")\b", t):
         return {}, CUAL_PLAZO
     plazos = list(re.finditer(PLAZO, t))
@@ -79,9 +81,13 @@ def _plazo(t):
         return {}, None
     if re.search(r"\b(sub)?contratistas?\b|\bproveedor\w*|\btrabajador\w*", t):
         return {}, "Eso es plata que pagas tú, y todavía no sé calcular ese cambio. Sí puedo ver qué pasa si a ti te pagan más tarde."
+    if re.search(r"\bobras?\b", t) and re.search(CORRER, t) and not re.search(r"\b(pag|cobr)\w*", t):
+        return {}, "Aquí calculo atrasos de pago, no de la obra. Si la inmobiliaria te paga más tarde, ¿a cuántos días sería?"
+    if re.search(OTRO_PLAZO, t):
+        return {}, f"Ese plazo no es el del cobro a la inmobiliaria, y es el único que sé cambiar aquí. {CUAL_PLAZO}"
     if len(plazos) > 1 or re.search(r"\bentre\b|" + NUM + r" (o|a|u) " + NUM + r" (dia|semana|mes)|\ba " + NUM + r"\b.* a " + NUM + r"\b", t):
         return {}, "Me diste más de un plazo. ¿Con cuál calculo?"
-    if re.search(r"\b(llev\w+|hace|van|hasta|antes|adelant\w+|atraso|retraso|mora|pactad\w+|contrato)\b", t):  # ya pasó, o no dice desde cuándo se cuenta
+    if re.search(r"\b(llev\w+|hace|van(?! a )|hasta|antes|adelant\w+|atraso|retraso|mora|pactad\w+|contrato)\b", t):  # ya pasó, o no dice desde cuándo se cuenta
         return {}, CUAL_PLAZO
     m = plazos[0]
     n = _numero(m[1])
@@ -91,7 +97,7 @@ def _plazo(t):
     if not 1 <= dias <= 365:
         return {}, "Puedo calcular con pagos de 1 a 365 días. ¿A cuántos días te pagarían?"
     antes = t[:m.start()]
-    if not m[4] and (re.search(r"(^|\ba (los |las )?|\b(con|son|fueran?|seran?) )$", antes) or (re.search(r"(^|\b)en $", antes) and (re.search(r"\b(pag|cobr)\w*", t) or len(antes.split()) <= 3) and not re.search(CORRER, t))):
+    if not m[4] and ((not antes and not re.search(CORRER, t)) or re.search(r"(\ba (los |las )?|\b(con|son|fueran?|seran?) )$", antes) or (re.search(r"(^|\b)en $", antes) and (re.search(r"\b(pag|cobr)\w*", t) or len(antes.split()) <= 3) and not re.search(CORRER, t))):
         return {"dias_avisados": dias}, None
     if re.search(CORRER, t) or (m[4] and re.search(r"\b(pag|cobr)\w*", t)):
         return {"dias_de_mas": dias}, None
@@ -106,6 +112,8 @@ def _tasas(t):
         return {}, "Trabajo con tasas mensuales. ¿Cuánto sería al mes?"
     if re.search(r"\b(sub|aument|baj)\w*( en)? (un )?" + NUM + r" ?(%|por ciento)|(%|por ciento) (mas|menos)\b", t):
         return {}, "¿Y en cuánto quedaría la tasa al mes? Dime el total, por ejemplo «el banco al 2 %»."
+    if re.search(r"\b(financi(a|e|an)|prest\w+|cubr\w+|reten\w+|retien\w+|comision|coma|uf)\b|\by medio (por|%)", t):
+        return {}, "No estoy seguro de que ese porcentaje sea la tasa. ¿Cuánto cobra al mes el banco o el factoring? Por ejemplo, «el banco al 2 %»."
     if re.search(r"\b(adelant|anticip)\w*", t):
         return {}, "El anticipo todavía no lo puedo cambiar aquí. Sí puedo probar otra tasa u otro plazo de pago."
     de_quien = r"factoring|banco|linea|credito"
@@ -156,7 +164,7 @@ def tema_de(texto):
 
 
 def es_si(texto):
-    return re.fullmatch(r"(si|confirmo|si,? (lo )?confirmo|si,? confirmado|si,? (lo )?aprueb\w+|si,? (lo )?rechaz\w+|si,? aprobado)", normal(texto)) is not None
+    return re.fullmatch(r"((ya,? )?si(,? si)?|confirmo|si,? (lo )?confirmo|si,? confirmado|si,? (lo )?aprueb\w+|si,? (lo )?rechaz\w+|si,? aprobado)", normal(texto)) is not None
 
 
 def contradice(texto, decision):

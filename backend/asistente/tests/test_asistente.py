@@ -256,14 +256,19 @@ class Entender(unittest.TestCase):
                               ("factoring al 2 % y banco al 1 %", {"descuento_factoring_pct": 2, "tasa_linea_pct": 1}),
                               ("2 % el factoring y 1 % el banco", {"descuento_factoring_pct": 2, "tasa_linea_pct": 1}), ("en un mes y medio", {"dias_avisados": 45}), ("en dos meses y medio", {"dias_avisados": 75}),
                               ("en 8 semanas", {"dias_avisados": 56}), ("en un año", {"dias_avisados": 365}), ("si se atrasan a 90 días", {"dias_avisados": 90}), ("el banco cobra 2 % al mes", {"tasa_linea_pct": 2}),
-                              ("se atrasan 30 días más", {"dias_de_mas": 30}), ("me aplazan 45 días", {"dias_de_mas": 45}), ("90 días", {"dias_avisados": 90}), ("90", {"dias_avisados": 90}), ("¿y si son 60 días?", {"dias_avisados": 60}), ("me patean un mes", {"dias_de_mas": 30}), ("¿y a 90?", {"dias_avisados": 90}), ("me pagan a los 90", {"dias_avisados": 90}),
+                              ("se atrasan 30 días más", {"dias_de_mas": 30}), ("me aplazan 45 días", {"dias_de_mas": 45}), ("90 días", {"dias_avisados": 90}), ("30 días se atrasan", {"dias_de_mas": 30}), ("un mes me corren el pago", {"dias_de_mas": 30}), ("medio mes me atrasan", {"dias_de_mas": 15}),
+                              ("¿y si en vez de 75 son 90?", {"dias_avisados": 90}), ("me dicen que van a pagar en 120 días, ¿qué hago?", {"dias_avisados": 120}), ("¿cómo sacaste los 56 días?", {}), ("¿por qué aguanta 56 días?", {}),
+                              ("la inmobiliaria me paga a 90 días", {"dias_avisados": 90}), ("el banco me cobra 2 % y me pagan a 60 días", {"dias_avisados": 60, "tasa_linea_pct": 2}), ("si la obra la pagan a 60 días", {"dias_avisados": 60}), ("90", {"dias_avisados": 90}), ("¿y si son 60 días?", {"dias_avisados": 60}), ("me patean un mes", {"dias_de_mas": 30}), ("¿y a 90?", {"dias_avisados": 90}), ("me pagan a los 90", {"dias_avisados": 90}),
                               ("¿cuánto aguanta mi caja en los próximos 6 meses?", {}), ("¿cuánto me cuesta el factoring en 6 meses?", {}), ("el banco cobra medio por ciento", {"tasa_linea_pct": 0.5}), ("hola", {})):
             self.assertEqual(entender.supuestos(entender.normal(frase)), (espera, None), frase)
 
     def test_si_duda_pregunta(self):
         for frase in ("¿y si cobran 2 %?", "el banco cobra 40 %", "me pagan a 900 días", "el banco cobra 12 % anual", "el banco cobra 12 % al año", "a 1060 días", "a 1.060 días", "entre 60 y 90 días", "a 60 o 90 días",
                       "llevo 20 días sin que me paguen, ¿qué hago?", "¿puedo pagar a mis contratistas a 60 días?", "el banco me sube 1 %", "me pagan con 20 días de atraso", "la inmobiliaria se atrasó 45 días", "un mes después de lo pactado", "me pagan 30 días antes", "me adelantan 15 días",
-                      "me pagan a 60 y no a 75 días", "me pagan el 15 de enero", "me pagan en marzo", "se demoran hasta 90 días", "¿me alcanza para 3 meses más?", "el factoring me adelanta solo el 15 %"):
+                      "me pagan a 60 y no a 75 días", "me pagan el 15 de enero", "me pagan en marzo", "se demoran hasta 90 días", "si la obra se atrasa 30 días, ¿aguanta la caja?", "si tomo un crédito a 12 meses, ¿me conviene?", "¿y si el banco me presta a 180 días?",
+                      "¿y si yo pago a 60 días?", "pago el acero a 60 días", "le pago a la ferretería a 45 días", "¿y si el factoring me paga en 5 días?", "¿y si me pagan la mitad a 30 días?",
+                      "¿el banco me financia el 10 % de la obra?", "el banco me presta el 15 % del contrato", "la línea me cubre el 20 %", "el factoring me retiene el 10 %", "factoring con comisión del 1 %",
+                      "el banco me cobra dos coma cinco por ciento", "el banco cobra dos y medio por ciento", "el banco cobra UF + 3 %", "¿me alcanza para 3 meses más?", "el factoring me adelanta solo el 15 %"):
             self.assertIsNotNone(entender.supuestos(entender.normal(frase))[1], frase)
 
     def test_el_si_es_estricto(self):
