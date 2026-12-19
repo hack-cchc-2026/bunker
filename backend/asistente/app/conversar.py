@@ -128,7 +128,9 @@ class Asistente:
 
     def _solo_nombra(self, texto):
         """«Volvamos al Edificio T3»: la obra de la que quiere hablar, si no dice nada más."""
-        suyas = entender.obras_de(texto, self.v.semaforo())[0] if len(texto.split()) <= 10 else []
+        if len(texto.split()) > 10 or entender.por_reglas(texto) not in (None, "obra"):
+            return None  # ya se sabe qué pregunta: no hace falta leer la bandeja
+        suyas = entender.obras_de(texto, self.v.semaforo())[0]
         return suyas[0] if len(suyas) == 1 and entender.solo_nombra(texto, suyas[0]["nombre"]) else None
 
     def _misma_pregunta(self, texto):
