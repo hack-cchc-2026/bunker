@@ -44,8 +44,8 @@ flowchart LR
 | `puerta` | Lo único que ve el navegador: entrega la pantalla y deja pasar cinco pedidos. Guarda la llave de la empresa | Listo, sin ingreso con clave |
 | `bunker_shared/registro.py` | Anota en memoria quién trabajó, cuánto demoró y qué encontró, para ver a los agentes en `pantalla/agentes.html`. Sin el texto del correo ni de las preguntas | Listo. Si falla, la revisión sigue |
 | `biblioteca` | Documentos de cada obra por sección, con cita y con permiso. Alba los cita cuando le preguntan de dónde salió un dato | Conectada solo a Alba, con documentos inventados. Los agentes todavía no la usan: siguen con `datos` |
-| `historico` | Todas las versiones de una obra: qué cambió, qué no calza y de dónde sale cada número | Listo, aparte de la demo |
-| `economia` | Fuente externa, solo lectura: cifras públicas con fuente y fecha. No es un agente | Listo, aparte de la demo |
+| `historico` | Todas las versiones de una obra: qué cambió, qué no calza y de dónde sale cada número | Listo. En la demo, solo con la obra de ejemplo aparte |
+| `economia` | Fuente externa, solo lectura: cifras públicas con fuente y fecha. No es un agente | Listo. En la demo, solo con la obra de ejemplo aparte |
 | `conector-ejemplo` | Trae datos de un software **simulado**, los traduce al tema `contratos` y rechaza lo dudoso | Ejemplo aparte, se corre desde la terminal |
 
 ## Probarlo
@@ -57,7 +57,7 @@ python backend/probar.py       # pruebas de cada servicio y de todos juntos
 Usa las dependencias de `requirements.txt`. No usa Postgres.
 
 ## Pronóstico con versiones
-Para las obras que guardan versiones (con los originales en Google Drive, si se configura), el pronóstico de plazo y costo se actualiza solo cuando llega un documento, y nada se sobrescribe. **[Arquitectura, permisos y límites](../docs/arquitectura-pronostico.md).** Va aparte: no cambia las obras ni las cifras de la demo.
+Para las obras que guardan versiones (con los originales en Google Drive, si se configura), el pronóstico de plazo y costo se actualiza solo cuando llega un documento, y nada se sobrescribe. **[Arquitectura, permisos y límites](../docs/arquitectura-pronostico.md).** En la demo se ve con una obra aparte: no cambia las obras ni las cifras del gerente.
 
 ```bash
 python backend/mostrar_pronostico.py   # el ciclo completo en la terminal, con una empresa inventada

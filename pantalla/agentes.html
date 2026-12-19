@@ -4,7 +4,8 @@
 <header><b>Bunker</b><a id="ver-obra" href="obra3d.html?proyecto=t3" aria-label="Ver la obra en 3D"><span>Ver <span class="largo">la obra </span>en 3D</span></a><a class="entrada" href="gerente.html" aria-label="Volver a Alba"><span class="hoja" aria-hidden="true"></span><span><span class="largo">Volver a </span>Alba</span></a><a id="simulacion" href="obra3d.html" hidden>Simulación lista</a><p class="ejemplo"><span class="largo">Obra con </span>datos inventados</p></header>
 <main id="vivo">
   <section id="oficina" aria-label="Oficina de los agentes, en dos salas">
-    <div class="sala" id="sala-obra"><canvas role="img" aria-label="Oficina dibujada, con un puesto por servicio. Lo que ocurre está escrito en el relato."></canvas><div class="etiquetas" aria-hidden="true"></div><button type="button" class="puerta"><span>Economía →</span></button></div>
+    <div class="sala" id="sala-obra"><canvas role="img" aria-label="Oficina dibujada, con un puesto por servicio. Lo que ocurre está escrito en el relato."></canvas><div class="etiquetas"></div><button type="button" class="puerta"><span>Economía →</span></button>
+      <section id="linea" aria-labelledby="linea-titulo" hidden><button type="button" aria-label="Cerrar el historial">✕</button><h2 id="linea-titulo"></h2><p class="rotulo"></p><p class="no-calza" hidden></p><ol></ol><p>Cada fila es una medición de la obra. Las aprobaciones de las versiones pasadas son parte del ejemplo: nadie las decidió de verdad.</p></section></div>
     <div class="sala" id="sala-economia"><canvas role="img" aria-label="Sala de Economía, dibujada. A la izquierda, Macro: el país y el mundo. A la derecha, Micro: tu mercado."></canvas><div class="etiquetas"></div><button type="button" class="puerta"><span>← Tu obra</span></button>
       <p class="publica">Información pública, igual para todas las empresas. Los cinco agentes de la obra no entran aquí: solo Alba pasa a preguntar.</p>
       <section id="ficha" aria-labelledby="ficha-titulo" hidden><button type="button" id="cerrar" aria-label="Cerrar la ficha">✕</button><h2 id="ficha-titulo"></h2><p id="ficha-frase"></p><dl></dl></section></div>
@@ -14,11 +15,12 @@
     <section id="rapidas" aria-labelledby="rapidas-titulo"><h2 id="rapidas-titulo">Preguntas rápidas</h2>
       <button type="button" data-rapida="correo" class="pri" hidden>¿Cómo está la obra si me pagan a 75 días?</button>
       <button type="button" data-rapida="pregunta">¿Factoring o caja propia?</button>
-      <button type="button" data-rapida="tpm">¿Cómo me afecta el alza de la TPM?</button><p id="aviso" role="status"></p></section>
+      <button type="button" data-rapida="tpm">¿Cómo me afecta el alza de la TPM?</button>
+      <button type="button" data-rapida="historia" hidden></button><p id="aviso" role="status"></p></section>
     <div id="cabecera"><p id="ahora" role="status">Conectando…</p><h1 id="titulo">Los agentes en vivo</h1><p id="cuando"></p></div>
     <ol id="relato" tabindex="0" aria-label="Paso a paso"></ol>
     <div id="pie"><p id="duracion" hidden></p>
-    <p class="limite">Los cinco agentes son reglas en código y no hablan entre sí: todo pasa por el orquestador. Solo Alba puede usar IA, y solo para elegir el tema de una pregunta. Economía no es un agente: es información pública, cargada con su fecha.</p></div>
+    <p class="limite">Los agentes son reglas en código y no hablan entre sí: todo pasa por el orquestador. Solo Alba puede usar IA, y solo para elegir el tema de una pregunta. Economía no es un agente: es información pública, cargada con su fecha.</p></div>
   </aside>
 </main>
 <script type="module" src="agentes.js"></script></body></html>

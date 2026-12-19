@@ -1,4 +1,4 @@
-"""Lo único que ve el navegador: entrega la pantalla y deja pasar cinco pedidos. La llave de la empresa se queda aquí."""
+"""Lo único que ve el navegador: entrega la pantalla y deja pasar unos pocos pedidos. La llave de la empresa se queda aquí."""
 import json
 import os
 from concurrent.futures import ThreadPoolExecutor
@@ -12,6 +12,8 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import FileResponse, RedirectResponse
 from pydantic import Field
 
+from . import historia
+
 app = crear("puerta", docs_url=None, redoc_url=None, openapi_url=None)
 # Un nombre ajeno que apunte a esta máquina no puede hacerse pasar por la pantalla.
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", *filter(None, os.environ.get("BUNKER_PUERTA_NOMBRES", "").split(","))])
@@ -20,7 +22,7 @@ CORREO = Path(__file__).resolve().parent.parent / "correo-ejemplo.json"
 ARCHIVOS = {"gerente.html", "gerente.js", "gerente-datos.js", "gerente-ejemplo.json", "gerente.css", "recorrido.css", "simulacion.js", "estilo.css", "mando.css", "avisos.css",
             "barlow-400.woff2", "barlow-600.woff2", "barlow-condensed-700.woff2",
             "obra3d.html", "obra3d.css", *(x.name for patron in ("obra3d*.js", "obra3d-datos*.json") for x in PANTALLA.glob(patron)),
-            "agentes.html", "agentes.css", "agentes.js", "agentes-economia.json", "agentes-oficina.js", "oficina/LICENSE", *(f"oficina/{x.name}" for x in (PANTALLA / "oficina").glob("*.png")),
+            "agentes.html", "agentes.css", "agentes.js", "agentes-economia.json", "agentes-oficina.js", "agentes-historia.js", "oficina/LICENSE", *(f"oficina/{x.name}" for x in (PANTALLA / "oficina").glob("*.png")),
             "obra3d/three.module.min.js", "obra3d/three.core.min.js", "obra3d/LICENSE"}
 REGLAS = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
 
@@ -105,6 +107,18 @@ def hay_correo_de_ejemplo():
 def correo_de_ejemplo():
     """Hace llegar el correo inventado, como si lo mandara la inmobiliaria. El texto es fijo: el navegador no lo elige."""
     return pasar("POST", "BUZON", "/v1/correos", "buzon", cuerpo=json.loads(CORREO.read_text(encoding="utf-8")), espera=90)
+
+
+@app.get("/v1/ejemplo/historia", dependencies=[Depends(solo_demo), Depends(misma_pagina)])
+def ver_historia():
+    """Las versiones de la obra de ejemplo y qué puede llegar todavía."""
+    return historia.ver()
+
+
+@app.post("/v1/ejemplo/historia", dependencies=[Depends(solo_demo), Depends(misma_pagina)])
+def avanzar_historia(p: historia.Paso):
+    """Hace llegar documentos fijos a esa obra. El navegador solo dice cuál de los dos pasos."""
+    return historia.avanzar(p.paso)
 
 
 @app.get("/", include_in_schema=False)
