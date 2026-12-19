@@ -50,6 +50,10 @@ def nivel(base, nuevo):
     consumo = (base["peor"] - nuevo["peor"]) / base["peor"] * 100
     if nuevo["peor"] < 0:
         return "rojo", consumo
+    # Un atraso de la recepción no baja el peor mes del año: deja la deuda sin pagar y pocas ventas cobradas al cierre.
+    descubierta = lambda r: r["deuda"] > max(r["final"], 0)
+    if descubierta(nuevo) and not descubierta(base):
+        return "amarillo", consumo
     return ("amarillo" if consumo >= LIM["amarillo_consumo_pct"] else "verde"), consumo
 
 
@@ -60,6 +64,7 @@ def efecto(cambios, ref=None):
         n, c = nivel(base[a], nuevo[a])
         out[a] = {"nivel": n, "holgura": round(base[a]["peor"], 1), "peor": round(nuevo[a]["peor"], 1), "mes_peor": fecha(nuevo[a]["peor_mes"]),
                   "cambio": round(nuevo[a]["peor"] - base[a]["peor"], 1), "consumo_pct": c if c is None else round(c),
+                  "deuda_cierre": round(nuevo[a]["deuda"], 1), "caja_cierre": round(nuevo[a]["final"], 1),
                   "sin_caja_desde": nuevo[a]["mes_sin_caja"] and fecha(nuevo[a]["mes_sin_caja"])}
     return out
 

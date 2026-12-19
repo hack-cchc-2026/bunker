@@ -129,6 +129,13 @@ class Gestor(Base):
         x = gestor.contraste([100, 100, 100], [105, 106, 104])
         self.assertEqual((x["meses_seguidos"], x["revisar"]), (3, True))
 
+    def test_deuda_sin_cubrir_al_cierre_avisa_aunque_no_baje_el_peor_mes(self):
+        e = gestor.efecto({"meses_recepcion": 6})["inmobiliaria"]
+        self.assertGreater(e["cambio"], 0)  # el peor mes del año hasta mejora: por eso no bastaba con mirarlo
+        self.assertGreater(e["deuda_cierre"], e["caja_cierre"])
+        self.assertEqual(e["nivel"], "amarillo")
+        self.assertEqual(gestor.efecto({"dias_pago": 45})["inmobiliaria"]["nivel"], "verde")
+
 
 if __name__ == "__main__":
     unittest.main()
