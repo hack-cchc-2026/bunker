@@ -44,10 +44,27 @@ El navegador habla con un solo servidor propio. Quién puede ver cada obra lo de
 | Pregunta | Respuesta |
 |---|---|
 | ¿Quién es su dueño? | El gerente de finanzas de la constructora |
-| ¿Cuándo actúa? | Cada día a las 7:00, al recibir un correo o anotar un cobro que anuncia atraso, y al aprobar un cierre de mes. El reloj lo pone el servidor: ver [instalación](instalacion.md) |
+| ¿Cuándo actúa? | Al recibir un correo o anotar un cobro que anuncia atraso, al aprobar un cierre de mes y cada día a las 7:00. El reloj no viene en el repo: se programa [al instalar](instalacion.md#opcional-revisión-diaria) |
 | ¿Hasta dónde llega solo? | Detecta, calcula, compara, recomienda y redacta. También cierra sus propios avisos cuando el problema ya no existe. No envía, no paga y no firma |
 | ¿Cómo se corrige? | Se elige otra opción, se edita el mensaje o se rechaza. Queda registrado quién y cuándo. El motivo es obligatorio al rechazar un cierre o un consejo; en lo demás es opcional |
 | ¿Qué necesita en una empresa real? | La caja de la obra por partida y mes (se carga desde una plantilla de Excel), los estados de pago con sus fechas y una persona que decida. Para uso real, además: ingreso con clave activo, conexión cifrada, respaldo de la base y validar los supuestos |
+
+## Qué está conectado y qué es solo código
+| Pieza | Estado |
+|---|---|
+| Correo, cobros atrasados, Consejero, decisión, respuesta y plan B | En la pantalla |
+| Cierre de mes | En la pantalla, con montos reales fijos. Los de otra obra van por la API |
+| Cargar una obra desde Excel, ingreso con clave, registro de acciones y Alba | En la pantalla. El registro se consulta por la API |
+| Avisos del Vigía | Se guardan solos y se ven por la API |
+| Cambio de dólar, cobre o tasa (`api/mercado.py`) | Por la API: propone, y cambia la caja solo si una persona aprueba |
+| Simular ventas (`api/ventas.py`) | Por la API, para la inmobiliaria |
+| Cobrador de promesas de pago (`agentes/cobrador.py`) | **Sin conectar.** Se corre desde la terminal, con sus propias tablas |
+| Lector de contratos escaneados (`agentes/contrato.py`) | **Sin conectar.** Probado con un solo contrato, inventado |
+| Proyección económica a 11 meses (`riesgo/proyeccion.py`) | **Sin conectar.** Es un escenario para comparar |
+| Gestor de riesgo (`riesgo/gestor.py`) | **Sin conectar.** Entrega un informe. La API sí usa su revisión de datos (`curar.py`) |
+| Retorno de un piloto (`scripts/piloto.py`) | **Sin conectar.** Es una planilla de cálculo: no hemos hecho un piloto |
+
+Lo que está sin conectar no participa en ninguna cifra ni decisión de la demo. Cómo correrlo: [instalación](instalacion.md#opcional-probar-lo-que-todavía-no-está-conectado).
 
 ## Decisiones técnicas
 | Decisión | Por qué | Qué dejamos de lado |
@@ -166,7 +183,7 @@ La [Ley 19.983](https://www.bcn.cl/leychile/navegar?idNorma=233421) cuenta el pl
 
 > hasta 15 días para aprobar el estado de pago, más 30 desde que se recibe la factura.
 
-El mensaje a la inmobiliaria lo dice así, y la opción de pagar más tarde al contratista advierte el límite legal. El programa muestra esa nota, pero **no descarta opciones por la ley**: decide la persona.
+El mensaje a la inmobiliaria lo dice así, y la opción de pagar más tarde al contratista trae una nota con el límite legal. Esa nota la entrega la API; la pantalla todavía no la muestra. Bunker **no descarta opciones por la ley**: decide la persona.
 
 Es una lectura nuestra de la ley, no asesoría legal. Supone que la factura se emite al aprobarse el estado de pago. **Falta validarla con mentores.**
 
@@ -176,7 +193,7 @@ Es una lectura nuestra de la ley, no asesoría legal. Supone que la factura se e
 - El cálculo no usa IA. El modelo se llama para el aviso, el correo y el mensaje.
 - Los casos en pausa y los candados viven en Postgres, no en la memoria del programa. Por diseño se podría correr más de una copia del servicio; **no lo hemos probado**.
 
-**Qué medimos:** la revisión diaria de 100 copias de la obra de la demo, todas con falta de caja, tardó 5 segundos sin modelo, en nuestro servidor. Con modelo, el límite es otro: redacta una causa por cada obra con falta de caja, una tras otra, y espera hasta 60 segundos cada vez.
+**Qué medimos:** la revisión diaria de 100 copias de la obra de la demo, todas con falta de caja, tardó 5 segundos sin modelo, en nuestro servidor. Fue una medición puntual: el repo no trae el programa para repetirla. Con modelo, el límite es otro: redacta una causa por cada obra con falta de caja, una tras otra, y espera hasta 60 segundos cada vez.
 
 **Qué habría que hacer, en este orden (futuro)**
 1. Conexión cifrada, respaldos, recuperación de clave y segundo factor.
@@ -194,12 +211,12 @@ Es una lectura nuestra de la ley, no asesoría legal. Supone que la factura se e
 - En «Sígueme mientras hablo», Alba reconoce las frases del guion y otras parecidas.
 - La conversación por voz usa un servicio externo: ver [qué sale del servidor](#qué-sale-del-servidor). El límite de conversaciones por persona se cuenta en la memoria de un solo proceso.
 - Para que la constructora vea el efecto en su contratista, las dos obras deben estar en la misma empresa de Bunker. Compartir una obra entre dos empresas todavía no existe.
-- El correo se pega o llega por la API. Falta conectar una casilla, el banco o el ERP.
+- El correo se pega o llega por la API. Falta conectar una casilla, el banco o el ERP. En una obra propia, el estado de pago se anota solo por la API.
 - El edificio de la demo es ficticio. La tasa de la línea de crédito y el alza de los materiales son supuestos sin validar con mentores.
 - El control del texto de la IA es una lista de palabras: reduce el riesgo, no lo elimina. Por eso lo lee una persona.
 - El Consejero mira una constructora y un contratista a la vez, y no combina opciones.
 - No se ha probado en una empresa real. La IA se midió con 45 casos inventados por nosotros.
-- Hay tres herramientas con pruebas que **todavía no están conectadas** a la API ni a las pantallas: el cobrador, que sigue solo una promesa de pago (`agentes/cobrador.py`); el lector de contratos escaneados (`agentes/contrato.py`), y la proyección económica a 11 meses (`riesgo/proyeccion.py`).
+- Cinco piezas con pruebas todavía no están conectadas a la API ni a las pantallas: ver [qué está conectado](#qué-está-conectado-y-qué-es-solo-código).
 - El reajuste por dólar, UF, cobre y tasa (`motor/macro.py`) y el gestor de riesgo (`riesgo/`) funcionan por separado: los agentes todavía no los usan. La API sí usa el reajuste para dólar, cobre y tasa.
 
 Para correrlo: [instalacion.md](instalacion.md). Más detalle en [agentes/](../agentes/README.md), [motor/](../motor/README.md) y [api/](../api/README.md).

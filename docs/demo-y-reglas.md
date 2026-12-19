@@ -29,7 +29,7 @@ Obra: el edificio de 80 departamentos de T3, vista desde la constructora.
 |---|---|---|
 | 1 | Contrato: monto, plazo, anticipo, retención y multa | Falta |
 | 2 | Caja de hoy y línea de crédito disponible | Caja sí, línea falta |
-| 3 | Estados de pago: monto y fechas de presentado, aprobado y pagado | Monto sí, fechas faltan |
+| 3 | Estados de pago: monto y fechas de presentado, aprobado y pagado | Monto, presentación, pago anunciado y pago real sí; aprobación falta |
 | 4 | Costos por partida y mes: proyectado y real | Sí |
 | 5 | Pagos por vencer: a quién, cuánto y cuándo | Solo por mes |
 | 6 | Compras pendientes: precio presupuestado y cotizado | Falta |
@@ -39,7 +39,7 @@ Obra: el edificio de 80 departamentos de T3, vista desde la constructora.
 Para la demo bastan 2, 3, 4 y 6, más el plazo de pago.
 
 ## Reglas del agente
-**Qué mira:** los 8 datos, cada mañana a las 7:00 y al cargar un dato nuevo.
+**Qué mira hoy:** la caja proyectada, los estados de pago anotados y los supuestos. Lo hace cada mañana a las 7:00, si se programa al instalar, al anotar un cobro o un correo y al aprobar un cierre de mes.
 
 | Cuándo avisa | Nivel |
 |---|---|
@@ -50,7 +50,7 @@ Para la demo bastan 2, 3, 4 y 6, más el plazo de pago.
 
 Hoy funcionan la primera, la tercera y la última; falta la del peor mes que no cubre un mes de gastos. No repite un aviso si nada cambió.
 
-**Qué redacta:** el aviso al gerente, el cobro o calendario de pago para la inmobiliaria y la solicitud de reajuste, si el contrato lo permite.
+**Qué redacta:** el aviso al gerente y el cobro o calendario de pago para la inmobiliaria. La solicitud de reajuste está pendiente: todavía no la redacta.
 
 | Hace solo | Pide aprobación | Nunca hace |
 |---|---|---|

@@ -36,6 +36,7 @@ Lo genera `scripts/cifras.py` desde el motor y el modelo. No editar a mano. Una 
 - **Sí:** «En este edificio, el acuerdo evita que falten $315 millones y evita pagar $15 millones por una línea de crédito».
 - **No:** «Bunker ahorra $315 millones». Es plata que falta en un mes, no una pérdida: la caja final es la misma con el acuerdo.
 - **No:** sumar las dos cifras. Son dos salidas al mismo problema.
+- **No:** mezclar estas cifras con las del cobrador, el lector de contratos, la proyección económica o el cálculo de un piloto. Son ejemplos aparte y [no están conectados a la demo](arquitectura.md#qué-está-conectado-y-qué-es-solo-código).
 
 ## ¿Y si un supuesto está mal?
 

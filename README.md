@@ -40,13 +40,24 @@ La idea de fondo: una constructora puede salvar su caja quebrando a su contratis
 - **La persona decide.** Bunker no envía, no paga y no firma.
 
 ## Las cinco preguntas del desafío
-- **¿Quién es su dueño?** El gerente de finanzas de la constructora.
-- **¿Cuándo actúa?** Cada día a las 7:00, al llegar un aviso de atraso y al aprobar un cierre de mes.
-- **¿Hasta dónde llega solo?** Detecta, calcula, compara, recomienda y redacta.
-- **¿Cómo se corrige?** La persona elige otra opción, edita el mensaje o rechaza.
-- **¿Qué necesita en una empresa real?** La caja de la obra por mes, los estados de pago con sus fechas y alguien que decida.
+| Pregunta | Respuesta |
+|---|---|
+| **¿Quién es su dueño?** | El gerente de finanzas de la constructora |
+| **¿Cuándo actúa?** | Al recibir el correo que anuncia un atraso, al aprobar un cierre de mes y cada día a las 7:00, si se programa al instalar |
+| **¿Hasta dónde llega solo?** | Detecta, calcula, compara, recomienda y redacta. No aprueba, no envía, no paga y no firma |
+| **¿Cómo se corrige?** | La persona elige otra opción, edita el mensaje o rechaza. Queda registrado quién y cuándo |
+| **¿Qué necesita en una empresa real?** | La caja de la obra por mes, los estados de pago con sus fechas y alguien que decida. Además, conexión cifrada, respaldos y validar los supuestos |
 
 El detalle está en [arquitectura y decisiones](docs/arquitectura.md#las-cinco-preguntas-del-desafío).
+
+## Qué funciona en la demo y qué es solo código
+| Dónde se usa | Qué |
+|---|---|
+| **En la pantalla** | Leer el correo, detectar el atraso, comparar las cuatro salidas, decidir, anotar la respuesta y pasar al plan B. También el cierre de mes, la carga de una obra desde Excel, el ingreso con clave y Alba |
+| **Solo por la API** | Los avisos del Vigía, actualizar el dólar, el cobre y la tasa, y simular las ventas |
+| **Solo desde la terminal, sin conectar** | El cobrador de promesas de pago, el lector de contratos escaneados, la proyección económica a 11 meses, el gestor de riesgo y el cálculo del retorno de un piloto |
+
+Lo de la última fila tiene pruebas y se puede [correr por separado](docs/instalacion.md#opcional-probar-lo-que-todavía-no-está-conectado). No participa en ninguna cifra ni decisión de la demo.
 
 ## Cómo correrlo
 Necesitas Python 3.12 o más nuevo y PostgreSQL. La guía paso a paso, desde cero, está en **[docs/instalacion.md](docs/instalacion.md)**.
@@ -63,21 +74,22 @@ Parte en modo demostración, sin clave. Para entrar con correo y clave, y que ca
 |---|---|
 | [`api/`](api/README.md) | Cálculo de la caja, cierre de mes, ingreso con clave, empresas, permisos, registro de acciones y tablas |
 | [`motor/`](motor/README.md) | Riesgos que mueven la caja: cuándo falta, cuánto y por qué |
-| [`agentes/`](agentes/README.md) | **Vigía** avisa si faltará caja. **Consejero** compara opciones y sigue el caso hasta la respuesta |
+| [`agentes/`](agentes/README.md) | **Vigía** avisa si faltará caja. **Consejero** compara opciones y sigue el caso hasta la respuesta. Sin conectar: el cobrador y el lector de contratos |
 | [`pantalla/`](pantalla/README.md) | Lo que ve y decide la persona |
 | [`alba/`](alba/README.md) | Entrega la pantalla, reenvía los pedidos a la API y a los agentes, y da la voz a **Alba**, que conversa sobre la obra y mueve la pantalla. No aprueba ni rechaza |
 | [`modelo/`](modelo/README.md) | El edificio inventado: sus parámetros y la caja de cada empresa |
-| [`riesgo/`](docs/gestor-de-riesgo.md) | Revisión de datos de economía y de obra. Funciona aparte: todavía no alimenta a los agentes |
+| [`riesgo/`](docs/gestor-de-riesgo.md) | Revisión de datos de economía y de obra. También, la proyección a 11 meses. Funciona aparte: todavía no alimenta a los agentes |
 | `datos/` | La obra de la demo y las variables que mueven la caja |
 | [`pruebas/`](pruebas/README.md) | Recorre el guion de la demo, por la API y en el navegador, y compara cada cifra |
-| `scripts/` | Genera la lista de variables y actores |
+| `casos/` | Obras inventadas que ponen a prueba el cálculo: [resultados](docs/casos-ficticios.md) |
+| `scripts/` | Genera las cifras y la lista de variables, y calcula el retorno de un piloto |
 
 **Para leer más:** [arquitectura y decisiones](docs/arquitectura.md), [la demo y las reglas del agente](docs/demo-y-reglas.md) y [variables con sus fuentes](docs/variables-y-actores.md).
 
 ## Límites de hoy
 - **La pantalla muestra los consejos y el cierre de mes, no los avisos del Vigía.** Esos se ven solo por la API.
 - En la pantalla del cierre, los montos reales vienen fijos: todavía no se pueden escribir.
-- Para [cargar una obra](docs/instalacion.md#cargar-tu-propia-obra) hay que usar nuestra plantilla de Excel: todavía no lee planillas con otra forma.
+- Para [cargar una obra](docs/instalacion.md#cargar-tu-propia-obra) hay que usar nuestra plantilla de Excel: todavía no lee planillas con otra forma. En esa obra, los estados de pago se anotan solo por la API; sin ellos no lee correos ni detecta atrasos, pero se pueden escribir los días.
 - La revisión de las 7:00 se programa [al instalar](docs/instalacion.md#opcional-revisión-diaria).
 - **Las obras de la demo son inventadas.** Las cifras de mercado llevan enlace a su fuente.
 - **Hay supuestos sin validar con mentores:** la tasa de la línea de crédito, el alza de los materiales y nuestra lectura de la ley de pago a 30 días.
@@ -87,7 +99,7 @@ Parte en modo demostración, sin clave. Para entrar con correo y clave, y que ca
 - No se ha probado en una empresa real.
 
 ## Pruebas
-`python -m unittest` dentro de `api/`, `motor/`, `agentes/`, `modelo/`, `riesgo/` y `alba/`. Las de `api/` y `agentes/` necesitan PostgreSQL y [una base aparte](docs/instalacion.md#correr-las-pruebas).
+`python -m unittest` dentro de `api/`, `motor/`, `agentes/`, `modelo/`, `riesgo/`, `alba/`, `scripts/` y `casos/`. Las de `api/` y `agentes/` necesitan PostgreSQL y [una base aparte](docs/instalacion.md#correr-las-pruebas).
 
 `python -m unittest discover -s pruebas`, desde la raíz, recorre la demo completa con su propia base. También intenta cruzar de una empresa a otra.
 
