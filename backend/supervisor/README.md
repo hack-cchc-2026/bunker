@@ -10,12 +10,12 @@ Revisa el trabajo de otros agentes sin compartir su contexto: recibe solo la evi
 Es el único que publica versiones. Lo hace en tres pasos separados, para no aprobarse a sí mismo:
 
 1. `app/estimar_desvio.py` calcula. Es una función pura: no sabe si sus datos están confirmados.
-2. `contrastar`, la misma de arriba, compara los datos con otro documento. No ve el resultado.
+2. `contrastar`, la misma de arriba, compara los datos con otro documento. No ve el resultado. Aquí `confirmada` se muestra como `coincide`: no se sabe quién cargó cada documento.
 3. `app/pronostico.py` decide si la versión vale sola o queda `a_revisar`. No cambia ninguna cifra.
 
-- `POST /v1/documentos`: revisa que el documento se pueda calcular y lo publica.
+- `POST /v1/documentos`: revisa la lista y la guarda completa, o no guarda nada. Un cambio de configuración espera a una persona.
 - `POST /v1/entrada`: registra los archivos nuevos de la carpeta de entrada. `app/entrada.py` lee fichas JSON; lo demás espera a una persona.
 - `POST /v1/pronostico`: calcula, comprueba y publica. Repetirlo sin novedades no crea versiones.
-- `POST /v1/decision`: una persona aprueba o rechaza. Pide su llave, que solo este servicio sabe comprobar.
+- `POST /v1/decision`: una persona aprueba o rechaza. Pide su llave, que se comprueba aquí y otra vez en `datos`.
 
 [Arquitectura del pronóstico](../../docs/arquitectura-pronostico.md).
