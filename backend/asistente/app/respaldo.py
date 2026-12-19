@@ -383,6 +383,8 @@ class Respaldo:
                 informes = tarjeta["datos"]["informes"]
                 return " ".join(["Sale de informes públicos de la Cámara Chilena de la Construcción.",
                                  *(f"{informes[c['hoy']['informe']]['titulo']}, página {c['hoy']['pagina']}: “{c['hoy']['cita']}”." for c in tarjeta["datos"]["cifras"])])
+        if tema == "tpm_ventas":
+            return tpm.de_donde_salen_las_ventas(self.a.v.tpm_ventas())
         if tema == "tpm":
             return tpm.de_donde_sale(self.a.v.tpm())
         if tema in ("sin_dato", "macro"):

@@ -120,7 +120,7 @@ class Asistente:
                 tema, self.cosa = "cosa", cosas[0]
         respuesta, tarjeta = self._tema(tema, texto)
         self.e["previa"] = [tema, texto]
-        self.e["ajeno"] = self.e["ultimo"] if tema in ("macro", "sin_dato", "tpm") else None  # después de otro tema, «apruébalo» no tiene a qué referirse
+        self.e["ajeno"] = self.e["ultimo"] if tema in ("macro", "sin_dato", "tpm", "tpm_ventas") else None  # después de otro tema, «apruébalo» no tiene a qué referirse
         fuera = entender.temas_fuera(texto, tema) + [o["nombre"] for o in self.otras]
         return (f"Voy de a una cosa; me falta contestarte sobre {dominio.lista(fuera)}. {respuesta}" if fuera else respuesta), tarjeta
 
@@ -150,7 +150,7 @@ class Asistente:
         return (suyas[0] if suyas else None), desconocida
 
     def _tema(self, tema, texto, sigue=False):
-        if tema in ("financiamiento", "macro", "tpm", "sin_dato", "obra", "detalle", "cosa"):
+        if tema in ("financiamiento", "macro", "tpm", "tpm_ventas", "sin_dato", "obra", "detalle", "cosa"):
             self.e["fuente"] = [tema, texto]  # por si después pregunta de dónde salió
         if tema in ("aprobar", "rechazar"):
             return self._pedir_decision(tema, texto)
@@ -164,6 +164,8 @@ class Asistente:
             return dominio.macro(entender.normal(texto), self.informe)
         if tema == "tpm":
             return tpm.contestar(self, texto)
+        if tema == "tpm_ventas":
+            return tpm.ventas(self.v.tpm(), self.v.tpm_ventas())
         if tema == "sin_dato":
             return f"No tengo {entender.lo_que_falta(texto)}.", None
         if tema in ("obra", "detalle", "cosa"):

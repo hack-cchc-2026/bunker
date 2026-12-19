@@ -24,6 +24,7 @@ registro.activar(app)
 memoria = Memoria(os.environ.get("BUNKER_CONVERSACION", ":memory:"))
 INFORME = json.loads((Path(__file__).resolve().parents[3] / "datos" / "macro-cchc.json").read_text(encoding="utf-8"))
 TPM = json.loads((Path(__file__).resolve().parents[3] / "datos" / "tpm.json").read_text(encoding="utf-8"))
+TPM_VENTAS = json.loads((Path(__file__).resolve().parents[3] / "datos" / "tpm-ventas.json").read_text(encoding="utf-8"))
 
 
 class Vecinos(Papeles):
@@ -61,6 +62,9 @@ class Vecinos(Papeles):
         registro.anotar(self.tenant, lambda: [evento("economia", "consulto", tpm.resumen(TPM), inicio=time.time(), indicador="TPM", antes_pct=TPM["antes_pct"], ahora_pct=TPM["ahora_pct"],
                                                      fecha=TPM["desde"], ejemplo=False)])
         return TPM
+
+    def tpm_ventas(self):
+        return TPM_VENTAS
 
     def plazo(self, obra):
         """El plazo de pago que vale ahora. None si no hay buzón: entonces no puede llegar otro."""

@@ -14,6 +14,7 @@
 | $314,9 millones, 56 días, $39,4 millones | Los calcula el motor con los datos de arriba | Calculado | `motor/`, `backend/agente-caja`, `backend/agente-financiamiento` |
 | Lo que Alba cuenta de la economía | Cuatro informes públicos de la CChC de 2026, con página y cita. Las cifras las extrajo una IA | Público | `datos/macro-cchc.json` |
 | El alza de la TPM que explica Alba | Comunicado del Banco Central y serie de mindicador.cl. Cargada a mano el 19-12-2026 | Público | `datos/tpm.json` |
+| El escenario de ventas de vivienda que da Alba | Análisis hecho en el evento con series públicas de la CChC, contrastadas con el Banco Central. Solo los resultados, no la base | Público | `datos/tpm-ventas.json` |
 
 Los cinco archivos por tema están en `backend/datos/ejemplos/constructora-piloto/edificio/`. Cada dato que cita un aviso tiene un respaldo, y el supervisor lo compara antes de avisar. En la demo ese respaldo también es inventado: prueba que el control funciona, no que el dato sea cierto.
 
