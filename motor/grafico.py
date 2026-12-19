@@ -60,6 +60,13 @@ def _saldos(i, hasta):
     return {m: v.get(m, v[max(v)]) for m in range(min(v), hasta + 1)}
 
 
+def fuentes():
+    """La tipografía va dentro del SVG, para que se vea igual en cualquier computador."""
+    return "".join(f"@font-face{{font-family:{f};font-weight:{w};src:url(data:font/woff2;base64,"
+                   f"{base64.b64encode((RAIZ / 'pantalla' / n).read_bytes()).decode()})}}"
+                   for f, w, n in (("B", 400, "barlow-400.woff2"), ("B", 600, "barlow-600.woff2"), ("BC", 700, "barlow-condensed-700.woff2")))
+
+
 def svg(p, avisado=75):
     c = comparar(p, avisado)
     sin, con, hoy = c["sin"], c["con"], p["mes_actual"]
@@ -120,13 +127,10 @@ def svg(p, avisado=75):
           t(x(con["mes_peor"]), y(con["saldo_peor"]) - 26, f"Lo mínimo es {plata(con['saldo_peor'])} millones", 28, 600, ancla="middle", extra=borde),
           t(x(hasta), y(a[hasta]) - 24, f"{plata(sin['saldo_final'])} millones al final, si la obra no se detiene", 28, 600, ancla="end", extra=borde),
           t(60, 886, "Edificio ficticio, con supuestos sin validar. La curva sin actuar supone que los pagos siguen aunque falte caja, sin costo.", 25, color=SUAVE)]
-    fuentes = "".join(f"@font-face{{font-family:{f};font-weight:{w};src:url(data:font/woff2;base64,"
-                      f"{base64.b64encode((RAIZ / 'pantalla' / n).read_bytes()).decode()})}}"
-                      for f, w, n in (("B", 400, "barlow-400.woff2"), ("B", 600, "barlow-600.woff2"), ("BC", 700, "barlow-condensed-700.woff2")))
     resumen = (f"Con pago a {avisado} días falta caja desde {fecha(p, sin['mes_sin_caja'])} y en {fecha(p, sin['mes_peor'])} faltan "
                f"{plata(-sin['saldo_peor'])} millones. Con un acuerdo a {c['acordado']} días la caja no baja de {plata(con['saldo_peor'])} millones.")
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" font-family="B,Arial,sans-serif" role="img">'
-            f"<title>Caja de la constructora con y sin Bunker</title><desc>{resumen}</desc><style>{fuentes}</style>{''.join(s)}</svg>\n"), resumen
+            f"<title>Caja de la constructora con y sin Bunker</title><desc>{resumen}</desc><style>{fuentes()}</style>{''.join(s)}</svg>\n"), resumen
 
 
 def huella(origen):
