@@ -254,7 +254,7 @@ class Asistente:
         return (f"Primero mira qué aprobarías. {texto}" if tarjeta else texto), tarjeta
 
     def _confirmar(self, a, correo):
-        """A qué se dice «sí», en cuatro frases cortas como máximo si es una salida. El resto del aviso va en la tarjeta."""
+        """A qué se dice «sí», en cinco frases cortas como máximo si es una salida. El resto del aviso va en la tarjeta."""
         salida = re.fullmatch(r"Si no aceptan un calendario de pago, ([^,.]+).*?\. Cuesta \$([\d.]+) en .*?(?:Al final de esos meses (todavía se deben .*))?", a["texto"], re.S)
         if salida:
             que = f"{salida[1].capitalize()} en {a['obra']}: {en_palabras(int(salida[2].replace('.', '')))}, solo si no aceptan un calendario de pago"
@@ -264,19 +264,23 @@ class Asistente:
         if self.e["cambios"] and a["clave"].startswith(("caja/", "financiamiento/")):
             que += f"; lo que probamos {dominio._minuscula(dominio._supuesto(self.e['cambios']))} no cambia el aviso"
         frases = [que + "."]
-        if salida and "línea" in salida[1] and "factoring" in salida[1] and self._falta_el_contrato(a["obra_id"]):
-            frases.append("No he visto el contrato de la línea: confirma con el banco que ceder facturas no la suspende.")
+        if salida and "factoring" in salida[1]:
+            frases += self._riesgos(a["obra_id"], salida[1])
         if correo:
             frases.append(f"Si dices sí, también confirmas el correo del {correo[-10:]}, que nadie ha confirmado.")
         borradores = " y te dejo los borradores" if dominio.es_financiamiento(a) else ""
         return " ".join([*frases, f"Lo registro a tu nombre{borradores}, sin enviar ni pagar nada: ¿confirmas?"]), dominio.tarjeta_aviso(a, confirmar="aprobado", motivo_rechazo="")
 
-    def _falta_el_contrato(self, obra):
-        """Lo dice el cálculo en sus supuestos. Si no se pudo consultar, sigue faltando."""
+    def _riesgos(self, obra, salida):
+        """Lo que puede salir mal con una salida que usa factoring, según el cálculo. Si no se pudo consultar, se avisa igual."""
         try:
-            return any("leer el contrato de la línea" in x for x in self.v.financiamiento(obra, {}).get("supuestos", []))
+            f = self.v.financiamiento(obra, {})
         except FallaVecino:
-            return True
+            f = {}
+        frases = ["Si el cliente no paga, hay que devolver el adelanto."] if f.get("con_responsabilidad", True) else []
+        if "línea" in salida and (not f or any("leer el contrato de la línea" in x for x in f.get("supuestos", []))):
+            frases.append("No he visto el contrato de la línea: confirma con el banco que ceder facturas no la suspende.")
+        return frases
 
     def _seguir_decision(self, texto):
         """None si el gerente cambió de tema: la decisión se suelta, no se toma."""

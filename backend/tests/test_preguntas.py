@@ -213,12 +213,12 @@ class Aprobar(unittest.TestCase):
             b.revisar()
             b.decir("No me pagan: ¿hago factoring o pongo caja propia?")
             b.decir("¿Y si me pagan a 60 días?")
-            # Todo lo que se aprueba, con sus cifras, en cuatro frases. «No he visto el contrato» sale de los supuestos del cálculo
+            # Todo lo que se aprueba, con sus cifras, en cinco frases. El riesgo y el contrato sin leer salen del cálculo
             c = b.decir("apruébalo")["texto"]
             fecha = cuenta.leer("edificio", "financiamiento")["pago"]["fecha_aviso"]
             sin_numeros_de_mas(self, c, [f"Combinar la línea del banco y factoring en Edificio T3: {plata(hoy.salidas()['mixta'])}, solo si no aceptan un calendario de pago", "lo que probamos con el pago a 60 días no cambia el aviso",
-                                         "No he visto el contrato de la línea: confirma con el banco que ceder facturas no la suspende", f"el correo del {date.fromisoformat(fecha):%d-%m-%Y}, que nadie ha confirmado", "sin enviar ni pagar nada: ¿confirmas"], "confirmación")
-            self.assertEqual(len(re.findall(r"[.?](?= |$)", c)), 4, c)
+                                         "Si el cliente no paga, hay que devolver el adelanto", "No he visto el contrato de la línea: confirma con el banco que ceder facturas no la suspende", f"el correo del {date.fromisoformat(fecha):%d-%m-%Y}, que nadie ha confirmado", "sin enviar ni pagar nada: ¿confirmas"], "confirmación")
+            self.assertEqual(len(re.findall(r"[.?](?= |$)", c)), 5, c)
             m = b.decir("sí")
             self.assertEqual((m["tarjeta"] or {}).get("tipo"), "borradores", m["texto"])
             self.assertEqual([x["para"] for x in m["tarjeta"]["datos"]], ["Inmobiliaria", "Empresa de factoring", "Banco"])

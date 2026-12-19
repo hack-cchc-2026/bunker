@@ -1,9 +1,9 @@
 """Frases de gerente que hacían contestar con otra obra, otro tema u otro supuesto, o aprobar un aviso que no se nombró."""
 import re
-import unittest
+import unittest.mock
 
 from app import entender
-from app.conversar import Asistente
+from app.conversar import Asistente, FallaVecino
 from app.memoria import Memoria
 
 from .test_asistente import INFORME, Vecinos, aviso
@@ -17,14 +17,14 @@ RETENCION, SILICONA, MULTA = "contratos/ep-10/retencion", "materiales/silicona/q
 
 class Tres(Vecinos):
     """Tres obras, y anota para cuál se pidió cada cálculo."""
-    supuestos = ()
+    supuestos, responsable = (), True
 
     def semaforo(self):
         return OBRAS
 
     def financiamiento(self, obra, cambios):
         self.obras = [*getattr(self, "obras", []), obra]
-        return {**super().financiamiento(obra, {"dias_avisados": 30, **cambios} if obra != "edificio" else cambios), "supuestos": self.supuestos}
+        return {**super().financiamiento(obra, {"dias_avisados": 30, **cambios} if obra != "edificio" else cambios), "supuestos": self.supuestos, "con_responsabilidad": self.responsable}
 
 
 class Frases(unittest.TestCase):
@@ -125,7 +125,8 @@ class Frases(unittest.TestCase):
         salida = self.v.lista[3]
         salida |= {"texto": "Si no aceptan un calendario de pago, combinar la línea del banco y factoring, cediendo 2 estados de pago. Cuesta $39.381.782 en 10 meses. Pedir la cotización por escrito antes de decidir",
                    "respaldo": "Calza con: Correo de la inmobiliaria del 19-12-2026 (inventado)"}
-        contrato = "No he visto el contrato de la línea: confirma con el banco que ceder facturas no la suspende. "
+        adelanto = "Si el cliente no paga, hay que devolver el adelanto. "
+        contrato = adelanto + "No he visto el contrato de la línea: confirma con el banco que ceder facturas no la suspende. "
         pedir = lambda *antes: self.hablar(*(antes or ("¿Factoring o caja propia?",)), "Apruébalo")
         frases = lambda t: len(re.split(r"(?<=[.?]) ", t))
         self.assertNotIn("contrato", pedir())  # sin el supuesto en el cálculo, no se dice
@@ -135,9 +136,18 @@ class Frases(unittest.TestCase):
         salida["texto"] += ". Al final de esos meses todavía se deben $48.300.000 al banco"
         r = pedir("¿Y si me pagan a 60 días?")
         self.assertIn("calendario de pago; al final todavía se deben $48,3 millones al banco; lo que probamos con el pago a 60 días no cambia el aviso. " + contrato, r)
-        self.assertEqual(frases(r), 4)
+        self.assertEqual(frases(r), 5)
+        self.v.responsable = False  # factoring sin responsabilidad
+        self.assertNotIn("devolver el adelanto", pedir())
+        self.v.responsable = True
+        salida["texto"] = "Si no aceptan un calendario de pago, hacer factoring, cediendo 4 estados de pago. Cuesta $56.900.000 en 10 meses. Pedir la cotización por escrito antes de decidir"
+        self.assertIn("calendario de pago. " + adelanto + "Si dices sí", pedir())
+        calcular, self.v.financiamiento = self.v.financiamiento, unittest.mock.Mock(side_effect=FallaVecino("el cálculo de la caja", 503))
+        self.assertIn(adelanto, self.hablar("Apruebo el factoring"))  # si el cálculo no responde, el riesgo se dice igual
+        self.v.financiamiento = calcular
         salida["texto"] = "Si no aceptan un calendario de pago, usar la línea del banco. Cuesta $2.000.000 en 10 meses. Pedir la cotización por escrito antes de decidir"
         self.assertNotIn("contrato", pedir())
+        self.assertNotIn("adelanto", pedir())
         self.assertIn("en Edificio T3. Buscar entrega urgente. Lo registro a tu nombre, sin enviar", self.hablar("Apruebo la silicona"))
 
     def test_si_se_basa_en_un_correo_lo_dice_una_vez(self):
