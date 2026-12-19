@@ -8,9 +8,10 @@ Agentes que cuidan la caja de un proyecto de construcción: avisan cuándo va a 
 | `motor/` | Riesgos que mueven la caja y diagnóstico: cuándo falta, cuánto y por qué |
 | `agentes/` | Vigía: revisa la obra, avisa y pausa hasta que alguien decide |
 | `pantalla/` | Aviso y decisión de la persona |
+| `datos/`, `docs/` | Variables que mueven la caja y quién las sufre, con sus fuentes |
 
-Cada carpeta tiene su guía. **Todos los datos de ejemplo son inventados.**
+Cada carpeta tiene su guía. **Las obras de ejemplo son inventadas.** Las cifras de mercado llevan enlace a su fuente.
 
 El cálculo lo hace código con reglas revisables, no la IA. Lo que existía antes del evento está en [DECLARACION.md](DECLARACION.md).
 
-Pruebas: `cd api && python -m unittest` y `cd motor && python -m unittest`.
+Pruebas: `python -m unittest` dentro de `api/`, `motor/` y `agentes/`. Las de `api/` y `agentes/` necesitan PostgreSQL.
