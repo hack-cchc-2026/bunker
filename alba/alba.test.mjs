@@ -7,7 +7,7 @@ const p = {seguimiento: 'espera_decision', ronda: 0, recomendada: 'calendario', 
   sin_actuar: caja(-314.9, 'marzo de 2027', 'enero de 2027'), contratista_hoy: caja(21.4, 'febrero de 2027'), opciones: [
     {id: 'calendario', nombre: 'Calendario', datos: {dias_pago: 45}, constructora: caja(190.2, 'febrero de 2027'), contratista: caja(21.4, 'febrero de 2027'), costo: 0, por_que_no: []},
     {id: 'traspaso', nombre: 'Traspaso', datos: {semanas: 4}, constructora: caja(60.2, 'marzo de 2027'), contratista: caja(-35.7, 'marzo de 2027', 'enero de 2027'), costo: 0, por_que_no: ['el contratista queda sin caja en enero de 2027']},
-    {id: 'linea', nombre: 'Línea', datos: {monto: 323}, constructora: caja(0, 'enero de 2027'), contratista: caja(21.4, 'febrero de 2027'), costo: 28.8, por_que_no: []}]};
+    {id: 'linea', nombre: 'Línea', datos: {monto: 319}, constructora: caja(0, 'enero de 2027'), contratista: caja(21.4, 'febrero de 2027'), costo: 14.9, por_que_no: []}]};
 
 test('entiende las preguntas de la demo', () => {
   for (const [frase, accion, dias] of [
@@ -29,12 +29,12 @@ test('los días salen de la frase', () => {
 test('dice las cifras de los datos y a quién perjudica', () => {
   const t = G.estado({}, p); for (const x of ['75 días', 'enero de 2027', '315 millones', '45 días', '190 millones', 'Tú decides']) assert.ok(t.includes(x), x);
   const tr = G.opcion(p, 'traspaso'); for (const x of ['60 millones', 'contratista', 'sin caja desde enero', '36 millones', 'No la recomiendo']) assert.ok(tr.includes(x), x);
-  assert.match(G.opcion(p, 'linea'), /justo a cero.*29 millones/s);
+  assert.match(G.opcion(p, 'linea'), /justo a cero.*15 millones/s);
   assert.ok(!/undefined|NaN|\[object/.test([t, tr, G.comparar(p), G.contratista(p), G.mensaje(p), G.opcion(p, 'compra')].join()));
 });
 test('si no aceptaron, lo dice y pasa a la siguiente', () => {
   const t = G.estado({}, {...p, ronda: 1, recomendada: 'linea', opciones: p.opciones.slice(1)});
-  assert.match(t, /No aceptaron/); assert.match(t, /323 millones/);
+  assert.match(t, /No aceptaron/); assert.match(t, /319 millones/);
   assert.match(G.opcion({...p, ronda: 1, opciones: p.opciones.slice(1)}, 'calendario'), /no la aceptó/);
 });
 
@@ -45,7 +45,7 @@ test('en vivo: sigue el guion del pitch, frase por frase', () => {
     ['Una es pagar más tarde a los contratistas', 'elegir_traspaso'], ['Miren los dos gráficos. La constructora se salva', 'constructora'],
     ['La constructora se salva. Pero el contratista eléctrico queda sin caja en enero', 'contratista'], ['Recomienda otra', 'recomendada'],
     ['acordar con la inmobiliaria un pago a 45 días como máximo', 'elegir_calendario'], ['El mensaje ya está escrito. El gerente lo corrige, pone su nombre y aprueba', 'decision'],
-    ['propone la siguiente, una línea de crédito que cuesta 29 millones', 'elegir_linea']]) {
+    ['propone la siguiente, una línea de crédito que cuesta 15 millones', 'elegir_linea']]) {
     const s = G.senalDe(dicho); assert.equal(s?.marca, marca, dicho); assert.equal(s.dias, dias, dicho);
   }
   for (const f of ['Buenos días a todos', 'Nadie queda sin problemas', 'Gracias']) assert.equal(G.senalDe(f), null, f);

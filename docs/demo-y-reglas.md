@@ -17,7 +17,7 @@ Obra: el edificio de 80 departamentos de T3, vista desde la constructora.
 4. **Opciones.** El Consejero simula y compara:
    - **Pagar 4 semanas más tarde a los contratistas:** la constructora queda con $60 millones a favor, pero al eléctrico le faltan $36 millones. El agente lo advierte y no lo recomienda.
    - **Comprar terminaciones por anticipado:** ahorra $4 millones, pero la falta de caja sube a $474 millones. Por ahora, no.
-   - **Línea de crédito:** alcanza justo y cuesta $29 millones. Es el plan B.
+   - **Línea de crédito:** alcanza justo y cuesta $15 millones. Es el plan B.
    - **Acordar un calendario de pago con la inmobiliaria, a 45 días:** la caja no baja de $190 millones y no tiene costo financiero. **Es la recomendada.**
 5. **Decisión.** El gerente aprueba y queda el mensaje redactado. Lo envía una persona.
 6. **Respuesta.** Si la inmobiliaria acepta, la curva cambia. Si no, el agente propone solo la línea de crédito.

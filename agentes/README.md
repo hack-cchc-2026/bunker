@@ -37,7 +37,7 @@ comparar → redactar → proponer → [decide el gerente] → [responde la cont
 | **Calendario a 45 días (recomendada)** | $190 millones | $21 millones | $0 |
 | Traspasar 4 semanas | $60 millones | **−$36 millones** | $0 |
 | Comprar terminaciones antes | −$474 millones | $21 millones | Ahorra $4 millones |
-| Línea de crédito | $0 | $21 millones | $29 millones |
+| Línea de crédito | $0 | $21 millones | $15 millones |
 
 ## Decisiones de diseño
 - **Por qué LangGraph:** el caso queda en pausa hasta que alguien responde, quizás días después. La memoria está en Postgres (`bunker_grafo`) y resiste un reinicio.
@@ -95,10 +95,10 @@ Son pocos casos y ninguno es un correo real: sirve para encontrar fallas, no par
 - No entiende pagos en partes ni plazos en días hábiles: pide que los lea una persona.
 - Sin fecha anunciada, el atraso se estima con los días que ya pasaron: es un mínimo y crece con el tiempo.
 - Se supone que los pagos siguientes tardarán lo mismo que el cobro atrasado.
-- La tasa de la línea (1,5 % mensual) y el alza de las compras (7,7 % anual) son supuestos por validar con mentores.
+- La tasa de la línea (0,8 % mensual, bajo el máximo legal para ese monto) y el alza de las compras (7,7 % anual) son supuestos por validar con mentores.
 - El Consejero trabaja solo para la constructora, con un contratista a la vez, y no combina opciones.
 - **Ley de pago a 30 días** ([Ley 19.983](https://www.bcn.cl/leychile/navegar?idNorma=233421), artículos 2 a 2 ter): el plazo legal corre desde que se recibe la factura; el nuestro, desde que se presenta el estado de pago. Por eso 45 días se proponen como 15 para aprobar y 30 desde la factura. Cada opción trae su `nota` legal. Es una lectura nuestra, no asesoría legal, y supone que la factura se emite al aprobarse el estado de pago: falta validarlo con mentores.
-- La línea supone que el banco la aprueba. El monto que se pide incluye girar para pagar intereses: a 75 días son $323 millones, para un déficit de $315 millones.
+- La línea supone que el banco la aprueba. El monto que se pide incluye girar para pagar intereses: a 75 días son $319 millones, para un déficit de $315 millones.
 - Si la inmobiliaria cambia el plazo otra vez, se cuenta el atraso completo desde los cobros originales. Si entre medio se cerró un mes o cambió la caja, se cuenta desde la caja vigente, y con medios meses el resultado es aproximado.
 - Solo hay un consejo vivo por obra: si una persona pide otro, reemplaza al anterior, aunque esperara respuesta. Con llaves, reemplazar uno ya aprobado exige el rol `aprueba`. Un atraso detectado solo nunca anula un acuerdo ya aprobado: queda anotado y se consulta cuando respondan.
 - Sin llaves activas, `persona` no se verifica.
