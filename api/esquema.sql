@@ -37,3 +37,4 @@ create table if not exists bunker.cobros (
   contratista text, compra_partida text,
   dias_consultados int,  -- último atraso que ya vio el Consejero
   primary key (proyecto, id));
+alter table bunker.cobros add column if not exists cita text;  -- frase del correo que anunció la fecha

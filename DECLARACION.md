@@ -24,5 +24,5 @@ El trabajo del viernes partió en el repositorio privado. Al crear este, pasamos
 
 ## Componentes de terceros
 - Programas y bibliotecas: Python, PostgreSQL, FastAPI, Uvicorn, Pydantic, psycopg, LangGraph, openpyxl y el cliente de OpenAI, que aquí solo se conecta al modelo local. Tipografía Barlow.
-- Modelo de IA del producto: Qwen 3.6 de 27B, abierto, en un servidor propio con Ollama. Solo redacta.
+- Modelo de IA del producto: Qwen 3.6 de 27B, abierto, en un servidor propio con Ollama. Lee el correo de la inmobiliaria y redacta; no calcula ni elige.
 - Asistentes usados durante el evento: Claude Code para programar y Codex para revisar los modelos de cálculo.
