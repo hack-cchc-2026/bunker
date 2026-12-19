@@ -2,7 +2,7 @@
 
 Recibe el correo donde la inmobiliaria dice a cuántos días pagará. Si se entiende, guarda el dato y pide la revisión de la obra. No contesta ni envía nada.
 
-- `POST /v1/correos {obra_id, de, asunto, texto}` → `{id, leido, dias_avisados, motivo}`.
+- `POST /v1/correos {obra_id, de, asunto, texto}` → `{id, leido, dias_avisados, por_confirmar, motivo}`. `por_confirmar` es verdadero si el correo se entendió, pero mejora el plazo: no cambia nada hasta que lo confirme una persona.
 - `GET /v1/correos`: los de esa empresa, el más nuevo primero.
 - `GET /v1/plazo?obra_id=`: el plazo que vale ahora en `datos`. Alba lo mira antes de registrar una aprobación.
 

@@ -99,7 +99,7 @@ class Buzon(unittest.TestCase):
         self.mandar("Pagaremos a 60 días."), self.mandar("Pagaremos tarde.")
         ver = lambda llave: self.web.get("/v1/correos", headers={"X-Bunker-Llave": llave}).json()
         self.assertEqual([c["dias_avisados"] for c in ver(UNA)], [None, 60])
-        self.assertEqual(set(ver(UNA)[0]), {"id", "obra_id", "de", "asunto", "texto", "recibido", "leido", "dias_avisados", "motivo"})
+        self.assertEqual(set(ver(UNA)[0]), {"id", "obra_id", "de", "asunto", "texto", "recibido", "leido", "dias_avisados", "por_confirmar", "motivo"})
         self.assertEqual(ver(DOS), [])
 
     def test_llaves_obra_y_largo(self):
