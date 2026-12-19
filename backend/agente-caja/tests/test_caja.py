@@ -36,6 +36,12 @@ class Caja(unittest.TestCase):
         self.assertEqual(base["peor_saldo_clp"] - costo["peor_saldo_clp"], 10_000_000)
         self.assertNotEqual(dominio.meta(datos(), dias_atraso=28), base)
 
+    def test_mas_atraso_nunca_mejora_la_meta(self):
+        metas = [dominio.meta(datos(), dias_atraso=n) for n in (0, 13, 60, 120, 140, 160, 196, 300)]
+        saldos = [m["peor_saldo_clp"] for m in metas]
+        self.assertEqual(saldos, sorted(saldos, reverse=True))
+        self.assertFalse(any(m["cumple"] for m in metas))
+
     def test_horizonte(self):
         self.assertTrue(dominio.meta(datos(horizonte_meses=1))["cumple"])
 
