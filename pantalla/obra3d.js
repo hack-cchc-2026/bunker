@@ -1,7 +1,9 @@
 // La obra en 3D: una fecha, dos futuros (sin decidir y con la decisión) y el mismo dato en el edificio, la Gantt, la caja y las multas.
 // Todas las cifras salen de obra3d-datos.json, que calcula scripts/simular_obra.py. Aquí solo se muestran.
 // Con ?proyecto= aparece el selector y se abre otro proyecto inventado, de scripts/proyectos_3d.py.
+// Con ?describe= se abre la obra de una frase, con las reglas de obra3d-pedido.js. Es lo mismo que escribirla en «Describe tu obra».
 // Con ?dias= se abre la simulación de otro plazo de pago, ya calculada por el mismo programa.
+import {entender, DE_GRILLA, LARGO, PLAZOS} from './obra3d-pedido.js';
 const $ = s => document.querySelector(s), nodo = (tag, clase, texto) => { const n = document.createElement(tag); if (clase) n.className = clase; if (texto !== undefined) n.textContent = texto; return n; };
 const limite = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mezcla = (a, b, p) => a + (b - a) * p, suave = x => { x = limite(x); return x * x * (3 - 2 * x); }, tramo = (s, a, b) => suave((s - a) / (b - a));
 const DIA = 864e5, dia = f => Math.round(Date.parse(`${f}T00:00:00Z`) / DIA), num = new Intl.NumberFormat('es-CL', {maximumFractionDigits: 0, useGrouping: 'always'});
@@ -9,13 +11,14 @@ const MESES = 'ene feb mar abr may jun jul ago sep oct nov dic'.split(' '), PART
 const TOLERANCIA = .07; // hasta 7 puntos bajo el plan se muestra verde; se dice en los supuestos
 const LENTO = matchMedia('(prefers-reduced-motion: reduce)'), ANGOSTO = matchMedia('(max-width:900px)');
 
-const OTROS_PLAZOS = ['60', '90'], PLAZOS = ['60', '75', '90']; // cada uno es un archivo aparte
+const OTROS_PLAZOS = ['60', '90']; // cada uno es un archivo aparte
 const PROYECTOS = {t3: 'Edificio T3', 'seis-pisos': 'Edificio de 6 pisos', casas: 'Conjunto de 24 casas'};
 
 async function iniciar() {
-  const p = new URLSearchParams(location.search), pedido = p.get('dias'), decidido = p.get('momento') === 'rescate' && p.get('decidido') === '1', elige = p.get('proyecto'),
-    cual = elige !== null && Object.hasOwn(PROYECTOS, elige) ? elige : 't3', plazo = cual === 't3' ? (OTROS_PLAZOS.includes(pedido) ? `-${pedido}` : '') : `-${cual}-${PLAZOS.includes(pedido) ? pedido : PLAZOS[1]}`,
-    D = await (await fetch(`obra3d-datos${plazo}.json`)).json(), R = D.rescate;
+  const p = new URLSearchParams(location.search), frase = p.get('describe'), pide3d = frase === null ? null : entender(frase), elige = pide3d ? pide3d.proyecto ?? 't3' : p.get('proyecto'), pedido = pide3d ? pide3d.dias ?? null : p.get('dias'), decidido = p.get('momento') === 'rescate' && p.get('decidido') === '1',
+    deGrilla = elige !== null && Object.hasOwn(DE_GRILLA, elige), cual = deGrilla || (elige !== null && Object.hasOwn(PROYECTOS, elige)) ? elige : 't3', dias3 = PLAZOS.includes(pedido) ? pedido : PLAZOS[1],
+    plazo = cual === 't3' ? (OTROS_PLAZOS.includes(pedido) ? `-${pedido}` : '') : `-${cual}-${dias3}`,
+    D = deGrilla ? (await (await fetch(`obra3d-datos-grilla-${cual}.json`)).json())[dias3] : await (await fetch(`obra3d-datos${plazo}.json`)).json(), R = D.rescate;
   const F = Object.fromEntries(Object.entries(D.fechas).map(([k, f]) => [k, dia(f)])), dias = D.dias.map(x => ({...x, t: dia(x.fecha)}));
   const t0 = dias[0].t, t1 = dias.at(-1).t, lleno = Math.max(...dias.flatMap(x => [x.sin_actuar.caja_clp, x.rescate.caja_clp])), cuantosPisos = t => t.pisos[1] - t.pisos[0] + 1, pisosTotal = D.tareas.reduce((s, t) => s + cuantosPisos(t), 0);
 
@@ -45,18 +48,25 @@ async function iniciar() {
   const peorMes = Math.max(...dias.map(x => x.sin_actuar.caja_falta_clp)), millones = x => (x / 1e6).toLocaleString('es-CL', {maximumFractionDigits: 1});
   $('#obra').textContent = D.obra; $('#rotulo').textContent = D.rotulo;
   if (elige !== null) {
-    document.body.classList.add('eligiendo'); $('#elegir').hidden = false; $('#rotulo').textContent = 'Proyecto inventado, simulación aproximada';
-    for (const [k, x] of Object.entries(PROYECTOS)) $('#proyecto').append(new Option(x, k, k === cual, k === cual));
+    document.body.classList.add('eligiendo'); $('#elegir').hidden = false;
+    for (const [k, x] of Object.entries(deGrilla ? {...PROYECTOS, [cual]: DE_GRILLA[cual]} : PROYECTOS)) $('#proyecto').append(new Option(x, k, k === cual, k === cual));
     for (const x of PLAZOS) { const si = x === String(D.pago.avisado_dias); $('#plazo').append(new Option(`${x} días`, x, si, si)); }
-    if (elige !== cual || (pedido !== null && pedido !== String(D.pago.avisado_dias))) $('#elegir span').textContent = 'Eso no está. Elige un proyecto';
     $('#elegir').onchange = () => { location.search = new URLSearchParams({proyecto: $('#proyecto').value, dias: $('#plazo').value}); };
+    const avisar = avisos => { $('#respuesta').textContent = avisos.join(' '); dispatchEvent(new Event('resize')); };
+    $('#describir').hidden = false; $('#sin-alba').hidden = cual === 't3'; // el T3 sí es una obra de Alba
+    if (pide3d) { $('#frase-obra').value = frase.slice(0, LARGO); avisar(pide3d.avisos); }
+    else if (elige !== cual || (pedido !== null && pedido !== String(D.pago.avisado_dias))) avisar(['Eso no está. Elige un proyecto o describe tu obra.']);
+    for (const b of document.querySelectorAll('#ejemplos button')) { if (frase === b.textContent) b.setAttribute('aria-current', 'true'); b.onclick = () => { $('#frase-obra').value = b.textContent; $('#describir').requestSubmit(); }; }
+    $('#ejemplos').ontoggle = () => dispatchEvent(new Event('resize')); $('#ejemplos').onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); $('#ejemplos').open = false; $('#ejemplos summary').focus(); } };
+    $('#describir').onsubmit = e => { e.preventDefault(); location.search = new URLSearchParams({describe: $('#frase-obra').value}); };
   } else if (pedido !== null) { const hay = pedido === String(D.pago.avisado_dias); $('#pregunta').hidden = false; $('#pregunta').textContent = hay ? `Simulación: ¿y si pagan a ${D.pago.avisado_dias} días?` : `No hay simulación para ese plazo. Esta es a ${D.pago.avisado_dias} días`; }
   for (const s of [...D.supuestos, `En el edificio, verde es hasta ${Math.round(TOLERANCIA * 100)} puntos bajo el plan. Ámbar es más atraso que eso. Rojo es atraso con multas corriendo.`, 'El porcentaje total es el promedio de las tareas, según cuántos pisos toma cada una.']) $('#supuestos ul').append(nodo('li', '', s.replaceAll('`', '')));
   const quien = R.titulo.split(':')[0]; $('#banco').textContent = quien; $('#mensaje').textContent = `${quien}: cuesta $${millones(R.costo_clp)} millones`;
-  $('#t-carta').textContent = D.carta.asunto; $('#para').textContent = `Para: ${D.carta.para}`; $('#texto-carta').textContent = D.carta.texto; $('#si-aceptan').textContent = R.condicion;
+  if (D.carta) { $('#t-carta').textContent = D.carta.asunto; $('#para').textContent = `Para: ${D.carta.para}`; $('#texto-carta').textContent = D.carta.texto; $('#si-aceptan').textContent = R.condicion; }
   
   $('.sin b').textContent = `$${num.format(enPesos(multaSin))}`; if (multaSin >= D.multa.tope_uf) $('.sin span').textContent = 'millones en multas: llega al tope'; $('.con b').textContent = `$${num.format(cuesta + multaCon)}`; $('.con em').textContent = `${num.format(cuesta)} de financiamiento y ${num.format(multaCon)} de multas`;
-  $('#letra').textContent = `Multas: ${num.format(multaSin)} UF contra ${num.format(R.multa_sin_uf)} UF. Proyectado, por confirmar.`; $('#condicion').textContent = `Si aceptan ${pide} días más, la multa baja a $${num.format(enPesos(R.multa_con_uf))} millones`;
+  $('#letra').textContent = `Multas: ${num.format(multaSin)} UF contra ${num.format(R.multa_sin_uf)} UF. Proyectado, por confirmar.`; const baja = enPesos(R.multa_con_uf) < multaCon ? `$${num.format(enPesos(R.multa_con_uf))} millones` : `${num.format(R.multa_con_uf)} UF`;
+  $('#condicion').textContent = D.carta ? `Si aceptan ${pide} ${pide === 1 ? 'día' : 'días'} más, la multa baja a ${baja}` : 'No hace falta pedir más plazo';
   const escribir = (t, largo) => { const f = new Date(t * DIA); if (largo) return f.toLocaleDateString('es-CL', {day: 'numeric', month: 'long', timeZone: 'UTC'}); return `${f.getUTCDate()} ${MESES[f.getUTCMonth()]} ${f.getUTCFullYear()}`; };
   const BIEN = 'La obra avanza', CAMBIO = `Pagará a ${D.pago.avisado_dias} días, no a ${D.pago.pactado_dias}`, FRENO = D.alcanza ? 'La caja alcanza: la obra no se frena' : 'Sin decidir, la obra se frena', RITMO = 'La obra retoma su ritmo', VUELTA = `Volvamos al ${escribir(F.aviso, true)}: ${decidido ? 'así sigue la obra con tu decisión' : 'esto pasa si decides ese día'}`, EVITAR = 'Esto es lo que puedes evitar', SIGUE = 'Decidió a tiempo: la obra sigue', FIN = 'Decidió a tiempo: la obra se terminó';
 
@@ -95,7 +105,7 @@ async function iniciar() {
     $('#atraso').hidden = S.cuentas > 0; pon($('#atraso b'), num.format(V.atraso)); pon($('#atraso span'), V.atraso === 1 ? 'día de atraso' : 'días de atraso');
     $('#cuentas').hidden = !S.cuentas; $('.con').classList.toggle('ya', S.cuentas > 1); $('#letra').hidden = S.cuentas < 2; $('#condicion').hidden = !S.cond;
     $('#rescatar').hidden = S.mensaje || S.cuentas > 0; $('#rescatar').style.visibility = S.vuelve || S.t < F.aviso || D.alcanza ? 'hidden' : '';   // antes del aviso no hay nada que rescatar
-    $('#ver-carta').hidden = !S.carta; $('#mensaje').hidden = !S.mensaje; $('#frase').classList.toggle('doble', !S.foco && S.frase === VUELTA); $('#frase').classList.toggle('larga', !S.foco && S.frase.length > 40 && S.frase !== VUELTA); $('#frase').classList.toggle('media', !S.foco && S.frase.length > 31 && S.frase.length <= 40); pon($('#frase'), S.foco ? barras.find(x => x.id === S.foco)?.nombre ?? S.foco_nombre : S.frase);
+    $('#ver-carta').hidden = !S.carta || !D.carta; $('#mensaje').hidden = !S.mensaje; $('#frase').classList.toggle('doble', !S.foco && S.frase === VUELTA); $('#frase').classList.toggle('larga', !S.foco && S.frase.length > 40 && S.frase !== VUELTA); $('#frase').classList.toggle('media', !S.foco && S.frase.length > 31 && S.frase.length <= 40); pon($('#frase'), S.foco ? barras.find(x => x.id === S.foco)?.nombre ?? S.foco_nombre : S.frase);
     for (const b of barras) {
       const p = [0, 1].map(i => mezcla(b.g.plan[i], b.g.con[i], S.r)), o = b.g.plan, q = [0, 1].map(i => mezcla(b.g.sin[i], b.g.con[i], S.r)), va = limite(t, ...q), e = Math.max(...b.ids.map(id => V.nivel[id]));
       ancho(b.plan, ...o); ancho(b.toque, ...o); ancho(b.nuevo, ...p); b.nuevo.hidden = !S.r; ancho(b.real, q[0], va); ancho(b.cola, va, q[1]); b.cola.style.opacity = t > F.aviso ? .8 : 0; b.real.dataset.e = e; b.cola.dataset.e = Math.max(e, S.r < .6 && q[1] - o[1] > 7 ? 1 : 0); // lo que viene: ámbar si va a terminar tarde
@@ -197,7 +207,7 @@ async function iniciar() {
   cancha.addEventListener('pointerup', () => { if (toque && !toque.mueve && toque.id) elegir(toque.id); toque = null; }); cancha.addEventListener('pointercancel', () => { toque = null; });
   cancha.addEventListener('click', e => { if (!e.detail) { const id = e.target.closest('.b-toque')?.dataset.id; if (id) elegir(id); } }); // con el teclado
   $('#fecha').addEventListener('keydown', e => { const p = {ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 30, PageDown: -30}[e.key], a = e.key === 'Home' ? t0 : e.key === 'End' ? t1 : p && Math.round(S.t) + p; if (a === undefined) return; e.preventDefault(); mover(a); });
-  addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey || $('dialog[open]') || e.target.closest('select')) return; const k = e.key.toLowerCase(); if (k === 'r') repetir(); else if (k === 'f') saltar(); else if (k === 'd') rescate(); else if (k === 'escape' && S.foco) elegir(S.foco); else if (k === ' ' && !e.target.closest('button')) { e.preventDefault(); alternar(); } });
+  addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey || $('dialog[open]') || e.target.closest('select,input,#ejemplos')) return; const k = e.key.toLowerCase(); if (k === 'r') repetir(); else if (k === 'f') saltar(); else if (k === 'd') rescate(); else if (k === 'escape' && S.foco) elegir(S.foco); else if (k === ' ' && !e.target.closest('button')) { e.preventDefault(); alternar(); } });
   $('#ver-supuestos').onclick = () => { $('#supuestos').showModal(); $('#supuestos').scrollTop = 0; }; $('#ver-carta').onclick = () => { pon($('#copiado'), ''); $('#carta').showModal(); $('#carta').scrollTop = 0; };
   for (const d of document.querySelectorAll('dialog')) { for (const b of d.querySelectorAll('.cerrar')) b.onclick = () => d.close(); d.onclick = e => { if (e.target === d) d.close(); }; }
   $('#copiar').onclick = async () => {
@@ -212,7 +222,8 @@ async function iniciar() {
   correr(ABRIR); if (momento === 'sin-actuar' || momento === 'rescate') saltar(); if (decidido && !D.alcanza) correr(evitado); else if (momento === 'rescate') { rescate(); saltar(); }
   if (p.has('segundo')) { correr(D.alcanza ? ABRIR : decidido ? evitado : momento === 'rescate' ? rescatar(parada) : ABRIR); if (seq) { seg = limite(Number(p.get('segundo')) || 0, 0, seq.dura); seq.en(seg); pausa = true; } } pintar();
   if (p.get('3d') !== 'no') try {
-    const {crear} = await import('./obra3d-escena.js'), E = crear($('#lienzo'), D), medir = () => { E.medir($('#hueco')); sucio = true; }; medir(); new ResizeObserver(medir).observe($('#hueco')); addEventListener('resize', medir); escena = E; $('#plano').style.display = 'none';
+    const {crear} = await import('./obra3d-escena.js'), E = crear($('#lienzo'), D), medir = () => { const alto = elige !== null && ANGOSTO.matches; $('#lienzo').style.height = alto ? `${Math.round($('#hueco').getBoundingClientRect().bottom + scrollY)}px` : ''; E.medir($('#hueco')); // en el teléfono, con el selector, la obra parte más abajo
+      sucio = true; }; medir(); new ResizeObserver(medir).observe($('#hueco')); addEventListener('resize', medir); escena = E; $('#plano').style.display = 'none';
     $('#lienzo').addEventListener('webglcontextlost', () => { escena = null; $('#lienzo').hidden = true; sucio = true; });
   } catch { escena = null; $('#lienzo').hidden = true; console.info('Sin 3D: queda el edificio de frente.'); }
   await document.fonts.ready; sucio = true; document.body.dataset.listo = escena ? '3d' : 'plano'; window.obra3d = {estado: () => ({...S, parada, seq: !!seq, pausa}), vista: () => V, agua: () => ({...agua}), escena: () => escena}; requestAnimationFrame(ms => { ultimo = ms; cuadro(ms); });

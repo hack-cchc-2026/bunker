@@ -6,6 +6,7 @@ Alba, la asistente del gerente general. Una sola conversación que sigue donde q
 - **Hasta dónde llega:** explica, compara y registra una decisión confirmada. No calcula, no envía y no paga.
 - **Temas:** sus obras, cómo financiarse (con otro plazo o tasa si lo piden) y el informe de la CChC (`datos/macro-cchc.json`).
 - **Lo que no tiene, lo dice:** margen, dólar, quiebras, días que demoran en pagar las inmobiliarias y cotizaciones de bancos. No contesta con otra cifra parecida.
+- **Simula a pedido:** «simula un edificio de 10 pisos», «¿cómo sería con 40 casas?» o «un hospital en 3D». Entrega la frase y el 3D abre lo más parecido. Justo después, «¿y a 60 días?» cambia solo eso. No da cifras ni consulta a nadie, y las obras del gerente ganan siempre (`app/simular.py`).
 - **Para ensayar:** [21 preguntas con su respuesta](../../docs/preguntas-gerente.md), con prueba automática.
 
 ## «¿De dónde salió ese dato?»
@@ -32,6 +33,7 @@ Con la llave de la empresa en `X-Bunker-Llave`:
 | `aviso` | Un aviso, con `puedes_decidir`. Si trae `confirmar`, la pantalla muestra «Sí» y «No», que se mandan como texto |
 | `borradores` | `[{para, asunto, texto}]`, al confirmar cómo financiar una obra. Correos para copiar: nada se envía |
 | `respaldo` | `obra_id`, `obra` y `citas`: `[{documento, seccion, titulo, pagina, fecha, estado, dice, frase}]`. La pantalla todavía no la dibuja: todo está en `texto` |
+| `simulacion` | `frase`: lo que pidió el gerente, junto con lo que cambió después, hasta 160 caracteres. La pantalla abre con ella `obra3d.html?describe=`. Son datos inventados, no una de sus obras |
 | `macro` | `cifras`, `informes` con página y enlace, y `nota` |
 
 ## Cómo está hecho
@@ -47,6 +49,7 @@ Con la llave de la empresa en `X-Bunker-Llave`:
 ## Límites
 - Reconoce una obra ajena si la nombran con su tipo («Bodegas Sur», «Torre Azul») o con «la obra…». «Los materiales de Los Aromos», sin más, no lo nota.
 - No entiende apodos ni comunas («la del Sur», «Ñuñoa») ni variantes como «t-5». Hay que decir el nombre de la obra.
+- Con una aprobación pendiente, «¿y el Edificio Norte?» la cancela sin decirlo, y «¿cuánto me falta en el Edificio Norte?» no se entiende y la deja pendiente. Al confirmar, siempre nombra la obra.
 - Quien tiene la llave de la empresa habla como gerente general. Falta unirlo con las cuentas.
 - Entiende frases con reglas: solo cambia el plazo de cobro y las tasas, y si duda pregunta. Siempre dice qué supuesto usó, para que un malentendido se note.
 - La conversación vive en memoria, salvo que se indique un archivo en `BUNKER_CONVERSACION`.
