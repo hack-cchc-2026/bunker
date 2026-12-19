@@ -10,7 +10,7 @@
 | `test_decision.py` | Con login, aprobar, rechazar y pasar al plan B. Las dos pantallas deben contar el mismo caso |
 | `test_empresas.py` | Con login, intenta cruzar de una empresa a otra en la API, los agentes y el reenvío, y compara las cifras de cada una |
 | `test_voz.py` | La conversación con Alba en el navegador, con micrófono y agente simulados: las cifras salen de las API y hablando no se aprueba nada. No gasta cuota |
-| `test_plazos.py` | Los plazos que se le escriben a Alba cuando no hay voz ni micrófono. Preguntar por otro plazo no reemplaza lo que anunció la inmobiliaria |
+| `test_plazos.py` | Los plazos que se le escriben a Alba cuando no hay voz ni micrófono. Preguntar por otro plazo no reemplaza lo que anunció la inmobiliaria, y vale siempre la última pregunta |
 | `test_entrada.py` | La entrada con dos empresas, en el navegador |
 | `un_origen.py` | Levanta la pantalla con login para esas pruebas |
 | `servicios.py` | Levanta un PostgreSQL y los dos servicios en 127.0.0.1, con puertos libres, y los borra al final, también si se corta con Ctrl+C |

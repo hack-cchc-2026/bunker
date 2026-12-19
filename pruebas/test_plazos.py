@@ -82,6 +82,33 @@ class Plazos(UnOrigen):
         self.escribir("a 75")
         expect(self.pg.locator("h1")).to_contain_text("te faltan $315 millones")
 
+    def test_otro_plazo_mientras_calcula_no_se_pierde(self):
+        """La cifra en pantalla tiene que ser la de la última pregunta."""
+        frenados = []
+        self.pg.route("**/consejero", lambda r: r.continue_() if frenados else frenados.append(r))
+        self.escribir("¿Y si me pagan a 75 días?")
+        expect(self.pg.locator("#consejo")).to_have_js_property("inert", True)
+        self.escribir("¿Y si me pagan a 60 días?")
+        expect(self.pg.locator("#alba-linea")).to_contain_text("estoy calculando")  # no se queda callada
+        self.pg.wait_for_timeout(500)
+        frenados[0].continue_()
+        expect(self.pg.locator("h1")).to_contain_text("te faltan $67 millones")
+        self.assertEqual(self.vigente()[2], 60)
+
+    def test_la_respuesta_tardia_no_tapa_a_la_nueva(self):
+        self.escribir("¿Y si me pagan a 75 días?")
+        expect(self.pg.locator("h1")).to_contain_text("te faltan $315 millones")
+        frenados = []
+        self.pg.route("**/api/entender", frenados.append)
+        self.escribir("ornitorrinco")  # no calza con ninguna regla: se le pregunta al modelo
+        self.pg.wait_for_timeout(500)
+        self.assertEqual(len(frenados), 1)
+        self.escribir("compara las opciones")
+        expect(self.pg.locator("#alba-linea")).to_contain_text("Comparé")
+        frenados[0].fulfill(json={"accion": "ayuda"})
+        self.pg.wait_for_timeout(1500)
+        expect(self.pg.locator("#alba-linea")).to_contain_text("Comparé")
+
 
 if __name__ == "__main__":
     unittest.main()
