@@ -174,6 +174,9 @@ class Vista(unittest.TestCase):
                     expect(self.pg.locator("#carta")).to_be_hidden()
                     self.assertEqual(self.pg.evaluate("Math.round(innerHeight - document.querySelector('#escribir').getBoundingClientRect().bottom)"), 0)
                     self.pg.evaluate("scrollTo(0, 1e6)")
+                    rotulo = self.pg.locator("header .ejemplo")
+                    expect(rotulo).to_be_in_viewport(ratio=1)  # «Datos inventados» se ve siempre y nada lo tapa
+                    self.assertTrue(rotulo.evaluate("e => { const r = e.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === e; }"))
                     fin, caja = (self.pg.evaluate(f"document.querySelector('{q}').getBoundingClientRect().{d}") for q, d in (("#hilo", "bottom"), ("#escribir", "top")))
                     self.assertLessEqual(fin, caja + 1)  # la caja no tapa el final del hilo
                 else:
@@ -297,10 +300,24 @@ class Vista(unittest.TestCase):
                 expect(self.pg.locator("img")).to_have_count(0)
                 expect(self.pg.locator(".leyo")).to_contain_text("3 borradores listos para revisar")
                 self.assertEqual(self.pg.locator(".escrito").first.locator("mark").all_text_contents(), re.findall(r"\[.+?\]", b[0]["texto"]))
+                expect(self.pg.locator(".escrito").first).to_be_hidden()  # plegado: se ven los tres títulos con su botón
+                self.pg.get_by_text("Leer el correo").first.click()
+                expect(self.pg.locator(".escrito").first).to_be_visible()
                 self.pg.locator("[data-copiar]").first.click()
                 expect(self.pg.locator(".t-borradores li").first).to_contain_text("Copiado")
                 expect(self.pg.locator("[data-copiar]").first).to_be_focused()
                 self.assertEqual(self.pg.evaluate("navigator.clipboard.readText()" if seguro else "window.copiado"), b[0]["texto"])
+
+    def test_los_tres_borradores_se_ven_de_una_vez_en_el_proyector(self):
+        self.abrir(1920, 1080)
+        self.ir("?ejemplo=borradores")
+        botones = self.pg.locator("[data-copiar]")
+        expect(botones).to_have_count(3)
+        caja = self.pg.evaluate("document.querySelector('#escribir').getBoundingClientRect().top")
+        for x in (*botones.all(), *self.pg.locator(".t-borradores dl").all()):
+            donde = x.bounding_box()
+            self.assertGreaterEqual(donde["y"], 0)
+            self.assertLessEqual(donde["y"] + donde["height"], caja)
 
     def test_cabe_en_cada_pantalla(self):
         for ancho, alto in ((1920, 1080), (1366, 768), (390, 844)):

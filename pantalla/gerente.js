@@ -164,7 +164,7 @@ const porCompletar = t => esc(t).replace(HUECO, '<mark>$&</mark>');
 const huecos = t => { const n = String(t ?? '').match(HUECO)?.length ?? 0; return n ? `<p class="huecos">${n === 1 ? 'Falta completar un dato' : `Falta completar ${n} datos`}: ${n === 1 ? 'está marcado' : 'están marcados'} en el texto.</p>` : ''; };
 function borradores(xs) {
   return `<h3>${xs.length === 1 ? 'Un borrador listo' : `${xs.length} borradores listos`} para revisar</h3><ul>${xs.map(b => `<li><p class="sin-enviar">Borrador: no se ha enviado</p>
-    <dl><div><dt>Para</dt><dd>${esc(b.para)}</dd></div><div><dt>Asunto</dt><dd>${esc(b.asunto)}</dd></div></dl><p class="escrito">${porCompletar(b.texto)}</p>${huecos(b.texto)}
+    <dl><div><dt>Para</dt><dd>${esc(b.para)}</dd></div><div><dt>Asunto</dt><dd>${esc(b.asunto)}</dd></div></dl><details><summary aria-label="Leer el correo para ${esc(b.para)}">Leer el correo</summary><p class="escrito">${porCompletar(b.texto)}</p></details>${huecos(b.texto)}
     <div class="botones"><button type="button" data-copiar aria-label="Copiar el texto para ${esc(b.para)}">Copiar el texto</button><span role="status"></span></div></li>`).join('')}</ul>`;
 }
 async function copiar(boton) {
@@ -177,7 +177,7 @@ async function copiar(boton) {
     try { listo = document.execCommand('copy'); } catch { /* se avisa abajo */ }
     t.remove(); boton.focus({preventScroll: true});
   }
-  if (!listo) getSelection().selectAllChildren(cuerpo);
+  if (!listo) { cuerpo.closest('details').open = true; getSelection().selectAllChildren(cuerpo); }
   dice.textContent = listo ? `Copiado. ${cuerpo.querySelector('mark') ? 'Completa lo marcado antes de mandarlo.' : 'Pégalo en tu correo.'}` : 'No se pudo copiar. El texto quedó seleccionado: cópialo tú.';
   clearTimeout(boton.espera); boton.espera = setTimeout(() => { dice.textContent = ''; }, 6000);
 }
@@ -210,7 +210,7 @@ const aLaVista = () => $('#hilo').lastElementChild.getBoundingClientRect().top <
 let destino = null;   // dónde dejó Bunker la conversación: si sigue ahí, la persona no se ha movido a leer otra cosa
 function mostrarUltimo(primera) {   // deja a la vista el comienzo de lo último que dijo Alba
   const hilo = $('#hilo'), m = hilo.lastElementChild;
-  const desde = m.previousElementSibling?.classList.contains('yo') ? m.previousElementSibling : m, techo = propio() ? hilo.getBoundingClientRect().top : 0;
+  const desde = m.previousElementSibling?.classList.contains('yo') ? m.previousElementSibling : m, techo = propio() ? hilo.getBoundingClientRect().top : $('body>header').offsetHeight;
   let sube = desde.getBoundingClientRect().top - techo - 18;
   const botones = m.querySelector('.decision .botones');   // si hay que confirmar, «Sí» y «No» quedan a la vista aunque el texto sea largo
   if (botones) sube = Math.max(sube, botones.getBoundingClientRect().bottom - (propio() ? $('#escribir').getBoundingClientRect().top : innerHeight - $('#escribir').offsetHeight) + 16);
