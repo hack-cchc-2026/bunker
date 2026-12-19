@@ -59,6 +59,7 @@ python3 modelo/edificio.py
 | [`agentes/`](agentes/README.md) | **Vigía** avisa si faltará caja. **Consejero** compara opciones y sigue el caso hasta la respuesta |
 | [`pantalla/`](pantalla/README.md) | Lo que ve y decide la persona |
 | [`alba/`](alba/README.md) | Entrega la pantalla y la voz de **Alba**, que explica el caso y mueve la pantalla mientras la persona habla. No aprueba ni rechaza |
+| [`telefono/`](telefono/README.md) | Alba llama por teléfono, explica qué pasa con la caja y responde consultando la obra. Opcional, con servicios externos |
 | [`modelo/`](modelo/README.md) | El edificio inventado: sus parámetros y la caja de cada empresa |
 | [`riesgo/`](docs/gestor-de-riesgo.md) | Revisión de datos de economía y de obra. Funciona aparte: todavía no alimenta a los agentes |
 | `datos/` | La obra de la demo y las variables que mueven la caja |
@@ -76,10 +77,11 @@ python3 modelo/edificio.py
 - **Hay supuestos sin validar con mentores:** la tasa de la línea de crédito, el alza de los materiales y nuestra lectura de la ley de pago a 30 días.
 - El correo se pega en la pantalla. Falta conectar una casilla, el banco y el sistema contable.
 - Los permisos con llave existen, pero parten apagados, y la pantalla todavía no los usa.
+- Alba por teléfono es opcional y no siempre conecta: varias llamadas de prueba dieron «ocupado».
 - No se ha probado en una empresa real.
 
 ## Pruebas
-`python -m unittest` dentro de `api/`, `motor/`, `agentes/`, `modelo/` y `riesgo/`. Las de `api/` y `agentes/` necesitan PostgreSQL y [una base aparte](docs/instalacion.md#correr-las-pruebas).
+`python -m unittest` dentro de `api/`, `motor/`, `agentes/`, `modelo/`, `riesgo/` y `telefono/`. Las de `api/` y `agentes/` necesitan PostgreSQL y [una base aparte](docs/instalacion.md#correr-las-pruebas).
 
 `python -m unittest discover -s pruebas`, desde la raíz, recorre la demo completa con su propia base. La corremos antes de cada cambio.
 

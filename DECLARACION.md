@@ -17,7 +17,7 @@ En la presentación pueden aparecer dos datos de esa investigación: el caso de 
 La investigación orientó el problema que elegimos. No está en este repositorio, porque incluye datos de contacto de terceros. Está disponible para la organización y el jurado si la piden.
 
 ## Qué se construyó durante el evento
-Todo el código de este repositorio: motor de caja, riesgos, modelo del edificio, gestor de riesgo, API, permisos y registro de acciones, los agentes Vigía y Consejero, la lectura del correo, la detección de cobros atrasados, la pantalla y Alba, la voz que la explica. Las obras de ejemplo son inventadas.
+Todo el código de este repositorio: motor de caja, riesgos, modelo del edificio, gestor de riesgo, API, permisos y registro de acciones, los agentes Vigía y Consejero, la lectura del correo, la detección de cobros atrasados, la pantalla, Alba, la voz que la explica, y Alba por teléfono. Las obras de ejemplo son inventadas.
 
 El trabajo del viernes partió en el repositorio privado. Al crear este, pasamos esos commits con su autor, fecha y contenido; solo cambiamos los correos personales.
 
@@ -33,4 +33,5 @@ El trabajo del viernes partió en el repositorio privado. Al crear este, pasamos
 - Avatar de Alba: figuras 3D `Business_Female_01` a `04` de [Microsoft RocketBox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT), que redujimos para la web, y [three.js](https://threejs.org) r180 (MIT) para dibujarla. Vienen en `pantalla/avatar/`, bajados durante el evento. El movimiento de labios, ojos y cabeza es código nuestro.
 - Foto de la portada de la planilla (`pantalla/obra.jpg`): obra en Santiago, de Oreo Priest, dominio público, [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Costanera_Center_dec_24_2007.JPG). Bajada durante el evento, recortada y sin marcas. Solo ilustra.
 - Voz de Alba, opcional: **ElevenLabs**, un servicio externo, es la que usamos en la demo. De respaldo, en nuestro servidor: Piper (GPL-3.0) o Kokoro, con voces ya entrenadas por terceros. Ninguno viene en este repositorio. El micrófono usa el reconocimiento de voz del navegador, que en Chrome es de Google.
+- Alba por teléfono (`telefono/`), opcional: **ElevenLabs** escucha, conversa y habla, con el modelo Claude Haiku 4.5 de Anthropic; **Twilio** hace la llamada y **Cloudflare** publica la puerta de consulta. Son servicios externos. Un integrante ya había hecho, antes del evento y para un cliente, un asistente telefónico con ElevenLabs y Twilio. De ahí viene la experiencia de cómo conectarlos y la línea telefónica usada en las pruebas. Ese código no está aquí: el de esta carpeta se escribió durante el evento.
 - Asistentes usados durante el evento: Claude Code para programar y Codex para revisar los modelos de cálculo. Codex también programó modelos financieros y un enlace de prueba, en ramas aparte que no son parte de esta versión.
