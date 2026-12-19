@@ -14,6 +14,7 @@ for carpeta in ("backend/bunker-shared", "modelo"):
     sys.path.insert(0, str(RAIZ / carpeta))
 
 import parametros  # noqa: E402
+import proyectos_3d  # noqa: E402
 from bunker_shared import motor  # noqa: E402
 
 PISOS, PISO_CORTE = 14, 8
@@ -28,8 +29,9 @@ DEPENDE = {"terminaciones": ["obra_gruesa"], "tabiques_9_14": ["tabiques", "obra
 MESES = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split()
 
 
-def archivo(avisado):
-    return RAIZ / f"pantalla/obra3d-datos{'' if avisado == DIAS_AVISADOS else f'-{avisado}'}.json"
+def archivo(avisado, proyecto=None):
+    """El T3 con el pago a 75 días es obra3d-datos.json. Los demás llevan el proyecto y el plazo en el nombre."""
+    return RAIZ / f"pantalla/obra3d-datos{f'-{proyecto}' if proyecto else ''}{'' if avisado == DIAS_AVISADOS and not proyecto else f'-{avisado}'}.json"
 
 
 SALIDA = archivo(DIAS_AVISADOS)
@@ -147,6 +149,16 @@ def programa(inicio, entrega, hoy):
     return tareas
 
 
+def programa_de(proyecto, hoy):
+    """Las tareas de un proyecto de scripts/proyectos_3d.py. Lo que ya debía terminar se da por terminado."""
+    tareas = {}
+    for x in proyectos_3d.PROYECTOS[proyecto]["tareas"]:
+        plan = [date.fromisoformat(x["inicio"]), date.fromisoformat(x["termino"])]
+        medido = (x["avance_programado_pct"] / 100, x["avance_pct"] / 100) if x["avance_pct"] is not None else (1, 1) if plan[1] < hoy else (0, 0)
+        tareas[x["id"]] = {**{k: x[k] for k in ("id", "nombre", "partida", "pisos", "critica", "depende")}, "supuesta": True, "plan": plan, "medido": medido}
+    return tareas
+
+
 def curva(t, hoy):
     """Avance programado: parejo, pasando por el valor que el programa pide a hoy."""
     a, b = ((x - hoy).days for x in t["plan"])
@@ -175,7 +187,7 @@ class Escenario:
             self.partida[id] = interpolar([(y, x) for x, y in self.curvas[id]], t["medido"][1])
             self.fechas[id] = [t["plan"][0], self._cuando(self.partida[id], b)]
         else:  # no ha partido: hereda el atraso de aquello de lo que depende
-            self.partida[id] = -max(0, *(-round(self.partida[x]) for x in DEPENDE[id]))
+            self.partida[id] = -max(0, *(-round(self.partida[x]) for x in t.get("depende") or DEPENDE[id]))
             self.fechas[id] = [self._cuando(self.partida[id], x) for x in (a, b)]
 
     def _cuando(self, partida, meta):
@@ -199,13 +211,13 @@ class Escenario:
 
 # --- salida
 
-def carta(dias, entrega_plan, hoy, avisado):
-    return {"para": "[Nombre y cargo], inmobiliaria del Edificio T3", "asunto": f"Edificio T3: solicitud de aumento de plazo de {dias} días",
+def carta(dias, entrega_plan, hoy, avisado, nombre):
+    return {"para": "[Nombre y cargo], inmobiliaria del Edificio T3".replace("Edificio T3", nombre), "asunto": f"{nombre}: solicitud de aumento de plazo de {dias} días",
             "texto": f"""[Ciudad], {hablada(hoy)}
 
 Estimados:
 
-Recibimos su aviso: los estados de pago del Edificio T3 se pagarán a {avisado} días y no a 30, como se pactó.
+Recibimos su aviso: los estados de pago del {nombre} se pagarán a {avisado} días y no a 30, como se pactó.
 
 Ese cambio nos obliga a reprogramar la obra.
 
@@ -218,8 +230,12 @@ Saluda atentamente,
 [Constructora]"""}
 
 
-def caso(avisado=DIAS_AVISADOS):
+def caso(avisado=DIAS_AVISADOS, proyecto=None):
     """El caso con el pago a esos días, como lo ve el agente de financiamiento."""
+    if proyecto:
+        datos = proyectos_3d.financiamiento(proyecto, caso()["proyecto"]["supuestos"])  # el mismo valor de la UF
+        datos["pago"]["dias_avisados"] = avisado
+        return datos
     datos = leer("financiamiento")
     datos["pago"]["dias_avisados"] = avisado
     obras = json.loads((RAIZ / "datos/edificio-api.json").read_text(encoding="utf-8"))
@@ -244,16 +260,18 @@ def cajas_del_motor(p, datos):
     return mejor, cierres(motor.atrasar(p, datos["pago"]["dias_avisados"] - datos["pago"]["dias_pactados"])), cierres(con), con
 
 
-def simular(avisado=DIAS_AVISADOS):
-    """Los dos futuros de la obra si avisan que pagarán a `avisado` días."""
-    plan, datos = leer("planificacion"), caso(avisado)
+def simular(avisado=DIAS_AVISADOS, proyecto=None):
+    """Los dos futuros de la obra si avisan que pagarán a `avisado` días. Sin `proyecto`, es el Edificio T3."""
+    otro, datos = proyectos_3d.PROYECTOS.get(proyecto), caso(avisado, proyecto)
+    plan = {"fecha": proyectos_3d.HOY, "fecha_avance": proyectos_3d.MEDIDO, "partidas": [x for x in otro["tareas"] if x["avance_pct"] is not None]} if otro else leer("planificacion")
+    nombre, pisos = (otro["nombre"], otro["pisos"]) if otro else ("Edificio T3", PISOS)
     p, hoy = motor.preparar(datos["proyecto"]), date.fromisoformat(plan["fecha"])
     uf = next(s for s in p["supuestos"] if s["id"] == "uf")
-    valor = {x[0]: x[4] for x in parametros.P}  # la columna «valor de hoy» del caso
+    valor = otro["parametros"] if otro else {x[0]: x[4] for x in parametros.P}  # la columna «valor de hoy» del caso
     inicio = date.fromisoformat(p["mes_inicio"])
     entrega = fin_de_mes(p, max(m for x in p["partidas"] if x["tipo"] == "mano_obra" for m in x["flujo"]))  # el último mes con cuadrillas
 
-    tareas = programa(inicio, entrega, hoy)
+    tareas = programa_de(proyecto, hoy) if otro else programa(inicio, entrega, hoy)
     medir = lambda x: agente("agente-planificacion").atraso(date.fromisoformat(x["inicio"]), date.fromisoformat(x["termino"]), x["avance_pct"],
                                                            date.fromisoformat(plan["fecha_avance"]), x["avance_programado_pct"])[0]
     atrasada = max((x for x in plan["partidas"] if x["critica"]), key=medir)
@@ -291,7 +309,7 @@ def simular(avisado=DIAS_AVISADOS):
         return 1 if d < hoy else round(min(1, cobros[k].get(m, 0) / cobros["plan"].get(m, sum(quedan) / len(quedan))), 4)
     fin = dia(max(e.entrega for e in casos.values()), 14)
 
-    precio, pct = valor["contrato_uf"], leer("contratos")["condiciones"]["multa"]["valor"]
+    precio, pct = valor["contrato_uf"], valor["multa"] if otro else leer("contratos")["condiciones"]["multa"]["valor"]
     uf_dia, tope = precio * pct / 100, precio * valor["tope_multa"] / 100
     multa = lambda dias: round(min(uf_dia * max(0, dias), tope))
     pide = (casos["rescate"].entrega - entrega).days - propio  # solo lo que causó el cambio de pago
@@ -315,9 +333,12 @@ def simular(avisado=DIAS_AVISADOS):
     multas = f"llega al tope de {miles(tope)}" if total >= tope else f"cerca de {miles(min(tope, round(total, -3 if total >= 2000 else -1)))}"
     cede, (hoyo, espera) = mejor.get("facturas", 0), [-min(x for _, x in c) / motor.MILLON for c in (caja["sin_actuar"], caja["rescate"])]
     quien, lento = ("Banco y factoring", "El banco y el factoring demoran") if cede else ("Línea del banco", "El banco demora")
+    alcanza, solo_factoring = mejor["id"] == "caja_propia", mejor["id"] == "factoring"
+    if solo_factoring:
+        quien, lento = "Factoring", "El factoring demora"
     millones = f"{mejor['costo_clp'] / motor.MILLON:.1f}".replace(".", ",")
-    return {
-        "rotulo": "Simulación con datos inventados", "obra": "Edificio T3", "pisos": PISOS, "uf_clp": uf["valor"], "uf_fecha": uf["fecha"],
+    salida = {
+        "rotulo": "Simulación con datos inventados", "obra": nombre, "pisos": pisos, "uf_clp": uf["valor"], "uf_fecha": uf["fecha"],
         "fechas": {"inicio": inicio.isoformat(), "hoy": hoy.isoformat(), "aviso": hoy.isoformat(), "entrega_plan": entrega.isoformat(),
                    "entrega_sin_actuar": casos["sin_actuar"].entrega.isoformat(), "entrega_rescate": casos["rescate"].entrega.isoformat(), "fin": fin.isoformat()},
         "pago": {"pactado_dias": datos["pago"]["dias_pactados"], "avisado_dias": avisado},
@@ -331,7 +352,7 @@ def simular(avisado=DIAS_AVISADOS):
                     "mensaje": f"La obra retoma su ritmo. Nueva entrega: {hablada(casos['rescate'].entrega)}.",
                     "costo_clp": mejor["costo_clp"], "multa_sin_uf": multa(propio + pide), "multa_con_uf": multa(propio),
                     "condicion": f"Solo si aceptan {pide} días más, la multa baja de {miles(multa(propio + pide))} a {miles(multa(propio))} UF. Aún no responde."},
-        "carta": carta(pide, entrega, hoy, avisado),
+        "carta": carta(pide, entrega, hoy, avisado, nombre),
         "supuestos": [
             "Todo es inventado: la obra, el programa y las cifras.",
             f"Unos {cuanto} de atraso, con una regla simple: se avanza lo que se puede pagar.",
@@ -355,6 +376,19 @@ def simular(avisado=DIAS_AVISADOS):
             f"{lento} {DIAS_TRAMITE} días en entregar la plata, hasta el {hablada(plata)}. Es un supuesto prudente y sin fuente. Hasta entonces la obra se frena igual: de ahí salen los {pide} días que se piden. El costo del rescate y los cierres de mes no incluyen esa demora.",
         ],
     }
+    if not otro:
+        return salida
+    # Los otros proyectos: qué son, qué se supuso y, si la caja alcanza, que no hay nada que rescatar.
+    salida |= {"rotulo": "Proyecto inventado, simulación aproximada", "proyecto": proyecto, "tipo": otro["tipo"], "alcanza": alcanza}
+    fuera = ("El programa no cubre", "La obra gruesa de los pisos", *(("Rescate:", "El banco", "La obra ya traía", "Freno:", "«En caja»", "Multa que se arriesga") if alcanza else ()))
+    salida["supuestos"] = [x for x in salida["supuestos"] if not x.startswith(fuera)] + [
+        f"El contrato, el presupuesto, el programa, la caja y la línea de este proyecto son propios. La caja parte con {miles(valor['caja_constructora_uf'])} UF y el contrato es de {miles(precio)} UF.",
+        "La plata de cada mes sale del mismo modelo del Edificio T3 y las salidas, del agente de financiamiento."]
+    if alcanza:
+        salida["textos"]["atraso"] = "La caja alcanza: pagar más tarde no frena la obra."
+        salida["supuestos"].insert(1, f"Con pagos a {avisado} días, en el peor mes la caja queda en ${miles(mejor['caja_minima_clp'] / motor.MILLON)} millones. No hace falta pedir plata.")
+        salida["supuestos"] = [x for x in salida["supuestos"] if "regla simple" not in x]
+    return salida
 
 
 def texto(d):
@@ -372,4 +406,6 @@ def texto(d):
 if __name__ == "__main__":
     for plazo in PLAZOS:
         archivo(plazo).write_text(texto(simular(plazo)), encoding="utf-8")
-        print(f"Listo: {archivo(plazo).relative_to(RAIZ)}")
+        for proyecto in proyectos_3d.PROYECTOS:
+            archivo(plazo, proyecto).write_text(texto(simular(plazo, proyecto)), encoding="utf-8")
+        print(f"Listo: pago a {plazo} días")

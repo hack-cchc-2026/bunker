@@ -167,6 +167,10 @@ class Conexion(unittest.TestCase):
             r = b.decir("¿Qué dice el correo sobre los días de pago?")["texto"]
             self.assertIn("“Pagaremos a 90 días”. Antes habían avisado 75 días. Lo pactado es otra cosa", r)
             self.assertTrue(b.decir("¿Qué dice el contrato?")["texto"].startswith("¿Sobre qué?"))
+            b.correo("Pagaremos a 75 días.", obra="edificio-norte")  # el correo de la biblioteca, a 30 días, quedó viejo
+            r = b.decir("¿Qué dice el correo de la inmobiliaria en el Edificio Norte?")["texto"]
+            self.assertIn("“Pagaremos a 75 días”", r)
+            self.assertNotIn("se pagarán a 30 días", r)
 
     def test_si_la_biblioteca_se_cae_lo_demas_sigue(self):
         with Backend(demo=True) as b:

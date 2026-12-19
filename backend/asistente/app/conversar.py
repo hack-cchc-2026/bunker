@@ -73,6 +73,7 @@ class Asistente:
 
     def _contestar(self, texto, visto=None):
         ofrece, self.e["ofrece"] = self.e.get("ofrece"), None
+        esperaba = bool(self.e["pendiente"])
         if self.e["pendiente"] and visto is not None and visto != self.e["pendiente"].get("mensaje"):
             self.e["pendiente"] = None
             if entender.es_si(texto) or entender.es_casi_si(texto):
@@ -87,12 +88,19 @@ class Asistente:
             return r
         elif entender.es_si(texto) and not entender.es_orden(texto):
             return "No hay nada esperando tu confirmación.", None
+        if self._solo_nombra(texto):
+            self.paso["tema"], self.e["previa"], self.e["ajeno"], self.e["cambios"] = "obra", ["obra", texto], None, {}
+            respuesta, tarjeta = self._tema("obra", texto)
+            return (f"No registré nada de lo anterior. {respuesta}" if esperaba else respuesta), tarjeta
         r = respaldo.contestar(self, texto)
         busco = modelo.usado.get()  # si el modelo ayudó a buscar en los documentos, aunque no haya encontrado nada
         if r:
             self.paso = {"como": entender.como(texto, "respaldo") if busco else "reglas", "tema": "respaldo", "ia_en_documentos": busco}
             return r
-        tema = entender.tema_de(texto)
+        tema = entender.por_reglas(texto)
+        if tema is None and (suyas := entender.obras_de(texto, self.v.semaforo())[0]):
+            tema = entender.por_reglas(entender.sin_obra(texto, suyas[0]["nombre"]))
+        tema = tema or entender.tema_de(texto)
         self.paso = {"como": entender.como(texto, tema), "tema": tema, "ia_en_documentos": busco}
         if tema not in ("sin_dato", "esperar", "saludo", "borradores") and entender.obras_dichas(texto):
             semaforo = self.v.semaforo()
@@ -115,6 +123,11 @@ class Asistente:
         self.e["ajeno"] = self.e["ultimo"] if tema in ("macro", "sin_dato") else None  # después de otro tema, «apruébalo» no tiene a qué referirse
         fuera = entender.temas_fuera(texto, tema) + [o["nombre"] for o in self.otras]
         return (f"Voy de a una cosa; me falta contestarte sobre {dominio.lista(fuera)}. {respuesta}" if fuera else respuesta), tarjeta
+
+    def _solo_nombra(self, texto):
+        """«Volvamos al Edificio T3»: la obra de la que quiere hablar, si no dice nada más."""
+        suyas = entender.obras_de(texto, self.v.semaforo())[0] if len(texto.split()) <= 10 else []
+        return suyas[0] if len(suyas) == 1 and entender.solo_nombra(texto, suyas[0]["nombre"]) else None
 
     def _misma_pregunta(self, texto):
         """«¿Y en el Edificio Norte?»: lo último que preguntó, ahora para esa obra."""
@@ -240,7 +253,7 @@ class Asistente:
         self.e["cambios"], self.e["cambios_de"] = cambios, o
         aviso = next((a for a in avisos if a["obra_id"] == o and a["clave"].startswith("financiamiento/")), None)
         self.e["ultimo"] = [o, aviso["clave"]] if aviso else [o, ""]
-        if not cambios and entender.solo_la_caja(texto):
+        if not cambios and entender.solo_la_caja(entender.sin_obra(texto, obras[o])):
             if len(f["opciones"]) > 1:
                 self.e["ofrece"] = "financiamiento"
             return dominio.solo_la_caja(f, obras[o], aparte)
@@ -371,7 +384,7 @@ class Asistente:
             return "Todavía no registré nada. Para confirmarlo, dime «sí, confirmo».", None
         self.e["pendiente"] = None
         if not entender.es_si(texto):
-            if entender.por_reglas(texto) or entender.normal(texto).startswith("y "):
+            if entender.por_reglas(texto) or entender.normal(texto).startswith("y ") or self._solo_nombra(texto):
                 return None
             return "No te entendí, así que no registré nada. Si quieres decidirlo, dime «apruébalo» o «recházalo».", None
         if entender.contradice(texto, p["decision"]):
@@ -404,6 +417,8 @@ class Asistente:
     def _cambia_de_obra(self, texto, p):
         """«y Edificio Norte», sin signos, mientras se espera el motivo de un rechazo."""
         suyas, otra = entender.obras_de(texto, self.v.semaforo())
+        if (o := self._solo_nombra(texto)) and o["obra_id"] != p["obra_id"]:
+            return True
         return entender.normal(texto).startswith("y ") and len(texto.split()) <= 6 and bool(otra or any(o["obra_id"] != p["obra_id"] for o in suyas))
 
     def _preparar_borradores(self, obra):

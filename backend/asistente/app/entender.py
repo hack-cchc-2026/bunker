@@ -277,7 +277,7 @@ def obras_dichas(texto):
     """Lo que suena a nombre de obra, sea suya o no: «Bodegas Sur», «la obra Los Aromos». «Los materiales de la obra» o «la tasa del banco» no nombran ninguna."""
     t = normal(texto)
     return [x for p in CON_NOMBRE for x in re.findall(p, texto)] + re.findall(r"\b(?:en|del?|va) (?:el |la )?((?:" + TIPO + r") (?!hoy|ahora|ya|atrasad)\w+)$", t) \
-        + re.findall(r"\b((?:" + TIPO + r"|bodegas) (?:" + LUGAR + r"))\b", t)
+        + re.findall(r"\b((?:" + TIPO + r"|bodegas) (?:" + LUGAR + r"))\b", t) + [x.upper() for x in re.findall(r"\bt\d{1,2}\b", t)]  # «el T5», sin decir edificio
 
 
 def obras_de(texto, semaforo):
@@ -293,6 +293,18 @@ def obras_de(texto, semaforo):
         if m := re.search(r"\b(" + "|".join(map(re.escape, [n, *propias])) + r")\b", t):
             lugar[o["obra_id"]] = m.start()
     return sorted((o for o in semaforo if o["obra_id"] in lugar), key=lambda o: lugar[o["obra_id"]]), None
+
+
+def sin_obra(texto, nombre):
+    """«¿Cuánto me falta en el Edificio Norte?» → «cuanto me falta»: la misma pregunta, sin decir dónde."""
+    propias = "|".join(map(re.escape, [normal(nombre), normal(nombre).split()[-1]]))
+    return re.sub(rf" (en|para|del?|con) (el |la )?(obra )?({propias})$", "", normal(texto).strip(" ?¿.!"))
+
+
+def solo_nombra(texto, obra):
+    """«Volvamos al Edificio T3», «Mall Poniente»: quiere hablar de esa obra y no pregunta nada más."""
+    ir = r"volv\w+|vuelv\w+|vamos|pas\w+|cambi\w+|habl\w+|veamos|vemos|ver|sig\w+|ahora|mejor|bueno|ya|ok|alba|por|favor|me|nos|te|quiero|a|al|de|del|en|con|sobre|el|la|lo|obra|proyecto|edificio|otra|vez"
+    return all(p in normal(obra).split() or re.fullmatch(ir, p) for p in re.findall(r"\w+", normal(texto)))
 
 
 def senala(texto):
