@@ -41,3 +41,6 @@ Con `?obra=<id>` se usa otra obra que tenga las mismas partidas y el mes 9 cerra
 - Las propuestas y los textos están fijos en `app.js`; los redactará el agente en T12.
 - Usa la obra de la constructora. Falta que T2 confirme quién es el usuario.
 - Tipografía Barlow (licencia OFL).
+
+## Centro de mando (`mando.html`)
+La misma lógica de `consejo.js` y `alba.js`, con otro aspecto: la agente a la izquierda, con lo que hizo, y el caso a la derecha. `mando.js` arma los pasos con lo que guardaron las API; no muestra pasos de adorno. Necesita el servidor de `alba/` para la voz. `consejo.html` queda de respaldo.

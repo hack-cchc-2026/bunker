@@ -27,7 +27,7 @@ function enfocar(el) {
   document.querySelectorAll('.alba-foco').forEach(x => x.classList.remove('alba-foco'));
   if (!el) return;
   el.classList.add('alba-foco');
-  const r = el.getBoundingClientRect(), libre = innerHeight - $('#alba').offsetHeight;
+  const r = el.getBoundingClientRect(), barra = $('#alba'), libre = innerHeight - (getComputedStyle(barra).position === 'fixed' ? barra.offsetHeight : 0);
   if (r.top < 0 || r.bottom > libre) scrollBy({top: r.height > libre ? r.top - 16 : r.top - (libre - r.height) / 2, behavior: 'smooth'});
 }
 // Si la persona ya escribió su nombre, un motivo o corrigió el mensaje, está por decidir: hablar no le cambia la opción ni la propuesta.
