@@ -52,6 +52,9 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&
 export const campoNombre = sesion ? `<p class="firma-de">Queda a nombre de <b>${esc(sesion.persona)}</b></p>`
   : '<label for="persona">Tu nombre</label><input id="persona" required maxlength="80" autocomplete="name">';
 
+// La raíz del sitio es el cierre de mes, un caso inventado para una sola obra. A quien no la tiene se le abre su atraso de pago.
+if (sesion && pagina === 'index.html' && !obras.some(o => o.id === 'edificio-constructora')) { tapar(); location.replace(`mando.html${location.search}`); await nada(); }
+
 const mias = obras.filter(o => o.rol === 'constructora'), pedida = params.get('obra');
 const existe = id => mias.some(o => o.id === id);
 // Sin login, como siempre: la obra de la demo o la que venga en la dirección.
