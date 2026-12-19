@@ -37,6 +37,7 @@ def obra():
                 {"id": "ep", "nombre": "Estado de pago", "sentido": "ingreso", "tipo": "estado_pago", "flujo": flujo(50, 0, 50, 300)}]}
 
 
+@unittest.skipUnless(datos.DSN.strip(), "Define BUNKER_DB con una base de pruebas separada")
 class Base(unittest.TestCase):
     def setUp(self):
         sin_llaves = patch.dict(os.environ)  # estas pruebas van en modo demostración

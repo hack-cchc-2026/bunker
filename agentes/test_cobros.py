@@ -11,6 +11,7 @@ from test_consejero import C, K, TestConsejero as _Base
 PRESENTADO = date(2026, 12, 1)
 
 
+@unittest.skipUnless(datos.DSN.strip(), "Define BUNKER_DB con una base de pruebas separada")
 class TestCobros(unittest.TestCase):
     setUp, limpiar, aviso, caja = _Base.setUp, _Base.limpiar, _Base.aviso, _Base.caja
 

@@ -30,6 +30,7 @@ def obra(id, rol="constructora"):
                 {"id": "ventas", "nombre": "Ventas", "sentido": "ingreso", "tipo": "ventas", "flujo": f(50, 0, 100, 100)}]}
 
 
+@unittest.skipUnless(datos.DSN.strip(), "Define BUNKER_DB con una base de pruebas separada")
 class Base(unittest.TestCase):
     def setUp(self):
         carpeta = tempfile.TemporaryDirectory()

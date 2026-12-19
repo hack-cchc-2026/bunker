@@ -134,6 +134,7 @@ class TestRedactor(unittest.TestCase):
                 self.assertEqual(redactor.mensaje(base, "x", d)[1], por, texto)
 
 
+@unittest.skipUnless(datos.DSN.strip(), "Define BUNKER_DB con una base de pruebas separada")
 class TestConsejero(unittest.TestCase):
     def setUp(self):
         with datos.conectar() as con:

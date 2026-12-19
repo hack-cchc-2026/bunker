@@ -19,6 +19,7 @@ PROYECTO = {"id": ID, "nombre": "Prueba", "rol": "constructora", "mes_inicio": "
 REALES = {"obra": 60, "cobro": 50}
 
 
+@unittest.skipUnless(datos.DSN.strip(), "Define BUNKER_DB con una base de pruebas separada")
 class TestAprobacion(unittest.TestCase):
     def setUp(self):
         with datos.conectar() as con:

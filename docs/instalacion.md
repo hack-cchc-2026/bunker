@@ -139,7 +139,7 @@ Por defecto cualquiera que llegue a los puertos puede ver y decidir. Para una de
 Los permisos se explican en [api/README.md](../api/README.md#permisos). Define `BUNKER_LLAVES` igual en las terminales 1 y 2. **La pantalla todavía no envía la llave:** si los activas, deja de funcionar y hay que usar las consultas directas.
 
 ## Correr las pruebas
-Usa una base aparte, porque las pruebas escriben en ella.
+Usa una base aparte, porque las pruebas escriben en ella. Si falta `BUNKER_DB` o está vacía, las pruebas que requieren Postgres se omiten (`skipped`). Si ya está definida, verifica que apunte a la base de pruebas antes de correrlas.
 ```bash
 createdb bunker_pruebas
 export BUNKER_DB="dbname=bunker_pruebas"

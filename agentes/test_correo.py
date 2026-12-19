@@ -154,6 +154,7 @@ class TestDespertar(unittest.TestCase):
                 self.assertEqual(d.call_count, llamadas)
 
 
+@unittest.skipUnless(datos.DSN.strip(), "Define BUNKER_DB con una base de pruebas separada")
 class TestRecibir(unittest.TestCase):
     setUp, limpiar, aviso = (getattr(test_consejero.TestConsejero, m) for m in ("setUp", "limpiar", "aviso"))
 

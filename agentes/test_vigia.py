@@ -29,6 +29,7 @@ def cargar(**k):
                             (c["proyectado"], c["real"], ID, p["id"], c["mes"]))
 
 
+@unittest.skipUnless(datos.DSN.strip(), "Define BUNKER_DB con una base de pruebas separada")
 class TestVigia(unittest.TestCase):
     def setUp(self):
         with datos.conectar() as con:

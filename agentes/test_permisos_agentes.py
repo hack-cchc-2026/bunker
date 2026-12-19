@@ -18,6 +18,7 @@ from test_consejero import C, K, constructora, contratista
 CONSULTA = {"dias_pago": 60, "dias_pactados": 30}
 
 
+@unittest.skipUnless(datos.DSN.strip(), "Define BUNKER_DB con una base de pruebas separada")
 class TestPermisos(unittest.TestCase):
     def setUp(self):
         carpeta = tempfile.TemporaryDirectory()

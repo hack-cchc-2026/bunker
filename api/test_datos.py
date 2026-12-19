@@ -8,6 +8,7 @@ import datos
 IDS = ("prueba-reinicio-a", "prueba-reinicio-b")
 
 
+@unittest.skipUnless(datos.DSN.strip(), "Define BUNKER_DB con una base de pruebas separada")
 class TestReinicio(unittest.TestCase):
     def setUp(self):
         base = json.loads((datos.AQUI / "ejemplo.json").read_text(encoding="utf-8"))[0]
