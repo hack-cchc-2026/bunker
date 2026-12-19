@@ -326,6 +326,22 @@ class Pantalla(ConServicios):
             self.assertNotIn("rechazó", pg.locator("#consejo").inner_text())
             pg.reload()
 
+    def test_preguntar_por_otro_plazo_no_apaga_un_atraso_anunciado(self):
+        self.correo()
+        pg = self.abrir()
+        pg.fill("#persona", "Gerencia")
+        pg.fill("#motivo", "Prefiero hablarlo antes")
+        pg.click("button[value=rechazar]")
+        self.ve(pg.locator("h1"), "Si pagan a 75 días, te faltan $315 millones")
+        self.dias_a_mano(pg, "40")
+        self.ve(pg.locator("#error"), "La alerta sigue")
+        self.ve(pg.locator("h1"), "Si pagan a 75 días, te faltan $315 millones")
+        self.cerrar_mes(menos=20)
+        pg.reload()
+        self.ve(pg.locator("h1"), "La caja cambió: hay que calcular de nuevo")
+        expect(pg.locator("#texto")).to_be_visible()  # aquí también se puede pegar el correo nuevo
+        self.foto(pg, "caja-cambiada-tras-rechazar")
+
     def test_en_el_celular_nada_se_sale(self):
         pg = self.abrir(390, 844)
         self.dias_a_mano(pg)

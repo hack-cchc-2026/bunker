@@ -325,7 +325,13 @@ def aconsejar(grafo, proyecto, dias_pago, dias_pactados=None, contratista=None, 
                          {"configurable": {"thread_id": hilo}})
         if e["resultado"] == "sin_problema":
             _cerrar_vigentes(con, proyecto)  # con el plazo nuevo, lo que se había propuesto ya no hace falta
-            # Lo rechazado conserva quién, cuándo y por qué, pero deja de alertar.
+            # Lo rechazado conserva quién, cuándo y por qué, pero deja de alertar. Si un cobro sigue anunciado para más tarde,
+            # esto fue solo una pregunta: la alerta se queda.
+            if con.execute("select 1 from bunker.cobros where proyecto = %s and pagado is null and pago_anunciado - presentado > %s limit 1",
+                           (proyecto, dias_pago)).fetchone() and con.execute(
+                           "select 1 from bunker.avisos where proyecto = %s and propuesta->>'agente' = 'consejero' "
+                           "and propuesta->>'seguimiento' = 'cerrado' limit 1", (proyecto,)).fetchone():
+                return {"proyecto": proyecto, "resultado": "sin_problema", "aviso": None, "recomendada": None, "sigue_anunciado": True}
             con.execute("update bunker.avisos set propuesta = propuesta || '{\"seguimiento\": \"reemplazado\"}' where proyecto = %s "
                         "and propuesta->>'agente' = 'consejero' and propuesta->>'seguimiento' = 'cerrado'", (proyecto,))
     return {"proyecto": proyecto, "resultado": e["resultado"], "aviso": e.get("aviso"),

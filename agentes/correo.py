@@ -128,4 +128,7 @@ def recibir(grafo, proyecto, texto, hoy=None):
     cobro, fecha, frase = interpretar(texto, {i: c["presentado"] for i, c in filas.items()}, hoy)
     c = filas[cobro]
     cobros.anotar(proyecto, cobro, c["monto"], c["presentado"], fecha, None, c["contratista"], c["compra_partida"], frase)
-    return {**cobros.revisar(grafo, proyecto, hoy), "cobro": cobro, "pago_anunciado": fecha.isoformat(), "frase": frase}
+    r = cobros.revisar(grafo, proyecto, hoy)
+    if r["resultado"] == "sin_novedad":
+        r = cobros.mejorar(grafo, proyecto, cobro, hoy)
+    return {**r, "cobro": cobro, "pago_anunciado": fecha.isoformat(), "frase": frase}
