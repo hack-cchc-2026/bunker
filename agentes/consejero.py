@@ -159,6 +159,9 @@ def resumen(e, obra):
     texto += f" Recomiendo: {o['nombre'].lower()}{plazo}. "
     texto += "La caja llega justo a cero. " if o["constructora"]["saldo_peor"] < 0.5 else \
              f"La caja no baja de {_plata(o['constructora']['saldo_peor'])}. "
+    otro = o["contratista"]
+    if otro and otro["sin_caja"]:  # la regla no lo hunde más, pero la persona debe saberlo antes de decidir
+        costo += f" Ojo: el contratista ya estaba sin caja y sigue así desde {otro['sin_caja']}."
     return texto + costo
 
 

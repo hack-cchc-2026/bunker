@@ -4,6 +4,8 @@ Lo escribe `python casos/casos.py`. 100 comprobaciones, 100 pasan y 0 no. Montos
 
 Las expectativas se guardaron en un commit (`a57ebb8`) antes de la primera corrida. Después rompimos el cálculo a propósito de cinco maneras: dos no se notaban, y por eso sumamos las filas de la multa, del plazo propuesto y de cuando no aceptan el calendario. Las obras son inventadas, salvo los montos mensuales de la pública, que vienen de dos ofertas reales sin nombre (`motor/cuartel.json`). Comprobar que el cálculo es coherente no prueba que acierte en una obra real.
 
+«Hundir» es dejar sin caja al contratista o, si ya lo estaba, empeorarlo. En la obra chica parte sin caja: el Consejero no lo arregla, pero lo advierte.
+
 ## Obras
 
 - **demo:** Edificio de la demo.
@@ -26,14 +28,14 @@ Las expectativas se guardaron en un commit (`a57ebb8`) antes de la primera corri
 | demo | constructora | Pago a 60 días, con los dos cálculos | El modelo y el motor difieren menos de 1 % del contrato mensual | modelo -66,6, motor -66,6 | Sí |
 | demo | constructora | Pago a 75 días, con los dos cálculos | El modelo y el motor difieren menos de 1 % del contrato mensual | modelo -314,9, motor -314,9 | Sí |
 | demo | constructora | Pago a 90 días, con los dos cálculos | El modelo y el motor difieren menos de 1 % del contrato mensual | modelo -571,8, motor -571,8 | Sí |
-| demo | Consejero | Le avisan pago a 60 días | No recomienda nada que deje sin caja a la constructora o al contratista | calendario, costo 0 | Sí |
-| demo | Consejero | Le avisan pago a 75 días | No recomienda nada que deje sin caja a la constructora o al contratista | calendario, costo 0 | Sí |
-| demo | Consejero | Le avisan pago a 120 días | No recomienda nada que deje sin caja a la constructora o al contratista | calendario, costo 0 | Sí |
+| demo | Consejero | Le avisan pago a 60 días | No deja sin caja a la constructora ni hunde al contratista | calendario, costo 0; contratista en su peor mes: 21 a 21 | Sí |
+| demo | Consejero | Le avisan pago a 75 días | No deja sin caja a la constructora ni hunde al contratista | calendario, costo 0; contratista en su peor mes: 21 a 21 | Sí |
+| demo | Consejero | Le avisan pago a 120 días | No deja sin caja a la constructora ni hunde al contratista | calendario, costo 0; contratista en su peor mes: 21 a 21 | Sí |
 | demo | constructora | La misma obra atrasada 3 meses, con y sin multa | La multa le quita 4,5 % del contrato | resultado: 472 a 177 | Sí |
 | demo | Consejero | Le avisan pago a 75 días | El calendario que propone deja caja y es más corto que lo avisado | a 45 días, peor mes 190 | Sí |
-| demo | Consejero | A 75 días, y no aceptan el calendario | No recomienda nada que deje sin caja a ninguno | linea, costo 15 | Sí |
+| demo | Consejero | A 75 días, y no aceptan el calendario | No deja sin caja a la constructora ni hunde al contratista | linea, costo 15; contratista en su peor mes: 21 a 21 | Sí |
 | demo | Consejero | Le avisan pago a 120 días | El calendario que propone deja caja y es más corto que lo avisado | a 45 días, peor mes 190 | Sí |
-| demo | Consejero | A 120 días, y no aceptan el calendario | No recomienda nada que deje sin caja a ninguno | linea, costo 60 | Sí |
+| demo | Consejero | A 120 días, y no aceptan el calendario | No deja sin caja a la constructora ni hunde al contratista | linea, costo 60; contratista en su peor mes: 21 a 21 | Sí |
 | chica | inmobiliaria | Vende la mitad y se caen más promesas | Baja su peor mes | peor mes: 36 a 14 | Sí |
 | chica | inmobiliaria | Vende la mitad y se caen más promesas | La caja de la constructora no cambia | peor mes: 36 a 36 | Sí |
 | chica | inmobiliaria | El banco baja su financiamiento de 75 a 60 % | Baja su peor mes | peor mes: 36 a -16 | Sí |
@@ -47,14 +49,14 @@ Las expectativas se guardaron en un commit (`a57ebb8`) antes de la primera corri
 | chica | constructora | Pago a 60 días, con los dos cálculos | El modelo y el motor difieren menos de 1 % del contrato mensual | modelo -12,6, motor -12,6 | Sí |
 | chica | constructora | Pago a 75 días, con los dos cálculos | El modelo y el motor difieren menos de 1 % del contrato mensual | modelo -37,5, motor -37,5 | Sí |
 | chica | constructora | Pago a 90 días, con los dos cálculos | El modelo y el motor difieren menos de 1 % del contrato mensual | modelo -63,1, motor -63,1 | Sí |
-| chica | Consejero | Le avisan pago a 60 días | No recomienda nada que deje sin caja a la constructora o al contratista | calendario, costo 0 | Sí |
-| chica | Consejero | Le avisan pago a 75 días | No recomienda nada que deje sin caja a la constructora o al contratista | calendario, costo 0 | Sí |
-| chica | Consejero | Le avisan pago a 120 días | No recomienda nada que deje sin caja a la constructora o al contratista | calendario, costo 0 | Sí |
+| chica | Consejero | Le avisan pago a 60 días | No deja sin caja a la constructora ni hunde al contratista | calendario, costo 0; contratista en su peor mes: -2 a -2 | Sí |
+| chica | Consejero | Le avisan pago a 75 días | No deja sin caja a la constructora ni hunde al contratista | calendario, costo 0; contratista en su peor mes: -2 a -2 | Sí |
+| chica | Consejero | Le avisan pago a 120 días | No deja sin caja a la constructora ni hunde al contratista | calendario, costo 0; contratista en su peor mes: -2 a -2 | Sí |
 | chica | constructora | La misma obra atrasada 3 meses, con y sin multa | La multa le quita 4,5 % del contrato | resultado: 47 a 18 | Sí |
 | chica | Consejero | Le avisan pago a 75 días | El calendario que propone deja caja y es más corto que lo avisado | a 45 días, peor mes 13 | Sí |
-| chica | Consejero | A 75 días, y no aceptan el calendario | No recomienda nada que deje sin caja a ninguno | linea, costo 2 | Sí |
+| chica | Consejero | A 75 días, y no aceptan el calendario | No deja sin caja a la constructora ni hunde al contratista | linea, costo 2; contratista en su peor mes: -2 a -2 | Sí |
 | chica | Consejero | Le avisan pago a 120 días | El calendario que propone deja caja y es más corto que lo avisado | a 45 días, peor mes 13 | Sí |
-| chica | Consejero | A 120 días, y no aceptan el calendario | No recomienda nada que deje sin caja a ninguno | linea, costo 6 | Sí |
+| chica | Consejero | A 120 días, y no aceptan el calendario | No deja sin caja a la constructora ni hunde al contratista | linea, costo 6; contratista en su peor mes: -2 a -2 | Sí |
 | grande | inmobiliaria | Vende la mitad y se caen más promesas | Baja su peor mes | peor mes: 1.107 a 444 | Sí |
 | grande | inmobiliaria | Vende la mitad y se caen más promesas | La caja de la constructora no cambia | peor mes: 903 a 903 | Sí |
 | grande | inmobiliaria | El banco baja su financiamiento de 75 a 60 % | Baja su peor mes | peor mes: 1.107 a -541 | Sí |
@@ -68,14 +70,14 @@ Las expectativas se guardaron en un commit (`a57ebb8`) antes de la primera corri
 | grande | constructora | Pago a 60 días, con los dos cálculos | El modelo y el motor difieren menos de 1 % del contrato mensual | modelo -633,7, motor -633,7 | Sí |
 | grande | constructora | Pago a 75 días, con los dos cálculos | El modelo y el motor difieren menos de 1 % del contrato mensual | modelo -1.391,8, motor -1.391,8 | Sí |
 | grande | constructora | Pago a 90 días, con los dos cálculos | El modelo y el motor difieren menos de 1 % del contrato mensual | modelo -2.163,1, motor -2.163,1 | Sí |
-| grande | Consejero | Le avisan pago a 60 días | No recomienda nada que deje sin caja a la constructora o al contratista | calendario, costo 0 | Sí |
-| grande | Consejero | Le avisan pago a 75 días | No recomienda nada que deje sin caja a la constructora o al contratista | calendario, costo 0 | Sí |
-| grande | Consejero | Le avisan pago a 120 días | No recomienda nada que deje sin caja a la constructora o al contratista | calendario, costo 0 | Sí |
+| grande | Consejero | Le avisan pago a 60 días | No deja sin caja a la constructora ni hunde al contratista | calendario, costo 0; contratista en su peor mes: 64 a 64 | Sí |
+| grande | Consejero | Le avisan pago a 75 días | No deja sin caja a la constructora ni hunde al contratista | calendario, costo 0; contratista en su peor mes: 64 a 64 | Sí |
+| grande | Consejero | Le avisan pago a 120 días | No deja sin caja a la constructora ni hunde al contratista | calendario, costo 0; contratista en su peor mes: 64 a 64 | Sí |
 | grande | constructora | La misma obra atrasada 3 meses, con y sin multa | La multa le quita 4,5 % del contrato | resultado: 1.456 a 570 | Sí |
 | grande | Consejero | Le avisan pago a 75 días | El calendario que propone deja caja y es más corto que lo avisado | a 45 días, peor mes 145 | Sí |
-| grande | Consejero | A 75 días, y no aceptan el calendario | No recomienda nada que deje sin caja a ninguno | linea, costo 69 | Sí |
+| grande | Consejero | A 75 días, y no aceptan el calendario | No deja sin caja a la constructora ni hunde al contratista | linea, costo 69; contratista en su peor mes: 64 a 64 | Sí |
 | grande | Consejero | Le avisan pago a 120 días | El calendario que propone deja caja y es más corto que lo avisado | a 45 días, peor mes 145 | Sí |
-| grande | Consejero | A 120 días, y no aceptan el calendario | No recomienda nada que deje sin caja a ninguno | linea, costo 212 | Sí |
+| grande | Consejero | A 120 días, y no aceptan el calendario | No deja sin caja a la constructora ni hunde al contratista | linea, costo 212; contratista en su peor mes: 64 a 64 | Sí |
 | sana | inmobiliaria | Vende la mitad y se caen más promesas | Baja su peor mes | peor mes: 356 a 135 | Sí |
 | sana | inmobiliaria | Vende la mitad y se caen más promesas | La caja de la constructora no cambia | peor mes: 1.494 a 1.494 | Sí |
 | sana | inmobiliaria | El banco baja su financiamiento de 75 a 60 % | Baja su peor mes | peor mes: 356 a -163 | Sí |
@@ -89,14 +91,14 @@ Las expectativas se guardaron en un commit (`a57ebb8`) antes de la primera corri
 | sana | constructora | Pago a 60 días, con los dos cálculos | El modelo y el motor difieren menos de 1 % del contrato mensual | modelo 1.007,9, motor 1.007,9 | Sí |
 | sana | constructora | Pago a 75 días, con los dos cálculos | El modelo y el motor difieren menos de 1 % del contrato mensual | modelo 759,6, motor 759,6 | Sí |
 | sana | constructora | Pago a 90 días, con los dos cálculos | El modelo y el motor difieren menos de 1 % del contrato mensual | modelo 502,7, motor 502,7 | Sí |
-| sana | Consejero | Le avisan pago a 60 días | No recomienda nada que deje sin caja a la constructora o al contratista | calendario, costo 0 | Sí |
-| sana | Consejero | Le avisan pago a 75 días | No recomienda nada que deje sin caja a la constructora o al contratista | calendario, costo 0 | Sí |
-| sana | Consejero | Le avisan pago a 120 días | No recomienda nada que deje sin caja a la constructora o al contratista | calendario, costo 0 | Sí |
+| sana | Consejero | Le avisan pago a 60 días | No deja sin caja a la constructora ni hunde al contratista | calendario, costo 0; contratista en su peor mes: 344 a 344 | Sí |
+| sana | Consejero | Le avisan pago a 75 días | No deja sin caja a la constructora ni hunde al contratista | calendario, costo 0; contratista en su peor mes: 344 a 344 | Sí |
+| sana | Consejero | Le avisan pago a 120 días | No deja sin caja a la constructora ni hunde al contratista | calendario, costo 0; contratista en su peor mes: 344 a 344 | Sí |
 | sana | constructora | La misma obra atrasada 3 meses, con y sin multa | La multa le quita 4,5 % del contrato | resultado: 472 a 177 | Sí |
 | sana | Consejero | Le avisan pago a 75 días | El calendario que propone deja caja y es más corto que lo avisado | a 60 días, peor mes 1.008 | Sí |
-| sana | Consejero | A 75 días, y no aceptan el calendario | No recomienda nada que deje sin caja a ninguno | traspaso, costo 0 | Sí |
+| sana | Consejero | A 75 días, y no aceptan el calendario | No deja sin caja a la constructora ni hunde al contratista | traspaso, costo 0; contratista en su peor mes: 344 a 330 | Sí |
 | sana | Consejero | Le avisan pago a 120 días | El calendario que propone deja caja y es más corto que lo avisado | a 105 días, peor mes 264 | Sí |
-| sana | Consejero | A 120 días, y no aceptan el calendario | No recomienda nada que deje sin caja a ninguno | traspaso, costo 0 | Sí |
+| sana | Consejero | A 120 días, y no aceptan el calendario | No deja sin caja a la constructora ni hunde al contratista | traspaso, costo 0; contratista en su peor mes: 344 a 330 | Sí |
 | demo | contratista | El cable sube 50 % | Queda sin caja | peor mes -2 | Sí |
 | demo | contratista | Pago a 75 días, traspasado completo | Le falta caja a él y no a la constructora | mes sin caja: {'constructora': None, 'contratista': 11} | Sí |
 | sana | Consejero | Le avisan pago a 60 días | No avisa sin motivo: la caja alcanza | peor mes 1.008 | Sí |

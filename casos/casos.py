@@ -36,13 +36,17 @@ def consejo(clave, dias, descartadas=()):
     return acciones.comparar(proyecto(s, "constructora", clave), {"dias_pactados": 30, "dias_pago": dias}, proyecto(s, "contratista", clave), None, descartadas)
 
 
-def no_deja_a_nadie_sin_caja(c):
+def no_hunde_a_nadie(c):
+    """La constructora queda con caja. El contratista no queda sin caja o, si ya lo estaba, no empeora."""
     r = c["recomendada"]
     if not r:
         return True, "no recomienda ninguna sola"
     o = next(o for o in c["opciones"] if o["id"] == r)
-    hunde = o["contratista"] and o["contratista"]["sin_caja"] and not c["contratista_hoy"]["sin_caja"]
-    return not o["constructora"]["sin_caja"] and not hunde, f"{r}, costo {o['costo']:,.0f}"
+    salio, otro, antes = f"{r}, costo {o['costo']:,.0f}", o["contratista"], c["contratista_hoy"]
+    if otro:
+        salio += f"; contratista en su peor mes: {antes['saldo_peor']:,.0f} a {otro['saldo_peor']:,.0f}"
+    hunde = otro and otro["sin_caja"] and (not antes["sin_caja"] or otro["saldo_peor"] < antes["saldo_peor"] - .05)
+    return not o["constructora"]["sin_caja"] and not hunde, salio
 
 
 def _lista(v):
@@ -85,7 +89,7 @@ def casos():
         # --- Consejero
         for d in (60, 75, 120):
             c = consejo(k, d)
-            yield k, "Consejero", f"Le avisan pago a {d} días", "No recomienda nada que deje sin caja a la constructora o al contratista", *no_deja_a_nadie_sin_caja(c)
+            yield k, "Consejero", f"Le avisan pago a {d} días", "No deja sin caja a la constructora ni hunde al contratista", *no_hunde_a_nadie(c)
 
         # --- agregados después de la primera corrida: al romper el cálculo a propósito, estos errores no se notaban
         a, b = (resumen(obra(k, atraso_obra=3, multa=x), "constructora")["resultado"] for x in (0, .05))
@@ -96,7 +100,7 @@ def casos():
             o = next(o for o in consejo(k, d)["opciones"] if o["id"] == "calendario")
             yield k, "Consejero", f"Le avisan pago a {d} días", "El calendario que propone deja caja y es más corto que lo avisado", \
                 not o["constructora"]["sin_caja"] and 30 <= o["datos"]["dias_pago"] < d, f"a {o['datos']['dias_pago']} días, peor mes {o['constructora']['saldo_peor']:,.0f}"
-            yield k, "Consejero", f"A {d} días, y no aceptan el calendario", "No recomienda nada que deje sin caja a ninguno", *no_deja_a_nadie_sin_caja(consejo(k, d, ["calendario"]))
+            yield k, "Consejero", f"A {d} días, y no aceptan el calendario", "No deja sin caja a la constructora ni hunde al contratista", *no_hunde_a_nadie(consejo(k, d, ["calendario"]))
 
     # --- lo que se espera de una obra en particular
     yield "demo", "contratista", "El cable sube 50 %", "Queda sin caja", (x := peor(obra("demo", g_cables=50), "contratista")) < 0, f"peor mes {x:,.0f}"
@@ -115,13 +119,13 @@ def casos():
         v = [acciones.comparar(p, {"dias_pactados": 30, "dias_pago": x})["sin_actuar"]["saldo_peor"] for x in PLAZOS[1:]]
         yield f"pública {oferta}", "constructora", "El organismo paga a 45, 60, 90 y 120 días", "Más atraso nunca mejora su peor mes", all(x >= y - .01 for x, y in zip(v, v[1:])), _lista(v)
         for x in (60, 120):
-            yield f"pública {oferta}", "Consejero", f"Le avisan pago a {x} días", "No recomienda nada que deje sin caja a la constructora", *no_deja_a_nadie_sin_caja(acciones.comparar(p, {"dias_pactados": 30, "dias_pago": x}))
+            yield f"pública {oferta}", "Consejero", f"Le avisan pago a {x} días", "No recomienda nada que deje sin caja a la constructora", *no_hunde_a_nadie(acciones.comparar(p, {"dias_pactados": 30, "dias_pago": x}))
 
     # --- casos límite, con la obra de la demo
     ev = {"dias_pactados": 30, "dias_pago": 75}
     p = proyecto(obra("demo"), "constructora", "demo")
     c = acciones.comparar({**p, "caja_inicial": 0}, ev)
-    yield "demo", "límite", "Caja inicial cero", "Calcula y no recomienda algo que deje sin caja", *no_deja_a_nadie_sin_caja(c)
+    yield "demo", "límite", "Caja inicial cero", "Calcula y no recomienda algo que deje sin caja", *no_hunde_a_nadie(c)
     for nombre, cambio in (("La obra ya terminó", {"mes_actual": 40}), ("Falta la caja inicial", {"caja_inicial": None})):
         try:
             acciones.comparar({**p, **cambio}, ev)
@@ -137,7 +141,7 @@ def casos():
 
 def en_chileno(t):
     """1,234.5 -> 1.234,5"""
-    return re.sub(r"(?<=\d),(?=\d{3})", ".", re.sub(r"(?<=\d)\.(?=\d)", ";", t)).replace(";", ",")
+    return re.sub(r"(?<=\d),(?=\d{3})", ".", re.sub(r"(?<=\d)\.(?=\d)", "¤", t)).replace("¤", ",")
 
 
 def informe(filas):
@@ -146,6 +150,7 @@ def informe(filas):
          f"Lo escribe `python casos/casos.py`. {len(filas)} comprobaciones, {len(filas) - malas} pasan y {malas} no. Montos en millones de pesos.", "",
          "Las expectativas se guardaron en un commit (`a57ebb8`) antes de la primera corrida. Después rompimos el cálculo a propósito de cinco maneras: dos no se notaban, y por eso sumamos las filas de la multa, del plazo propuesto y de cuando no aceptan el calendario. Las obras son inventadas, salvo los montos mensuales de la pública, "
          "que vienen de dos ofertas reales sin nombre (`motor/cuartel.json`). Comprobar que el cálculo es coherente no prueba que acierte en una obra real.", "",
+         "«Hundir» es dejar sin caja al contratista o, si ya lo estaba, empeorarlo. En la obra chica parte sin caja: el Consejero no lo arregla, pero lo advierte.", "",
          "## Obras", ""] + [f"- **{k}:** {n}." for k, (n, _) in OBRAS.items()] + ["",
          "| Obra | Actor | Situación | Qué se esperaba | Qué salió | ¿Pasó? |", "|---|---|---|---|---|---|"]
     t += [f"| {k} | {a} | {s} | {e} | {en_chileno(r)} | {'Sí' if ok else '**No**'} |" for k, a, s, e, ok, r in filas]
