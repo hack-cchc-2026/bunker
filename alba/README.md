@@ -15,6 +15,10 @@ Ver: http://127.0.0.1:19008/alba.html
 | «¿Y una línea de crédito?», «¿qué me recomiendas?», «léeme el mensaje» | Muestra y explica |
 | «Aprueba», «envía», «rechaza» | Se niega: **eso lo hace una persona con el botón** |
 
+## Sígueme mientras hablo (en vivo)
+Cuentas el caso con tus palabras y la pantalla cambia a medida que hablas, sin que Alba te interrumpa. «Avisa que pagará a 75 días» calcula; «pagar más tarde a los contratistas» elige esa opción; «el contratista queda sin caja» muestra su gráfico. Las señales están en `SENALES`, en `pantalla/alba-guion.js`, y siguen el guion del pitch.
+Para que conteste en voz alta, nómbrala: «Alba, ¿qué me recomiendas?». Con «Parar» deja de escuchar.
+
 ## Cómo funciona
 - **Entender** (`pantalla/alba-guion.js`): primero reglas. Si no calzan, el modelo local elige una acción de una lista cerrada; no escribe lo que Alba dice.
 - **Decir:** frases con las cifras que entregan las API. Las marcas `[[contratista]]` indican en qué palabra cambia la pantalla.
@@ -34,6 +38,6 @@ Siempre se puede escribir en vez de hablar.
 
 ## Pruebas y límites
 `node --test alba.test.mjs` · `python -m unittest`. No escriben en la base.
-- Escucha al apretar «Hablar»; no está siempre atenta.
+- En vivo reconoce las frases del guion y otras parecidas, no cualquier forma de decirlo. El reconocimiento con micrófono real está por probar.
 - Preguntar por un plazo nuevo crea una propuesta en esa obra, igual que el botón. Para ensayar usa `?obra=<copia>`.
 - Si alguien decide desde otro computador, se entera al recargar o al preguntarle.

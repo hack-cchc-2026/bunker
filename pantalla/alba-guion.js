@@ -90,3 +90,33 @@ export const comparar = p => `[[opciones]]Comparé ${p.opciones.length} opciones
   `[[opcion_${o.id}]]${o.nombre}: ${o.id === p.recomendada ? 'es la que recomiendo' : o.por_que_no.length ? 'no, porque ' + o.por_que_no[0] : costo(o.costo).replace('.', '').toLowerCase()}.`).join(' ');
 export const contratista = p => p.contratista_hoy ? `[[contratista]]Hoy, la caja de tu contratista ${p.contratista_hoy.sin_caja ? `se acaba en ${p.contratista_hoy.sin_caja}` : `no baja de ${plata(p.contratista_hoy.saldo_peor)}`}. Si le pagas más tarde, eso cambia.` : 'No tengo datos de tu contratista.';
 export const mensaje = p => `[[decision]]Este es el borrador. ${p.mensaje} Puedes corregirlo antes de aprobar.`;
+
+// --- En vivo: la persona cuenta el caso y la pantalla la sigue ---
+// Cada señal dice qué mostrar al oír esas palabras. Se usa la última que aparece en la frase.
+const SENALES = [
+  [/pag\w+ (mucho )?mas tarde a (sus |los |tus )?(contratistas|proveedores)|traspas\w+ el atraso/g, 'elegir_traspaso'],
+  [/linea de credito|credito del banco/g, 'elegir_linea'], [/compr\w+ (\w+ ){0,3}(anticipad\w+|antes)|por anticipado/g, 'elegir_compra'],
+  [/calendario de pago|(45|cuarenta y cinco) dias|acordar con la inmobiliaria/g, 'elegir_calendario'], [/\brecomiend\w+ (otra|acordar|esta)/g, 'recomendada'],
+  [/(electrico|contratista) (\w+ ){0,3}(queda|sin caja|quiebra)/g, 'contratista'], [/(los )?dos graficos/g, 'curvas'],
+  [/constructora (\w+ ){0,2}(se salva|queda|sin caja)|falta caja|faltan? (\w+ ){0,2}millones|curva roja/g, 'constructora'],
+  [/compara\w* (\w+ ){0,2}opciones|las opciones|(cuatro|tres|4|3) opciones/g, 'opciones'],
+  [/mensaje (\w+ ){0,3}(escrito|listo)|el gerente (\w+ ){0,3}(decide|aprueba|corrige)|pone su nombre/g, 'decision'],
+  [/nunca baja de|la caja alcanza|caja de la constructora/g, 'grafico'],
+  [/(llega|llego|llega hoy|recib\w+) (\w+ ){0,3}correo/g, 'correo'], [/(lo lee|lee el correo|leerlo)/g, 'leer'],
+];
+/** Última señal de lo que va dicho, con los días si la inmobiliaria cambió el plazo. Null si no hay. */
+export function senalDe(texto) {
+  const t = plano(texto).replace(/[^a-z0-9ñ ]+/g, ' ').replace(/ +/g, ' ');
+  let mejor = null;
+  const ver = (en, marca, dias) => { if (!mejor || en >= mejor.en) mejor = {en, marca, dias}; };
+  for (const [r, marca] of SENALES) for (const m of t.matchAll(r)) ver(m.index + m[0].length, marca);
+  for (const m of t.matchAll(/(pag\w+|plazo) (\w+ ){0,3}?a ((?:\d{1,3}|[a-z]+(?: y [a-z]+)?)) dias/g)) {
+    const dias = diasEn(m[3]); if (dias > 45) ver(m.index + m[0].length, 'atraso', dias);
+  }
+  return mejor && {marca: mejor.marca, ...(mejor.dias ? {dias: mejor.dias} : {})};
+}
+/** Si le hablan a ella («Alba, ¿qué me recomiendas?»), devuelve la pregunta. */
+export function paraAlba(texto) {
+  const m = texto.match(/(?:^|[\s,.¿¡])alba(?!\p{L})[\s,.:]*(.*)$/isu);
+  return m && m[1].trim().length > 2 ? m[1].trim() : null;
+}

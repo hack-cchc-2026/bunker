@@ -37,3 +37,20 @@ test('si no aceptaron, lo dice y pasa a la siguiente', () => {
   assert.match(t, /No aceptaron/); assert.match(t, /323 millones/);
   assert.match(G.opcion({...p, ronda: 1, opciones: p.opciones.slice(1)}, 'calendario'), /no la aceptó/);
 });
+
+test('en vivo: sigue el guion del pitch, frase por frase', () => {
+  for (const [dicho, marca, dias] of [
+    ['Con pago a 30 días, la caja de la constructora nunca baja de 419 millones', 'grafico'], ['Hoy la inmobiliaria avisa que pagará a 75 días', 'atraso', 75], ['avisa que pagará a setenta y cinco días', 'atraso', 75],
+    ['Hoy llega este correo', 'correo'], ['Bunker lo lee', 'leer'], ['Bunker recalcula: falta caja desde enero, y en marzo faltan 315 millones', 'constructora'], ['Ahora compara opciones', 'opciones'],
+    ['Una es pagar más tarde a los contratistas', 'elegir_traspaso'], ['Miren los dos gráficos. La constructora se salva', 'constructora'],
+    ['La constructora se salva. Pero el contratista eléctrico queda sin caja en enero', 'contratista'], ['Recomienda otra', 'recomendada'],
+    ['acordar con la inmobiliaria un pago a 45 días como máximo', 'elegir_calendario'], ['El mensaje ya está escrito. El gerente lo corrige, pone su nombre y aprueba', 'decision'],
+    ['propone la siguiente, una línea de crédito que cuesta 29 millones', 'elegir_linea']]) {
+    const s = G.senalDe(dicho); assert.equal(s?.marca, marca, dicho); assert.equal(s.dias, dias, dicho);
+  }
+  for (const f of ['Buenos días a todos', 'Nadie queda sin problemas', 'Gracias']) assert.equal(G.senalDe(f), null, f);
+});
+test('solo contesta si la nombran', () => {
+  assert.equal(G.paraAlba('Alba, ¿qué me recomiendas?'), '¿qué me recomiendas?'); assert.equal(G.paraAlba('oye Alba cómo estamos'), 'cómo estamos');
+  for (const f of ['la caja baja', 'los albañiles cobran tarde', 'Alba']) assert.equal(G.paraAlba(f), null, f);
+});
