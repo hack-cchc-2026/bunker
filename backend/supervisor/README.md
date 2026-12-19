@@ -14,6 +14,7 @@ Es el único que publica versiones. Lo hace en tres pasos separados, para no apr
 3. `app/pronostico.py` decide si la versión vale sola o queda `a_revisar`. No cambia ninguna cifra.
 
 - `POST /v1/documentos`: revisa que el documento se pueda calcular y lo publica.
+- `POST /v1/entrada`: registra los archivos nuevos de la carpeta de entrada. `app/entrada.py` lee fichas JSON; lo demás espera a una persona.
 - `POST /v1/pronostico`: calcula, comprueba y publica. Repetirlo sin novedades no crea versiones.
 - `POST /v1/decision`: una persona aprueba o rechaza. Pide su llave, que solo este servicio sabe comprobar.
 

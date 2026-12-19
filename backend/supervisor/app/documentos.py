@@ -14,7 +14,6 @@ class Documento(Base):
     tipo: str = Field(pattern=r"^(contrato|anexo|gantt|flujo_caja|presupuesto|configuracion|respaldo)$")  # un pronóstico no entra por aquí
     nombre: str = Field(pattern=r"^[a-z0-9][a-z0-9_.-]{0,79}$")
     contenido: dict  # lo leído del documento
-    original: dict | None = None  # referencia al archivo; su forma la comprueba `datos`
     confianza: float = Field(ge=0, le=1)
     fuente: str = Field(min_length=1, max_length=200)
     fecha: date
@@ -67,6 +66,6 @@ def preparar(d, leido):
         anexo_de = contratos[0]["id"]
     mismo = lambda v: (v["tipo"], v["nombre"]) == (d.tipo, d.nombre)
     confiable = d.confianza >= CONFIANZA_MINIMA
-    return {"tipo": d.tipo, "nombre": d.nombre, "contenido": d.contenido, "original": d.original, "estado": "vigente" if confiable else "a_revisar",
+    return {"tipo": d.tipo, "nombre": d.nombre, "contenido": d.contenido, "estado": "vigente" if confiable else "a_revisar",
             "sobre": next((v["id"] for v in vigentes if mismo(v)), None), "reemplaza_a": sorted({por_nombre[n] for n in d.reemplaza} | {v["id"] for v in espera if mismo(v)}),
             "anexo_de": anexo_de, "confianza": d.confianza, "fuente": d.fuente, "fecha": d.fecha.isoformat(), "motivo": "" if confiable else "Se leyó con poca confianza"}

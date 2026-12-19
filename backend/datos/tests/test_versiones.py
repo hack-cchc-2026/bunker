@@ -213,12 +213,6 @@ class Reglas(ConRegistro):
         self.publicar(nueva("respaldo", "informe.pdf", contenido={"respaldos": {ref: 41}}, fuente="Inspección técnica"))
         self.assertEqual(ver(), {"valor": 41, "documento": "Inspección técnica"})
 
-    def test_la_version_lleva_la_referencia_al_archivo_original(self):
-        original = {"nombre": "Gantt diciembre.mpp", "huella": "a" * 64, "donde": "local:gantt-diciembre"}
-        self.publicar(nueva(original=original))
-        self.assertEqual(self.pedir("historico", "GET", "/v1/versiones").json()["versiones"][0]["original"], original)
-        self.assertEqual(self.publicar(nueva(nombre="b", original=original | {"huella": "x"})).status_code, 422)
-
     def test_un_contenido_cambiado_por_fuera_no_se_entrega(self):
         h = self.publicar(nueva()).json()["version"]["hash_contenido"]
         archivo = Path(f"{self.ruta}.contenidos") / h
@@ -230,7 +224,7 @@ class Reglas(ConRegistro):
     def test_el_almacen_se_puede_cambiar(self):
         """Lo que tendría que cumplir el de Drive: guardar y leer por huella."""
         class EnMemoria(dict):
-            def guardar(self, b):
+            def guardar(self, b, nombre=""):
                 self[huella_de(b)] = b
                 return huella_de(b)
             leer = dict.__getitem__

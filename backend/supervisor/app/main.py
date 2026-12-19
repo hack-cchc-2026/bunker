@@ -1,6 +1,8 @@
+import base64
 import os
 from datetime import datetime
 from typing import Literal
+from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
 from bunker_shared.agente import crear
@@ -13,6 +15,7 @@ from pydantic import SecretStr
 from . import pronostico
 from .documentos import Documento, preparar
 from .dominio import contrastar
+from .entrada import ORDEN, NoSeLee, leer_archivo, sin_leer
 
 app = crear("supervisor")
 
@@ -59,11 +62,69 @@ def recibir(d: Documento, _=Depends(solo("orquestador")), p: str = Depends(permi
     return {"resultado": r["version"]["estado"] if r["nueva"] else "sin_cambios", "version": r["version"], "motivo": cuerpo["motivo"]}
 
 
+POR_VEZ = 10  # archivos por llamada. Los demás quedan para la siguiente
+CAIDO = 504  # así dice `datos` que no pudo llegar al almacén de documentos
+SIN_ALMACEN = "No se pudo llegar al almacén de documentos (Google Drive no responde o rechazó el acceso)"
+
+
+@app.post("/v1/entrada")
+def revisar_entrada(_=Depends(solo("orquestador")), p: str = Depends(permiso)):
+    """Registra los archivos nuevos de la carpeta de entrada. Cada uno queda como versión o esperando a una persona; ninguno se pierde ni se repite.
+
+    Si el almacén se cae a la mitad, lo ya registrado vale y lo demás se toma la próxima vez."""
+    hechos = []
+    try:
+        pendientes = datos("GET", "/v1/entrada", p, espera=40)["archivos"]
+        leidos = []
+        for a in pendientes[:POR_VEZ]:
+            original, d, motivo = None, None, a["problema"] and f"El archivo {a['problema']}"
+            if not motivo:
+                try:
+                    r = datos("POST", f"/v1/entrada/{quote(a['id'], safe='')}/original", p, espera=120)
+                    original = r["original"]  # antes de leer: si no se entiende, la fila igual lleva su original
+                    d = leer_archivo(a["nombre"], base64.b64decode(r["contenido"]))
+                except NoSeLee as e:
+                    motivo = str(e)
+                except FallaVecino as e:
+                    if e.codigo != 413:
+                        raise
+                    motivo = "El archivo es demasiado grande"
+            leidos.append((a, original, d, motivo))
+        for a, original, d, motivo in sorted(leidos, key=lambda x: ORDEN.index(x[2].tipo) if x[2] else len(ORDEN)):
+            leido = datos("GET", "/v1/vigentes", p)
+            if d:
+                try:
+                    cuerpo = preparar(d, leido) | {"original": original}
+                except ValueError as e:
+                    motivo = str(e)
+            if motivo:
+                cuerpo = sin_leer(a, original, motivo, leido)
+            try:
+                r = datos("POST", "/v1/versiones", p, cuerpo=cuerpo | {"entrada": {"archivo": a["id"], "marca": a["marca"]}}, espera=40)
+            except FallaVecino as e:
+                if e.codigo != 409:
+                    raise
+                continue  # otro ciclo lo tomó recién, o cambió el documento que reemplaza: si sigue pendiente, vuelve a aparecer
+            v = r["version"]
+            hechos.append({"archivo": a["nombre"], "resultado": "por_revisar_por_una_persona" if motivo else v["estado"] if r["nueva"] else "sin_cambios", "motivo": motivo or cuerpo["motivo"],
+                           "id": v["id"], "tipo": v["tipo"], "nombre": v["nombre"], "version": v["version"]})
+    except FallaVecino as e:
+        return {"archivos": hechos, "quedan": None, "falla": SIN_ALMACEN if e.codigo == CAIDO else str(e)}
+    return {"archivos": hechos, "quedan": len(pendientes) - len(hechos), "falla": None}
+
+
 @app.post("/v1/pronostico")
 def pronosticar(_=Depends(solo("orquestador")), p: str = Depends(permiso)):
     """Lee lo vigente, calcula, comprueba con segunda fuente y publica. Si algo falta, no publica y el pronóstico anterior sigue."""
-    leido = _pasar(lambda: datos("GET", "/v1/vigentes", p))
     try:
+        leido = datos("GET", "/v1/vigentes", p, params={"comprobar": True}, espera=40)
+    except FallaVecino as e:
+        if e.codigo != CAIDO:
+            raise HTTPException(e.codigo if e.codigo in (404, 409) else 502, str(e)) from None
+        return {"resultado": "sin_version", "motivo": f"{SIN_ALMACEN}: no se puede comprobar que los originales sigan iguales", "version": None}
+    try:
+        if leido["originales_malos"]:
+            raise pronostico.SinPronostico("No se calcula con documentos que cambiaron por fuera. " + ". ".join(f"{m['nombre']} {m['problema']}" for m in leido["originales_malos"]))
         pronostico.separar(leido["vigentes"])
         try:
             externos = llamar("GET", os.environ["BUNKER_ECONOMIA_URL"] + "/v1/indicadores", "economia", llave=os.environ["BUNKER_ECONOMIA_LLAVE"], reintentos=1)

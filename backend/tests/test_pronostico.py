@@ -4,6 +4,7 @@ import json
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -131,6 +132,47 @@ class Pronostico(unittest.TestCase):
         id = self.llega(L["medicion_mala"])["por_revisar"]["id"]
         c = self.b.decidir_version(OBRA, id, "rechazar", "Administrador de obra", "La medición está mal")["ciclo"]
         self.assertEqual((c["resultado"], c["motivo"], c["vigente"]["version"], c["por_revisar"]), ("sin_cambios", "Una persona ya rechazó este mismo cálculo", 1, None))
+
+    def dejar(self, nombre, contenido):
+        carpeta = self.carpeta / "v.sqlite.archivos" / EMPRESA / OBRA / "entrada"
+        carpeta.mkdir(parents=True, exist_ok=True)
+        (carpeta / nombre).write_bytes(contenido if isinstance(contenido, bytes) else json.dumps(contenido).encode())
+
+    def revisar_entrada(self):
+        return self.b.pronostico("POST", "/entrada", params={"obra_id": OBRA})
+
+    def test_la_carpeta_de_entrada(self):
+        """Sin Drive configurado usa una carpeta local, con las mismas reglas."""
+        for d in L["inicio"]:
+            self.dejar(d["nombre"] + ".json", d)
+        self.dejar("Plano estructural.dwg", b"contenido que nadie sabe leer")
+        self.dejar("presupuesto-roto.json", L["inicio"][4] | {"contenido": {"datos": {"fecha_avance": "2026-12-01", "partidas": []}}})
+        r = self.revisar_entrada()
+        self.assertEqual((len(r["archivos"]), r["quedan"], r["falla"]), (9, 0, None))
+        self.assertEqual((r["ciclo"]["resultado"], r["ciclo"]["vigente"]["version"]), ("vigente", 1))
+        esperan = {x["nombre"]: x["motivo"] for x in r["ciclo"]["sin_leer"]}
+        self.assertEqual(esperan["plano-estructural.dwg"], "Bunker todavía no sabe leer archivos .dwg")
+        self.assertIn("no se puede usar", esperan["presupuesto-roto.json"])
+        self.assertIn("pronostico/sin_leer", r["ciclo"]["avisos"])
+        r = self.revisar_entrada()
+        self.assertEqual((r["archivos"], r["ciclo"]), ([], None))  # nada nuevo: no corre nada
+        self.assertTrue(all(d["original"]["donde"].startswith("local:") for d in self.historial()["documentos"]))
+
+        # Alguien cambia un original guardado: no se calcula con él y sigue el pronóstico anterior
+        gantt = next(d for d in self.historial()["documentos"] if d["tipo"] == "gantt")
+        (self.carpeta / "v.sqlite.archivos" / EMPRESA / OBRA / "originales" / gantt["original"]["huella"]).write_bytes(b"{}")
+        c = self.b.pronostico("POST", "/ciclo", params={"obra_id": OBRA})
+        self.assertEqual((c["resultado"], c["vigente"]["version"], c["lecturas"]["planificacion"]["estado"]), ("sin_version", 1, "error"))
+        self.assertIn("programa-de-obra.mpp.json cambió después de registrarlo", c["motivo"])
+
+    def test_si_no_se_llega_a_drive_se_dice_y_nada_queda_a_medias(self):
+        with unittest.mock.patch.dict("os.environ", {"BUNKER_DRIVE_LLAVE": "/no/existe/llave.json", "BUNKER_DRIVE_UNIDAD": "unidad", "BUNKER_DRIVE_CARPETA": "carpeta"}), tempfile.TemporaryDirectory() as t, \
+                Backend(sin=SIN, empresas=(EMPRESA,), pronostico=Path(t) / "v.sqlite") as b:
+            self.assertEqual([n for n in b.carpetas if any(k.startswith("BUNKER_DRIVE_") for k in b._entorno(n))], ["datos"])  # nadie más sabe dónde está la llave
+            r = b.pronostico("POST", "/entrada", params={"obra_id": OBRA})
+            self.assertEqual((r["archivos"], r["ciclo"]), ([], None))
+            self.assertIn("Google Drive no responde", r["falla"])
+            self.assertEqual(b.pronostico("GET", "/historial", params={"obra_id": OBRA})["documentos"], [])
 
     def test_la_exposicion_se_suma_por_empresa(self):
         uno = self.llega(L["inicio"])["vigente"]["costo_uf"]["total"]["max"]

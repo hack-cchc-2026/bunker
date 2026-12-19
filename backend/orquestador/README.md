@@ -26,6 +26,6 @@ Siempre revisa todo, aunque nada haya cambiado: así ningún problema sale de la
 ## Obras versionadas
 `app/pronostico.py` corre el ciclo del pronóstico y deja los avisos. No calcula ni escribe versiones. No toca `POST /v1/revisar`.
 
-`POST /v1/pronostico/documentos` · `POST /v1/pronostico/ciclo` · `GET /v1/pronostico` · `GET /v1/pronostico/historial` · `GET /v1/pronostico/traza` · `GET /v1/pronostico/exposicion` · `POST /v1/pronostico/decision`
+`POST /v1/pronostico/documentos` · `POST /v1/pronostico/entrada` · `POST /v1/pronostico/ciclo` · `GET /v1/pronostico` · `GET /v1/pronostico/historial` · `GET /v1/pronostico/traza` · `GET /v1/pronostico/exposicion` · `POST /v1/pronostico/decision`
 
 [Arquitectura del pronóstico](../../docs/arquitectura-pronostico.md).

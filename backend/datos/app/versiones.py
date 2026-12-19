@@ -1,6 +1,7 @@
 """Registro de versiones. Solo se agrega: nada se edita ni se borra, y la propia base lo impide.
 
-`versiones` guarda metadatos y huella, y el contenido va al almacén; `estados`, cada cambio de estado (el último es el que vale); `historico`, lo que anota el agente histórico.
+`versiones` guarda metadatos y huella, y el contenido va al almacén; `estados`, cada cambio de estado (el último es el que vale); `historico`, lo que anota el agente histórico;
+`entradas`, qué archivos de la carpeta de entrada ya se procesaron.
 """
 import json
 import sqlite3
@@ -22,10 +23,14 @@ create index if not exists estados_por_version on estados (version_id, n);
 create table if not exists historico (
   n integer primary key autoincrement, rut_empresa text not null, obra_id text not null, clave text not null, que text not null, detalle text not null,
   quien text not null, cuando text not null, de_version text, a_version text, anotado text not null);
+create table if not exists entradas (
+  n integer primary key autoincrement, rut_empresa text not null, obra_id text not null, archivo text not null, marca text not null, version_id integer not null references versiones(id), cuando text not null,
+  unique (rut_empresa, obra_id, archivo, marca));
 create view if not exists con_estado as select v.*, (select estado from estados e where e.version_id = v.id order by n desc limit 1) as estado,
   (select que from estados e where e.version_id = v.id order by n desc limit 1) as ultimo_cambio from versiones v;
 """ + "".join(f"create trigger if not exists {t}_sin_{x} before {x} on {t} begin select raise(abort, 'Solo se agrega'); end;\n"
-              for t in ("versiones", "estados", "historico") for x in ("update", "delete"))
+              for t in ("versiones", "estados", "historico", "entradas") for x in ("update", "delete"))
+SIN_LEER = "sin_leer"  # un archivo que Bunker no supo leer: se guarda y espera a una persona, pero no entra en ningún cálculo
 EN_JSON = ("original", "reemplaza_a", "calculado_con")
 
 
@@ -96,6 +101,9 @@ class Versiones:
     def cambios(self, rut, obra=None):
         return self._filas("select e.* from estados e join versiones v on v.id = e.version_id where rut_empresa = ? and obra_id = coalesce(?, obra_id) order by n", rut, obra)
 
+    def procesados(self, rut, obra):
+        return {(f["archivo"], f["marca"]) for f in self._filas("select archivo, marca from entradas where rut_empresa = ? and obra_id = ?", rut, obra)}
+
     def _una(self, rut, obra, id):
         return next(iter(self._filas("select * from con_estado where id = ? and rut_empresa = ? and obra_id = ?", id, rut, obra)), None)
 
@@ -108,18 +116,27 @@ class Versiones:
         actual = next((v["id"] for v in vigentes if v["tipo"] == tipo and v["nombre"] == nombre), None)
         if actual != sobre:
             raise Choque("La versión vigente cambió desde que se leyó")
-        if calculado_con is not None and {v["id"] for v in vigentes if v["tipo"] != tipo} != set(calculado_con):
+        if calculado_con is not None and {v["id"] for v in vigentes if v["tipo"] not in (tipo, SIN_LEER)} != set(calculado_con):
             raise Choque("Los documentos cambiaron desde que se calculó")
 
-    def agregar(self, rut, obra, autor, *, tipo, nombre, contenido, estado, reemplaza_a, sobre, calculado_con, anexo_de, confianza, fuente, fecha, original=None, motivo=""):
+    def agregar(self, rut, obra, autor, *, tipo, nombre, contenido, estado, reemplaza_a, sobre, calculado_con, anexo_de, confianza, fuente, fecha, original=None, entrada=None, motivo=""):
         """Inserta una fila nueva. `original`: dónde está el archivo del que se leyó, si se guardó. `sobre`: id de la vigente que leyó quien escribe, o None si no había. Devuelve (version, si es nueva)."""
         h = self._almacen.guardar(en_bytes(contenido))
 
         def hacer():
+            r = insertar()
+            if entrada:  # en la misma transacción: un archivo queda procesado solo si su versión quedó guardada
+                self._con.execute("insert into entradas (rut_empresa, obra_id, archivo, marca, version_id, cuando) values (?,?,?,?,?,?)", (rut, obra, entrada["archivo"], entrada["marca"], r[0]["id"], _ahora()))
+            return r
+
+        def insertar():
+            if entrada and (entrada["archivo"], entrada["marca"]) in self.procesados(rut, obra):
+                raise Choque("Ese archivo ya se procesó")
             self._comprobar_base(rut, obra, tipo, nombre, sobre, calculado_con)
-            # Mismo nombre y mismo contenido es el mismo documento. Con otro nombre se guarda, y el histórico lo reporta.
+            lugar = (original or {}).get("donde")
+            # Mismo nombre y mismo contenido es el mismo documento, salvo que traiga otro original: así se repone uno que se dañó. Con otro nombre se guarda, y el histórico lo reporta.
             for v in self.vigentes(rut, obra, tipo) + self.por_revisar(rut, obra):
-                if (v["tipo"], v["nombre"], v["hash_contenido"]) == (tipo, nombre, h):
+                if (v["tipo"], v["nombre"], v["hash_contenido"]) == (tipo, nombre, h) and lugar in (None, (v["original"] or {}).get("donde")):
                     return v, False
             reemplaza = sorted({*reemplaza_a, *([sobre] if sobre else [])})
             viejas = [self._una(rut, obra, i) for i in reemplaza]

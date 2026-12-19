@@ -8,6 +8,7 @@ Un atraso sirve si se sabe antes. Aquí, cuando llega un documento, Bunker vuelv
 
 ```mermaid
 flowchart TB
+  G[(Google Drive o carpeta local<br/>entrada y originales)] --> E
   E[Llega un documento<br/>o la hora de revisar] --> O[orquestador<br/>coordina, no escribe versiones]
   O -->|permiso de 5 min| I[planificacion · caja · contratos<br/>leen lo vigente]
   O -->|documento| S
@@ -28,7 +29,7 @@ flowchart TB
   O --> A[Borrador de aviso<br/>nada se envía]
 ```
 
-`datos` es el único que toca el registro. Todos los demás le piden a él.
+`datos` es el único que toca el registro y el único que entra a Google Drive. Todos los demás le piden a él.
 
 ## Quién puede qué
 Lo comprueba `datos`, con dos cosas a la vez: la **llave** del servicio y un **permiso** de cinco minutos para una empresa, una obra y un servicio. Un permiso ajeno no sirve sin la llave de su dueño.
@@ -38,21 +39,44 @@ Lo comprueba `datos`, con dos cosas a la vez: la **llave** del servicio y un **p
 | **Agentes internos:** planificacion, caja, contratos | El documento vigente de su tema. Caja, además, los costos | Nada | `test_un_agente_interno_no_escribe_ni_ve_versiones_viejas`, `test_el_interno_lee_solo_lo_vigente_y_solo_su_tema` |
 | **economia** (no es un agente) | Cifras públicas | Nada | `test_economia_no_ve_nada_de_la_empresa` |
 | **historico** | Todas las versiones de la empresa | Solo su tabla de eventos | `test_el_historico_solo_escribe_en_su_tabla` |
-| **supervisor** | Lo vigente, lo que espera revisión y los respaldos | Versiones. Es el único | `test_el_supervisor_no_toca_el_historico` |
+| **supervisor** | Lo vigente, lo que espera revisión, los respaldos y la carpeta de entrada | Versiones y originales. Es el único | `test_el_supervisor_no_toca_el_historico`, `test_solo_el_supervisor_mira_la_entrada` |
 | **orquestador** | Nada del registro; recibe las respuestas de los demás | Nada en el registro | `test_el_orquestador_no_escribe_ni_lee_versiones`, `test_el_orquestador_no_puede_usar_un_permiso_de_supervisor` |
 | **Una persona** | Lo que muestra el orquestador | Aprueba o rechaza, a través del supervisor | `test_el_ciclo_completo`: con la llave de la empresa o de otra persona, 403 |
 
-Las primeras están en `backend/datos/tests/test_versiones.py` y la última en `backend/tests/test_pronostico.py`.
+Las primeras están en `backend/datos/tests/`, en `test_versiones.py` y `test_drive.py`, y la última en `backend/tests/test_pronostico.py`.
 
 ## Cómo se guardan las versiones
-- **Solo se agrega.** Tres tablas en SQLite: `versiones`, `estados` e `historico`. La propia base rechaza editar o borrar una fila.
+- **Solo se agrega.** Cuatro tablas en SQLite: `versiones`, `estados`, `historico` y `entradas`. La propia base rechaza editar o borrar una fila.
 - **El estado es un evento.** Pasar de `a_revisar` a `vigente` o a `reemplazado` agrega una fila con quién, cuándo y por qué.
 - **El contenido va aparte del registro.** El registro guarda metadatos y huella; el contenido se guarda por huella en un almacén. Al leer se vuelve a calcular la huella: si alguien cambió el archivo, no se entrega.
 - **Dos a la vez no se pisan.** Quien escribe dice sobre qué versión y con qué documentos calculó. Si algo cambió, recibe un 409 y el ciclo vuelve a calcular.
 - **Mismo nombre y mismo contenido** es el mismo documento. Mismo nombre y otro contenido es una versión nueva. Con otro nombre conviven, salvo que el documento diga a cuál reemplaza.
 - **Un contrato refundido** puede reemplazar al anterior y a sus anexos. Los viejos siguen en el registro.
 
-Cada fila puede llevar la referencia al archivo original: nombre, huella y dónde está.
+## Dónde están los archivos
+| Qué | Dónde | Por qué |
+|---|---|---|
+| Registro de versiones | SQLite | Necesita transacciones, y Drive no las da |
+| Lo leído de cada documento | Carpeta local, por huella | Se lee en cada ciclo |
+| **Los originales** | **Google Drive, si está configurado.** Si no, una carpeta local | Las personas ya trabajan ahí |
+
+Las dos formas cumplen la misma interfaz, en `backend/datos/app/almacen.py`. La fila guarda el nombre, la huella y el id del archivo en Drive.
+
+En Drive, cada obra tiene dos carpetas: `entrada`, donde las personas dejan archivos, y `originales`, donde Bunker guarda su copia.
+
+1. Se mira la carpeta de entrada. La tabla `entradas` dice qué archivos ya se procesaron: el mismo no entra dos veces, aunque dos ciclos corran a la vez. Si alguien lo cambia, cuenta como otro.
+2. Cada archivo nuevo se copia a `originales` y se registra como versión. Después corre el ciclo, una sola vez.
+3. **Lo que Bunker no sabe leer queda esperando a una persona,** con el motivo y su original. No se inventa el contenido ni entra en el cálculo. Hoy solo lee fichas JSON. Un PDF, una planilla, un `.dwg` o un documento de Google quedan por revisar.
+
+**Antes de calcular se comprueba cada original.** Si alguien lo cambió, lo borró o lo movió, no se calcula con él: el pronóstico anterior sigue vigente y el aviso dice cuál es. Se arregla dejando el archivo bueno en la entrada.
+
+**Si Drive no responde,** se dice, no se publica nada a medias y lo pendiente se toma la próxima vez. Cada pedido espera 10 segundos como máximo, y cada archivo puede pesar hasta 10 MB.
+
+**Con qué límites entra a Drive:**
+- Lee con un permiso de solo lectura. Escribe con otro, `drive.file`, que alcanza solo los archivos que creó Bunker.
+- El código no sabe borrar, editar, mover ni compartir. Cada original es un archivo nuevo.
+- Cada búsqueda va limitada a una unidad y a una carpeta, y al recibir cada archivo se vuelve a comprobar dónde está. Los accesos directos no se siguen.
+- La llave se usa por su ruta, en una variable que solo recibe `datos`.
 
 ## Cómo se calcula
 `backend/supervisor/app/estimar_desvio.py`. Mismas entradas, mismo resultado. Sin IA.
@@ -87,15 +111,15 @@ La persona usa una llave propia, que solo el supervisor sabe comprobar. No se gu
 
 ## Qué falta
 **No está hecho**
-- **Los originales en Drive.** El almacén tiene dos operaciones, guardar y leer por huella, y hoy usa una carpeta local. El registro seguirá en una base, porque Drive no da transacciones.
-- **Leer los archivos.** Los documentos del ejemplo llegan ya leídos. No se abre ningún `.mpp`, PDF ni planilla.
+- **Leer los archivos de verdad.** Los documentos del ejemplo son fichas JSON, ya leídas. No se abre ningún `.mpp`, PDF ni planilla.
 - **La pantalla.** Todo esto se ve por la API y en la terminal.
-- **El reloj.** Un documento nuevo dispara el ciclo. La revisión diaria existe, pero alguien tiene que llamarla.
+- **El reloj.** Un documento que llega por la API dispara el ciclo. La carpeta de entrada y la revisión diaria existen, pero alguien tiene que llamarlas: Drive no avisa solo.
 - **Materiales y financiamiento** no leen todavía obras versionadas.
 
 **Límites del cálculo**
 - Días corridos y dependencias de término a inicio. Sin feriados, recursos ni lluvia.
 - La comprobación cubre avance, plazo, precio, multa y anexos. Los costos reales, las fechas de la Gantt y lo que falta por comprar no tienen segunda fuente.
+- La comprobación de originales usa la huella que calcula Google. Los documentos que llegan por la API sin archivo no tienen original que comprobar.
 - Las cifras públicas se cargaron a mano.
 - El efecto en la caja usa los días, no los costos: la caja está en pesos y el desvío en UF, y no se convierte sin un valor de UF con fecha.
 - Multas, mes extra, pesos, umbrales y confianza del ejemplo son supuestos inventados.
@@ -104,4 +128,5 @@ La persona usa una llave propia, que solo el supervisor sabe comprobar. No se gu
 - Una base con respaldo y separación por empresa, en vez de un archivo SQLite. Quien administra el servidor hoy podría reemplazar el archivo completo.
 - Ingreso por persona, con su cargo verificado. Hoy el cargo se declara, y la llave de la persona pasa por el orquestador: convendría una firma por cada decisión.
 - Validar los umbrales y los supuestos con sus propias obras terminadas.
+- Su propia unidad de Drive y una cuenta que vea solo esa unidad. La del equipo alcanza otras, y lo que la limita es nuestro código.
 - Decidir quién carga cada documento y quién es la segunda fuente.

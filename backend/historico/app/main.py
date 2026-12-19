@@ -33,7 +33,7 @@ def registrar(_=Depends(solo("orquestador")), p: str = Depends(permiso)):
 def linea(_=Depends(solo("orquestador")), p: str = Depends(permiso)):
     todo = datos("GET", "/v1/versiones", p)
     return {"pronosticos": dominio.linea(todo["versiones"], todo["cambios"]), "eventos": datos("GET", "/v1/historico", p), "alertas": list(dominio.inconsistencias(todo["versiones"]).values()),
-            "documentos": [{k: v[k] for k in ("id", "tipo", "nombre", "version", "estado", "hash_contenido", "original", "reemplaza_a", "confianza", "fuente", "fecha", "autor")} for v in todo["versiones"] if v["tipo"] != "pronostico"]}
+            "documentos": [{k: v[k] for k in ("id", "tipo", "nombre", "version", "estado", "hash_contenido", "original", "reemplaza_a", "confianza", "fuente", "fecha", "autor")} | {"motivo": v["contenido"].get("motivo") if v["tipo"] == "sin_leer" else None} for v in todo["versiones"] if v["tipo"] != "pronostico"]}
 
 
 @app.get("/v1/traza")

@@ -77,7 +77,7 @@ def armar(leido, calculo, externos, veredicto, hoy=None, vigencia=31):
     vigentes = leido["vigentes"]
     uno, _ = separar(vigentes)
     vigente = next((v for v in vigentes if v["tipo"] == "pronostico"), None)
-    usados = [v for v in vigentes if v["tipo"] != "pronostico"]
+    usados = [v for v in vigentes if v["tipo"] not in ("pronostico", "sin_leer")]
     ref = referencia(vigente)
     motivos = motivos_para_revisar(calculo, veredicto, ref, uno["configuracion"]["contenido"]["datos"], leido["alertas"], hoy, vigencia)
     contenido = {"calculo": calculo, "comprobacion": {"resultado": veredicto.resultado, "detalle": veredicto.detalle}, "externos": externos, "referencia": ref,

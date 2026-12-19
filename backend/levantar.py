@@ -108,6 +108,7 @@ class Backend:
         if self._versiones:
             if nombre == "datos":
                 e["BUNKER_VERSIONES"] = str(self._versiones)
+                e |= {k: v for k, v in os.environ.items() if k.startswith("BUNKER_DRIVE_")}  # solo `datos` sabe dónde está la llave de Drive
             if nombre == "economia":  # fuente externa: la lee solo el supervisor, y no conoce a nadie
                 e["BUNKER_LLAVES"] = f"supervisor:{self._servicio['economia']}"
             if nombre == "supervisor":

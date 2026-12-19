@@ -6,7 +6,9 @@
 | historico | todas las versiones | su tabla de eventos |
 | orquestador y economia | nada | nada |
 """
+import base64
 import os
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from typing import Any, Literal
 
@@ -15,20 +17,27 @@ from fastapi import Depends, HTTPException
 from fastapi.responses import JSONResponse
 from pydantic import AwareDatetime, Field
 
-from .almacen import ContenidoMalo
-from .versiones import Choque, NoCalza, Versiones
+from . import drive
+from .almacen import AlmacenCaido, AlmacenDrive, AlmacenLocal, ContenidoMalo, EntradaDrive, EntradaLocal, MuyGrande
+from .versiones import SIN_LEER, Choque, NoCalza, Versiones
 
 TIPO_DE = {"planificacion": "gantt", "caja": "flujo_caja", "contratos": "contrato"}  # qué documento lee cada agente interno
 COSTOS = "presupuesto"  # también lo lee caja, en su propia ruta
-Tipo = Literal["contrato", "anexo", "gantt", "flujo_caja", "presupuesto", "configuracion", "respaldo", "pronostico"]
+Tipo = Literal["contrato", "anexo", "gantt", "flujo_caja", "presupuesto", "configuracion", "respaldo", "pronostico", "sin_leer"]
 SIN_DATOS_DE_OBRA = ("economia",)  # trabaja con fuentes públicas: nunca recibe permiso para una obra
 
 
 class Original(Base):
-    """El archivo tal como llegó. `donde` lo entiende el almacén que lo guardó; la huella permite comprobar que es el mismo."""
+    """El archivo tal como llegó. `donde` lo entiende el almacén que lo guardó («drive:<id>»); la huella permite comprobar que es el mismo."""
     nombre: str = Field(min_length=1, max_length=200)
     huella: str = Field(pattern=r"^[0-9a-f]{64}$")
     donde: str = Field(min_length=1, max_length=300)
+
+
+class DeEntrada(Base):
+    """De qué archivo de la carpeta de entrada viene. Con esto no se procesa dos veces."""
+    archivo: str = Field(min_length=1, max_length=255)
+    marca: str = Field(min_length=1, max_length=120)
 
 
 class Nueva(Base):
@@ -44,6 +53,7 @@ class Nueva(Base):
     fuente: str = Field(min_length=1, max_length=200)
     fecha: date
     original: Original | None = None
+    entrada: DeEntrada | None = None
     motivo: str = Field(default="", max_length=1000)
 
 
@@ -73,6 +83,7 @@ class Registro:
 
     def __init__(self, casos):
         self._casos, self._versiones, self._ruta = casos, None, None
+        self.drive = None  # se arma al primer uso; las pruebas ponen aquí uno falso
 
     @property
     def v(self):
@@ -82,6 +93,38 @@ class Registro:
         if ruta != self._ruta:
             self._versiones, self._ruta = Versiones(ruta), ruta
         return self._versiones
+
+    def _en_drive(self):
+        if self.drive is None:
+            self.drive = drive.desde_entorno()
+        return self.drive
+
+    def originales(self, c):
+        """El almacén de originales de la obra del permiso. Sin configurar Drive, una carpeta junto al registro."""
+        self.donde(c)
+        return AlmacenDrive(d, c.tenant_id, c.obra_id) if (d := self._en_drive()) else AlmacenLocal(f"{self._ruta_local(c)}/originales")
+
+    def entrada(self, c):
+        self.donde(c)
+        return EntradaDrive(d, c.tenant_id, c.obra_id) if (d := self._en_drive()) else EntradaLocal(f"{self._ruta_local(c)}/entrada")
+
+    def _ruta_local(self, c):
+        return f"{os.environ['BUNKER_VERSIONES']}.archivos/{c.tenant_id}/{c.obra_id}"
+
+    def problemas(self, c, versiones):
+        """Originales que faltan o que ya no son los que se registraron: {nombre, problema}. Se miran a la vez."""
+        con_original = [v for v in versiones if v["original"] and v["tipo"] != SIN_LEER]
+        if not con_original:
+            return []
+        almacen = self.originales(c)
+
+        def mirar(v):
+            try:
+                return almacen.comprobar(v["original"]["huella"], v["original"]["donde"])
+            except ContenidoMalo as e:
+                return {"nombre": v["original"]["nombre"], "problema": str(e)}
+        with ThreadPoolExecutor(max_workers=8) as grupo:
+            return [p for p in grupo.map(mirar, con_original) if p]
 
     def donde(self, c):
         rut = self._casos.rut(c.tenant_id)
@@ -97,6 +140,8 @@ class Registro:
         vigentes = self.v.vigentes(*self.donde(c), tipo) if tipo else []
         if len(vigentes) > 1:
             raise HTTPException(409, f"Hay {len(vigentes)} documentos vigentes de tipo {tipo}")
+        if malos := self.problemas(c, vigentes):
+            raise HTTPException(503, f"El original de {malos[0]['nombre']} {malos[0]['problema']}")
         return (f"{vigentes[0]['fecha']}T00:00:00-03:00", vigentes[0]["contenido"].get("datos")) if vigentes else (None, None)
 
     def respaldo(self, c, ref):
@@ -117,7 +162,11 @@ def conectar(app, casos, corrida):
 
     @app.exception_handler(ContenidoMalo)
     def contenido_malo(_, e):
-        return JSONResponse({"detail": str(e)}, 503)
+        return JSONResponse({"detail": f"Un contenido guardado {e}"}, 503)
+
+    @app.exception_handler(AlmacenCaido)
+    def almacen_caido(_, e):
+        return JSONResponse({"detail": str(e)}, 504)  # aparte del 503: el dato no está malo, solo no se pudo llegar a él
 
     def intentar(hacer):
         try:
@@ -137,12 +186,14 @@ def conectar(app, casos, corrida):
         return {"tenant_id": c.tenant_id, "obra_id": c.obra_id, "run_id": c.run_id, "actualizado": actualizado, "datos": datos}
 
     @app.get("/v1/vigentes")
-    def vigentes(c=Depends(corrida)):
+    def vigentes(comprobar: bool = False, c=Depends(corrida)):
+        """Con `comprobar`, mira además que cada original siga siendo el que se registró. Es obligatorio antes de calcular."""
         exigir(c, "supervisor")
         donde = registro.donde(c)
         lista = registro.v.vigentes(*donde)
         return {"run_id": c.run_id, "tenant_id": c.tenant_id, "vigentes": [v | {"aprobada_por_persona": registro.v.aprobada_por_persona(v["id"])} for v in lista],
-                "por_revisar": registro.v.por_revisar(*donde), "rechazado": registro.v.ultimo_rechazado(*donde), "alertas": registro.v.alertas(*donde)}
+                "por_revisar": registro.v.por_revisar(*donde), "rechazado": registro.v.ultimo_rechazado(*donde), "alertas": registro.v.alertas(*donde),
+                "originales_malos": registro.problemas(c, lista) if comprobar else None}
 
     @app.post("/v1/versiones", status_code=201)
     def agregar(n: Nueva, c=Depends(corrida)):
@@ -153,6 +204,13 @@ def conectar(app, casos, corrida):
                 raise HTTPException(422, "Un pronóstico dice con qué documentos se calculó")
             if n.estado == "vigente" and (n.contenido.get("comprobacion") or {}).get("resultado") != "confirmada":
                 raise HTTPException(422, "Sin segunda fuente confirmada, el pronóstico queda por revisar")
+        if n.tipo == SIN_LEER and n.estado != "a_revisar":
+            raise HTTPException(422, "Un archivo que no se supo leer lo revisa una persona")
+        if n.original and n.tipo != SIN_LEER:  # no se anota una referencia que no se puede volver a leer
+            try:
+                registro.originales(c).comprobar(n.original.huella, n.original.donde)
+            except ContenidoMalo as e:
+                raise HTTPException(422, f"El original {e}") from None
         version, nueva = intentar(lambda: registro.v.agregar(*registro.donde(c), c.agente, **n.model_dump(exclude={"fecha"}), fecha=n.fecha.isoformat()))
         return {"version": version, "nueva": nueva}
 
@@ -160,6 +218,28 @@ def conectar(app, casos, corrida):
     def decidir(id: int, r: Resuelve, c=Depends(corrida)):
         exigir(c, "supervisor")
         return intentar(lambda: registro.v.decidir(*registro.donde(c), id, r.decision == "aprobar", r.cargo, r.motivo))
+
+    @app.get("/v1/entrada")
+    def mirar_entrada(c=Depends(corrida)):
+        """Los archivos de la carpeta de entrada que todavía no se procesan."""
+        exigir(c, "supervisor")
+        ya = registro.v.procesados(*registro.donde(c))
+        return {"archivos": [a for a in registro.entrada(c).listar() if (a["id"], a["marca"]) not in ya]}
+
+    @app.post("/v1/entrada/{id}/original", status_code=201)
+    def guardar_original(id: str, c=Depends(corrida)):
+        """Copia un archivo de la entrada al almacén de originales y lo entrega. La carpeta de entrada no se toca."""
+        exigir(c, "supervisor")
+        entrada, almacen = registro.entrada(c), registro.originales(c)
+        archivo = next((a for a in entrada.listar() if a["id"] == id), None)
+        if archivo is None:
+            raise HTTPException(404, "Ese archivo no está en la carpeta de entrada")
+        try:
+            contenido = entrada.traer(id)
+            huella = almacen.guardar(contenido, archivo["nombre"])
+        except MuyGrande as e:
+            raise HTTPException(413, str(e)) from None
+        return {"original": {"nombre": archivo["nombre"][:200], "huella": huella, "donde": almacen.donde(huella)}, "contenido": base64.b64encode(contenido).decode()}
 
     @app.get("/v1/versiones")
     def todas(empresa: bool = False, c=Depends(corrida)):
