@@ -6,6 +6,7 @@ from app import dominio, entender
 from app.conversar import Asistente
 from app.memoria import Memoria
 from bunker_shared.cliente import FallaVecino
+from bunker_shared.contratos import pesos
 
 INFORME = json.loads((Path(__file__).resolve().parents[3] / "datos/macro-cchc.json").read_text(encoding="utf-8"))
 
@@ -287,6 +288,117 @@ class Conversar(unittest.TestCase):
     def test_cada_empresa_su_conversacion(self):
         self.decir("hola")
         self.assertEqual(self.m.mensajes("otra"), [])
+
+
+CEDER = [{"partida": "ep", "nombre": "Estado de pago", "mes": "2027-01-01", "monto_clp": 214_936_000, "adelanto_clp": 193_442_400}]
+
+
+class Borradores(unittest.TestCase):
+    def setUp(self):
+        self.m, self.f = Memoria(), {**comparacion(), "dias_pactados": 30}
+        self.f["opciones"][2] |= {"deuda_clp": 125_000_000, "ceder": CEDER}
+        texto = "Si no aceptan un calendario de pago, combinar la línea del banco y factoring. Cuesta $50.800.000 en 6 meses"
+        self.v = Vecinos(aviso("financiamiento/pago/salida", "media", "Gerente general", texto=texto))
+        self.v.financiamiento = lambda obra, cambios: self.v.pedidos.append(dict(cambios)) or self.f
+
+    def decir(self, *frases):
+        for x in frases:
+            r = Asistente(self.m, "e", self.v, INFORME).responder(x)
+        return r
+
+    def aprobar(self):
+        return self.decir("¿factoring o caja propia?", "apruébalo", "sí")
+
+    def recomendar(self, id, **mas):
+        o = next(o for o in self.f["opciones"] if o["id"] == id)
+        o |= {"alcanza": True, **mas}
+        self.f["recomendada"] = id
+        self.v.lista[0]["texto"] = f"Si no aceptan un calendario de pago, {o['nombre'].lower()}. Cuesta {pesos(o['costo_clp'])}"
+
+    def test_deja_los_tres_listos(self):
+        r = self.aprobar()
+        self.assertEqual(len(self.v.decisiones), 1)
+        self.assertEqual(set(self.v.decisiones[0]), {"obra_id", "clave", "huella", "decision", "motivo"})
+        self.assertIn("No envié nada", r["texto"])
+        self.assertEqual(r["tarjeta"]["tipo"], "borradores")
+        self.assertEqual([b["para"] for b in r["tarjeta"]["datos"]], ["Inmobiliaria", "Empresa de factoring", "Banco"])
+        self.assertTrue(all(set(b) == {"para", "asunto", "texto"} and "Edificio T3" in b["asunto"] for b in r["tarjeta"]["datos"]))
+        cliente, factoring, banco = (b["texto"] for b in r["tarjeta"]["datos"])
+        for x in ("a 30 días", "a 75 días", "45 días después", "calendario de pago"):
+            self.assertIn(x, cliente)
+        for x in ("$214.936.000", "enero de 2027", "tasa", "comisión", "adelantan", "con responsabilidad", "todavía no decidimos"):
+            self.assertIn(x, factoring)
+        for x in ("$125.000.000", "cupo", "tasa"):
+            self.assertIn(x, banco)
+
+    def test_a_la_inmobiliaria_no_le_cuenta_su_caja(self):
+        texto = self.aprobar()["tarjeta"]["datos"][0]["texto"]
+        self.assertNotRegex(texto.lower(), r"\$|\bcaja|banco|factoring|falta|urgen|56")
+
+    def test_segun_la_salida(self):
+        self.f["opciones"].append({"id": "factoring", "nombre": "Hacer factoring", "costo_clp": 60_000_000, "facturas": 1, "alcanza": True, "ceder": CEDER})
+        for id, mas, para in (("linea", {"recibe_clp": 90_000_000}, ["Inmobiliaria", "Banco"]), ("mixta", {}, ["Inmobiliaria", "Empresa de factoring", "Banco"]),
+                              ("factoring", {}, ["Inmobiliaria", "Empresa de factoring"])):
+            with self.subTest(id):
+                self.recomendar(id, **mas)
+                self.assertEqual([b["para"] for b in self.aprobar()["tarjeta"]["datos"]], para)
+        self.f["recomendada"], self.v.lista[0]["texto"] = None, "Ninguna salida alcanza por sí sola: revisar el caso con gerencia"
+        self.assertEqual([b["para"] for b in self.aprobar()["tarjeta"]["datos"]], ["Inmobiliaria"])
+
+    def test_sin_el_detalle_de_facturas_no_lo_inventa(self):
+        del self.f["opciones"][2]["ceder"]
+        texto = self.aprobar()["tarjeta"]["datos"][1]["texto"]
+        self.assertIn("[número, monto y fecha de cada factura]", texto)
+        self.assertNotIn("$", texto)
+
+    def test_no_usa_el_supuesto_que_probo(self):
+        self.decir("¿factoring o caja propia?", "¿y si me pagan a 60 días?", "apruébalo")
+        self.v.pedidos.clear()
+        self.decir("sí")
+        self.assertEqual(self.v.pedidos, [{}])
+
+    def test_si_el_calculo_falla_la_decision_se_informa_y_se_puede_reintentar(self):
+        self.decir("¿factoring o caja propia?", "apruébalo")
+        bueno = self.v.financiamiento
+
+        def cae(*_):
+            raise FallaVecino("el cálculo de la caja", "no respondió")
+        self.v.financiamiento = cae
+        r = self.decir("sí")
+        self.assertIn("Quedó aprobado y registrado. No pude preparar los borradores", r["texto"])
+        self.assertIsNone(r["tarjeta"])
+        self.v.financiamiento = lambda *_: {"opciones": [{}, {}]}  # respuesta rara
+        self.assertIn("No pude preparar", self.decir("muéstrame los borradores")["texto"])
+        self.v.financiamiento = bueno
+        self.assertEqual(len(self.decir("muéstrame los borradores")["tarjeta"]["datos"]), 3)
+        self.assertEqual(len(self.v.decisiones), 1)
+
+    def test_si_la_recomendacion_cambio_no_los_prepara(self):
+        for cambio in (lambda: self.f["opciones"][2].update(costo_clp=70_000_000), lambda: self.f.update(recomendada=None), lambda: self.f.update(opciones=self.f["opciones"][:1], recomendada="caja_propia")):
+            self.setUp()
+            self.decir("¿factoring o caja propia?", "apruébalo")
+            cambio()
+            r = self.decir("sí")
+            self.assertIn("Quedó aprobado y registrado. No preparé los borradores, porque el cálculo cambió", r["texto"])
+            self.assertIsNone(r["tarjeta"])
+
+    def test_rechazar_u_otro_aviso_no_deja_borradores(self):
+        self.assertIsNone(self.decir("¿factoring o caja propia?", "recházalo", "el monto está malo", "sí")["tarjeta"])
+        self.assertIn("No tengo borradores", self.decir("muéstrame los borradores")["texto"])
+        self.v.lista = [aviso(subio=True)]
+        self.assertNotIn("borrador", self.decir("¿cómo van mis obras?", "apruébalo")["texto"])
+        r = self.decir("sí")
+        self.assertEqual((r["texto"], r["tarjeta"]), ("Quedó aprobado y registrado. No envié ni pagué nada.", None))
+        self.assertIn("No tengo borradores", self.decir("muéstrame los borradores")["texto"])
+
+    def test_los_repite_sin_volver_a_decidir(self):
+        hechos = self.aprobar()["tarjeta"]
+        self.v.pedidos.clear()
+        for frase in ("muéstrame los borradores", "¿dónde están los borradores del factoring?", "muéstrame los borradores del Edificio T3"):
+            self.assertEqual(self.decir(frase)["tarjeta"], hechos)
+        self.assertIn("No tengo borradores de Edificio Sur", self.decir("los borradores del Edificio Sur")["texto"])
+        self.decir("sí")
+        self.assertEqual((len(self.v.decisiones), self.v.pedidos), (1, []))
 
 
 class Entender(unittest.TestCase):

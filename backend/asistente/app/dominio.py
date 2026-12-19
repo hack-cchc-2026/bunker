@@ -33,6 +33,19 @@ def tarjeta_aviso(a, **mas):
                                                               "decidir_antes_de", "datos_al", "huella")}, "puedes_decidir": puede_decidir(a), **mas}}
 
 
+def es_financiamiento(a):
+    return a["clave"].startswith("financiamiento/")
+
+
+def borradores_listos(b, recien=False):
+    para = [x["para"] for x in b["datos"]]
+    quienes = lista([{"Inmobiliaria": "la inmobiliaria", "Empresa de factoring": "la empresa de factoring", "Banco": "el banco"}[p] for p in para])
+    cuantos = "el borrador" if len(para) == 1 else "los borradores"
+    inicio = f"Quedó aprobado y registrado, y te dejé {cuantos} para {quienes}." if recien else f"{'Este es' if len(para) == 1 else 'Estos son'} {cuantos} de {b['obra']} para {quienes}, con los datos del momento en que los preparé."
+    orden = " Parte por la inmobiliaria: lo demás es por si no acepta." if len(para) > 1 else ""
+    return f"{inicio} No envié nada.{orden}", {"tipo": "borradores", "datos": b["datos"]}
+
+
 def firma(a):
     """Cambia si cambia el aviso o si subió al gerente: solo eso es novedad."""
     return f"{a['obra_id']}|{a['clave']}|{a['huella']}|{a['escalado_a'] or ''}"
@@ -218,7 +231,8 @@ def pedir_confirmacion(a, decision, motivo="", probado=None):
     que = "aprobar" if decision == "aprobado" else "rechazar"
     prueba = f"Lo que probamos {_minuscula(_supuesto(probado))} no cambia el aviso. " if probado else ""
     por_que = f"Tu motivo: «{motivo.strip(' .')}». " if motivo else ""
-    return f"Vas a {que} esto en {a['obra']}. {_hablado(_punto(a['texto']))} {prueba}{por_que}Queda registrado a tu nombre de gerente general; no se envía ni se paga nada. ¿Confirmas?", \
+    listo = " y te dejo borradores para revisar" if decision == "aprobado" and es_financiamiento(a) else ""
+    return f"Vas a {que} esto en {a['obra']}. {_hablado(_punto(a['texto']))} {prueba}{por_que}Queda registrado a tu nombre de gerente general{listo}; no se envía ni se paga nada. ¿Confirmas?", \
         tarjeta_aviso(a, confirmar=decision, motivo_rechazo=motivo)
 
 
