@@ -29,7 +29,6 @@ Lo genera `scripts/cifras.py` desde el motor y el modelo. No editar a mano. Una 
 - La línea es de $319 millones y no de $315 millones, porque también cubre los intereses de los primeros meses.
 - Seguir igual supone que todos los pagos se hacen aunque falte caja. Con saldo negativo eso no ocurre: alguien deja de cobrar.
 - Al contratista se le simula solo el atraso que le traspasa la constructora.
-- **La cuenta es por mes, no por día.** El motor reparte un pago a 45 días entre dos meses, pero un pago real llega entero. En una prueba aparte con fechas supuestas, en 4 de las 6 combinaciones que calzan con la caja base faltaron $67 millones en el peor momento. Antes de firmar el acuerdo, hay que revisarlo con las fechas reales de cobro y de pago.
 
 ## Impacto: cómo decirlo
 
