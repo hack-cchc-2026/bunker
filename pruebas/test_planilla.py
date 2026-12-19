@@ -1,0 +1,152 @@
+"""La caja como planilla (pantalla/planilla.html), con Alba al lado: el camino de la demo y los casos que antes la trababan."""
+import unittest
+
+import test_pantalla
+from test_pantalla import RAIZ, expect
+
+
+class Planilla(unittest.TestCase):
+    """Usa los servicios de Pantalla sin repetir sus pruebas."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.base = test_pantalla.Pantalla
+        cls.base.setUpClass()
+        cls.addClassCleanup(cls.base.doClassCleanups)
+
+    def setUp(self):
+        self.p = self.base("test_el_guion_en_la_pantalla")
+        self.p.setUp()
+        self.pg = self.base.navegador.new_page(viewport={"width": 1440, "height": 900})
+        self.addCleanup(self.pg.close)
+        self.errores = []
+        self.pg.on("pageerror", lambda e: self.errores.append(str(e)))
+        self.addCleanup(lambda: self.assertEqual(self.errores, []))
+        puertos = {":19005": self.p.API, ":19007": self.p.AGENTES}
+
+        def con_puertos(nombre):
+            js = (RAIZ / "pantalla" / nombre).read_text(encoding="utf-8")
+            for puerto, destino in puertos.items():
+                js = js.replace(puerto, ":" + destino.rsplit(":", 1)[1])
+            return lambda r: r.fulfill(body=js, content_type="text/javascript")
+        self.con_puertos = con_puertos
+        for nombre in ("planilla.js", "alba.js"):
+            self.pg.route(f"**/{nombre}", con_puertos(nombre))
+        self.pg.goto(self.base.url.replace("consejo.html", "planilla.html"))
+
+    def ve(self, lugar, *textos):
+        for t in textos:
+            expect(self.pg.locator(lugar)).to_contain_text(t)
+
+    def firmar(self, valor):
+        self.pg.fill("#persona", "Gerencia")
+        self.pg.click(f"button[value={valor}]")
+
+    def fila(self, caja):
+        return self.pg.locator(f".{caja} .fila.con span").all_inner_texts()
+
+    def test_del_correo_al_acuerdo(self):
+        self.ve("h1", "La caja alcanza")
+        self.pg.click("#ejemplo")
+        self.pg.click("#correo button.pri")
+        self.ve("h1", "En marzo de 2027 te faltan $315 millones")
+        self.ve("#hizo li:last-child", "Tu decisión")
+        self.assertIn("190", self.fila("empresa"))
+        self.pg.check("input[value=traspaso]")
+        self.ve("#veredicto", "tu contratista queda sin caja en enero de 2027")
+        self.assertIn("60", self.fila("empresa"))
+        self.assertIn("−36", self.fila("contratista"))
+        self.pg.check("input[value=calendario]")
+        self.firmar("aprobar")
+        self.ve("h1", "Falta la respuesta de la inmobiliaria")
+        self.firmar("no")
+        self.ve("#consejo", "No aceptaron la propuesta anterior", "Hasta $319 M", "$15 M")
+        self.firmar("aprobar")
+        self.ve("h1", "Falta la respuesta del banco")
+        self.firmar("si")
+        self.ve("h1", "Acuerdo aplicado a la caja")
+
+    def test_corregir_el_plazo_no_la_traba(self):
+        self.p.dias_a_mano(self.pg)
+        self.ve("h1", "te faltan $315 millones")
+        self.pg.click("summary:has-text('Calcular de nuevo')")
+        self.pg.fill("#dias", "40")
+        self.pg.click("#evento button")
+        self.ve("h1", "La caja alcanza")
+        expect(self.pg.locator("#decidir, #responder")).to_have_count(0)
+
+    def test_si_la_caja_cambio_no_deja_aplicar(self):
+        self.p.dias_a_mano(self.pg)
+        self.firmar("aprobar")
+        self.ve("h1", "Falta la respuesta")
+        self.p.cerrar_mes()
+        self.pg.reload()
+        self.ve("#responder", "La caja cambió después de esta propuesta")
+        expect(self.pg.locator("button[value=si]")).to_be_disabled()
+        expect(self.pg.locator("#evento button")).to_be_visible()
+
+    def test_un_caso_sigue_en_la_otra_pantalla(self):
+        """Parte en la planilla, sigue en el centro de mando y vuelve, siempre en la misma obra."""
+        for nombre in ("consejo.js", "mando.js"):
+            self.pg.route(f"**/{nombre}", self.con_puertos(nombre))
+        self.p.dias_a_mano(self.pg)
+        self.ve("h1", "te faltan $315 millones")
+        obra = self.pg.url.partition("?")[2]
+        self.pg.click("nav a:has-text('Atraso de pago')")
+        self.ve("h1", "te faltan $315 millones")
+        self.assertIn("mando.html", self.pg.url)
+        self.assertEqual(self.pg.url.partition("?")[2], obra)
+        self.firmar("aprobar")
+        self.ve("h1", "Falta la respuesta de la inmobiliaria")
+        self.pg.click("nav a:has-text('Planilla')")
+        self.assertIn("planilla.html", self.pg.url)
+        self.ve("h1", "Falta la respuesta de la inmobiliaria")
+
+    def test_si_la_caja_cambio_no_deja_aprobar(self):
+        self.p.dias_a_mano(self.pg)
+        expect(self.pg.locator("#decidir")).to_be_visible()
+        self.p.cerrar_mes()
+        self.firmar("aprobar")   # la pestaña aún no sabe que la caja cambió
+        expect(self.pg.locator("#error")).to_be_visible()
+        expect(self.pg.locator("button[value=aprobar]")).to_be_disabled()
+        expect(self.pg.locator("#responder")).to_have_count(0)
+
+    def test_despues_de_rechazar_se_calcula_de_nuevo(self):
+        self.p.dias_a_mano(self.pg)
+        self.pg.fill("#motivo", "Prefiero negociar")
+        self.firmar("rechazar")
+        expect(self.pg.locator("#decidir")).to_have_count(0)
+        self.p.dias_a_mano(self.pg)
+        expect(self.pg.locator("#decidir")).to_be_visible()
+
+    def test_una_pestana_vieja_no_anula_el_acuerdo(self):
+        self.p.dias_a_mano(self.pg)
+        expect(self.pg.locator("#decidir")).to_be_visible()
+        otra = self.p.abrir()   # la otra pantalla, sobre el mismo caso
+        expect(otra.locator("#decidir")).to_be_visible()
+        otra.fill("#persona", "Gerencia")
+        otra.click("button[value=aprobar]")
+        expect(otra.locator("#responder")).to_be_visible()
+        self.pg.click("summary:has-text('Calcular de nuevo')")
+        self.pg.fill("#dias", "40")
+        self.pg.click("#evento button")
+        self.ve("#error", "Otra persona ya decidió o cambió este caso")
+        self.firmar("si")
+        self.ve("h1", "Acuerdo aplicado a la caja")
+
+    def test_en_el_celular_las_dos_tablas_muestran_los_mismos_meses(self):
+        self.pg.set_viewport_size({"width": 390, "height": 844})
+        self.p.dias_a_mano(self.pg)
+        expect(self.pg.locator("#decidir")).to_be_visible()
+        lugar = "[...document.querySelectorAll('.grafico')].map(g => Math.round(g.scrollLeft))"
+        a, b = self.pg.evaluate(lugar)
+        self.assertGreater(a, 0)   # parte en el peor mes, no en noviembre
+        self.assertEqual(a, b)
+        for tabla, x in (("contratista", 40), ("empresa", 200)):   # al mover una, la otra la sigue
+            self.pg.evaluate(f"document.querySelector('.grafico.{tabla}').scrollLeft = {x}")
+            self.pg.wait_for_function(f"{lugar}.every(v => v === {x})")
+        self.assertLessEqual(self.pg.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

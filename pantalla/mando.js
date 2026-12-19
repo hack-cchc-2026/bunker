@@ -91,3 +91,5 @@ function dibujar(ms) {
 if (quieto) { dibujar(0); for (const s of ['#alba', '#consejo']) new MutationObserver(() => dibujar(performance.now())).observe($(s), {childList: true, attributes: true}); addEventListener('resize', () => dibujar(performance.now())); }
 else requestAnimationFrame(dibujar);
 contar().catch(() => {}); estado();
+// Al pasar de una pantalla a la otra se sigue en la misma obra
+document.querySelectorAll('nav a[href="planilla.html"]').forEach(a => { a.href += location.search; });
