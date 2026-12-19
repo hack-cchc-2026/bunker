@@ -22,6 +22,23 @@ Contesta con el documento, la página y la frase textual: «Contrato, página 2 
 ## «¿Cómo me afecta el alza de la TPM?»
 El alza es un dato cargado a mano, con su fecha y su fuente: Bunker no la busca ni la detecta. Alba pide dos veces la misma comparación a financiamiento, con la tasa cargada y con el alza anual dividida en 12 meses, y dice la diferencia. Supone que el banco traspasa toda el alza a la línea, y lo dice. Otra tasa o una baja no las calcula. Lo hace `app/tpm.py`.
 
+Si preguntan por las ventas de vivienda, o aceptan verlas, entrega un escenario del país con las pendientes de `datos/tpm-ventas.json`. Habla de puntos de crecimiento anual, no de un porcentaje de viviendas. No proyecta la obra, no da montos, no recomienda descuentos y no toca la caja.
+
+## Datos viejos
+Si la respuesta usa un tema con datos vencidos, Alba lo agrega: «Ojo: los datos de materiales de Edificio T3 son del 10-10-2026, hace 70 días. Confírmalos antes de decidir». No bloquea, no cambia ninguna cifra y no consulta nada más. Lo hace `app/vigencia.py`.
+
+| Tema | Vence a los |
+|---|---|
+| Materiales | 7 días |
+| Planificación | 14 días |
+| Caja, financiamiento y contratos | 30 días |
+
+**Son supuestos por validar**: cada empresa actualiza a su ritmo. `BUNKER_DATOS_VIGENTES_DIAS` pone un solo plazo para todos; `levantar.py` lo usa para que los ejemplos, que tienen fecha fija, no envejezcan.
+
+- **Que no avise no prueba que el dato esté vigente.** La fecha es la de la última entrega del tema. Un correo de pago renueva la de los temas con pago aunque el resto de ese tema siga igual.
+- La fecha es la de la última revisión de la obra. Si llegaron datos después, la advertencia sigue hasta que se revise de nuevo.
+- No cubre los documentos que cita Alba, los borradores ni las cifras de la Cámara, que muestran su propia fecha o se confirman aparte.
+
 ## Uso
 Con la llave de la empresa en `X-Bunker-Llave`:
 - `GET /v1/conversacion` → `{mensajes: [{id, de: "asistente"|"gerente", texto, cuando, tarjeta}]}`. Al pedirla, Alba revisa si hay novedades.

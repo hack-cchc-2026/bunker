@@ -27,7 +27,7 @@ class Tpm(unittest.TestCase):
             m = b.decir(PREGUNTA)
             self.assertEqual(m["texto"], f"El Banco Central subió la TPM de 4,50 % a 4,75 % anual, desde el 16-12-2026 (dato cargado a mano el 19-12-2026). Si tu banco traspasara toda el alza a la línea, en Edificio T3 "
                              f"combinar la línea del banco y factoring costaría {en_palabras(costo(con) - costo(hoy))} más en 10 meses, sobre {en_palabras(costo(hoy))}, y la recomendación no cambia; es un supuesto, y una línea pactada a tasa fija no cambia. "
-                             "El efecto es chico y el problema es el plazo de pago, no la TPM: con el pago a 75 días, en el peor mes te faltan $314,9 millones.")
+                             "El efecto es chico y el problema es el plazo de pago, no la TPM: con el pago a 75 días, en el peor mes te faltan $314,9 millones. ¿Quieres ver qué pasaría con las ventas?")
             self.assertEqual((m["tarjeta"]["tipo"], m["tarjeta"]["datos"]["hoy"], m["tarjeta"]["datos"]["con_el_cambio"]), ("tpm", hoy, con))
             self.assertEqual(b.avisos(), antes)  # no decide ni cambia nada
 
@@ -40,6 +40,11 @@ class Tpm(unittest.TestCase):
             self.assertIn("la línea al 0,82 % mensual", es[3]["resumen"])
             self.assertNotIn("mensual", es[2]["resumen"])
 
+            m = b.decir("sí")
+            self.assertTrue(m["texto"].startswith("Con el alza sola no puedo pronosticar una baja."), m["texto"])
+            self.assertIn("crecerían unos 4 puntos menos al año, entre 2 y 6", m["texto"])
+            self.assertEqual(b.avisos(), antes)
+            b.decir(PREGUNTA)
             self.assertIn("Se cargó a mano".lower(), b.decir("¿De dónde salió ese dato?")["texto"].lower())
             self.assertIn("En Edificio Norte no te cambia la cuenta", b.decir("¿y en el Edificio Norte?")["texto"])
             self.assertIn("La que tiene el problema es Edificio T3", b.decir("¿y si sube el interés?")["texto"])

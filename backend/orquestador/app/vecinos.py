@@ -110,6 +110,7 @@ class Vecinos:
                 for o in llamar("GET", os.environ["BUNKER_DATOS_URL"] + "/v1/obras", "datos", llave=os.environ["BUNKER_DATOS_LLAVE"], params={"tenant_id": self.tenant})]
 
     def cerrar(self, vigentes, revisados, falto, datos_al):
+        """`datos_al`: de cuándo son los datos de cada agente que respondió."""
         try:
             obras = self.obras()
         except FallaVecino:
@@ -117,7 +118,7 @@ class Vecinos:
         return llamar("POST", os.environ["BUNKER_NOTIFICACIONES_URL"] + "/v1/avisos/cerrar", "notificaciones",
                       llave=os.environ["BUNKER_NOTIFICACIONES_LLAVE"],
                       cuerpo={"tenant_id": self.tenant, "obra_id": self.obra, "vigentes": vigentes, "revisados": revisados, "falto": falto,
-                              "datos_al": datos_al and datos_al.isoformat(), "obras": obras})["cerrados"]
+                              "datos_al": min(datos_al.values()).isoformat() if datos_al else None, "datos_por_tema": {n: d.isoformat() for n, d in datos_al.items()}, "obras": obras})["cerrados"]
 
     def escalar(self, ahora):
         return llamar("POST", os.environ["BUNKER_NOTIFICACIONES_URL"] + "/v1/avisos/escalar", "notificaciones",

@@ -17,6 +17,7 @@
 | Sala de Economía: dólar, cobre, TPM y cifras de la CChC | Copia de `datos/variables.json`, `datos/tpm.json` y `datos/macro-cchc.json`. Una prueba revisa que coincidan. No cambian la obra | Público | `pantalla/agentes-economia.json` |
 | Sala de Economía: casas nuevas por comuna | NIQ-GfK, página 24, 1.er trimestre de 2025. Es referencia histórica, no la oferta de hoy. Verificado el 19-12-2026 | Público | `pantalla/agentes-economia.json` |
 | Sala de Economía: jornada de 44 a 42 horas | Ley 21.561 en la Biblioteca del Congreso y fechas de la Dirección del Trabajo. Verificado el 19-12-2026 | Público | `pantalla/agentes-economia.json` |
+| El escenario de ventas de vivienda que da Alba | Análisis hecho en el evento con series públicas de la CChC, contrastadas con el Banco Central. Solo los resultados, no la base | Público | `datos/tpm-ventas.json` |
 
 Los cinco archivos por tema están en `backend/datos/ejemplos/constructora-piloto/edificio/`. Cada dato que cita un aviso tiene un respaldo, y el supervisor lo compara antes de avisar. En la demo ese respaldo también es inventado: prueba que el control funciona, no que el dato sea cierto.
 

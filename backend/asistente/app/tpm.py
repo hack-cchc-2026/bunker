@@ -63,6 +63,25 @@ def efecto(hoy, con, obra, sube=True):
             f"es un supuesto, y una línea pactada a tasa fija no cambia{f'. El efecto es chico y {plazo}' if chico and plazo else '. El efecto es chico' if chico else ''}.")
 
 
+def ventas(d, s):
+    """Qué pasaría con las ventas de vivienda del país. Son puntos de crecimiento anual, no un porcentaje de viviendas. No toca la caja ni habla de una obra."""
+    alza = d["ahora_pct"] - d["antes_pct"]
+    if alza <= 0:
+        return "No tengo un escenario de ventas para una baja de la TPM.", None
+    x, p = s["hipotecaria_a_ventas"], s["periodo"]
+    menos, (poco, mucho) = round(-x["puntos"] * alza), sorted(round(-v * alza) for v in x["rango"])
+    iban = s["ejemplo_crecimiento_pct"]
+    return (f"Con el alza sola no puedo pronosticar una baja. Si la tasa hipotecaria subiera los mismos {f'{alza:.2f}'.replace('.', ',')} puntos, las ventas de vivienda nueva en Chile crecerían unos {menos} puntos menos al año, "
+            f"entre {poco} y {mucho}. Por ejemplo, si iban a crecer {iban} %, crecerían cerca de {iban - menos} %. "
+            f"Es un escenario con datos del país de {p['desde']} a {p['hasta']}, sin {' ni '.join(map(str, p['sin']))}; no una proyección de tu obra."), None
+
+
+def de_donde_salen_las_ventas(s):
+    x, p = s["hipotecaria_a_ventas"], s["periodo"]
+    return (f"Es un análisis hecho durante el evento con series públicas: {'; '.join(f['nombre'] for f in s['fuentes'])}. Compara {x['trimestres']} trimestres de {p['desde']} a {p['hasta']}, sin {' ni '.join(map(str, p['sin']))}. "
+            "Sacar esos años es una elección nuestra: con ellos, el efecto no se distingue de cero.")
+
+
 def contestar(a, texto):
     """(texto, tarjeta). `a` es el Asistente. No cambia los supuestos que probó el gerente ni deja nada por aprobar."""
     t, semaforo = entender.normal(texto), a.v.semaforo()
@@ -81,4 +100,5 @@ def contestar(a, texto):
         if e.codigo not in (409, 422):
             raise
         return f"{cambio} No tengo los datos de la línea del banco de {o['nombre']}, así que no puedo calcular cuánto te afecta. {aparte}".strip(), None
-    return f"{cambio} {efecto(hoy, con, o['nombre'], d['ahora_pct'] > d['antes_pct'])} {aparte}".strip(), {"tipo": "tpm", "datos": {"obra_id": o["obra_id"], "obra": o["nombre"], "tpm": d, "hoy": hoy, "con_el_cambio": con}}
+    a.e["ofrece"] = "tpm_ventas"
+    return f"{cambio} {efecto(hoy, con, o['nombre'], d['ahora_pct'] > d['antes_pct'])} {aparte}".strip() + " ¿Quieres ver qué pasaría con las ventas?", {"tipo": "tpm", "datos": {"obra_id": o["obra_id"], "obra": o["nombre"], "tpm": d, "hoy": hoy, "con_el_cambio": con}}

@@ -103,7 +103,7 @@ def revisar_obra(vecinos, disparador="diario"):
     # Un problema que ya no aparece se cierra solo, pero únicamente si su agente alcanzó a revisar.
     revisados = [n for n, e in estados.items() if e == "ok"] + ([] if meta is None or sin_revisar else ["meta"])
     try:
-        cerrados = vecinos.cerrar([a.clave for a in avisos], revisados, sorted(falto), min(filter(None, datos_al.values()), default=None))
+        cerrados = vecinos.cerrar([a.clave for a in avisos], revisados, sorted(falto), {n: d for n, d in datos_al.items() if d})
     except FallaVecino:
         cerrados = []
     try:

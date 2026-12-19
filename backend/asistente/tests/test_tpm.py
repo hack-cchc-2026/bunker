@@ -6,7 +6,7 @@ from pathlib import Path
 from app import entender, tpm
 
 from . import test_frases
-from .test_asistente import TPM
+from .test_asistente import TPM, TPM_VENTAS
 
 RAIZ = Path(__file__).resolve().parents[3]
 
@@ -58,6 +58,31 @@ class Dice(unittest.TestCase):
                 self.assertNotIn(x, r)
 
 
+class Ventas(unittest.TestCase):
+    def test_frases_de_ventas(self):
+        for f in ("¿cómo afecta la TPM a las ventas?", "¿se venderá menos por el alza?", "se vendera menos por el alza", "¿cómo se ven afectadas las ventas por el alza de la TPM?", "¿y si sube la tasa hipotecaria, vendo menos?",
+                  "¿baja la venta de viviendas si suben las tasas?", "¿voy a vender menos departamentos por el alza del interés?"):
+            self.assertEqual(entender.por_reglas(f), "tpm_ventas", f)
+        for f, tema in (("¿afecta el alza del dólar a las ventas?", "sin_dato"), ("¿el alza del acero afecta la venta?", "macro"), ("¿qué dice la Cámara de las ventas?", "macro"), ("¿cuántas viviendas sin vender hay?", "macro"), ("¿cuánto he vendido en el edificio?", "sin_dato"), ("¿qué dice la Cámara del alza de los materiales?", "macro"),
+                        ("¿Cómo me afecta el alza de la TPM?", "tpm")):
+            self.assertEqual(entender.por_reglas(f), tema, f)
+
+    def test_son_puntos_de_crecimiento_y_no_porcentaje_de_ventas(self):
+        r, tarjeta = tpm.ventas(TPM, TPM_VENTAS)
+        self.assertEqual(r, "Con el alza sola no puedo pronosticar una baja. Si la tasa hipotecaria subiera los mismos 0,25 puntos, las ventas de vivienda nueva en Chile crecerían unos 4 puntos menos al año, entre 2 y 6. "
+                            "Por ejemplo, si iban a crecer 5 %, crecerían cerca de 1 %. Es un escenario con datos del país de 2019 a 2025, sin 2020 ni 2021; no una proyección de tu obra.")
+        self.assertNotRegex(r, r"\d ?% (menos|menores)|\$|departamento|descuento|detect")
+        self.assertIsNone(tarjeta)
+
+    def test_las_cifras_salen_del_archivo(self):
+        otra = {**TPM_VENTAS, "hipotecaria_a_ventas": {**TPM_VENTAS["hipotecaria_a_ventas"], "puntos": -40, "rango": [-80, -20]}}
+        self.assertIn("unos 10 puntos menos al año, entre 5 y 20", tpm.ventas(TPM, otra)[0])
+        self.assertTrue(all(f["url"].startswith("https://") for f in TPM_VENTAS["fuentes"]))
+        self.assertLess(TPM_VENTAS["tpm_a_ventas"]["rango"][0], 0)  # por eso «con el alza sola no puedo»: el rango incluye cero
+        self.assertGreater(TPM_VENTAS["tpm_a_ventas"]["rango"][1], 0)
+        self.assertNotIn("%", tpm.ventas({**TPM, "ahora_pct": 4.0}, TPM_VENTAS)[0])
+
+
 class Conversa(unittest.TestCase):
     """Con las tres obras inventadas de test_frases."""
     setUp = empezar = test_frases.Frases.empezar
@@ -69,6 +94,13 @@ class Conversa(unittest.TestCase):
         self.assertNotIn("detect", r)
         self.assertIn("¿Cuál?", self.hablar("¿Cómo van mis obras?", "¿Cómo me afecta el alza de la TPM?", "apruébalo"))
         self.hablar("sí")
+        self.assertEqual(self.decidido(), [])
+
+    def test_ofrece_las_ventas_y_dice_de_donde_salen(self):
+        self.assertTrue(self.hablar("¿Cómo me afecta el alza de la TPM?").endswith("¿Quieres ver qué pasaría con las ventas?"))
+        self.assertIn("unos 4 puntos menos al año", self.hablar("sí"))
+        self.assertIn("con series públicas: CChC", self.hablar("¿de dónde salió ese dato?"))
+        self.assertIn("¿Cuál?", self.hablar("¿Cómo van mis obras?", "¿cómo afecta la TPM a las ventas?", "apruébalo"))
         self.assertEqual(self.decidido(), [])
 
     def test_otra_tasa_o_una_baja_no_se_calculan(self):

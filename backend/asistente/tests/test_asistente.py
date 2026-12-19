@@ -10,6 +10,7 @@ from bunker_shared.contratos import pesos
 
 INFORME = json.loads((Path(__file__).resolve().parents[3] / "datos/macro-cchc.json").read_text(encoding="utf-8"))
 TPM = json.loads((Path(__file__).resolve().parents[3] / "datos/tpm.json").read_text(encoding="utf-8"))
+TPM_VENTAS = json.loads((Path(__file__).resolve().parents[3] / "datos/tpm-ventas.json").read_text(encoding="utf-8"))
 
 
 def aviso(clave="caja/falta", severidad="critica", para="Gerente de finanzas", subio=False, **mas):
@@ -54,6 +55,9 @@ class Vecinos:
 
     def tpm(self):
         return TPM
+
+    def tpm_ventas(self):
+        return TPM_VENTAS
 
     def decidir(self, p):
         self.decisiones.append(p)
