@@ -313,12 +313,12 @@ class Asistente:
             f = self.v.financiamiento(obra, {})
             if not borradores.corresponde(b, f):
                 return "No preparé los borradores, porque el cálculo cambió después de ese aviso. Pregúntame de nuevo cómo financiarte."
-            b["datos"] = borradores.preparar(b["obra"], f)
+            b["datos"], b["dias"] = borradores.preparar(b["obra"], f), f["dias_avisados"]
         except (FallaVecino, LookupError, TypeError, ValueError):
             return "No pude preparar los borradores, porque el cálculo no respondió bien. Dime «muéstrame los borradores» y lo intento de nuevo."
 
     def _mostrar_borradores(self, texto):
-        """Los mismos que ya preparó. No decide nada."""
+        """Los mismos que ya preparó, si siguen al día. No decide nada."""
         hechos = self.e.get("borradores", {})
         una, desconocida = self._obra(texto, self.v.semaforo()) if hechos else (None, None)
         if una and una["obra_id"] not in hechos:
@@ -326,6 +326,17 @@ class Asistente:
         if desconocida or not hechos:
             return f"No tengo borradores{f' de {desconocida}' if desconocida else ''}. Los preparo cuando apruebas cómo financiar una obra.", None
         obra = una["obra_id"] if una else list(hechos)[-1]
-        if hechos[obra]["datos"] is None and (falla := self._preparar_borradores(obra)):
-            return falla, None
-        return dominio.borradores_listos(hechos[obra])
+        b = hechos[obra]
+        if b["datos"] is None:
+            falla = self._preparar_borradores(obra)
+            return (falla, None) if falla else dominio.borradores_listos(b)
+        try:
+            f = self.v.financiamiento(obra, {})
+            viejo = f"llegó otro plazo ({f['dias_avisados']} días)" if f["dias_avisados"] != b.get("dias") else None if borradores.corresponde(b, f) else "cambió el cálculo"
+        except (FallaVecino, LookupError, TypeError, ValueError):
+            respuesta, tarjeta = dominio.borradores_listos(b)
+            return f"Ojo: no pude comprobar si siguen al día. {respuesta}", tarjeta
+        if viejo:
+            self.e["ultimo"], self.e["ofrece"] = [obra, ""], "financiamiento"
+            return f"Ojo: {viejo}. Estos borradores quedaron viejos, así que no los uses. ¿Vemos de nuevo las salidas de {b['obra']}?", None
+        return dominio.borradores_listos(b)

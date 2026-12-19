@@ -453,7 +453,25 @@ class Borradores(unittest.TestCase):
             self.assertEqual(self.decir(frase)["tarjeta"], hechos)
         self.assertIn("No tengo borradores de Edificio Sur", self.decir("los borradores del Edificio Sur")["texto"])
         self.decir("sí")
-        self.assertEqual((len(self.v.decisiones), self.v.pedidos), (1, []))
+        self.assertEqual(len(self.v.decisiones), 1)
+
+    def test_si_llega_otro_plazo_avisa_que_quedaron_viejos(self):
+        hechos = self.aprobar()["tarjeta"]
+        nuevo = {**self.f, "dias_avisados": 120}
+        antes, self.f = self.f, nuevo
+        r = self.decir("muéstrame los borradores")
+        self.assertTrue(r["texto"].startswith("Ojo: llegó otro plazo (120 días). Estos borradores quedaron viejos"), r["texto"])
+        self.assertIsNone(r["tarjeta"])
+        self.assertEqual(self.decir("sí")["tarjeta"]["tipo"], "financiamiento")
+        self.assertIn("a 120 días", self.aprobar()["tarjeta"]["datos"][0]["texto"])  # al aprobar de nuevo, se hacen de nuevo
+        self.assertEqual(self.decir("muéstrame los borradores")["tarjeta"]["tipo"], "borradores")
+        self.f = antes
+        self.aprobar()
+        self.f = {**antes, "opciones": [*antes["opciones"][:2], {**antes["opciones"][2], "costo_clp": 70_000_000}]}
+        self.assertIn("Ojo: cambió el cálculo. Estos borradores quedaron viejos", self.decir("muéstrame los borradores")["texto"])
+        self.f = {}
+        r = self.decir("muéstrame los borradores")
+        self.assertEqual((r["texto"].startswith("Ojo: no pude comprobar si siguen al día."), r["tarjeta"]), (True, hechos))
 
 
 class Entender(unittest.TestCase):

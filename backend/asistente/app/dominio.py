@@ -42,7 +42,7 @@ def borradores_listos(b, recien=False):
     para = [x["para"] for x in b["datos"]]
     quienes = lista([{"Inmobiliaria": "la inmobiliaria", "Empresa de factoring": "la empresa de factoring", "Banco": "el banco"}[p] for p in para])
     cuantos = "el borrador" if len(para) == 1 else "los borradores"
-    inicio = f"Quedó aprobado y registrado, y te dejé {cuantos} para {quienes}." if recien else f"{'Este es' if len(para) == 1 else 'Estos son'} {cuantos} de {b['obra']} para {quienes}, con los datos del momento en que los preparé."
+    inicio = f"Quedó aprobado y registrado, y te dejé {cuantos} para {quienes}." if recien else f"{'Este es' if len(para) == 1 else 'Estos son'} {cuantos} de {b['obra']} para {quienes}."
     orden = " Parte por la inmobiliaria: lo demás es por si no acepta." if len(para) > 1 else ""
     return f"{inicio} No envié nada.{orden}", {"tipo": "borradores", "datos": b["datos"]}
 
