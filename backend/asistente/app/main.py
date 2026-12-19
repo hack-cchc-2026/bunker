@@ -13,7 +13,7 @@ from bunker_shared.seguridad import empresa
 from fastapi import Depends, Header
 from pydantic import Field
 
-from . import relato
+from . import relato, tpm
 from .conversar import Asistente
 from .dominio import GERENTE
 from .memoria import Memoria
@@ -23,6 +23,8 @@ app = crear("asistente")
 registro.activar(app)
 memoria = Memoria(os.environ.get("BUNKER_CONVERSACION", ":memory:"))
 INFORME = json.loads((Path(__file__).resolve().parents[3] / "datos" / "macro-cchc.json").read_text(encoding="utf-8"))
+TPM = json.loads((Path(__file__).resolve().parents[3] / "datos" / "tpm.json").read_text(encoding="utf-8"))
+TPM_VENTAS = json.loads((Path(__file__).resolve().parents[3] / "datos" / "tpm-ventas.json").read_text(encoding="utf-8"))
 
 
 class Vecinos(Papeles):
@@ -54,6 +56,15 @@ class Vecinos(Papeles):
     def financiamiento(self, obra, cambios):
         return self._llamar("orquestador", "consulto", "GET", os.environ["BUNKER_ORQUESTADOR_URL"] + "/v1/financiamiento", "el cálculo de la caja", reintentos=1,
                       espera=30, params={"obra_id": obra, **cambios})
+
+    def tpm(self):
+        """El último cambio cargado de la TPM. Se anota al leerlo, para que quede antes del cálculo. Es un archivo, no un servicio."""
+        registro.anotar(self.tenant, lambda: [evento("economia", "consulto", tpm.resumen(TPM), inicio=time.time(), indicador="TPM", antes_pct=TPM["antes_pct"], ahora_pct=TPM["ahora_pct"],
+                                                     fecha=TPM["desde"], ejemplo=False)])
+        return TPM
+
+    def tpm_ventas(self):
+        return TPM_VENTAS
 
     def plazo(self, obra):
         """El plazo de pago que vale ahora. None si no hay buzón: entonces no puede llegar otro."""

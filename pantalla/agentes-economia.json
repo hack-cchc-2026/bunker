@@ -1,0 +1,160 @@
+{
+ "verificado": "2026-12-19",
+ "nota": "Información pública, igual para todas las empresas. No cambia ninguna cifra de la obra. Dólar, cobre, TPM y CChC son copia de datos/; una prueba revisa que coincidan.",
+ "mundo": {
+  "frase": "Lo que se mueve afuera y llega a los materiales importados, los cables y las cañerías.",
+  "cifras": [
+   {
+    "nombre": "Dólar",
+    "valor": "$1.012,70",
+    "fecha": "Valor del 18-12-2026",
+    "fuente": "mindicador.cl",
+    "url": "https://mindicador.cl/api/dolar"
+   },
+   {
+    "nombre": "Cobre, la libra",
+    "valor": "US$ 5,25",
+    "fecha": "Valor del 18-12-2026",
+    "fuente": "mindicador.cl",
+    "url": "https://mindicador.cl/api/libra_cobre"
+   }
+  ]
+ },
+ "chile": {
+  "frase": "La tasa del Banco Central y lo que publica la Cámara Chilena de la Construcción. Es contexto: no cambia la caja sola.",
+  "tpm": {
+   "antes_pct": 4.5,
+   "ahora_pct": 4.75,
+   "fecha": "2026-12-16"
+  },
+  "cifras": [
+   {
+    "nombre": "Tasa de política monetaria (TPM)",
+    "valor": "4,75 %, antes 4,50 %",
+    "fecha": "Desde el 16-12-2026",
+    "fuente": "Banco Central de Chile",
+    "url": "https://www.bcentral.cl/contenido/-/detalle/prensa/comunicados-rpm/comunicado-rpm-diciembre-2026"
+   },
+   {
+    "id": "materiales_vs_uf",
+    "nombre": "Alza anual de los materiales de construcción",
+    "valor": "5 %",
+    "fecha": "Promedio julio-agosto 2026",
+    "fuente": "CChC, Actualización de proyecciones MACh 70, página 7",
+    "url": "https://contenido-api.cchc.cl/api/portal/files/centro-de-informacion/indice-actividad-construccion-empleo/bd3a7ab6-142b-4961-baf4-68e8382a6505/actualizacion-mach-70.pdf#page=7"
+   },
+   {
+    "id": "sueldos_reales",
+    "nombre": "Alza de los sueldos reales de la construcción",
+    "valor": "3,3 %",
+    "fecha": "Segundo trimestre 2026, parcial",
+    "fuente": "CChC, Informe MACh 70, página 39",
+    "url": "https://contenido-api.cchc.cl/api/portal/files/centro-de-informacion/sin-categoria/c7d0edaf-1c17-532e-963c-624c3b0fc0cd/informe-mach70.pdf#page=39"
+   },
+   {
+    "id": "meses_stock_pais",
+    "nombre": "Meses para vender las viviendas en oferta, país",
+    "valor": "25 meses",
+    "fecha": "Tercer trimestre 2026",
+    "fuente": "CChC, Informe Nacional Inmobiliario, tercer trimestre 2026, página 12",
+    "url": "https://contenido-api.cchc.cl/api/portal/files/centro-de-informacion/informe-ventas-inmobiliarias/1246df4d-d872-4c85-9551-082df7d76ceb/presentacion-informe-nacional-inmobiliario-ini-3er-trimestre-2026.pdf#page=12"
+   },
+   {
+    "id": "ventas_pais",
+    "nombre": "Viviendas nuevas vendidas en el año, país (proyección)",
+    "valor": "46.653 viviendas",
+    "fecha": "2026",
+    "fuente": "CChC, Presentación Actualización MACh 70, página 10",
+    "url": "https://contenido-api.cchc.cl/api/portal/files/centro-de-informacion/indice-actividad-construccion-empleo/6e660b20-78d9-4b29-8827-6a6bf88bfcda/presentacion-actualizacion-mach-70.pdf#page=10"
+   },
+   {
+    "id": "terminadas_sin_vender",
+    "nombre": "Parte de la oferta que está terminada y sin vender",
+    "valor": "36 %",
+    "fecha": "Tercer trimestre 2026",
+    "fuente": "CChC, Informe Nacional Inmobiliario, tercer trimestre 2026, página 10",
+    "url": "https://contenido-api.cchc.cl/api/portal/files/centro-de-informacion/informe-ventas-inmobiliarias/1246df4d-d872-4c85-9551-082df7d76ceb/presentacion-informe-nacional-inmobiliario-ini-3er-trimestre-2026.pdf#page=10"
+   },
+   {
+    "id": "inversion_vivienda_privada",
+    "nombre": "Inversión en vivienda privada (proyección)",
+    "valor": "−3,8 %",
+    "fecha": "2026",
+    "fuente": "CChC, Actualización de proyecciones MACh 70, página 10",
+    "url": "https://contenido-api.cchc.cl/api/portal/files/centro-de-informacion/indice-actividad-construccion-empleo/bd3a7ab6-142b-4961-baf4-68e8382a6505/actualizacion-mach-70.pdf#page=10"
+   },
+   {
+    "id": "inversion_total",
+    "nombre": "Inversión total en construcción (proyección)",
+    "valor": "0,8 %",
+    "fecha": "2026",
+    "fuente": "CChC, Actualización de proyecciones MACh 70, página 10",
+    "url": "https://contenido-api.cchc.cl/api/portal/files/centro-de-informacion/indice-actividad-construccion-empleo/bd3a7ab6-142b-4961-baf4-68e8382a6505/actualizacion-mach-70.pdf#page=10"
+   }
+  ]
+ },
+ "comuna": {
+  "frase": "Casas nuevas en venta. Referencia histórica, no la oferta de hoy.",
+  "muro": [
+   "Casas nuevas en venta",
+   "Colina 915",
+   "Puente Alto 567 · Buin 559",
+   "1.er trimestre de 2025"
+  ],
+  "cifras": [
+   {
+    "nombre": "Colina",
+    "valor": "915 en venta · 76 vendidas",
+    "detalle": "75,5 UF/m²",
+    "fecha": "Enero a marzo de 2025",
+    "fuente": "NIQ-GfK, página 24",
+    "url": "https://anda.cl/wp-content/uploads/2025/05/NIQ-GfK-Presentacion-Resumen-Informe-1T-2025-1.pdf#page=24"
+   },
+   {
+    "nombre": "Puente Alto",
+    "valor": "567 en venta · 42 vendidas",
+    "detalle": "60,1 UF/m²",
+    "fecha": "Enero a marzo de 2025",
+    "fuente": "NIQ-GfK, página 24",
+    "url": "https://anda.cl/wp-content/uploads/2025/05/NIQ-GfK-Presentacion-Resumen-Informe-1T-2025-1.pdf#page=24"
+   },
+   {
+    "nombre": "Buin",
+    "valor": "559 en venta · 58 vendidas",
+    "detalle": "60,9 UF/m²",
+    "fecha": "Enero a marzo de 2025",
+    "fuente": "NIQ-GfK, página 24",
+    "url": "https://anda.cl/wp-content/uploads/2025/05/NIQ-GfK-Presentacion-Resumen-Informe-1T-2025-1.pdf#page=24"
+   }
+  ]
+ },
+ "normas": {
+  "frase": "El máximo general de la jornada bajó de 44 a 42 horas semanales. En abril de 2028 baja a 40. ¿Tu programa sigue contando 44?",
+  "muro": [
+   "Jornada semanal",
+   "44 → 42 horas",
+   "Ley 21.561",
+   "Desde el 26-04-2026"
+  ],
+  "cifras": [
+   {
+    "nombre": "Máximo general de la jornada",
+    "valor": "44 → 42 horas",
+    "fecha": "Desde el 26-04-2026",
+    "fuente": "Ley 21.561, Biblioteca del Congreso Nacional",
+    "url": "https://www.bcn.cl/leychile/navegar?idNorma=1191554"
+   },
+   {
+    "nombre": "Próxima baja",
+    "valor": "40 horas",
+    "fecha": "Desde el 26-04-2028",
+    "fuente": "Dirección del Trabajo, fechas y alcance",
+    "url": "https://www.dt.gob.cl/portal/1626/w3-propertyname-2556.html"
+   }
+  ]
+ },
+ "economia": {
+  "frase": "Reúne información pública, igual para todas las empresas. No es un agente. Los cinco agentes de la obra no entran aquí: solo Alba pasa a preguntar.",
+  "cifras": []
+ }
+}

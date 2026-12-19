@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Annotated, Literal
 
 from bunker_shared.agente import crear
-from bunker_shared.contratos import Aviso, Base, Cargo
+from bunker_shared.contratos import Agente, Aviso, Base, Cargo
 from bunker_shared.seguridad import empresa, solo
 from fastapi import Depends, HTTPException
 from pydantic import AwareDatetime, Field, TypeAdapter, model_validator
@@ -56,12 +56,13 @@ class Cierre(Base):
     revisados: list[str]
     falto: list[str]  # obligatorio: si no se sabe qué faltó, no se puede decir que se revisó completa
     datos_al: AwareDatetime | None = None
+    datos_por_tema: dict[Agente, AwareDatetime] = {}
     obras: list[Obra] = []  # todas las de la empresa
 
 
 @app.post("/v1/avisos/cerrar")
 def cerrar(c: Cierre, _=Depends(solo("orquestador"))):
-    return {"cerrados": bandeja.cerrar(c.tenant_id, c.obra_id, c.vigentes, c.revisados, c.falto, c.datos_al, [o.model_dump() for o in c.obras])}
+    return {"cerrados": bandeja.cerrar(c.tenant_id, c.obra_id, c.vigentes, c.revisados, c.falto, c.datos_al, [o.model_dump() for o in c.obras], c.datos_por_tema)}
 
 
 class Escalar(Base):

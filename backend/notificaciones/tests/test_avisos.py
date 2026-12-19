@@ -65,6 +65,21 @@ class Avisos(unittest.TestCase):
                           json={"tenant_id": "uno", "obra_id": "o", "vigentes": list(vigentes), "revisados": ["caja"], "falto": list(falto), **mas})
         self.assertEqual(r.status_code, 200)
 
+    def test_guarda_la_fecha_de_cada_tema_tambien_en_una_bandeja_antigua(self):
+        with tempfile.TemporaryDirectory() as d:
+            ruta = os.path.join(d, "b.db")
+            con = sqlite3.connect(ruta)
+            con.execute("create table obras (tenant_id text not null, obra_id text not null, nombre text not null, revisada_al text, falto text not null default '[]', datos_al text, primary key (tenant_id, obra_id))")
+            con.execute("insert into obras (tenant_id, obra_id, nombre) values ('uno', 'o', 'La obra')")
+            con.commit()
+            con.close()
+            with patch.object(main, "bandeja", Bandeja(ruta)):
+                ver = lambda: self.web.get("/v1/semaforo", headers={"X-Bunker-Llave": A}).json()[0]["datos_por_tema"]
+                self.assertEqual(ver(), {})
+                self.revision(datos_por_tema={"materiales": "2026-10-10T09:00:00-03:00"})
+                self.assertEqual(ver(), {"materiales": "2026-10-10T09:00:00-03:00"})
+                main.bandeja._con.close()
+
     def colores(self, llave=A):
         return {o["obra_id"]: o["color"] for o in self.web.get("/v1/semaforo", headers={"X-Bunker-Llave": llave}).json()}
 

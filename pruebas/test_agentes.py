@@ -1,4 +1,5 @@
 """La oficina de los agentes: muestra lo que pasó de verdad, con todos los servicios andando y datos inventados."""
+import json
 import re
 import sys
 import time
@@ -11,6 +12,27 @@ sys.path.insert(0, str(RAIZ / "backend"))
 from levantar import OBRA, Backend  # noqa: E402
 
 CINCO = ("caja", "financiamiento", "contratos", "materiales", "planificacion")
+
+
+class Publicos(unittest.TestCase):
+    def test_las_cifras_de_economia_son_las_del_repositorio(self):
+        def leer(ruta):
+            return json.loads((RAIZ / ruta).read_text(encoding="utf-8"))
+        eco, tpm, macro = leer("pantalla/agentes-economia.json"), leer("datos/tpm.json"), leer("datos/macro-cchc.json")
+        variables = {v["id"]: v for v in leer("datos/variables.json")["variables"]}
+        self.assertEqual(eco["chile"]["tpm"], {"antes_pct": tpm["antes_pct"], "ahora_pct": tpm["ahora_pct"], "fecha": tpm["desde"]})
+        for cifra, clave in zip(eco["mundo"]["cifras"], ("dolar", "cobre"), strict=True):
+            self.assertTrue(variables[clave]["valor_hoy"].startswith(cifra["valor"]))
+            self.assertIn(cifra["fecha"][-10:], variables[clave]["valor_hoy"])
+        camara = {c["id"]: c["hoy"] for c in macro["cifras"]}
+        for c in eco["chile"]["cifras"][1:]:
+            numero = float(re.match(r"−?[\d.,]+", c["valor"])[0].replace("−", "-").replace(".", "").replace(",", "."))
+            self.assertEqual(numero, camara[c["id"]]["valor"])
+            self.assertTrue(c["fuente"].endswith(f"página {camara[c['id']]['pagina']}"))
+            self.assertTrue(c["url"].startswith(macro["informes"][camara[c["id"]]["informe"]]["url"]))
+        for sala in ("mundo", "chile", "comuna", "normas"):
+            for c in eco[sala]["cifras"]:
+                self.assertTrue(c["fecha"] and c["fuente"] and c["url"].startswith("https://"), c)
 
 
 @unittest.skipUnless(sync_playwright and CHROME, "Falta playwright o Chrome para probar la pantalla")
@@ -40,7 +62,7 @@ class Oficina(unittest.TestCase):
         """Espera a que se reproduzca entera esa historia, sin la animación larga."""
         expect(self.pg.locator("#titulo")).to_have_text(titulo, timeout=15000)
         self.pg.get_by_role("button", name="Ir al final").click()
-        expect(self.pg.get_by_role("button", name="Repetir lo último")).to_be_enabled(timeout=20000)
+        expect(self.pg.get_by_role("button", name="Ver de nuevo")).to_be_enabled(timeout=20000)
 
     def estados(self, quienes=CINCO):
         return {q: self.pg.locator(f"[data-quien={q}]").get_attribute("data-estado") for q in quienes}
@@ -52,7 +74,7 @@ class Oficina(unittest.TestCase):
                 self.abrir(ancho, alto)
                 self.assertEqual(self.pg.get_attribute("body", "data-lista"), "si")  # todos llegan caminando a donde tienen que ir
                 expect(self.pg.locator("#relato")).to_contain_text("Todavía no ha pasado nada")
-                expect(self.pg.get_by_role("button", name="Repetir lo último")).to_be_disabled()
+                expect(self.pg.get_by_role("button", name="Ver de nuevo")).to_be_disabled()
                 self.assertEqual(set(self.estados().values()), {"quieto"})
 
                 self.b.correo("Pagaremos a 75 días.")
@@ -86,7 +108,7 @@ class Oficina(unittest.TestCase):
                 self.assertEqual(self.fallas, [])
 
     def tapadas(self):
-        return self.pg.evaluate("""() => { const c = document.querySelector('#oficina').getBoundingClientRect(), r = [...document.querySelectorAll('.etq')].map(e => [e.dataset.quien, e.getBoundingClientRect()]);
+        return self.pg.evaluate("""() => { const c = document.querySelector('#oficina').getBoundingClientRect(), r = [...document.querySelectorAll('.sala:not([inert]) :is(.etq:not(.fuera), .puerta span), #salas')].map(e => [e.dataset.quien || e.id || 'puerta', e.getBoundingClientRect()]);
                         return r.flatMap(([a, x], i) => [...(x.left < c.left || x.right > c.right || x.top < c.top ? [a + ' se sale'] : []), ...r.slice(i + 1).filter(([, y]) => x.left < y.right && y.left < x.right && x.top < y.bottom && y.top < x.bottom).map(([b]) => a + ' tapa a ' + b)]); }""")
 
     def test_aprobar_falla_y_repetir(self):
@@ -96,7 +118,7 @@ class Oficina(unittest.TestCase):
         expect(self.pg.locator("#relato")).to_contain_text("Puedes repetirlo")  # al recargar no se anima sola una historia vieja
         gerente = self.pg.locator("[data-quien=gerente] span")
         expect(gerente).to_have_text("Espera el aviso de Alba")  # es una persona que decide: no descansa como un agente
-        self.pg.get_by_role("button", name="Repetir lo último").click()
+        self.pg.get_by_role("button", name="Ver de nuevo").click()
         self.contado("Llegó un correo")
         for frase in ("¿Hago factoring o pongo caja propia?", "apruébalo"):
             self.b.decir(frase)
@@ -128,7 +150,7 @@ class Oficina(unittest.TestCase):
         expect(self.pg.locator("[data-quien=gerente] span")).to_have_text("Decide")
         print(f"\nCorreo y aviso de Alba: {tardo:.1f} s")
         self.assertLess(tardo, 20)
-        self.pg.get_by_role("button", name="Repetir lo último").click()
+        self.pg.get_by_role("button", name="Ver de nuevo").click()
         self.b.decir("¿Hago factoring o pongo caja propia?")
         expect(self.pg.locator("#titulo")).to_have_text("Una pregunta a Alba", timeout=5000)
 
@@ -136,7 +158,7 @@ class Oficina(unittest.TestCase):
         self.levantar()
         for ancho, alto in ((1920, 1080), (1366, 768), (390, 844)):
             self.abrir(ancho, alto)
-            expect(self.pg.locator("[data-rapida]:visible")).to_have_count(2)
+            expect(self.pg.locator("[data-rapida]:visible")).to_have_count(3)
             self.assertLessEqual(self.pg.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
             if ancho > 980:
                 self.assertGreater(self.pg.locator("#relato").bounding_box()["height"], 150)
@@ -171,11 +193,216 @@ class Oficina(unittest.TestCase):
         expect(self.pg.locator("#aviso")).to_have_text("Alba no respondió. Intenta de nuevo.")
         expect(caja).not_to_have_attribute("aria-disabled", "true")
 
+    def sala(self, nombre):
+        expect(self.pg.locator("#oficina")).to_have_attribute("data-sala", nombre, timeout=10000)
+        expect(self.pg.locator(f"#sala-{'obra' if nombre == 'economia' else 'economia'}")).to_be_hidden()  # terminó de pasar
+        self.assertEqual(self.pg.url.endswith("#economia"), nombre == "economia")
+
+    def test_la_puerta_pasa_de_una_sala_a_la_otra(self):
+        self.levantar()
+        for ancho, alto in ((1920, 1080), (1366, 768), (390, 844)):
+            with self.subTest(ancho=ancho):
+                self.abrir(ancho, alto)
+                self.sala("obra")
+                for puerta in self.pg.locator(".puerta").all():  # el botón no tapa la puerta dibujada
+                    self.assertEqual(puerta.evaluate("e => getComputedStyle(e).backgroundColor"), "rgba(0, 0, 0, 0)")
+                ida, vuelta = self.pg.locator("#sala-obra .puerta"), self.pg.locator("#sala-economia .puerta")
+                parte = time.monotonic()
+                ida.click()
+                self.sala("economia")
+                self.assertLess(time.monotonic() - parte, 1.5)  # la cámara demora menos de 1 s; el resto es de la prueba
+                if ancho > 980:
+                    self.assertEqual(self.tapadas(), [])
+                vuelta.click()
+                self.sala("obra")
+                ida.focus()
+                self.pg.keyboard.press("Enter")
+                self.sala("economia")
+                expect(vuelta).to_be_focused()
+                self.pg.keyboard.press("Enter")
+                self.sala("obra")
+                self.pg.go_back()
+                self.sala("economia")
+                self.pg.go_back()
+                self.sala("obra")
+                self.pg.go_forward()
+                self.sala("economia")
+                self.pg.reload()
+                expect(self.pg.locator("body[data-lista=si]")).to_have_count(1, timeout=15000)
+                self.sala("economia")
+                expect(self.pg.locator("#seguir")).to_be_hidden()  # sin trabajo en curso no hay nada que seguir
+                for quien in ("mundo", "chile", "comuna", "normas"):
+                    self.pg.locator(f"[data-quien={quien}]").click()
+                    ficha = self.pg.locator("#ficha")
+                    expect(ficha).to_be_visible()
+                    for fila in ficha.locator("dl > div").all():  # cada cifra, con su fecha y su fuente
+                        self.assertRegex(fila.inner_text(), r"20\d\d")
+                        self.assertTrue(fila.locator("a").get_attribute("href").startswith("https://"))
+                    self.pg.keyboard.press("Escape")
+                    expect(ficha).to_be_hidden()
+                self.assertLessEqual(self.pg.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
+                self.assertEqual(self.fallas, [])
+
+    def test_sin_movimiento_la_puerta_cambia_directo(self):
+        self.levantar()
+        self.abrir(reduced_motion="reduce")
+        self.pg.locator("#sala-obra .puerta").click()
+        self.sala("economia")
+        self.assertEqual(self.pg.evaluate("getComputedStyle(document.querySelector('#sala-obra')).transitionDuration"), "0s")
+        self.pg.get_by_role("button", name="¿Cómo me afecta el alza de la TPM?").click()
+        expect(self.pg.locator("#relato")).to_contain_text("Chile mostró la TPM", timeout=20000)
+
+    def test_la_tpm_cruza_la_puerta_y_solo_financiamiento_recalcula(self):
+        self.levantar()
+        self.b.correo("Pagaremos a 75 días.")
+        for ancho, alto in ((1920, 1080), (1366, 768), (390, 844)):
+            with self.subTest(ancho=ancho):
+                self.abrir(ancho, alto)
+                chile = self.pg.locator("[data-quien=chile]")
+                boton, relato = self.pg.get_by_role("button", name="¿Cómo me afecta el alza de la TPM?"), self.pg.locator("#relato")
+                for vez in range(2 if ancho == 1920 else 1):
+                    boton.click()
+                    boton.click(force=True)
+                    expect(self.pg.locator("body[data-reproduce]")).to_have_count(1, timeout=20000)
+                    parte = time.monotonic()
+                    self.sala("economia")  # la cámara acompaña a Alba
+                    expect(chile).to_have_attribute("data-estado", "trabaja", timeout=8000)
+                    expect(chile.locator("span")).to_have_text(re.compile(r"^TPM: \d,\d\d\s% → \d,\d\d\s%$"), timeout=5000)
+                    expect(relato).to_contain_text("Alba pasó a la sala de Economía")
+                    if ancho > 980:  # en el teléfono el rótulo de Alba no se muestra: lo cuenta el relato
+                        expect(self.pg.locator("[data-quien=visita]")).to_be_visible()
+                        self.assertEqual(self.tapadas(), [])
+                    self.sala("obra")
+                    expect(boton).not_to_have_attribute("aria-disabled", "true", timeout=40000)
+                    print(f"\nTPM en {ancho}: {time.monotonic() - parte:.1f} s")
+                    self.assertLess(time.monotonic() - parte, 15)
+                    self.assertEqual(self.estados(), {q: "hecho" if q == "financiamiento" else "quieto" for q in CINCO})
+                    expect(relato).to_contain_text(re.compile(r"Chile mostró la TPM: de \d,\d\d\s% a \d,\d\d\s%, desde el \d\d-\d\d-20\d\d.*recalculó, suponiendo que el banco traspasa.*Alba le respondió", re.S))
+                    self.assertNotIn("en vivo", relato.inner_text().lower())
+                    expect(relato).to_contain_text("Alba respondió: «Si tu banco traspasara")
+                self.assertLessEqual(self.pg.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
+                if ancho > 980:
+                    self.assertEqual(self.tapadas(), [])
+                    self.assertGreater(relato.bounding_box()["height"], 120)
+                self.assertEqual(self.fallas, [])
+
+    def test_en_el_telefono_el_letrero_de_la_puerta_no_tapa_a_nadie(self):
+        self.levantar()
+        self.abrir(390, 844)
+        for sala, otra in (("obra", "economia"), ("economia", "obra")):
+            with self.subTest(sala=sala):
+                self.sala(sala)
+                puerta = self.pg.locator(f"#sala-{sala} .puerta")
+                self.assertLess(puerta.bounding_box()["width"], self.pg.locator("#oficina").bounding_box()["width"] / 3)
+                if sala == "economia":
+                    for quien in ("chile", "mundo", "comuna", "normas"):
+                        self.pg.locator(f"[data-quien={quien}]").click(timeout=5000)
+                        expect(self.pg.locator("#ficha")).to_be_visible()
+                        self.pg.keyboard.press("Escape")
+                        expect(self.pg.locator("#ficha")).to_be_hidden()
+                puerta.click()
+                self.sala(otra)
+        self.assertEqual(self.fallas, [])
+
+    def test_si_navego_a_mano_la_camara_no_me_arrastra(self):
+        self.levantar()
+        self.b.correo("Pagaremos a 75 días.")
+        self.abrir(1920, 1080)
+        boton, relato, seguir = self.pg.get_by_role("button", name="¿Cómo me afecta el alza de la TPM?"), self.pg.locator("#relato"), self.pg.locator("#seguir")
+        boton.click()
+        self.sala("economia")
+        self.pg.locator("#sala-economia .puerta").click()
+        self.sala("obra")
+        expect(seguir).to_be_visible()
+        expect(relato).to_contain_text("Chile mostró la TPM", timeout=8000)  # la historia sigue aunque se mire la otra sala
+        self.pg.locator("#sala-obra .puerta").click()
+        expect(relato).to_contain_text("recalculó", timeout=10000)
+        self.sala("economia")  # Alba ya volvió, la cámara no
+        seguir.click()
+        self.sala("obra")
+        expect(seguir).to_be_hidden()
+        expect(boton).not_to_have_attribute("aria-disabled", "true", timeout=40000)
+        self.assertEqual(self.estados(), {q: "hecho" if q == "financiamiento" else "quieto" for q in CINCO})
+        self.assertEqual(self.fallas, [])
+
+    def test_ver_de_nuevo_cruza_la_puerta_sin_consultar_a_nadie(self):
+        self.levantar()
+        self.b.correo("Pagaremos a 75 días.")
+        self.b.decir("¿Cómo me afecta el alza de la TPM?")
+        self.abrir()
+        self.pg.locator("#sala-obra .puerta").click()
+        self.sala("economia")
+        pedidos = []
+        self.pg.on("request", lambda r: pedidos.append(r.url.rsplit("/v1/", 1)[-1]))
+        otra = self.pg.get_by_role("button", name="Ver de nuevo")  # también está en la sala de Economía
+        otra.click()
+        self.sala("obra")
+        self.sala("economia")
+        expect(self.pg.locator("#relato")).to_contain_text("Chile mostró la TPM", timeout=8000)
+        self.sala("obra")
+        expect(otra).to_be_enabled(timeout=20000)
+        self.assertEqual(set(pedidos), {"eventos"})
+        self.assertEqual(self.fallas, [])
+
+    def test_de_alba_a_la_oficina_a_la_simulacion_y_de_vuelta(self):
+        self.levantar()
+        for ancho, alto in ((1920, 1080), (1366, 768), (390, 844)):
+            with self.subTest(ancho=ancho):
+                self.abrir(ancho, alto)
+                sim, obra = self.pg.locator("#simulacion"), self.pg.locator("#ver-obra")
+                expect(obra).to_have_attribute("href", "obra3d.html?proyecto=t3")
+                if ancho == 1920:
+                    expect(sim).to_be_hidden()
+                    self.b.decir("simula un edificio de 10 pisos")
+                expect(sim).to_be_visible(timeout=10000)
+                destino = sim.get_attribute("href")
+                self.assertTrue(destino.startswith("obra3d.html?describe=simula%20un%20edificio"), destino)
+                self.assertLess(sim.evaluate("e => parseFloat(getComputedStyle(e).animationIterationCount)"), 4)  # un pulso breve
+                lugar = obra.bounding_box()
+                expect(obra).to_have_attribute("href", "obra3d.html?proyecto=t3")  # pedir una simulación no la cambia
+                if ancho == 390:  # al bajar, el encabezado sigue a la vista
+                    self.pg.evaluate("scrollTo(0, 900)")
+                    expect(self.pg.locator(".ejemplo")).to_be_in_viewport()
+                self.pg.locator(".entrada").click()
+                expect(self.pg.locator("#hilo .alba").first).to_be_visible(timeout=15000)
+                expect(sim).to_be_visible()
+                self.assertEqual(sim.get_attribute("href"), destino)
+                for k in "xy":  # en el mismo lugar del encabezado: cada vista tiene su propio margen
+                    self.assertAlmostEqual(lugar[k], obra.bounding_box()[k], delta=20)
+                self.assertLessEqual(self.pg.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
+                self.pg.get_by_role("link", name="Ver a los agentes en vivo").click()
+                expect(self.pg.locator("#titulo")).to_have_text("Una pregunta a Alba", timeout=15000)  # se ve lo último sin pedirlo
+                self.assertNotIn("ver=", self.pg.url)
+                self.pg.locator("#sala-obra .puerta").click()
+                self.sala("economia")
+                sim.click()
+                self.pg.wait_for_url("**/obra3d.html?describe=*")
+                volver = self.pg.get_by_role("link", name="Bunker: volver a los agentes")
+                volver.click(timeout=20000)
+                expect(self.pg.locator("body[data-lista=si]")).to_have_count(1, timeout=15000)
+                self.sala("economia")  # vuelve a la sala donde estaba
+                self.assertEqual(self.fallas, [])
+
+    def test_aprobar_y_simular_se_ve_tambien_en_la_oficina(self):
+        self.levantar()
+        self.b.correo("Pagaremos a 75 días.")
+        self.b.conversacion()  # el gerente decide en la vista de Alba, y al abrirla ella habla primero
+        for frase in ("¿Hago factoring o pongo caja propia?", "apruébalo", "sí", "simula 24 casas"):
+            self.b.decir(frase)
+        self.abrir(reduced_motion="reduce")
+        for sala in ("obra", "economia"):
+            expect(self.pg.locator("#simulacion")).to_have_attribute("href", "obra3d.html?describe=simula%2024%20casas", timeout=10000)
+            expect(self.pg.locator("#simulacion")).to_have_css("animation-name", "none")
+            expect(self.pg.locator("#ver-obra")).to_have_attribute("href", "obra3d.html?momento=rescate&decidido=1")
+            if sala == "obra":
+                self.pg.locator("#sala-obra .puerta").click()
+                self.sala("economia")
+
     def test_sin_datos_de_ejemplo_no_se_ofrece_el_correo(self):
         self.levantar(demo=False)
         self.abrir()
         self.pg.wait_for_timeout(1500)
-        expect(self.pg.locator("[data-rapida]:visible")).to_have_text(["¿Factoring o caja propia?"])
+        expect(self.pg.locator("[data-rapida]:visible")).to_have_text(["¿Factoring o caja propia?", "¿Cómo me afecta el alza de la TPM?"])
 
     def test_sin_movimiento_el_relato_cuenta_lo_mismo(self):
         self.levantar()

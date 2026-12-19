@@ -31,7 +31,6 @@ SIN_DATO = (
     (r"(?!.*\d)(?=.*\b(camara|cchc|inmobiliarias|industria|mercado)\b)(?=.*\bpag).*\b(demor|tard|atras)", "cuánto demoran en pagar las inmobiliarias. Los informes de la Cámara no traen ese número: tiene que salir de tus propios cobros"),
     (r"(?!.*\b(camara|cchc|plata|caja|sub\w*)\b)(?=.*\b(sueldo|salario|finiquito|planilla)s?\b).*\b(pag\w*|deb\w+|tengo|tenemos)\b", "tus sueldos por pagar: solo veo la caja completa de cada obra"),
     (r"(?=.*\b(he|hemos|mis?|tengo|llevo|llevamos|me quedan?|obras?|edificio|mall|proyecto)\b).*\b(vend\w*|ventas?)\b", "las ventas de tus proyectos. De la Cámara solo tengo las del país"),
-    (r".*\bbanco central\b", "la tasa del Banco Central, y no es la que te cobra tu banco. Dime cuánto te cotizaron al mes y lo recalculo, por ejemplo «el banco al 1,5 %»"),
     (r".*\bcuanto\b.*\b(debo|debemos|tengo|tenemos)\b.*\bbanco\b", "tu saldo ni tu deuda en el banco"),
     (r".*\bgobierno", "una comparación entre gobiernos. Los informes de la Cámara no la hacen"),
     (r".*\bdolar\b|.*\ba cuanto\b.*\buf\b", "el valor del dólar ni de la UF, y tampoco los proyecto"),
@@ -56,6 +55,12 @@ RESPALDO = (r"(?!.*\b(camara|cchc|mach)\b)(?=.*(\bde donde (sale|salen|salio|sal
             r"|\b(muestrame|mostrame|quiero ver|dejame ver|puedo ver|puedes mostrar\w*|cual es|tienes|hay) (el |la |los |las |un |una |algun |ese |esa )?(respaldo|fuente|frase|" + PAPEL + r")\b"
             r"|\b(que|como|donde|cuanto) (lo )?(dice|dicen|decia|pone|establece|fija|aparece)\b.*\b" + PAPEL + r"\b|\b(el|la|los|las) " + PAPEL + r" (que|cuanto|como) (dice|fija|pone)"
             r"|\bsegun (el|la|los|las|que) " + PAPEL + r"\b|\b(donde|quien) (lo )?(dice|sale|aparece|esta escrito)\b|^(el |y el |cual )?(respaldo|fuente)$))")
+# La TPM por su nombre, o «si sube el interés» sin decir cuál. La tasa del banco, del factoring o de un hipotecario es otra cosa.
+TPM = (r"\btpm\b|\btasa de politica monetaria\b|\bbanco central\b|^(?!.*\b(banco|factoring|linea|credito|prestamo|hipotecari\w+|viviendas?|camara|cchc|multas?|mora)\b)(?!.*\d)"
+       r"(?=.*\b(tasas?|interes(es)?)\b).*\b(sub\w+|alzas?|aument\w+)\b")
+# Lo mismo, pero por las ventas de vivienda: «¿se venderá menos por el alza?».
+TPM_VENTAS = (r"^(?!.*\b(camara|cchc|factur\w+|material\w*|sueldos?|dolar|acero|fierro|cemento|cobre|ipc|atras\w+)\b)(?=.*\b(vend\w+|ventas?|viviendas?|departamentos?)\b)"
+              r".*(\b(tpm|politica monetaria|banco central|tasas?|interes(es)?|hipotecari\w+)\b|\b(el|del|un|esta|este) alza\b)")
 # En orden: gana la primera que calza.
 REGLAS = (
     ("esperar", r"\bno\b.*\b(apr[ou]e?b|rechaz)\w*.*\b(todavia|aun|por ahora)\b|\b(todavia|aun) no\b.*\b(apr[ou]e?b|rechaz)|\bno (lo |la )?((voy a|quiero|pienso) (aprob|rechaz)|rechac|rechaz)"),
@@ -64,6 +69,8 @@ REGLAS = (
     ("rechazar", r"\b(rechaz(o|a|al[oa]|ar|arl[oa]|ado|emos)|no (lo |la |se )?aprueb\w+)\b"),
     ("aprobar", r"\b(aprueb(o|a|al[oa]|e|en)|aprobar(l[oa])?|aprobado)\b"),
     ("borradores", r"\bborrador(es)?\b"),
+    ("tpm_ventas", TPM_VENTAS),
+    ("tpm", TPM),
     ("sin_dato", "|".join(f"^(?:{p})" for p, _ in SIN_DATO)),
     ("detalle", "|".join(f"^(?:{p})" for _, p, _ in DETALLE)),
     ("financiamiento", FALTA_PLATA + "|" + PAGO_ENTERO + r"|factoring|caja propia|\blinea\b|\bcredito\b|\bbanco\b|financi|no (me|nos) (han )?pag|(me|nos) pag(an|aran|uen|aran)|aguant|\bprestamo\b|^(?=.*\b(pag|cobr)).*\bque (hago|me conviene|conviene)"),
@@ -244,7 +251,7 @@ def como(texto, tema):
 
 def temas_fuera(texto, tema):
     """Lo otro que preguntó en la misma frase y no se va a contestar."""
-    nombre = lambda x, t: detalle_de(x)[0] if t == "detalle" else {"financiamiento": "la caja y cómo financiarse", "macro": "lo que dice la Cámara", "obra": "cómo van las obras"}.get(t)
+    nombre = lambda x, t: detalle_de(x)[0] if t == "detalle" else {"financiamiento": "la caja y cómo financiarse", "macro": "lo que dice la Cámara", "tpm": "la tasa del Banco Central", "tpm_ventas": "las ventas", "obra": "cómo van las obras"}.get(t)
     trozos = re.split(r"[?.;]\s|\b(?:y|además|ademas|también|tambien)\b", texto)
     partes = [(p, por_reglas(p)) for p in trozos if len(trozos) > 1 and re.search(r"\b(como|cuant\w+|que|cual|cuando|vamos|estamos|hay|hago|conviene)\b", normal(p))]
     return [n for n in dict.fromkeys(nombre(p, t) for p, t in partes) if n and n != (tema and nombre(texto, tema))]

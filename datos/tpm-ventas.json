@@ -1,0 +1,16 @@
+{
+  "que_es": "Cuánto se movieron juntas la tasa hipotecaria y las ventas de vivienda nueva en Chile. Es un promedio del país: no prueba causa ni proyecta una obra.",
+  "hecho": "2026-12-19, durante el evento, con series públicas",
+  "periodo": {"desde": 2019, "hasta": 2025, "sin": [2020, 2021]},
+  "medida": "Cambio en 12 meses, mismo trimestre. Puntos de crecimiento anual de las ventas por cada punto que sube la tasa",
+  "tpm_a_ventas": {"puntos": -1.4, "rango": [-4.8, 2.0], "trimestres": 27, "sin_pandemia": false, "lectura": "El rango incluye cero: el efecto directo no se distingue"},
+  "tpm_a_hipotecaria": {"puntos": 0.1, "rango": [-0.01, 0.21], "trimestres": 27, "sin_pandemia": false, "lectura": "Débil"},
+  "hipotecaria_a_ventas": {"puntos": -15.3, "rango": [-22.3, -8.3], "trimestres": 19, "sin_pandemia": true, "lectura": "Es la que usa Alba. Con 2020 y 2021 da -16,2 y el rango incluye cero: sacarlos es una elección nuestra"},
+  "ejemplo_crecimiento_pct": 5,
+  "limites": ["Son pocos trimestres y se traslapan", "2022 todavía se compara con 2021", "El rango de 95 % cambia algo según cómo se corrija ese traslape"],
+  "fuentes": [
+    {"nombre": "CChC, informe MACh 69, anexo: ventas y tasas", "url": "https://cchc.cl/centro-de-informacion/reportes/indice-actividad-construccion-empleo"},
+    {"nombre": "CChC, informes nacionales de ventas inmobiliarias, 3T25 a 3T26", "url": "https://cchc.cl/centro-de-informacion/reportes/informe-ventas-inmobiliarias"},
+    {"nombre": "Banco Central de Chile: ventas de viviendas, usada para contrastar la serie", "url": "https://si3.bcentral.cl/Siete/ES/Siete/Cuadro/CAP_IND_SEC/MN_IND_SEC20/IS_CONS/IS61"}
+  ]
+}

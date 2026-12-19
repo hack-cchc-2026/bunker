@@ -1,17 +1,24 @@
 <!DOCTYPE html>
 <html lang="es-CL"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="data:,"><title>Bunker: los agentes en vivo</title><link rel="stylesheet" href="estilo.css"><link rel="stylesheet" href="mando.css"><link rel="stylesheet" href="agentes.css"></head><body class="mando vivo">
-<header><b>Bunker</b><a href="gerente.html">Vista del gerente</a><p class="ejemplo">Datos inventados</p></header>
+<link rel="icon" href="data:,"><title>Bunker: los agentes en vivo</title><link rel="stylesheet" href="estilo.css"><link rel="stylesheet" href="mando.css"><link rel="stylesheet" href="agentes.css"><link rel="stylesheet" href="recorrido.css"></head><body class="mando vivo">
+<header><b>Bunker</b><a id="ver-obra" href="obra3d.html?proyecto=t3" aria-label="Ver la obra en 3D"><span>Ver <span class="largo">la obra </span>en 3D</span></a><a class="entrada" href="gerente.html" aria-label="Volver a Alba"><span class="hoja" aria-hidden="true"></span><span><span class="largo">Volver a </span>Alba</span></a><a id="simulacion" href="obra3d.html" hidden>Simulación lista</a><p class="ejemplo"><span class="largo">Obra con </span>datos inventados</p></header>
 <main id="vivo">
-  <section id="oficina" aria-label="Oficina de los agentes"><canvas role="img" aria-label="Oficina dibujada, con un puesto por servicio. Lo que ocurre está escrito en el relato."></canvas><div id="etiquetas" aria-hidden="true"></div><p id="carga" class="cargando">Abriendo la oficina…</p></section>
+  <section id="oficina" aria-label="Oficina de los agentes, en dos salas">
+    <div class="sala" id="sala-obra"><canvas role="img" aria-label="Oficina dibujada, con un puesto por servicio. Lo que ocurre está escrito en el relato."></canvas><div class="etiquetas" aria-hidden="true"></div><button type="button" class="puerta"><span>Economía →</span></button></div>
+    <div class="sala" id="sala-economia"><canvas role="img" aria-label="Sala de Economía, dibujada. A la izquierda, Macro: el país y el mundo. A la derecha, Micro: tu mercado."></canvas><div class="etiquetas"></div><button type="button" class="puerta"><span>← Tu obra</span></button>
+      <p class="publica">Información pública, igual para todas las empresas. Los cinco agentes de la obra no entran aquí: solo Alba pasa a preguntar.</p>
+      <section id="ficha" aria-labelledby="ficha-titulo" hidden><button type="button" id="cerrar" aria-label="Cerrar la ficha">✕</button><h2 id="ficha-titulo"></h2><p id="ficha-frase"></p><dl></dl></section></div>
+    <div id="salas"><button id="repetir" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.3-4L3 9.5M3 4v5.5h5.5M4 13a8 8 0 0 0 14.3 4l2.7-2.5M21 20v-5.5h-5.5"/></svg><span>Ver de nuevo</span></button><button type="button" id="seguir" hidden>Seguir</button><!-- Aquí va «Ver exposición por partida», cuando su página esté en main. --></div>
+    <p id="carga" class="cargando">Abriendo la oficina…</p></section>
   <aside aria-label="Relato">
     <section id="rapidas" aria-labelledby="rapidas-titulo"><h2 id="rapidas-titulo">Preguntas rápidas</h2>
       <button type="button" data-rapida="correo" class="pri" hidden>¿Cómo está la obra si me pagan a 75 días?</button>
-      <button type="button" data-rapida="pregunta">¿Factoring o caja propia?</button><p id="aviso" role="status"></p></section>
+      <button type="button" data-rapida="pregunta">¿Factoring o caja propia?</button>
+      <button type="button" data-rapida="tpm">¿Cómo me afecta el alza de la TPM?</button><p id="aviso" role="status"></p></section>
     <div id="cabecera"><p id="ahora" role="status">Conectando…</p><h1 id="titulo">Los agentes en vivo</h1><p id="cuando"></p></div>
     <ol id="relato" tabindex="0" aria-label="Paso a paso"></ol>
-    <div id="pie"><p id="duracion" hidden></p><button id="repetir" type="button" disabled>Repetir lo último</button>
-    <p class="limite">Los cinco agentes son reglas en código y no hablan entre sí: todo pasa por el orquestador. Solo Alba puede usar IA, y solo para elegir el tema de una pregunta.</p></div>
+    <div id="pie"><p id="duracion" hidden></p>
+    <p class="limite">Los cinco agentes son reglas en código y no hablan entre sí: todo pasa por el orquestador. Solo Alba puede usar IA, y solo para elegir el tema de una pregunta. Economía no es un agente: es información pública, cargada con su fecha.</p></div>
   </aside>
 </main>
 <script type="module" src="agentes.js"></script></body></html>

@@ -4,7 +4,7 @@ import re
 from bunker_shared.cliente import FallaVecino
 from bunker_shared.contratos import en_palabras
 
-from . import borradores, dominio, entender, modelo, respaldo, simular
+from . import borradores, dominio, entender, modelo, respaldo, simular, tpm, vigencia
 
 AYUDA = "Puedo contarte cómo van tus obras, comparar factoring, banco y caja propia, o decirte qué dice el último informe de la Cámara. ¿Qué vemos?"
 
@@ -13,13 +13,13 @@ class Asistente:
     """`vecinos` trae avisos(), semaforo(), financiamiento(obra, cambios) y decidir(...). Va con la llave de la empresa: no puede más que ella."""
 
     def __init__(self, memoria, tenant, vecinos, informe):
-        self.m, self.tenant, self.v, self.informe = memoria, tenant, vecinos, informe
+        self.m, self.tenant, self.v, self.informe = memoria, tenant, vigencia.Testigo(vecinos), informe
         self.e = memoria.estado(tenant)
         self.fija, self.otras, self.cosa = None, [], None  # solo de este mensaje
         self.dijo, self.paso = None, {"como": "reglas", "tema": "seguimiento"}  # para el registro: lo que dijo y cómo entendió
 
     def _decir(self, texto, tarjeta=None):
-        m = self.m.anotar(self.tenant, "asistente", texto, tarjeta)
+        m = self.m.anotar(self.tenant, "asistente", vigencia.agregar(self.v, texto, tarjeta), tarjeta)
         if self.e["pendiente"]:
             self.e["pendiente"]["mensaje"] = m["id"]  # el «sí» vale solo para esta pregunta
         self.m.guardar(self.tenant, self.e)
@@ -122,7 +122,7 @@ class Asistente:
                 tema, self.cosa = "cosa", cosas[0]
         respuesta, tarjeta = self._tema(tema, texto)
         self.e["previa"] = [tema, texto]
-        self.e["ajeno"] = self.e["ultimo"] if tema in ("macro", "sin_dato") else None  # después de otro tema, «apruébalo» no tiene a qué referirse
+        self.e["ajeno"] = self.e["ultimo"] if tema in ("macro", "sin_dato", "tpm", "tpm_ventas") else None  # después de otro tema, «apruébalo» no tiene a qué referirse
         fuera = entender.temas_fuera(texto, tema) + [o["nombre"] for o in self.otras]
         return (f"Voy de a una cosa; me falta contestarte sobre {dominio.lista(fuera)}. {respuesta}" if fuera else respuesta), tarjeta
 
@@ -139,7 +139,7 @@ class Asistente:
             return None
         self.fija = next(iter(entender.obras_de(texto, self.v.semaforo())[0]), None)
         tema, antes = self.e.get("previa") or ["obra", texto]
-        return self.fija and self._tema(*([tema, antes] if tema in ("obra", "detalle", "financiamiento") else ["obra", texto]))
+        return self.fija and self._tema(*([tema, antes] if tema in ("obra", "detalle", "financiamiento", "tpm") else ["obra", texto]))
 
     def _obra(self, texto, semaforo):
         """(la obra de la que habla, o None; el nombre que dijo si no es suya). Si nombró varias, anota las que deja fuera."""
@@ -152,7 +152,7 @@ class Asistente:
         return (suyas[0] if suyas else None), desconocida
 
     def _tema(self, tema, texto, sigue=False):
-        if tema in ("financiamiento", "macro", "sin_dato", "obra", "detalle", "cosa"):
+        if tema in ("financiamiento", "macro", "tpm", "tpm_ventas", "sin_dato", "obra", "detalle", "cosa"):
             self.e["fuente"] = [tema, texto]  # por si después pregunta de dónde salió
         if tema in ("aprobar", "rechazar"):
             return self._pedir_decision(tema, texto)
@@ -164,6 +164,10 @@ class Asistente:
             return self._financiamiento(texto, sigue)
         if tema == "macro":
             return dominio.macro(entender.normal(texto), self.informe)
+        if tema == "tpm":
+            return tpm.contestar(self, texto)
+        if tema == "tpm_ventas":
+            return tpm.ventas(self.v.tpm(), self.v.tpm_ventas())
         if tema == "sin_dato":
             return f"No tengo {entender.lo_que_falta(texto)}.", None
         if tema in ("obra", "detalle", "cosa"):
@@ -176,6 +180,7 @@ class Asistente:
                 que, clave = self.cosa or entender.detalle_de(texto)
                 aqui = None if una or entender.por_todas(texto) else self._de_la_que_se_habla(semaforo)
                 respuesta, tarjeta, primero = dominio.detalle(que, clave, avisos, una, aqui)
+                self.v.miro(clave, una)
                 if aqui and primero and primero["obra_id"] != aqui["obra_id"]:  # lo hay, pero en otra: se sigue hablando de esta
                     self.e["ultimo"] = [aqui["obra_id"], ""]
                     return respuesta, tarjeta

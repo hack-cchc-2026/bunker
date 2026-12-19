@@ -153,7 +153,7 @@ def comparar(datos):
     sirven = sorted((o for o in opciones if o["alcanza"]), key=lambda o: (o["costo_clp"], ORDEN[o["id"]]))
     aguanta = dias_que_aguanta(p, datos)
     return {"dias_pactados": pago["dias_pactados"], "dias_avisados": pago["dias_avisados"], "equilibrio_dias": aguanta, "horizonte_meses": horizonte, "opciones": opciones,
-            "recomendada": sirven[0]["id"] if sirven else None, "tasa_equilibrio_pct": _tasa_que_empata(tarde, opciones, roja, horizonte),
+            "recomendada": sirven[0]["id"] if sirven else None, "tasa_equilibrio_pct": _tasa_que_empata(tarde, opciones, roja, horizonte), "tasa_linea_pct": linea["tasa_mensual_pct"],
             "por_que": _por_que(aguanta, pago["dias_avisados"], opciones, sirven), "con_responsabilidad": datos["factoring"]["con_responsabilidad"],
             "supuestos": _supuestos(datos)}
 

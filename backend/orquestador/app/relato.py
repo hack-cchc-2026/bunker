@@ -49,10 +49,10 @@ def de_revision(r, tiempos, inicio):
     return [*eventos, evento("orquestador", "fin", inicio=inicio, obra=obra)]
 
 
-def de_comparacion(r, obra, inicio):
-    """`r` es la comparación del agente de financiamiento, o la falla."""
+def de_comparacion(r, obra, inicio, tasa=None):
+    """`r` es la comparación del agente de financiamiento, o la falla. `tasa`: la de la línea, si se pidió otra."""
     if isinstance(r, FallaVecino):
         faltan = r.codigo in (409, 422)
         return evento("financiamiento", "comparo", "Faltan datos para comparar las salidas" if faltan else "No respondió", estado="duda" if faltan else "falla", inicio=inicio, obra=obra)
     elegida = next((o["nombre"] for o in r["opciones"] if o["id"] == r["recomendada"]), None)
-    return evento("financiamiento", "comparo", f"Con pago a {r['dias_avisados']} días: {elegida[0].lower() + elegida[1:] if elegida else 'ninguna salida alcanza'}", inicio=inicio, obra=obra)
+    return evento("financiamiento", "comparo", f"Con pago a {r['dias_avisados']} días{f' y la línea al {tasa:.2f} % mensual'.replace('.', ',') if tasa is not None else ''}: {elegida[0].lower() + elegida[1:] if elegida else 'ninguna salida alcanza'}", inicio=inicio, obra=obra)

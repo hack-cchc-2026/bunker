@@ -1,0 +1,45 @@
+// Los dos enlaces al 3D, iguales en la vista de Alba y en la oficina:
+// «Ver la obra en 3D» está siempre y siempre es el Edificio T3. «Simulación lista» aparece solo cuando Alba preparó una.
+const DESDE = 'bunker-desde';
+// La obra en 3D: solo hay simulación de esta obra y con estos plazos. Cada plazo nuevo necesita su archivo en pantalla/ y en la puerta.
+export const EN_3D = {obra_id: 'edificio', base: 75, plazos: [60, 75, 90]};
+export const ruta3d = (momento, dias) => EN_3D.plazos.includes(dias) ? `obra3d.html?${dias === EN_3D.base ? '' : `dias=${dias}&`}momento=${momento}` : '';
+export const DECIDIDO = 'rescate&decidido=1';
+// El cálculo que calza con lo que se aprueba: una prueba con otros días no sirve.
+export function calculoEn(vistos, a) {
+  if (a.confirmar !== 'aprobado') return null;
+  const texto = String(a.texto ?? ''), pesos = n => `$${String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '.')}`;
+  for (const m of [...vistos].reverse()) {
+    const f = m.tarjeta?.tipo === 'financiamiento' && m.tarjeta.datos.obra_id === a.obra_id ? m.tarjeta.datos : null, o = f?.opciones.find(x => x.id === f.recomendada);
+    if (o && texto.toLowerCase().includes(o.nombre.toLowerCase()) && (!o.costo_clp || texto.includes(pesos(o.costo_clp)))) return {f, o};
+  }
+  return null;
+}
+// Si ya se aprobó cómo cubrir la caja, abre la obra rescatada. Un aviso nuevo de Alba la vuelve a dejar por decidir. Pedir una simulación no la cambia.
+function rutaDeLaObra(vistos) {
+  let aviso = null, aprobado = null;
+  vistos.forEach((m, i) => {
+    if (m.de !== 'asistente') return;
+    const t = m.tarjeta, suya = t?.datos?.obra_id === EN_3D.obra_id;
+    if (t?.tipo === 'borradores' && aviso) aprobado = aviso;
+    else if (t?.tipo === 'financiamiento' && suya && vistos[i - 1]?.de !== 'gerente') aprobado = null;
+    aviso = t?.tipo === 'aviso' && suya && t.datos.confirmar === 'aprobado' ? t.datos : null;
+  });
+  return aprobado && ruta3d(DECIDIDO, calculoEn(vistos, aprobado)?.f.dias_avisados) || 'obra3d.html?proyecto=t3';
+}
+/** Pone al día los dos enlaces. La frase de la simulación sale de la conversación y solo viaja en la dirección. */
+export function enlacesAl3d(mensajes) {
+  document.querySelector('#ver-obra').href = rutaDeLaObra(mensajes);
+  const frase = mensajes.findLast(m => m.tarjeta?.tipo === 'simulacion')?.tarjeta.datos.frase, lista = document.querySelector('#simulacion');
+  if (frase) lista.href = `obra3d.html?describe=${encodeURIComponent(frase)}`;
+  lista.hidden = !frase;   // al aparecer, se ilumina
+}
+/** Anota desde dónde se fue al 3D, para poder volver ahí. */
+export function alIr3d(donde) {
+  document.addEventListener('click', e => { if (e.target.closest('a[href^="obra3d"]')) try { sessionStorage.setItem(DESDE, donde()); } catch { /* sin memoria, vuelve a Alba */ } });
+}
+/** Al revés: la dirección a la que se vuelve. Solo acepta las dos páginas propias. */
+export function volverDel3d() {
+  let d = null; try { d = sessionStorage.getItem(DESDE); } catch { /* vuelve a Alba */ }
+  return ['agentes.html', 'agentes.html#economia'].includes(d) ? [d, 'volver a los agentes'] : ['gerente.html', 'volver a Alba'];
+}
