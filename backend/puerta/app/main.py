@@ -17,7 +17,9 @@ app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost
 PANTALLA = Path(__file__).resolve().parents[3] / "pantalla"
 CORREO = Path(__file__).resolve().parent.parent / "correo-ejemplo.json"
 ARCHIVOS = {"gerente.html", "gerente.js", "gerente-datos.js", "gerente-ejemplo.json", "gerente.css", "estilo.css", "mando.css", "avisos.css",
-            "barlow-400.woff2", "barlow-600.woff2", "barlow-condensed-700.woff2"}
+            "barlow-400.woff2", "barlow-600.woff2", "barlow-condensed-700.woff2",
+            "obra3d.html", "obra3d.css", "obra3d.js", "obra3d-escena.js", "obra3d-datos.json",
+            "obra3d/three.module.min.js", "obra3d/three.core.min.js", "obra3d/LICENSE"}
 REGLAS = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
 
 
@@ -91,7 +93,7 @@ def inicio():
     return RedirectResponse("/gerente.html")
 
 
-@app.get("/{archivo}", include_in_schema=False)
+@app.get("/{archivo:path}", include_in_schema=False)
 def archivo(archivo: str):
     if archivo not in ARCHIVOS:
         raise HTTPException(404, "No existe")

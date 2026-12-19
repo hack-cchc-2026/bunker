@@ -70,3 +70,4 @@
 
 @media(max-width:980px){#correo,#correo.hay{grid-template-columns:minmax(0,1fr);padding:16px 18px;flex-wrap:wrap}#correo button,#correo [data-plegar]{min-height:44px}.carta{padding:0;margin:0}.leyo,#correo.plegado .leyo{max-width:none}#correo.hay{gap:10px}#correo.plegado .sobre{display:none}#nuevo{position:fixed;inset:12px auto auto 50%;transform:translateX(-50%);z-index:3;min-height:44px;width:max-content;max-width:calc(100vw - 36px);box-shadow:0 6px 24px #000a}#carta{max-height:none}}
 @media(prefers-reduced-motion:reduce){#correo.hay,.obras .cambio,.obras .cambio i,.pensando i{animation:none}}
+.mando>header>a[href="obra3d.html"]{color:var(--ok);font:600 17px/44px B,Arial;margin-left:auto;margin-right:20px}
