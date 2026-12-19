@@ -316,6 +316,12 @@ class Obra(unittest.TestCase):
                     self.assertLessEqual(self.pg.evaluate("document.documentElement.scrollWidth"), ancho)
                     fuera = self.pg.evaluate("""w => [...document.querySelectorAll('main :is(b,small,p,span,button,output)')].filter(e => { const c = e.getBoundingClientRect(); return c.width && (c.left < -1 || c.right > w + 1); }).map(e => e.id || e.textContent)""", ancho)
                     self.assertEqual(fuera, [])
+                    topan = self.pg.evaluate("""() => {
+                      const r = document.createRange(), caja = s => { const e = document.querySelector(s); if (!e || !e.offsetWidth) return null; if (s !== '#frase') return e.getBoundingClientRect(); r.selectNodeContents(e); return r.getBoundingClientRect(); };
+                      const partes = ['#frase', '#mandos', '#claves', '#lado', '#linea', '#caja', '#gantt', '#quien'].map(s => [s, caja(s)]).filter(x => x[1]), aire = 8;
+                      return partes.flatMap(([a, p], i) => partes.slice(i + 1).filter(([, q]) => p.left < q.right + (innerWidth > 900 ? aire : 0) && q.left < p.right + (innerWidth > 900 ? aire : 0) && p.top < q.bottom - 1 && q.top < p.bottom - 1).map(([b]) => a + ' con ' + b));
+                    }""")
+                    self.assertEqual(topan, [])
                     if ancho == 1920:
                         chico = self.pg.evaluate("""[...document.querySelectorAll('main *')].filter(e => e.offsetWidth > 1 && [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()) && !e.closest('.oculto') && parseFloat(getComputedStyle(e).fontSize) < 23.9).map(e => e.id || e.textContent)""")
                         self.assertEqual(chico, [])
