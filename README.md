@@ -7,6 +7,8 @@ HACK 2026 CChC, track 3: agentes para la cadena de valor.
 ## El problema
 Una constructora paga sueldos y materiales cada mes, pero cobra después. Si quien le paga se atrasa, puede quedarse sin caja aunque la obra deje ganancia.
 
+En 2024 quebraron 101 constructoras en Chile y otras 11 pidieron reorganizarse, según [Meganoticias](https://www.meganoticias.cl/nacional/472756-crisis-en-la-construccion-2024-inmobiliarias-en-quiebra-reorganizacion-pdp-14-01-2025.html). La nota no dice cuántas fueron por pagos atrasados.
+
 ## La demo: faltan $315 millones
 Un edificio **inventado** de 80 departamentos, visto por la constructora que lo construye.
 
@@ -99,9 +101,17 @@ Parte en modo demostración, sin clave. Para entrar con correo y clave, y que ca
 - No se ha probado en una empresa real.
 
 ## Pruebas
-`python -m unittest` dentro de `api/`, `motor/`, `agentes/`, `modelo/`, `riesgo/`, `alba/`, `scripts/` y `casos/`. Las de `api/` y `agentes/` necesitan PostgreSQL y [una base aparte](docs/instalacion.md#correr-las-pruebas).
+| Qué se comprueba | Dónde |
+|---|---|
+| La demo completa da las cifras de este README | `pruebas/test_demo.py` |
+| Una empresa no puede ver ni cambiar lo de otra | `pruebas/test_empresas.py` |
+| Si un cobro vence, la revisión diaria avisa sin que nadie pregunte | `pruebas/test_vencido.py` |
+| Dos cálculos hechos por separado llegan a los mismos $315 millones | `scripts/test_cifras.py` |
+| La IA lee 41 correos inventados y redacta 4 mensajes. Usa el modelo real y se corre aparte: [resultados y límites](agentes/README.md) | `agentes/evaluar.py` |
+
+**Cómo correrlas.** `python -m unittest` dentro de `api/`, `motor/`, `agentes/`, `modelo/`, `riesgo/`, `alba/`, `scripts/` y `casos/`. Las de `api/` y `agentes/` necesitan PostgreSQL y [una base aparte](docs/instalacion.md#correr-las-pruebas).
 
 `python -m unittest discover -s pruebas`, desde la raíz, recorre la demo completa con su propia base. También intenta cruzar de una empresa a otra.
 
 ## Qué existía antes del evento
-Está en [DECLARACION.md](DECLARACION.md).
+Investigación propia y un README de 5 líneas, sin código de la solución. El detalle, con lo que descartamos, está en [DECLARACION.md](DECLARACION.md).
