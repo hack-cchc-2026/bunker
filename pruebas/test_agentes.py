@@ -366,7 +366,8 @@ class Oficina(unittest.TestCase):
                 expect(self.pg.locator("#hilo .alba").first).to_be_visible(timeout=15000)
                 expect(sim).to_be_visible()
                 self.assertEqual(sim.get_attribute("href"), destino)
-                self.assertEqual([round(lugar[k]) for k in "xy"], [round(obra.bounding_box()[k]) for k in "xy"])  # siempre en el mismo lugar
+                for k in "xy":  # en el mismo lugar del encabezado: cada vista tiene su propio margen
+                    self.assertAlmostEqual(lugar[k], obra.bounding_box()[k], delta=20)
                 self.assertLessEqual(self.pg.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
                 self.pg.get_by_role("link", name="Ver a los agentes en vivo").click()
                 expect(self.pg.locator("#titulo")).to_have_text("Una pregunta a Alba", timeout=15000)  # se ve lo último sin pedirlo
@@ -384,6 +385,7 @@ class Oficina(unittest.TestCase):
     def test_aprobar_y_simular_se_ve_tambien_en_la_oficina(self):
         self.levantar()
         self.b.correo("Pagaremos a 75 días.")
+        self.b.conversacion()  # el gerente decide en la vista de Alba, y al abrirla ella habla primero
         for frase in ("¿Hago factoring o pongo caja propia?", "apruébalo", "sí", "simula 24 casas"):
             self.b.decir(frase)
         self.abrir(reduced_motion="reduce")
