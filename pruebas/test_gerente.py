@@ -313,6 +313,8 @@ class Vista(unittest.TestCase):
         self.ir("?ejemplo=borradores")
         botones = self.pg.locator("[data-copiar]")
         expect(botones).to_have_count(3)
+        expect(self.pg.locator("#correo.hay")).to_be_visible()
+        self.pg.wait_for_timeout(500)  # el correo aparece después y achica la conversación
         caja = self.pg.evaluate("document.querySelector('#escribir').getBoundingClientRect().top")
         for x in (*botones.all(), *self.pg.locator(".t-borradores dl").all()):
             donde = x.bounding_box()

@@ -6,7 +6,7 @@
     "nombre": "Edificio T3",
     "color": "rojo",
     "razon": "1 aviso crítico por decidir. Primero: Faltará caja: en el peor mes faltan $314.900.000",
-    "revisada_al": "2026-12-19T18:37:38.009869+00:00",
+    "revisada_al": "2026-12-19T18:43:55.614582+00:00",
     "datos_al": "2026-12-19T09:00:00-03:00",
     "por_decidir": 6,
     "escalados": 0
@@ -16,7 +16,7 @@
     "nombre": "Mall Poniente",
     "color": "amarillo",
     "razon": "1 aviso por decidir; 1 aviso para saber",
-    "revisada_al": "2026-12-19T18:37:36.705282+00:00",
+    "revisada_al": "2026-12-19T18:43:54.270789+00:00",
     "datos_al": "2026-12-19T09:00:00-03:00",
     "por_decidir": 1,
     "escalados": 0
@@ -26,7 +26,7 @@
     "nombre": "Edificio Norte",
     "color": "verde",
     "razon": "Se revisó completa y no hay nada abierto",
-    "revisada_al": "2026-12-19T18:37:36.484103+00:00",
+    "revisada_al": "2026-12-19T18:43:54.097904+00:00",
     "datos_al": "2026-12-19T09:00:00-03:00",
     "por_decidir": 0,
     "escalados": 0
@@ -37,7 +37,7 @@
     "id": 1,
     "de": "asistente",
     "texto": "Te van a faltar $314,9 millones en Edificio T3. Tu caja aguanta que te paguen hasta a 56 días y el pago viene a 75. Te toca una decisión. ¿Vemos las salidas?",
-    "cuando": "2026-12-19T18:37:39.034407+00:00",
+    "cuando": "2026-12-19T18:43:56.652616+00:00",
     "tarjeta": {
      "tipo": "financiamiento",
      "datos": {
@@ -164,14 +164,14 @@
     "id": 2,
     "de": "gerente",
     "texto": "¿Hago factoring o pongo caja propia?",
-    "cuando": "2026-12-19T18:37:39.048972+00:00",
+    "cuando": "2026-12-19T18:43:56.666327+00:00",
     "tarjeta": null
    },
    {
     "id": 3,
     "de": "asistente",
     "texto": "En Edificio T3, ni caja propia ni solo factoring: combina la línea del banco y factoring, cediendo 2 estados de pago. De lo que comparé, es lo que menos cuesta: $39,4 millones en 10 meses, con tasas supuestas. Antes pide un calendario de pago, que no cuesta. Ojo: si el cliente no paga, hay que devolver el adelanto.",
-    "cuando": "2026-12-19T18:37:40.099614+00:00",
+    "cuando": "2026-12-19T18:43:57.679936+00:00",
     "tarjeta": {
      "tipo": "financiamiento",
      "datos": {
@@ -322,7 +322,7 @@
     "nombre": "Edificio T3",
     "color": "amarillo",
     "razon": "4 avisos por decidir; 1 aviso para saber",
-    "revisada_al": "2026-12-19T18:37:36.276882+00:00",
+    "revisada_al": "2026-12-19T18:43:53.946008+00:00",
     "datos_al": "2026-12-19T09:00:00-03:00",
     "por_decidir": 4,
     "escalados": 0
@@ -332,7 +332,7 @@
     "nombre": "Mall Poniente",
     "color": "amarillo",
     "razon": "1 aviso por decidir; 1 aviso para saber",
-    "revisada_al": "2026-12-19T18:37:36.705282+00:00",
+    "revisada_al": "2026-12-19T18:43:54.270789+00:00",
     "datos_al": "2026-12-19T09:00:00-03:00",
     "por_decidir": 1,
     "escalados": 0
@@ -342,7 +342,7 @@
     "nombre": "Edificio Norte",
     "color": "verde",
     "razon": "Se revisó completa y no hay nada abierto",
-    "revisada_al": "2026-12-19T18:37:36.484103+00:00",
+    "revisada_al": "2026-12-19T18:43:54.097904+00:00",
     "datos_al": "2026-12-19T09:00:00-03:00",
     "por_decidir": 0,
     "escalados": 0
@@ -361,11 +361,11 @@
     "de": "Pagos de la inmobiliaria (ejemplo inventado)",
     "asunto": "Edificio T3: cambio en el plazo de pago",
     "texto": "Estimados:\n\nDesde este mes pagaremos los estados de pago del Edificio T3 a 75 días corridos, no a 30. Incluye los ya presentados.\n\nSaludos.",
-    "id": "e340707d-5143-4cbc-97c5-718784097b89",
+    "id": "ec654c5c-b687-47a7-a4bb-3120500a6b85",
     "leido": true,
     "dias_avisados": 75,
     "motivo": "Pagarán a 75 días",
-    "recibido": "2026-12-19T15:37:36.759944-03:00"
+    "recibido": "2026-12-19T15:43:54.321843-03:00"
    }
   ]
  },
@@ -378,11 +378,11 @@
     "de": "Pagos de la inmobiliaria (ejemplo inventado)",
     "asunto": "Edificio T3: cambio en el plazo de pago",
     "texto": "Estimados:\n\nVamos a cambiar el calendario de pagos. Les contaremos los detalles más adelante.\n\nSaludos.",
-    "id": "35f487e8-47d0-4950-b72f-8c104f5e6528",
+    "id": "d6651188-7bdc-49d7-8979-8835b576712e",
     "leido": false,
     "dias_avisados": null,
     "motivo": "No queda claro: lo revisa una persona",
-    "recibido": "2026-12-19T15:37:44.440644-03:00"
+    "recibido": "2026-12-19T15:44:01.831628-03:00"
    }
   ]
  },
@@ -394,7 +394,7 @@
     "nombre": "Edificio T3",
     "color": "rojo",
     "razon": "Ya decidiste. Falta la respuesta de la inmobiliaria",
-    "revisada_al": "2026-12-19T18:37:38.009869+00:00",
+    "revisada_al": "2026-12-19T18:43:55.614582+00:00",
     "datos_al": "2026-12-19T09:00:00-03:00",
     "por_decidir": 5,
     "escalados": 0
@@ -404,7 +404,7 @@
     "nombre": "Mall Poniente",
     "color": "amarillo",
     "razon": "1 aviso por decidir; 1 aviso para saber",
-    "revisada_al": "2026-12-19T18:37:36.705282+00:00",
+    "revisada_al": "2026-12-19T18:43:54.270789+00:00",
     "datos_al": "2026-12-19T09:00:00-03:00",
     "por_decidir": 1,
     "escalados": 0
@@ -414,7 +414,7 @@
     "nombre": "Edificio Norte",
     "color": "verde",
     "razon": "Se revisó completa y no hay nada abierto",
-    "revisada_al": "2026-12-19T18:37:36.484103+00:00",
+    "revisada_al": "2026-12-19T18:43:54.097904+00:00",
     "datos_al": "2026-12-19T09:00:00-03:00",
     "por_decidir": 0,
     "escalados": 0
@@ -426,11 +426,11 @@
     "de": "Pagos de la inmobiliaria (ejemplo inventado)",
     "asunto": "Edificio T3: cambio en el plazo de pago",
     "texto": "Estimados:\n\nDesde este mes pagaremos los estados de pago del Edificio T3 a 75 días corridos, no a 30. Incluye los ya presentados.\n\nSaludos.",
-    "id": "e340707d-5143-4cbc-97c5-718784097b89",
+    "id": "ec654c5c-b687-47a7-a4bb-3120500a6b85",
     "leido": true,
     "dias_avisados": 75,
     "motivo": "Pagarán a 75 días",
-    "recibido": "2026-12-19T15:37:36.759944-03:00"
+    "recibido": "2026-12-19T15:43:54.321843-03:00"
    }
   ],
   "mas": [
@@ -438,14 +438,14 @@
     "id": 4,
     "de": "gerente",
     "texto": "apruébalo",
-    "cuando": "2026-12-19T18:37:41.155910+00:00",
+    "cuando": "2026-12-19T18:43:58.688955+00:00",
     "tarjeta": null
    },
    {
     "id": 5,
     "de": "asistente",
-    "texto": "Combinar la línea del banco y factoring en Edificio T3: $39,4 millones, solo si no aceptan un calendario de pago. No he visto el contrato de la línea: confirma con el banco que ceder facturas no la suspende. Si dices sí, también confirmas el correo del 19-12-2026, que nadie ha confirmado. Lo registro a tu nombre y te dejo los borradores, sin enviar ni pagar nada: ¿confirmas?",
-    "cuando": "2026-12-19T18:37:42.182964+00:00",
+    "texto": "Combinar la línea del banco y factoring en Edificio T3: $39,4 millones, solo si no aceptan un calendario de pago. Si el cliente no paga, hay que devolver el adelanto. No he visto el contrato de la línea: confirma con el banco que ceder facturas no la suspende. Si dices sí, también confirmas el correo del 19-12-2026, que nadie ha confirmado. Lo registro a tu nombre y te dejo los borradores, sin enviar ni pagar nada: ¿confirmas?",
+    "cuando": "2026-12-19T18:43:59.748007+00:00",
     "tarjeta": {
      "tipo": "aviso",
      "datos": {
@@ -460,8 +460,8 @@
       "para": "Gerente general",
       "estado": "por_decidir",
       "escalado_a": null,
-      "decidir_antes_de": "2026-12-20T18:37:37.996771+00:00",
-      "datos_al": "2026-12-19T15:37:36-03:00",
+      "decidir_antes_de": "2026-12-20T18:43:55.591915+00:00",
+      "datos_al": "2026-12-19T15:43:54-03:00",
       "huella": "3843342a194ae432329821509b0532be59cd9b8bca1f9f85e4b081f038043c59",
       "puedes_decidir": true,
       "confirmar": "aprobado",
@@ -473,14 +473,14 @@
     "id": 6,
     "de": "gerente",
     "texto": "sí",
-    "cuando": "2026-12-19T18:37:42.187713+00:00",
+    "cuando": "2026-12-19T18:43:59.752826+00:00",
     "tarjeta": null
    },
    {
     "id": 7,
     "de": "asistente",
     "texto": "Quedó aprobado y registrado, y te dejé los borradores para la inmobiliaria, la empresa de factoring y el banco. No envié nada. Parte por la inmobiliaria: lo demás es por si no acepta.",
-    "cuando": "2026-12-19T18:37:43.245170+00:00",
+    "cuando": "2026-12-19T18:44:00.789945+00:00",
     "tarjeta": {
      "tipo": "borradores",
      "datos": [

@@ -309,6 +309,8 @@ async function refrescar(primera) {
 }
 const alDia = primera => vuelta = vuelta.then(() => refrescar(primera));
 new ResizeObserver(() => document.body.style.setProperty('--caja', `${$('#escribir').offsetHeight}px`)).observe($('#escribir'));   // en el celular la caja va fija: el hilo termina más arriba
+// Si el correo aparece o se pliega, la conversación cambia de alto: lo último de Alba se vuelve a acomodar, salvo que la persona se haya movido.
+new ResizeObserver(() => { if (propio() && destino !== null && Math.abs($('#hilo').scrollTop - destino) < 8) mostrarUltimo(true); }).observe($('#hilo'));
 const CADA = 4000;   // por si llega un correo o Alba tiene algo nuevo que decir
 async function vigilar() { if (!document.hidden && !ocupada && !llegando) await alDia(); setTimeout(vigilar, CADA); }
 ofreceCorreo().then(si => { ofrece = si; if (llegados) verCorreo(); }, () => {});
