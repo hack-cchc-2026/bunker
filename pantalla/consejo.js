@@ -160,8 +160,8 @@ function formDecision(p) {
     ${propia ? `<label for="mensaje">Mensaje para ${DESTINO[elegida]}. Puedes corregirlo</label><textarea id="mensaje" maxlength="2000" required>${esc(corregido ?? p.mensaje)}</textarea>`
       : elegida ? `<p>Elegiste otra opción. Al aprobar, el agente redacta el mensaje para ${DESTINO[elegida]} y podrás leerlo antes de enviarlo.</p>` : '<p>Ninguna opción alcanza por sí sola. Elige una o rechaza.</p>'}</div>
     <div>${campoNombre}<label for="motivo">Motivo (obligatorio si rechazas)</label><input id="motivo" maxlength="300">
-    <div class="botones"><button class="pri" value="aprobar" ${elegida ? '' : 'disabled'}>Aprobar esta opción</button><button value="rechazar">Rechazar todo</button></div>
-    <p><small>Aprobar no envía nada ni cambia la proyección. Eso ocurre cuando confirmes la respuesta.</small></p></div></form></section>`;
+    <div class="botones"><button class="pri" value="aprobar" ${elegida && !cajaCambio(aviso) ? '' : 'disabled'}>Aprobar esta opción</button><button value="rechazar">Rechazar todo</button></div>
+    <p>${cajaCambio(aviso) ? '<b>La caja cambió después de esta propuesta, así que ya no se puede aprobar.</b> Calcula de nuevo aquí abajo.' : '<small>Aprobar no envía nada ni cambia la proyección. Eso ocurre cuando confirmes la respuesta.</small>'}</p></div></form></section>`;
 }
 function formRespuesta(p) {
   return `<section class="panel"><h2>Mensaje listo para ${DESTINO[p.opcion]}</h2><div class="firma"><div><p class="borrador">${esc(p.mensaje)}</p>
@@ -222,7 +222,7 @@ function pintar() {
       + (fija && !listo ? `<div class="ancho">${formRespuesta(p)}</div>` : '')
       + `<div class="ancho mesa">${lista(p, fija)}<div class="vista"><div id="veredicto" aria-live="polite">${veredicto(p)}</div><div id="curvas">${curvas(p)}</div></div></div>
       <div class="ancho">${listo ? formEvento('¿Volvió a cambiar el plazo?', 'Calcular de nuevo') : fija ? '' : `<div id="accion">${formDecision(p)}</div>`}
-      ${listo || (fija && !cajaCambio(aviso)) ? '' : `<details class="otra" ${fija ? 'open' : ''}><summary>¿Cambió el plazo o la caja? Calcular de nuevo</summary>${formEvento('Reemplazar esta propuesta', 'Calcular de nuevo', p.evento.dias_pago)}</details>`}</div>`;
+      ${listo || (fija && !cajaCambio(aviso)) ? '' : `<details class="otra" ${cajaCambio(aviso) ? 'open' : ''}><summary>¿Cambió el plazo o la caja? Calcular de nuevo</summary>${formEvento('Reemplazar esta propuesta', 'Calcular de nuevo', p.evento.dias_pago)}</details>`}</div>`;
   }
   activar(); document.querySelectorAll('[data-n]').forEach(contar);
 }
@@ -293,7 +293,7 @@ $('#consejo').onsubmit = ev => {
 };
 
 function falla(e) { $('#error').hidden = false; $('#error').textContent = e.message === 'Failed to fetch' ? 'No hay conexión con Bunker. Revisa los puertos 19005 y 19007 y recarga.' : e.message; scrollTo(0, 0); }
-const estadoDe = a => a && `${a.id} ${a.propuesta.seguimiento} ${a.propuesta.seguimiento === 'espera_respuesta' && cajaCambio(a)}`;
+const estadoDe = a => a && `${a.id} ${a.propuesta.seguimiento} ${cajaCambio(a)}`;
 async function cargar(soloSiCambio) {
   const id = encodeURIComponent(OBRA), previo = obra && estadoDe(aviso);
   const [o, caja, avisos, obras, cobros] = await Promise.all([pedir(`${API}/proyectos/${id}`), pedir(`${API}/proyectos/${id}/caja`), pedir(`${AGENTES}/avisos?proyecto=${id}`), pedir(`${API}/proyectos`),

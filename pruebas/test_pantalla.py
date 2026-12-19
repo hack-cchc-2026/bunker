@@ -206,6 +206,21 @@ class Pantalla(ConServicios):
         self.curvas(pg, "La caja de tu empresa", ROJO=("Pago a 75 días, sin actuar", A_75), VERDE=("Proyección vigente", A_30))
         self.saldo(self.caja(), 419)
 
+    def test_si_la_caja_cambio_no_deja_aprobar(self):
+        pg = self.abrir()
+        self.dias_a_mano(pg)
+        pg.fill("#persona", "Gerencia")
+        self.cerrar_mes()  # otra persona cierra diciembre mientras esta mira la propuesta
+        pg.click("button[value=aprobar]")
+        for _ in range(2):
+            self.ve(pg.locator("#decidir"), "La caja cambió después de esta propuesta")
+            expect(pg.locator("button[value=aprobar]")).to_be_disabled()
+            pg.check("input[value=linea]")  # cambiar de opción no lo habilita
+            expect(pg.locator("button[value=aprobar]")).to_be_disabled()
+            pg.reload()  # y tampoco recargar
+        pg.click("details.otra #evento button")
+        expect(pg.locator("button[value=aprobar]")).to_be_enabled()
+
     def test_en_el_celular_nada_se_sale(self):
         pg = self.abrir(390, 844)
         self.dias_a_mano(pg)
