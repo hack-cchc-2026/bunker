@@ -72,6 +72,6 @@ Hoy funcionan la primera, la tercera y la última; falta la del peor mes que no 
 
    - `modelo/`, `motor/` y el Consejero dan los mismos $315 millones, calculados por separado en `modelo/` y `motor/`.
    - Enero supone que el estado de pago de diciembre también se paga a 75 días. Si ese se paga a 30, el primer mes sin caja es febrero; el monto no cambia.
-   - Si la constructora traspasa todo el atraso, se salva (peor saldo +$241 millones), pero al contratista eléctrico le faltan $62 millones en marzo; sin traspaso su mínimo es +$21 millones.
+   - Si la constructora traspasa todo el atraso, se salva (peor saldo +$239 millones), pero al contratista eléctrico le faltan $62 millones en marzo; sin traspaso su mínimo es +$21 millones.
    - Son cifras de un edificio ficticio, con supuestos sin validar.
 2. **Validar con mentores el sábado:** plazo real de pago, si se traspasa el atraso y quién decide en la constructora.
