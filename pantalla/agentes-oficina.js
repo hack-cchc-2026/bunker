@@ -283,10 +283,10 @@ export async function oficina(canvas, etiquetas, {quieto = false, ritmo = 1, sal
       g.save(); g.transform(1, m.x < 0 ? -.5 : .5, 0, 1, m.x, Math.abs(m.x) / 2 - 72);
       g.fillStyle = '#1a1426'; g.fillRect(0, 0, 94, 62); g.fillStyle = m.prendido ? '#12344a' : '#0b1822'; g.fillRect(2, 2, 90, 58);
       g.strokeStyle = m.prendido ? m.tono : '#52616a'; g.lineWidth = m.prendido ? 2 : 1; g.strokeRect(1.5, 1.5, 91, 59);
-      for (const [texto, y, alto, color, fuerte] of [[m.titulo, 12, 9, m.tono], ...m.lineas]) { g.fillStyle = color ?? '#b8cccf'; g.font = `${fuerte ? 700 : 600} ${alto}px "${fuerte ? 'Barlow Condensed' : 'Barlow'}", sans-serif`; g.fillText(texto, 7, y, 82); }
+      for (const [texto, y, alto, color, fuerte] of [[m.titulo, 12, 9, m.tono], ...m.lineas]) { g.fillStyle = color ?? '#b8cccf'; g.font = `${fuerte ? 700 : 600} ${alto}px ${fuerte ? 'BC' : 'B'}, sans-serif`; g.fillText(texto, 7, y, 82); }
       g.restore();
     }
-    for (const c of carteles) { g.save(); g.transform(1, c.x < 0 ? -.5 : .5, 0, 1, c.x, Math.abs(c.x) / 2 - 76); g.fillStyle = '#2b2a33'; g.font = '700 9.5px "Barlow Condensed", sans-serif'; g.fillText(c.texto, 0, 0, 196); g.restore(); }
+    for (const c of carteles) { g.save(); g.transform(1, c.x < 0 ? -.5 : .5, 0, 1, c.x, Math.abs(c.x) / 2 - 76); g.fillStyle = '#2b2a33'; g.font = '700 9.5px BC, sans-serif'; g.fillText(c.texto, 0, 0, 196); g.restore(); }
   }
   let visible = true;
   function dibujar() {

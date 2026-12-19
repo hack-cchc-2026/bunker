@@ -204,6 +204,8 @@ class Oficina(unittest.TestCase):
             with self.subTest(ancho=ancho):
                 self.abrir(ancho, alto)
                 self.sala("obra")
+                for puerta in self.pg.locator(".puerta").all():  # el botón no tapa la puerta dibujada
+                    self.assertEqual(puerta.evaluate("e => getComputedStyle(e).backgroundColor"), "rgba(0, 0, 0, 0)")
                 ida, vuelta = self.pg.locator("#sala-obra .puerta"), self.pg.locator("#sala-economia .puerta")
                 parte = time.monotonic()
                 ida.click()
