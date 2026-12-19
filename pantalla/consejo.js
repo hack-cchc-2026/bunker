@@ -9,7 +9,7 @@ const ROJO = '#c2410c', VERDE = '#008066', GRIS = '#6b7a75';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
 const plata = n => `${Math.round(n) < 0 ? '−' : ''}$${Math.abs(Math.round(n)).toLocaleString('es-CL')} M`;
-let obra, aviso, elegida, ocupado = false;
+let obra, aviso, elegida, corregido = null, ocupado = false;   // corregido: mensaje que la persona editó
 
 async function pedir(url, cuerpo) {
   const r = await fetch(url, cuerpo && {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(cuerpo)});
@@ -69,7 +69,7 @@ const campoNombre = '<label for="persona">Tu nombre</label><input id="persona" r
 function formDecision(p) {
   const propia = elegida && elegida === p.opcion;
   return `<section class="panel"><h2>Tu decisión</h2><form id="decidir">
-    ${propia ? `<label for="mensaje">Mensaje para ${DESTINO[elegida]}. Puedes corregirlo</label><textarea id="mensaje" maxlength="2000" required>${esc(p.mensaje)}</textarea>`
+    ${propia ? `<label for="mensaje">Mensaje para ${DESTINO[elegida]}. Puedes corregirlo</label><textarea id="mensaje" maxlength="2000" required>${esc(corregido ?? p.mensaje)}</textarea>`
       : elegida ? `<p>Elegiste otra opción. Al aprobar, el agente redacta el mensaje para ${DESTINO[elegida]} y podrás leerlo antes de enviarlo.</p>` : '<p>Ninguna opción alcanza por sí sola. Elige una o rechaza.</p>'}
     ${campoNombre}<label for="motivo">Motivo (obligatorio si rechazas)</label><input id="motivo" maxlength="300">
     <div class="botones"><button class="pri" value="aprobar" ${elegida ? '' : 'disabled'}>Aprobar esta opción</button><button value="rechazar">Rechazar todo</button></div>
@@ -80,9 +80,9 @@ function formRespuesta(p) {
     <button id="copiar" type="button">Copiar mensaje</button><p>Aprobó <b>${esc(aviso.decidido_por)}</b>. Envíalo tú y anota aquí qué respondieron.</p>
     <form id="responder">${campoNombre}<div class="botones"><button class="pri" value="si">Aceptaron</button><button value="no">No aceptaron</button></div></form></section>`;
 }
-function formEvento(texto, boton) {
+function formEvento(texto, boton, dias = 75) {
   return `<section class="panel"><h2>${texto}</h2><form id="evento"><label for="dias">¿A cuántos días avisó que pagará la inmobiliaria?</label>
-    <input class="dias" id="dias" type="number" min="1" max="365" value="75" required><button class="pri">${boton}</button></form></section>`;
+    <input class="dias" id="dias" type="number" min="1" max="365" value="${dias}" required><button class="pri">${boton}</button></form></section>`;
 }
 
 function pintar() {
@@ -97,19 +97,23 @@ function pintar() {
     const titulo = listo ? 'Acuerdo aplicado a la proyección' : fija ? 'Esperando la respuesta' : `Falta caja desde ${esc(s.sin_caja)}`;
     main.innerHTML = `<div><h1>${titulo}</h1><p>${listo ? `${esc(p.opciones.find(o => o.id === p.opcion)?.nombre)}. Lo aprobó <b>${esc(aviso.decidido_por)}</b>. La respuesta la anotó <b>${esc(p.respuesta?.persona)}</b>.` : esc(aviso.mensaje)}</p></div>
       <div class="dos" id="curvas">${curvas(p)}</div>${lista(p, fija)}
-      ${listo ? formEvento('¿Volvió a cambiar el plazo?', 'Calcular de nuevo') : fija ? formRespuesta(p) : `<div id="accion">${formDecision(p)}</div>`}`;
+      ${listo ? formEvento('¿Volvió a cambiar el plazo?', 'Calcular de nuevo') : fija ? formRespuesta(p) : `<div id="accion">${formDecision(p)}</div>`}
+      ${listo ? '' : `<details><summary>¿Cambió el plazo o la caja? Calcular de nuevo</summary>${formEvento('Reemplazar esta propuesta', 'Calcular de nuevo', p.evento.dias_pago)}</details>`}`;
   }
 }
 
-// Una sola acción a la vez. Si algo falla, se recarga el estado real antes de ofrecer reintentar.
+// Una sola acción a la vez. Si algo falla, se lee el estado real: si otra persona ya decidió, se muestra; si no, queda lo escrito.
 async function hacer(boton, texto, accion) {
   if (ocupado) return;
   ocupado = true; $('#error').hidden = true;
   const antes = boton.textContent; boton.textContent = texto; $('#consejo').inert = true;
   try { await accion(); await cargar(); scrollTo(0, 0); }
-  catch (e) { falla(e); boton.textContent = antes; }
+  catch (e) { await cargar(true).catch(() => {}); falla(e); boton.textContent = antes; }
   finally { ocupado = false; $('#consejo').inert = false; }
 }
+// Enter no decide: el navegador usaría el primer botón, que es aprobar.
+$('#consejo').onkeydown = ev => { if (ev.key === 'Enter' && ev.target.matches('#decidir input, #responder input')) ev.preventDefault(); };
+$('#consejo').oninput = ev => { if (ev.target.id === 'mensaje') corregido = ev.target.value; };
 $('#consejo').onchange = ev => {
   if (ev.target.name !== 'opcion') return;
   elegida = ev.target.value;
@@ -148,11 +152,14 @@ $('#consejo').onsubmit = ev => {
 };
 
 function falla(e) { $('#error').hidden = false; $('#error').textContent = e.message === 'Failed to fetch' ? 'No hay conexión con Bunker. Revisa los puertos 19005 y 19007 y recarga.' : e.message; scrollTo(0, 0); }
-async function cargar() {
+const estadoDe = a => a && `${a.id} ${a.propuesta.seguimiento}`;
+async function cargar(soloSiCambio) {
   const id = encodeURIComponent(OBRA);
   const [o, caja, avisos, obras] = await Promise.all([pedir(`${API}/proyectos/${id}`), pedir(`${API}/proyectos/${id}/caja`), pedir(`${AGENTES}/avisos?proyecto=${id}`), pedir(`${API}/proyectos`)]);
   obra = {...o, caja, contratista: CONTRATISTA !== OBRA && obras.some(x => x.id === CONTRATISTA) ? CONTRATISTA : null};
-  aviso = avisos.find(a => a.propuesta?.agente === 'consejero') ?? null;   // vienen del más nuevo al más antiguo
+  const nuevo = avisos.find(a => a.propuesta?.agente === 'consejero') ?? null;   // vienen del más nuevo al más antiguo
+  if (soloSiCambio && estadoDe(nuevo) === estadoDe(aviso)) return;
+  aviso = nuevo; corregido = null;
   elegida = aviso?.propuesta.opcion;
   pintar();
 }
