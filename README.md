@@ -35,6 +35,8 @@ La idea de fondo: una constructora puede salvar su caja quebrando a su contratis
 
 ![Caja de la constructora con y sin el acuerdo](docs/img/caja-con-y-sin-bunker.png)
 
+**Qué funciona y qué sigue.** La demo usa dos agentes, Vigía y Consejero, que siguen un problema completo: el atraso de un pago. El siguiente paso ya tiene código y pruebas, pero no está conectado: cuatro agentes que revisan caja, materiales, contratos y planificación ([`backend/`](backend/README.md)).
+
 ## Quién hace qué
 - **El código calcula.** Las cifras salen de reglas que se pueden revisar y repetir, nunca de la IA.
 - **La IA lee el correo y redacta.** Es un modelo abierto que corre en un servidor propio. Es opcional: sin él, los textos salen de plantillas y los días se escriben a mano.

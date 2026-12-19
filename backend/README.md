@@ -1,6 +1,6 @@
 # Backend por agentes
 
-Un servicio por agente, cada uno en su carpeta, con su código, sus datos y sus pruebas. **Está en construcción y no es lo que muestra la demo**, que usa Vigía y Consejero (`agentes/`).
+Un servicio por agente, cada uno en su carpeta, con su código, sus datos y sus pruebas. **Funciona con una obra inventada, pero no está conectado a la demo**, que usa Vigía y Consejero (`agentes/`). Hoy sus agentes son reglas en código, sin IA: revisan, citan la evidencia y proponen; una persona decide.
 
 ```mermaid
 flowchart LR
@@ -38,7 +38,7 @@ Usa las dependencias de `agentes/requirements.txt` y `httpx`. No usa Postgres.
 ## Cómo se relaciona con la demo
 - **Vigía y Consejero** son los agentes de la demo: siguen un solo problema, el atraso del pago, de principio a fin.
 - **Los cuatro de aquí** miran más causas, cada uno la suya. `agente-caja` usa el mismo cálculo y la misma comparación de salidas que la demo.
-- **Por qué hay dos cifras:** por el atraso del pago faltan $314,9 millones, los 315 de la demo. Si además se suman el material sin explicar y los días de atraso de la obra inventada, en el peor caso faltan $350,4 millones.
+- **Por qué hay dos cifras:** por el atraso del pago faltan $314,9 millones, los 315 de la demo. Si se suman el material sin explicar y hasta 13 días de atraso, faltarían $350,4 millones. Podría ser más: dos avisos todavía no tienen cifra completa.
 
 ## Reglas
 1. **El código calcula y decide.** Hoy ningún servicio de esta carpeta llama a un modelo. Si un agente usa IA para leer un documento, el código comprueba lo leído y los montos salen del código.
@@ -73,4 +73,4 @@ Si no está en `orquestador/agentes.json`, se agrega ahí. `levantar.py` lo cone
 - Las reglas de severidad y de 2 % de tolerancia son supuestos del equipo.
 
 ## De dónde viene la idea
-La separación en servicios, el contrato común y el evaluador aparte siguen el patrón que Bastian Landskron, mentor del evento, usa en sus repositorios públicos KronLearn, KronFlow y KronDocs. Leímos ese código como referencia. **No copiamos código.**
+La separación en servicios, el contrato común y el evaluador aparte siguen el patrón que Bastian Landskron, mentor del evento, usa en sus repositorios públicos KronLearn, KronFlow y KronDocs. Leímos parte de ese código como referencia. **No copiamos código.**
