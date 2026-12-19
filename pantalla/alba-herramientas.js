@@ -66,7 +66,7 @@ export function crear({pedir, API, AGENTES, obra, senalar = () => {}, actualizar
       if (d <= pactados) return {dias: d, resultado: `El plazo considerado hoy ya es de ${pactados} días: no hay atraso. Para la cifra, usa ver_caja.`};
       // Esta consulta no guarda nada: preguntar «¿y si…?» no cambia la obra.
       const {hoy} = await pedir(`${ruta}/diagnostico`, {variables: {pago_atrasado: {supuesto: pactados, actual: d}}});
-      const r = {obra: corto(o.nombre), si_pagan_a_dias: d, en_vez_de: pactados, ...caja({sin_caja: hoy.mes_sin_caja && hoy.fecha_sin_caja, mes_peor: mes(o.mes_inicio, hoy.mes_peor), saldo_peor: hoy.saldo_peor}), nota: AVISO_MENSUAL};
+      const r = {obra: corto(o.nombre), si_pagan_a_dias: d, en_vez_de: pactados, ...caja({sin_caja: hoy.mes_sin_caja && hoy.fecha_sin_caja, mes_peor: mes(o.mes_inicio, hoy.mes_peor), saldo_peor: hoy.saldo_peor})};
       if (!hoy.mes_sin_caja) return r;
       return {...r, salida: await proponer(d, o)};
     },
@@ -99,7 +99,7 @@ export function crear({pedir, API, AGENTES, obra, senalar = () => {}, actualizar
   // Deja la propuesta en pantalla, igual que el formulario. Nunca pasa por encima de algo que una persona ya decidió o está decidiendo.
   async function proponer(dias, o) {
     const previo = await ultimo(), p = previo?.propuesta;
-    const contar = (q, nueva) => { const r = q.opciones.find(x => x.id === q.recomendada); return r ? {recomendada: opcion(r, q), estado: nueva ? 'guardé una propuesta a nombre de la persona, para que la decida con el botón' : 'esa propuesta ya estaba guardada; decide la persona con el botón'} : 'Ninguna opción alcanza por sí sola.'; };
+    const contar = (q, nueva) => { const r = q.opciones.find(x => x.id === q.recomendada); return r ? {recomendada: `${corto(r.nombre)}: ${opcion(r, q).detalle}`, estado: nueva ? 'dejé una propuesta a nombre de la persona, para que la decida con el botón' : 'esa propuesta ya estaba guardada; decide la persona con el botón'} : 'Ninguna opción alcanza por sí sola.'; };
     if (p?.seguimiento === 'espera_respuesta') return 'Ya hay una salida aprobada por una persona que espera respuesta. No la cambié.';
     if (p?.seguimiento === 'espera_decision' && previo.vigente !== false && p.evento.dias_pago === dias) { senalar('aviso'); return contar(p); }
     if (ocupada()) return 'La persona está escribiendo su decisión, así que no cambié la propuesta en pantalla.';
