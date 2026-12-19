@@ -60,7 +60,7 @@ def efecto(hoy, con, obra, sube=True):
         return f"{si} la recomendación no cambia y cuesta lo mismo: {dominio._minuscula(antes['nombre'])}. {supuesto}"
     chico = abs(mas) <= CHICO * antes["costo_clp"]
     return (f"{si} {dominio._minuscula(antes['nombre'])} costaría {en_palabras(abs(mas))} {'más' if mas > 0 else 'menos'} en {meses} meses, sobre {en_palabras(antes['costo_clp'])}, y la recomendación no cambia; "
-            f"es un supuesto, y una línea pactada a tasa fija no cambia{f'. El efecto es chico: {plazo}' if chico and plazo else '. El efecto es chico' if chico else ''}.")
+            f"es un supuesto, y una línea pactada a tasa fija no cambia{f'. El efecto es chico y {plazo}' if chico and plazo else '. El efecto es chico' if chico else ''}.")
 
 
 def contestar(a, texto):
