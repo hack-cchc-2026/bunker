@@ -18,7 +18,10 @@ const mes = m => {
 
 const millones = n => `$${Math.abs(Math.round(n)).toLocaleString('es-CL')} millones`;
 const quieto = matchMedia('(prefers-reduced-motion: reduce)'), angosto = matchMedia('(max-width: 820px)');
-const MESES = 9, G = {};   // G: lo que cada gráfico necesita para moverse sin volver a dibujarse
+let MESES = 9; const G = {};   // G: lo que cada gráfico necesita para moverse sin volver a dibujarse
+// Se muestran 9 meses, o los que hagan falta para que se vea el peor de cada serie: la cifra del título siempre está en el gráfico.
+const alcanzar = (...series) => { MESES = Math.max(9, ...series.map(s => { const v = s.filter(x => x.mes > obra.mes_actual); return v.length ? v.reduce((a, b) => b.saldo < a.saldo ? b : a).mes - obra.mes_actual + 1 : 0; })); };
+const delCaso = p => [p.antes.meses, p.sin_actuar.meses, ...p.opciones.map(o => o.constructora.meses), ...(p.contratista_hoy ? [p.contratista_hoy.meses, ...p.opciones.filter(o => o.contratista).map(o => o.contratista.meses)] : [])];
 // Al terminar una serie se mantiene su último saldo.
 const serie = meses => Array.from({length: MESES}, (_, i) => (meses.find(x => x.mes === obra.mes_actual + i) ?? meses.at(-1)).saldo);
 const peor = v => v.indexOf(Math.min(...v.slice(1)), 1);   // el primer mes ya está cerrado
@@ -130,6 +133,7 @@ function lista(p, fija) {
 const opcion = p => p.opciones.find(x => x.id === elegida);
 function curvas(p) {
   const o = opcion(p), con = p.seguimiento === 'aplicado' ? 'Con lo acordado' : 'Con esta opción';
+  alcanzar(...delCaso(p));
   return grafico('empresa', 'La caja de tu empresa', 320, [[`Pago a ${p.evento.dias_pactados} días`, GRIS, p.antes.meses, 'antes'],
       [`Pago a ${p.evento.dias_pago} días, sin actuar`, ROJO, p.sin_actuar.meses, 'sin']], o && [con, o.constructora.meses], p.opciones.map(x => x.constructora.meses))
     + (p.contratista_hoy ? grafico('contratista', 'La caja de tu contratista', 210, [['Como estaba', GRIS, p.contratista_hoy.meses, 'antes']],
@@ -209,6 +213,7 @@ function pintar() {
     const c = obra.caja, sigue = p && aviso.vigente !== false && p.sin_actuar?.sin_caja ? p.sin_actuar : null;
     const rechazo = p ? ` <b>${esc(aviso.decidido_por)}</b> rechazó la última propuesta: «${esc(aviso.motivo)}».` : '';
     const cambio = p && cajaCambio(aviso) && p.sin_actuar?.sin_caja;   // las cifras del rechazo ya no valen
+    alcanzar(c.meses, ...(sigue ? [sigue.meses] : []));
     main.innerHTML = (cambio ? portada('alerta sola', null, 'La caja cambió: hay que calcular de nuevo', `El aviso de pago a ${p.evento.dias_pago} días sigue, pero las cifras de esa propuesta ya no valen.${rechazo}`)
       : sigue ? portada('alerta sola', null, `Si pagan a ${p.evento.dias_pago} días, te faltan ${contador(sigue.saldo_peor)}`, `El peor mes es ${esc(sigue.mes_peor)} y la caja queda en rojo desde ${esc(sigue.sin_caja)}.${rechazo}`)
       : portada(c.mes_sin_caja ? 'alerta sola' : 'calma', null, c.mes_sin_caja ? `Te faltan ${contador(c.saldo_peor)}` : 'La caja alcanza', `En el peor mes queda en ${plata(c.saldo_peor)}.${rechazo}`))

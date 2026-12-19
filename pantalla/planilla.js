@@ -16,7 +16,10 @@ const mes = m => {
 };
 
 const millones = n => `$${Math.abs(Math.round(n)).toLocaleString('es-CL')} millones`;
-const MESES = 9, G = {};
+let MESES = 9; const G = {};
+// Se muestran 9 meses, o los que hagan falta para que se vea el peor de cada serie: la cifra del título siempre está en el gráfico.
+const alcanzar = (...series) => { MESES = Math.max(9, ...series.map(s => { const v = s.filter(x => x.mes > obra.mes_actual); return v.length ? v.reduce((a, b) => b.saldo < a.saldo ? b : a).mes - obra.mes_actual + 1 : 0; })); };
+const delCaso = p => [p.antes.meses, p.sin_actuar.meses, ...p.opciones.map(o => o.constructora.meses), ...(p.contratista_hoy ? [p.contratista_hoy.meses, ...p.opciones.filter(o => o.contratista).map(o => o.contratista.meses)] : [])];
 // Al terminar una serie se mantiene su último saldo.
 const serie = meses => Array.from({length: MESES}, (_, i) => (meses.find(x => x.mes === obra.mes_actual + i) ?? meses.at(-1)).saldo);
 const peor = v => v.indexOf(Math.min(...v.slice(1)), 1);   // el primer mes ya está cerrado
@@ -29,7 +32,7 @@ const barra = (n, g) => `top:${100 * (g.tope - Math.max(n, 0)) / g.alto}%;height
 function planilla(id, titulo, filas, eje = []) {
   const v = filas.map(f => serie(f[1])), todos = [...v.flat(), ...eje.flatMap(serie), 0], tope = Math.max(...todos) * 1.04, g = G[id] = {tope, alto: (tope - Math.min(...todos) * 1.04) || 1};
   const dibuja = filas.map((f, k) => [f[2], v[k]]).filter(f => f[0] !== 'antes' || filas.length === 1);
-  return `<section class="grafico ${id}" data-g="${id}"><div class="fila cab"><h2>${titulo}${id === 'empresa' ? '<small>millones, a fin de mes</small>' : ''}</h2>${Array.from({length: MESES}, (_, i) => `<span>${mes(obra.mes_actual + i)}${i ? '' : '<small>cerrado</small>'}</span>`).join('')}</div>
+  return `<section class="grafico ${id}" data-g="${id}" style="--meses:${MESES}"><div class="fila cab"><h2>${titulo}${id === 'empresa' ? '<small>millones, a fin de mes</small>' : ''}</h2>${Array.from({length: MESES}, (_, i) => `<span>${mes(obra.mes_actual + i)}${i ? '' : '<small>cerrado</small>'}</span>`).join('')}</div>
     <div class="fila barras" aria-hidden="true"><span>${dibuja.length > 1 ? '<small class="clave"><i class="si"></i>Con la opción</small><small class="clave"><i class="no"></i>Sin hacer nada</small>' : ''}</span>${Array.from({length: MESES}, (_, i) => `<span><i class="cero" style="top:${100 * g.tope / g.alto}%"></i>${dibuja.map(([c, w]) => `<i class="b ${c}${w[i] < 0 ? ' neg' : ''}" style="${barra(w[i], g)}"></i>`).join('')}</span>`).join('')}</div>
     ${filas.map((f, k) => `<div class="fila ${f[2]}"><b>${esc(f[0])}</b>${v[k].map(celda).join('')}</div>`).join('')}</section>`;
 }
@@ -110,6 +113,7 @@ function lista(p, fija) {
 }
 function curvas(p) {
   const o = opcion(p), con = p.seguimiento === 'aplicado' ? 'Con lo acordado' : 'Con la opción elegida';
+  alcanzar(...delCaso(p));
   return planilla('empresa', 'Tu caja', [[`Si pagan a ${p.evento.dias_pactados} días`, p.antes.meses, 'antes'], [`Si pagan a ${p.evento.dias_pago} y no haces nada`, p.sin_actuar.meses, 'sin'], ...(o ? [[con, o.constructora.meses, 'con']] : [])], p.opciones.map(x => x.constructora.meses))
     + (p.contratista_hoy ? planilla('contratista', 'Caja de tu contratista', [['Como estaba', p.contratista_hoy.meses, 'antes'], ...(o?.contratista ? [[con, o.contratista.meses, 'con']] : [])], p.opciones.filter(x => x.contratista).map(x => x.contratista.meses)) : '');
 }
@@ -133,6 +137,7 @@ function pintar() {
     const c = obra.caja, sigue = p && aviso.vigente !== false && p.sin_actuar?.sin_caja ? p.sin_actuar : null;
     const rechazo = p ? ` <b>${esc(aviso.decidido_por)}</b> rechazó la última propuesta: «${esc(aviso.motivo)}».` : '';
     const cambio = p && cajaCambio(aviso) && p.sin_actuar?.sin_caja;   // las cifras del rechazo ya no valen
+    alcanzar(c.meses, ...(sigue ? [sigue.meses] : []));
     main.innerHTML = (cambio ? portada('alerta', null, 'La caja cambió: hay que calcular de nuevo', `El aviso de pago a ${p.evento.dias_pago} días sigue, pero las cifras de esa propuesta ya no valen.${rechazo}`)
       : sigue ? portada('alerta', null, `Si pagan a ${p.evento.dias_pago} días, te faltan ${cifra(sigue.saldo_peor)}`, `El peor mes es ${esc(sigue.mes_peor)} y la caja queda en rojo desde ${esc(sigue.sin_caja)}.${rechazo}`)
       : portada(c.mes_sin_caja ? 'alerta' : 'calma', null, c.mes_sin_caja ? `Te faltan ${cifra(c.saldo_peor)}` : 'La caja alcanza', `En el peor mes ${c.mes_sin_caja ? 'llega a' : 'quedan'} ${plata(c.saldo_peor)}.${rechazo}`))
