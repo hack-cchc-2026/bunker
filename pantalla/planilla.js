@@ -4,7 +4,7 @@ const OBRA = new URLSearchParams(location.search).get('obra') || 'edificio-t3-co
 const CONTRATISTA = OBRA.replace(/constructora$/, 'contratista');
 const COMPRA = 'materiales__terminaciones_out';
 const DESTINO = {calendario: 'la inmobiliaria', traspaso: 'los contratistas y proveedores', compra: 'el proveedor', linea: 'el banco'};
-const EJEMPLO = 'Estimados: por el cierre de año, el estado de pago 10 se pagará el 14 de febrero. Saludos.';
+const EJEMPLO = 'Estimados: por el cierre de año, el estado de pago 10 se pagará el 14 de febrero. Los siguientes se pagarán en el mismo plazo. Saludos.';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
@@ -103,7 +103,7 @@ const YA_NO = 'La caja cambió después de esta propuesta, así que ya no se pue
 // Lo que leyó el agente en el correo, o el cobro que detectó solo: es la prueba de la alerta.
 function evidencia(o) {
   if (!o?.texto) return '';
-  return `<div class="leido">${o.cita ? `<small>Lo que leí en el correo</small><q>${esc(o.cita)}</q>` : '<small>Lo que detecté</small>'}<p>${esc(o.cita ? `${o.texto.split('. Su correo dice:')[0]}.` : o.texto)}</p></div>`;
+  return `<div class="leido">${o.cita ? `<small>Lo que leí en el correo</small><q>${esc(o.cita)}</q>` : '<small>Lo que detecté</small>'}<p>${esc(o.cita ? `${o.texto.split('. Su correo dice:')[0]}.` : o.texto)} Calculé ese mismo plazo para todos los pagos que siguen.</p></div>`;
 }
 
 function lista(p, fija) {
