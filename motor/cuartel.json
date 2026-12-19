@@ -1,0 +1,136 @@
+{
+ "fuente": "Mercado Público, programación financiera de dos ofertas por un cuartel de bomberos. Bajado el 18-12-2026, durante el evento.",
+ "nota": "Pesos, sin IVA. Es el plan al ofertar, no la caja real. Sin nombres de empresas ni número de licitación, porque con él se llega a los oferentes.",
+ "ofertas": {
+  "A": [
+   {
+    "mes": 1,
+    "costo_directo": 28828129,
+    "gastos_generales": 8518236,
+    "utilidad": 1441406,
+    "neto": 38787771
+   },
+   {
+    "mes": 2,
+    "costo_directo": 55328004,
+    "gastos_generales": 16348511,
+    "utilidad": 2766400,
+    "neto": 74442916
+   },
+   {
+    "mes": 3,
+    "costo_directo": 63388864,
+    "gastos_generales": 18730362,
+    "utilidad": 3169443,
+    "neto": 85288670
+   },
+   {
+    "mes": 4,
+    "costo_directo": 91417921,
+    "gastos_generales": 27012486,
+    "utilidad": 4570896,
+    "neto": 123001303
+   },
+   {
+    "mes": 5,
+    "costo_directo": 106886950,
+    "gastos_generales": 31583328,
+    "utilidad": 5344347,
+    "neto": 143814625
+   },
+   {
+    "mes": 6,
+    "costo_directo": 59275358,
+    "gastos_generales": 17514889,
+    "utilidad": 2963768,
+    "neto": 79754015
+   },
+   {
+    "mes": 7,
+    "costo_directo": 150157052,
+    "gastos_generales": 44368929,
+    "utilidad": 7507853,
+    "neto": 202033833
+   },
+   {
+    "mes": 8,
+    "costo_directo": 47098262,
+    "gastos_generales": 13916759,
+    "utilidad": 2354913,
+    "neto": 63369934
+   }
+  ],
+  "B": [
+   {
+    "mes": 1,
+    "costo_directo": 41215559,
+    "gastos_generales": 14425446,
+    "utilidad": 6182334,
+    "neto": 61823339
+   },
+   {
+    "mes": 2,
+    "costo_directo": 40141692,
+    "gastos_generales": 14049592,
+    "utilidad": 6021254,
+    "neto": 60212538
+   },
+   {
+    "mes": 3,
+    "costo_directo": 51820322,
+    "gastos_generales": 18137113,
+    "utilidad": 7773048,
+    "neto": 77730483
+   },
+   {
+    "mes": 4,
+    "costo_directo": 54026494,
+    "gastos_generales": 18909273,
+    "utilidad": 8103974,
+    "neto": 81039741
+   },
+   {
+    "mes": 5,
+    "costo_directo": 66840889,
+    "gastos_generales": 23394311,
+    "utilidad": 10026133,
+    "neto": 100261334
+   },
+   {
+    "mes": 6,
+    "costo_directo": 86741165,
+    "gastos_generales": 30359408,
+    "utilidad": 13011175,
+    "neto": 130111748
+   },
+   {
+    "mes": 7,
+    "costo_directo": 80371256,
+    "gastos_generales": 28129940,
+    "utilidad": 12055688,
+    "neto": 120556884
+   },
+   {
+    "mes": 8,
+    "costo_directo": 68661710,
+    "gastos_generales": 24031599,
+    "utilidad": 10299257,
+    "neto": 102992565
+   },
+   {
+    "mes": 9,
+    "costo_directo": 27932873,
+    "gastos_generales": 9776506,
+    "utilidad": 4189931,
+    "neto": 41899309
+   },
+   {
+    "mes": 10,
+    "costo_directo": 24311298,
+    "gastos_generales": 8508954,
+    "utilidad": 3646695,
+    "neto": 36466947
+   }
+  ]
+ }
+}

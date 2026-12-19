@@ -1,0 +1,153 @@
+# Instalar Bunker desde cero
+
+Al terminar tendrás la demo funcionando en tu computador. No necesitas inteligencia artificial, claves ni cuentas.
+
+## 1. Lo que necesitas
+- **Python** 3.12 o más nuevo. Míralo con `python3 --version`. En Debian y Ubuntu instala también el paquete `python3-venv`.
+- **PostgreSQL**, la base de datos, instalado y andando.
+- **Git**, para bajar el código.
+- Los puertos 19005, 19006 y 19007 libres.
+
+Lo probamos en Linux, con PostgreSQL 19 y Python 3.12 y 3.14. En Mac debería funcionar igual, pero no lo hemos probado. En Windows, usa WSL.
+
+## 2. Bajar el código e instalar
+```bash
+git clone https://github.com/hack-cchc-2026/bunker.git
+cd bunker
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+## 3. Crear la base de datos
+```bash
+createdb bunker
+export BUNKER_DB="dbname=bunker"
+```
+Si `createdb` dice que tu usuario no existe, créalo antes. En Linux: `sudo -u postgres createuser --createdb "$USER"`.
+
+Si tu base pide clave o está en otro computador, usa la dirección completa: `export BUNKER_DB="postgresql://usuario:clave@servidor/bunker"`. No la guardes en el repo.
+
+## 4. Cargar la demo
+```bash
+cd api
+python datos.py          # crea las tablas y carga la obra del cierre de mes
+python datos.py --demo   # carga la obra del atraso de pago
+cd ..
+```
+Cada comando termina con «cargados:» y el nombre de las obras. Son inventadas.
+
+## 5. Encender Bunker
+Son tres programas. Abre **tres terminales** en la carpeta `bunker` y deja uno en cada una. Si en el paso 3 usaste la dirección completa de la base, ponla también en las terminales 1 y 2, en vez de `dbname=bunker`.
+
+**Terminal 1, el cálculo:**
+```bash
+source .venv/bin/activate
+export BUNKER_DB="dbname=bunker" BUNKER_AGENTES_URL="http://127.0.0.1:19007"
+cd api && uvicorn main:app --port 19005
+```
+
+**Terminal 2, los agentes:**
+```bash
+source .venv/bin/activate
+export BUNKER_DB="dbname=bunker"
+cd agentes && uvicorn servidor:app --port 19007
+```
+
+**Terminal 3, la pantalla:**
+```bash
+python3 -m http.server 19006 --bind 127.0.0.1 --directory pantalla
+```
+
+Es normal que las dos primeras avisen «Modo demostración: no se piden llaves». Se apagan con Ctrl+C.
+
+## 6. Ver la demo
+Abre **http://127.0.0.1:19006/consejo.html**
+
+1. La caja alcanza: en el peor mes queda en $419 millones.
+2. Abre «Prefiero escribir los días», deja 75 y aprieta «Ver qué pasa». Con un modelo conectado también puedes usar el correo de ejemplo.
+3. Bunker responde: falta caja desde enero de 2027 y en marzo faltan **$315 millones**. Recomienda un calendario a 45 días.
+4. Escribe un nombre y aprueba. Queda un mensaje listo. Nada se envía y la caja no cambia.
+5. Aprieta «Aceptaron». Recién ahí cambia la proyección: la caja no baja de $190 millones.
+
+La otra pantalla, el cierre de mes, está en http://127.0.0.1:19006/ y usa otra obra inventada. Los montos reales de ese mes vienen fijos: la pantalla todavía no deja escribirlos. **Guardar el cierre hace avanzar la obra un mes**, y así queda hasta que la recargues.
+
+**Para empezar de nuevo**, abre otra terminal en la carpeta `bunker`, con la misma base del paso 3:
+```bash
+source .venv/bin/activate
+export BUNKER_DB="dbname=bunker"
+cd api
+python datos.py --demo   # la obra del atraso de pago
+python datos.py          # la obra del cierre de mes
+cd ..
+```
+Después recarga la página. Cada comando borra los avisos y cierres de sus obras, no los de las otras.
+
+**¿Prefieres comprobarlo sin pantalla?** Con la demo recién cargada:
+```bash
+curl http://127.0.0.1:19005/proyectos/edificio-t3-constructora/caja
+curl -X POST http://127.0.0.1:19007/proyectos/edificio-t3-constructora/consejero \
+  -H 'content-type: application/json' \
+  -d '{"dias_pago": 75, "contratista": "edificio-t3-contratista", "compra_partida": "materiales__terminaciones_out"}'
+curl "http://127.0.0.1:19007/avisos?proyecto=edificio-t3-constructora"
+```
+La primera muestra `saldo_peor` de 419; la segunda recomienda `calendario`; la tercera trae la comparación completa. Todas las consultas se pueden probar en http://127.0.0.1:19005/docs y http://127.0.0.1:19007/docs.
+
+## Opcional: conectar la inteligencia artificial
+Sin modelo, Bunker calcula y recomienda lo mismo. Solo cambian dos cosas: los textos salen de una plantilla y, en vez de leer el correo, pide los días a mano.
+
+Usamos un modelo abierto que corre en tu propio equipo con [Ollama](https://ollama.com). Pesa cerca de 18 GB y necesita una máquina potente.
+```bash
+ollama pull qwen3.6:27b
+```
+Si Ollama está en el mismo computador, no hay que configurar nada más. Para otro modelo o servidor, define esto en la terminal 2 antes de partir:
+
+| Variable | Qué es | Si no la defines |
+|---|---|---|
+| `BUNKER_LLM_URL` | Dirección del modelo. Sirve cualquier servicio compatible con la API de OpenAI | `http://127.0.0.1:11434/v1` |
+| `BUNKER_LLM_MODELO` | Nombre del modelo | `qwen3.6:27b` |
+| `BUNKER_LLM_LLAVE` | Clave del servicio | `ollama` |
+
+- Con un servicio externo, el correo y el nombre de los gastos de la obra salen de tu empresa.
+- Antes de usar otro modelo, mídelo: `cd agentes && python evaluar.py` corre 45 casos inventados. Solo hemos probado Qwen 3.6 de 27B.
+- Bunker espera 15 segundos para leer un correo y 8 para redactar un mensaje. Si el modelo tarda más, sigue sin él.
+
+## Opcional: revisión diaria
+El repo trae el comando, no el reloj. En Linux, agrega esta línea con `crontab -e`, con la ruta de tu carpeta:
+```
+0 7 * * * cd /ruta/a/bunker/agentes && BUNKER_DB="dbname=bunker" ../.venv/bin/python vigia.py
+```
+Revisa todas las obras a las 7:00, hora de tu computador. Para correrla ahora: `cd agentes && python vigia.py`.
+
+## Opcional: pedir una llave a cada persona
+Por defecto cualquiera que llegue a los puertos puede ver y decidir. Para una demo en tu computador está bien; con datos reales, no.
+
+Los permisos se explican en [api/README.md](../api/README.md#permisos). Define `BUNKER_LLAVES` igual en las terminales 1 y 2. **La pantalla todavía no envía la llave:** si los activas, deja de funcionar y hay que usar las consultas directas.
+
+## Correr las pruebas
+Usa una base aparte, porque las pruebas escriben en ella.
+```bash
+createdb bunker_pruebas
+export BUNKER_DB="dbname=bunker_pruebas"
+for carpeta in api motor agentes modelo riesgo; do (cd $carpeta && python -m unittest); done
+```
+Cada carpeta termina en `OK`. No llaman a la inteligencia artificial. Las de `api/` ocupan el puerto 19108 unos segundos.
+
+**El guion completo de la demo, con cada cifra**, se prueba aparte, desde la carpeta `bunker`. Levanta su propia base y sus servicios, y los borra al terminar:
+```bash
+pip install playwright
+python -m unittest discover -s pruebas
+```
+Necesita Chrome y los programas `initdb` y `pg_ctl` de PostgreSQL. Si falta algo, esa parte se salta y lo dice (`skipped`). Detalle en [pruebas/](../pruebas/README.md).
+
+## Si algo falla
+| Qué ves | Qué hacer |
+|---|---|
+| `database "..." does not exist` | Falta `createdb`, o definir `BUNKER_DB` en esa terminal |
+| `connection refused` o `No such file or directory` al conectar | PostgreSQL está apagado |
+| `address already in use` | Otro programa usa el puerto. Ciérralo: la pantalla siempre busca 19005 y 19007 |
+| «No hay conexión con Bunker» en la pantalla | Revisa las terminales 1 y 2 |
+| «No pude leer el correo en este momento» | No hay modelo conectado. Escribe los días a mano |
+| Al cerrar un mes: «el Vigía no confirmó la revisión» | El cierre quedó guardado. Revisa la terminal 2 y `BUNKER_AGENTES_URL` |
+
+**Para usarlo desde otro computador de tu red**, agrega `--host` con la IP del equipo en las terminales 1 y 2, y ponla en `--bind` en la 3 y en `BUNKER_AGENTES_URL`. La página y los programas deben estar en la misma dirección. Va sin cifrar: no lo publiques en internet.

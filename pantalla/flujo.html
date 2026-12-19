@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es-CL"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><title>Bunker: cómo funciona</title><link rel="stylesheet" href="estilo.css">
+<style>
+main{display:grid;gap:30px;align-content:start}
+.baja{margin-top:8px;max-width:72ch}
+.cambio{display:grid;grid-template-columns:1fr 1fr;background:#fff;border:1px solid var(--ln)}
+.cambio>div{padding:16px 22px}.cambio>div+div{border-left:1px solid var(--ln)}
+.cambio b{display:block;font:700 46px/1.1 BC}.mal{color:var(--red)}.bien{color:var(--ok)}
+.flujo{list-style:none;padding:0;margin-top:12px;display:grid;grid-template-columns:repeat(3,1fr) 190px;background:#fff;border:1px solid var(--ln)}
+.flujo li{display:contents}
+.flujo .cab>span{background:var(--dk);color:#fff;font-weight:600;padding:10px 16px}
+.paso{border-top:1px solid var(--ln);padding:12px 16px 14px}
+.via{border-top:1px solid var(--ln);border-right:1px solid var(--ln)}
+.paso strong{display:block;font:700 22px/1.2 BC}.paso p{font-size:16.5px;margin-top:3px}
+.paso.hace{border-right:1px solid var(--ln);background:#e6efe8}
+.saldo b{font:700 24px/1.2 BC;display:block}.saldo{font-size:16px}
+.quien{display:none}
+.tabla{overflow-x:auto;margin-top:12px;background:#fff;border:1px solid var(--ln)}
+.tabla th,.tabla td{padding:10px 16px;vertical-align:top}.tabla tr:last-child>*{border-bottom:0}.tabla td:last-child,.tabla th:last-child{text-align:left}.tabla tbody th{font-weight:400}
+.elegida>*{font-weight:600!important;background:#e6efe8}
+.limites{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:10px}.limites h3{font:600 18px/1.3 B;border-top:3px solid var(--dk);padding-top:8px}.limites p{margin-top:4px}
+@media(max-width:820px){
+.cambio,.limites{grid-template-columns:1fr}.cambio>div+div{border-left:0;border-top:1px solid var(--ln)}
+.flujo{grid-template-columns:1fr}.flujo .cab,.via{display:none}.paso.hace{border-right:0}.paso.saldo{border-top:0;background:#e6efe8;padding-top:0}.paso.saldo:empty{display:none}.saldo b{display:inline}
+body>header{flex-wrap:wrap;padding:10px 16px}nav a{padding:6px 8px;font-size:16px}.tabla tr{display:grid;grid-template-columns:1.35fr 1.3fr 1.2fr .95fr;border-bottom:1px solid var(--ln)}.tabla tr>*{border:0;padding:8px 6px;font-size:15px}.tabla thead th{font-size:14px}.tabla td:last-child{grid-column:1/-1;padding-top:0;color:var(--mut)}.tabla th:last-child{display:none}
+.quien{display:block;font-size:15px;color:var(--mut);font-weight:600}}
+</style></head><body>
+<header><b>Bunker</b><nav aria-label="Vistas"><a href="flujo.html" aria-current="page">Cómo funciona</a><a href="consejo.html">Atraso de pago</a><a href="index.html">Cierre de mes</a></nav></header>
+<main>
+<section><h1>La inmobiliaria pagará a 75 días. ¿Qué hace la constructora?</h1>
+<p class="baja">Bunker calcula cuándo faltará plata, compara las salidas y deja el mensaje listo. El gerente de finanzas decide.</p></section>
+
+<section class="cambio" aria-label="Caja de la constructora en su peor mes">
+<div>Si nadie hace nada<b class="mal">−$315 millones</b>en marzo de 2027. Falta caja desde enero.</div>
+<div>Si la inmobiliaria acepta pagar a 45 días<b class="bien">+$190 millones</b>en febrero de 2027, su peor mes. No falta caja.</div>
+</section>
+
+<section><h2>Del aviso a la decisión</h2>
+<ol class="flujo">
+<li class="cab" aria-hidden="true"><span>Inmobiliaria</span><span>Bunker</span><span>Gerente de finanzas</span><span>Caja, peor mes</span></li>
+<li><div class="paso hace"><span class="quien">Inmobiliaria</span><strong>1. Avisa el atraso</strong><p>Pagará a 75 días, no a 30. Una persona carga el dato.</p></div><div class="via"></div><div class="via"></div><div class="paso saldo"><b>+$419 millones</b> con pago a 30 días</div></li>
+<li><div class="via"></div><div class="paso hace"><span class="quien">Bunker</span><strong>2. Calcula</strong><p>Recalcula la caja de la obra, mes a mes, con el nuevo plazo.</p></div><div class="via"></div><div class="paso saldo"><b class="mal">−$315 millones</b> con pago a 75 días</div></li>
+<li><div class="via"></div><div class="paso hace"><span class="quien">Bunker</span><strong>3. Compara y redacta</strong><p>Prueba cuatro salidas. Descarta las que dejan sin caja a la constructora o a su contratista.</p></div><div class="via"></div><div class="paso saldo"></div></li>
+<li><div class="via"></div><div class="via"></div><div class="paso hace"><span class="quien">Gerente de finanzas</span><strong>4. Decide</strong><p>Aprueba, edita o rechaza. Queda quién y cuándo, y el motivo si rechaza.</p></div><div class="paso saldo">No cambia: falta el acuerdo</div></li>
+<li><div class="via"></div><div class="via"></div><div class="paso hace"><span class="quien">Gerente de finanzas</span><strong>5. Envía el mensaje</strong><p>Lo manda una persona. Bunker no envía nada.</p></div><div class="paso saldo"></div></li>
+<li><div class="paso hace"><span class="quien">Inmobiliaria</span><strong>6. Responde</strong><p>Acepta o no el calendario. Una persona anota la respuesta.</p></div><div class="via"></div><div class="via"></div><div class="paso saldo"></div></li>
+<li><div class="via"></div><div class="paso hace"><span class="quien">Bunker</span><strong>7. Actualiza o insiste</strong><p>Si acepta, cambia la proyección. Si no, compara de nuevo y propone la línea de crédito.</p></div><div class="via"></div><div class="paso saldo"><b class="bien">+$190 millones</b> si acepta 45 días</div></li>
+</ol></section>
+
+<section><h2>Las cuatro salidas</h2>
+<p class="baja">Caja en el peor mes, en millones de pesos.</p>
+<div class="tabla"><table>
+<thead><tr><th>Salida</th><th>Caja constructora</th><th>Caja contratista</th><th>Costo</th><th>Resultado</th></tr></thead>
+<tbody>
+<tr class="elegida"><th>Acordar pago a 45 días</th><td>+190</td><td>+21</td><td>0</td><td>Recomendada</td></tr>
+<tr><th>Línea de crédito</th><td>0</td><td>+21</td><td>15</td><td>Si la inmobiliaria no acepta</td></tr>
+<tr><th>Pagar 4 semanas más tarde a contratistas y proveedores</th><td>+60</td><td class="mal">−36</td><td>0</td><td>Descartada: deja sin caja al contratista</td></tr>
+<tr><th>Comprar terminaciones antes</th><td class="mal">−474</td><td>+21</td><td>−4 (ahorro)</td><td>Descartada: gasta cuando falta</td></tr>
+</tbody></table></div></section>
+
+<section><h2>Hasta dónde llega solo</h2>
+<div class="limites">
+<div><h3>Hace solo</h3><p>Leer la obra, calcular, comparar, avisar y redactar.</p></div>
+<div><h3>Pide aprobación</h3><p>Cambiar la proyección, cerrar el mes o dar por bueno un mensaje.</p></div>
+<div><h3>Nunca hace</h3><p>Enviar, pagar o firmar.</p></div>
+</div></section>
+</main>
+<footer>Edificio ficticio. Supuestos sin validar con mentores. Contratista: el subcontrato eléctrico.</footer>
+</body></html>
