@@ -1,0 +1,70 @@
+# Backend por agentes
+
+Un servicio por agente, cada uno en su carpeta, con su código, sus datos y sus pruebas. **Está en construcción y no es lo que muestra la demo**, que usa Vigía y Consejero (`agentes/`).
+
+```mermaid
+flowchart LR
+  R[Reloj o documento nuevo] --> O[orquestador<br/>cuida la meta de caja]
+  O -->|permiso corto| C[agente-caja]
+  O -->|permiso corto| M[agente-materiales]
+  O -->|permiso corto| K[agente-contratos]
+  O -->|permiso corto| P[agente-planificacion]
+  C & M & K & P -->|solo su tema| D[(datos)]
+  O -->|solo la evidencia| S[supervisor]
+  S -->|segunda fuente| D
+  O --> N[notificaciones<br/>borradores]
+  N --> H[Una persona decide]
+```
+
+| Carpeta | Qué hace | Estado |
+|---|---|---|
+| `bunker-shared` | Contrato común, llaves entre servicios y borde igual para todos | Listo |
+| `datos` | Único dueño de los datos. Abre permisos de cinco minutos: una empresa, una obra, un agente | Listo, con casos inventados en JSON |
+| `agente-caja` | Cuándo falta caja, cuánto y qué salida conviene, con el motor de Bunker | Listo |
+| `agente-materiales` | Material de más y material por acabarse | Por construir |
+| `agente-contratos` | Pagos, retenciones y plazos contra lo que dice el contrato | Por construir |
+| `agente-planificacion` | Días de atraso de las partidas críticas | Por construir |
+| `supervisor` | Compara cada dato citado con una segunda fuente, sin ver lo que concluyó el agente | Listo |
+| `orquestador` | Corre a los agentes a la vez, junta sus efectos, recalcula la meta y decide si vigilar, notificar o escalar | Listo |
+| `notificaciones` | Deja borradores por cargo y urgencia, y guarda la decisión | Listo. No envía nada |
+
+## Probarlo
+```bash
+python backend/levantar.py     # levanta todo en 127.0.0.1, revisa la obra inventada y se apaga
+python backend/probar.py       # pruebas de cada servicio y de todos juntos
+```
+Usa las dependencias de `agentes/requirements.txt` y `httpx`. No usa Postgres.
+
+## Reglas
+1. **El código calcula y decide.** Hoy ningún servicio de esta carpeta llama a un modelo. Si un agente usa IA para leer un documento, el código comprueba lo leído y los montos salen del código.
+2. **Sin evidencia no hay aviso.** Cada hallazgo cita un dato que se puede volver a pedir.
+3. **La empresa sale del permiso o de la llave,** nunca del texto del pedido.
+4. **Los agentes no se hablan entre sí** ni entran a los datos de otro tema.
+5. **Lo que mueve plata, es crítico o no calza va a una persona.** Está en código: un agente puede pedir más atención, nunca menos.
+6. **Si uno falla, los demás siguen** y el resultado dice qué quedó sin revisar.
+7. **Nada se envía.** Aprobar un borrador tampoco lo envía.
+
+## Sumar un agente
+Copia la forma de `agente-caja` y toca solo tu carpeta y tu archivo de datos:
+
+```text
+agente-<nombre>/app/dominio.py     revisar(datos) -> lista de Hallazgo, sin red ni llaves
+agente-<nombre>/app/main.py        app = crear_agente("<nombre>", revisar)
+agente-<nombre>/tests/             pruebas
+datos/ejemplos/<empresa>/<obra>/<nombre>.json     datos inventados y sus respaldos
+```
+Si no está en `orquestador/agentes.json`, se agrega ahí. `levantar.py` lo conecta solo. Se acepta cuando:
+- pasa `probar.py agente-<nombre>` y `probar.py juntos`;
+- tiene pruebas de: hallazgo correcto, obra sin problemas, datos incompletos y mismo `id` al repetir;
+- `efecto_caja` trae solo lo que la proyección de caja no tiene. Si ya está ahí, va en cero;
+- no inventa: `impacto_clp` vacío cuando no se sabe.
+
+## Límites conocidos
+- Los datos son inventados y están en JSON. Falta el adaptador a Postgres con separación por empresa en la propia base.
+- Los permisos viven en memoria: si `datos` se reinicia, la corrida se repite.
+- No hay reloj: alguien tiene que llamar a `POST /v1/revisar`.
+- Quien aprueba escribe su cargo. Falta unirlo con las cuentas de la API.
+- Las reglas de severidad y de 2 % de tolerancia son supuestos del equipo.
+
+## De dónde viene la idea
+La separación en servicios, el contrato común y el evaluador aparte siguen el patrón que Bastian Landskron, mentor del evento, usa en sus repositorios públicos KronLearn, KronFlow y KronDocs. Leímos ese código como referencia. **No copiamos código.**

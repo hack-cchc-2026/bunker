@@ -1,0 +1,40 @@
+"""Cuándo falta caja, cuánto y qué conviene hacer. Sin IA: las cifras salen del motor y la salida, del comparador."""
+from bunker_shared.contratos import EfectoCaja, Evidencia, Hallazgo, pesos, severidad_por_monto
+
+from . import motor
+
+
+def meta(datos, costo_clp=0, dias_atraso=0):
+    """¿La caja cruza la línea roja dentro del horizonte? Es la meta que cuida el orquestador."""
+    p, pago = motor.preparar(datos["proyecto"]), datos["pago"]
+    de_mas = max(0, pago["dias_avisados"] - pago["dias_pactados"])
+    meses = motor.proyectar(p, de_mas, costo_clp, dias_atraso)[:datos["horizonte_meses"]]
+    roja = datos["linea_roja_clp"]
+    cruza = next((m for m in meses if m["saldo_clp"] < roja), None)
+    peor = min(meses, key=lambda m: m["saldo_clp"])
+    return {"cumple": cruza is None, "linea_roja_clp": roja, "horizonte_meses": datos["horizonte_meses"],
+            "cruza_en": cruza and motor.fecha_de(p, cruza["mes"]).isoformat(),
+            "peor_mes": motor.fecha_de(p, peor["mes"]).isoformat(), "peor_saldo_clp": peor["saldo_clp"]}
+
+
+def revisar(datos):
+    m, pago = meta(datos), datos["pago"]
+    if m["cumple"]:
+        return []
+    falta = m["linea_roja_clp"] - m["peor_saldo_clp"]
+    accion = "Ninguna salida alcanza por sí sola: revisar el caso con gerencia"
+    if pago["dias_avisados"] > pago["dias_pactados"]:
+        contratista = datos.get("contratista")
+        salida = motor.recomendar(motor.preparar(datos["proyecto"]), contratista and motor.preparar(contratista),
+                                  pago["dias_pactados"], pago["dias_avisados"])
+        if salida:
+            accion = salida["nombre"]
+            if salida["id"] == "calendario":
+                accion += f": que los estados de pago se paguen a {salida['datos']['dias_pago']} días"
+    return [Hallazgo(
+        id="caja/falta", causa="caja", partida="estados_de_pago", fecha=datos["fecha"], fecha_impacto=m["cruza_en"],
+        titulo=f"Faltará caja: en el peor mes faltan {pesos(falta)}", impacto_clp=falta, severidad=severidad_por_monto(falta),
+        evidencia=[Evidencia(tipo="documento", ref="caja/pago/dias_avisados", valor=pago["dias_avisados"])],
+        accion_recomendada=accion, decide="Gerente de finanzas", confianza=0.9,
+        efecto_caja=EfectoCaja(),  # ya está en la proyección: sumarlo otra vez sería contarlo dos veces
+    )]

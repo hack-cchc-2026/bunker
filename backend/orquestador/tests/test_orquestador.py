@@ -1,0 +1,96 @@
+import unittest
+
+from app.dominio import juntar, revisar_obra
+from bunker_shared.cliente import FallaVecino
+from bunker_shared.contratos import EfectoCaja, Evidencia, Hallazgo, Salida, Veredicto
+
+
+def hallazgo(agente, id="1", severidad="baja", impacto=None, costo=0, dias=0):
+    return Hallazgo(id=f"{agente}/{id}", causa=agente, partida="p", fecha="2026-12-19", titulo="t", severidad=severidad, impacto_clp=impacto,
+                    evidencia=[Evidencia(tipo="fila", ref="r", valor=1)], accion_recomendada="a", decide="Jefe de obra", confianza=1,
+                    efecto_caja=EfectoCaja(costo_clp=costo, dias_atraso_min=0, dias_atraso_max=dias))
+
+
+class Falsos:
+    """Vecinos de prueba: salidas[agente] es una lista de hallazgos, un estado o una falla."""
+    tenant, obra = "t", "o"
+
+    def __init__(self, salidas, veredictos=None, caja=True):
+        self.salidas, self.veredictos, self.caja, self.avisos, self.desde = salidas, veredictos or {}, caja, {}, {}
+
+    def conectados(self):
+        return list(self.salidas)
+
+    def sin_conectar(self):
+        return []
+
+    def correr(self, nombre, desde, disparador):
+        self.desde[nombre] = desde
+        s = self.salidas[nombre]
+        if isinstance(s, Exception):
+            raise s
+        if isinstance(s, str):
+            return Salida(agente=nombre, run_id="r", estado=s, mensaje="m")
+        return Salida(agente=nombre, run_id="r", estado="ok", hallazgos=s)
+
+    def contrastar(self, h):
+        v = self.veredictos.get(h.id, "confirmada")
+        if isinstance(v, Exception):
+            raise v
+        return Veredicto(hallazgo_id=h.id, resultado=v, detalle="d")
+
+    def proyectar(self, efecto):
+        if not self.caja:
+            raise FallaVecino("agente caja", "no respondió a tiempo")
+        saldo = 50 - efecto.get("costo_clp", 0)
+        return {"cumple": saldo >= 0, "peor_saldo_clp": saldo, "cruza_en": None if saldo >= 0 else "2027-01-01"}
+
+    def avisar(self, a):
+        self.avisos[a.clave] = a
+        return {"estado": "creado"}
+
+
+class Orquestador(unittest.TestCase):
+    def decision(self, h, veredicto="confirmada"):
+        return revisar_obra(Falsos({h.causa: [h]}, {h.id: veredicto}))["hallazgos"][0]["decision"]
+
+    def test_que_hace_con_cada_hallazgo(self):
+        self.assertEqual(self.decision(hallazgo("a")), "vigilar")
+        self.assertEqual(self.decision(hallazgo("a", severidad="media")), "notificar")
+        self.assertEqual(self.decision(hallazgo("a", severidad="critica")), "escalar")
+
+    def test_siempre_a_una_persona(self):
+        self.assertEqual(self.decision(hallazgo("a", impacto=1)), "escalar")
+        self.assertEqual(self.decision(hallazgo("a"), "contradicha"), "escalar")
+        self.assertEqual(self.decision(hallazgo("a"), FallaVecino("supervisor", "cayó")), "escalar")
+
+    def test_costos_se_suman_y_atrasos_no(self):
+        e = juntar([hallazgo("a", costo=10, dias=5), hallazgo("b", costo=20, dias=12)])
+        self.assertEqual((e.costo_clp, e.dias_atraso_max), (30, 12))
+
+    def test_avisa_cuando_lo_confirmado_rompe_la_meta(self):
+        v = Falsos({"a": [hallazgo("a", impacto=40, costo=40)], "b": [hallazgo("b", impacto=20, costo=20)]})
+        self.assertFalse(revisar_obra(v)["meta"]["cumple"])
+        self.assertTrue(v.avisos["meta/caja"].requiere_decision)
+
+    def test_lo_contradicho_no_entra_a_la_caja(self):
+        v = Falsos({"a": [hallazgo("a", impacto=90, costo=90)]}, {"a/1": "contradicha"})
+        self.assertTrue(revisar_obra(v)["meta"]["cumple"])
+        self.assertIn("a/1", v.avisos)
+
+    def test_si_uno_falla_los_demas_siguen_y_se_dice_cual(self):
+        v = Falsos({"a": FallaVecino("agente a", "no respondió a tiempo"), "b": [hallazgo("b", severidad="media")], "c": "sin_datos", "d": "sin_cambios"})
+        r = revisar_obra(v)
+        self.assertEqual(set(r["sin_revisar"]), {"a", "c"})
+        self.assertEqual(set(v.avisos), {"b/1", "meta/sin_revisar"})
+
+    def test_sin_caja_lo_dice_y_no_da_la_meta_por_cumplida(self):
+        v = Falsos({"a": []}, caja=False)
+        self.assertIsNone(revisar_obra(v)["meta"])
+        self.assertEqual(v.avisos["meta/sin_revisar"].severidad, "critica")
+
+    def test_la_caja_se_revisa_siempre_entera(self):
+        v = Falsos({"caja": [], "a": []})
+        revisar_obra(v, desde="2026-12-19T00:00:00+00:00")
+        self.assertIsNone(v.desde["caja"])
+        self.assertIsNotNone(v.desde["a"])

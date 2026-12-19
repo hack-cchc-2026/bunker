@@ -1,0 +1,9 @@
+# agente-caja
+
+Dice cuándo faltará caja, cuánto y qué salida conviene. Sin IA.
+
+- **Lee:** proyección de la obra, plazo de pago pactado y avisado, línea roja y horizonte.
+- **Entrega:** `caja/falta`, con el monto del peor mes y la salida que elige el comparador del Consejero (`agentes/acciones.py`).
+- **Además:** `POST /v1/proyectar` recalcula la meta con los costos y atrasos que encontraron los otros agentes.
+- **Unidades:** el motor trabaja en millones; `app/motor.py` es el único lugar que los pasa a pesos. Precisión: $100.000.
+- **Decide:** gerente de finanzas.
