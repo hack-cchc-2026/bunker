@@ -133,6 +133,44 @@ class Entrada(UnOrigen):
         pg.wait_for_url("**/entrar.html*")
         expect(pg.locator("#nota")).to_have_text("Tu sesión terminó. Entra otra vez para seguir.")
 
+    def test_el_grafico_llega_hasta_el_peor_mes(self):
+        """La cifra del título y la marcada en el gráfico son la misma, en las dos empresas y en las dos pantallas."""
+        for correo, sin_atraso, a_75, con_acuerdo, meses in ((ANA, "$419 M", "−$315 M", "$190 M", 9), (PEDRO, "$176 M", "−$76 M", "$21 M", 10)):
+            with self.subTest(correo=correo):
+                self.pg = pg = self.pestana()
+                pg.goto(f"{self.url}/entrar.html")
+                self.escribir(correo)
+                pg.wait_for_url("**/mando.html*")
+                expect(pg.locator(".bajada")).to_contain_text(sin_atraso)
+                expect(pg.locator("[data-g=empresa] .mia text")).to_have_text(sin_atraso)
+                self.foto(f"8-{correo[:3]}-mando")
+                planilla, peor = f"{self.url}/planilla.html", lambda fila: pg.locator(f"[data-g=empresa] .fila.{fila} .peor")
+                en_celda = lambda plata: plata.replace("$", "").replace(" M", "")
+                pg.goto(planilla)
+                expect(pg.locator(".bajada")).to_contain_text(sin_atraso)
+                expect(peor("con")).to_have_text(en_celda(sin_atraso))
+                pg.click("text=Prefiero escribir los días")
+                pg.fill("#dias", "75")
+                pg.click("#evento button")
+                expect(peor("sin")).to_have_text(en_celda(a_75))
+                expect(peor("antes")).to_have_text(en_celda(sin_atraso))
+                expect(peor("con")).to_have_text(en_celda(con_acuerdo))
+                self.assertEqual(pg.locator("[data-g=empresa] .cab>span").count(), meses)
+                for fila in pg.locator("[data-g] .fila").all():  # todos los meses en la misma línea
+                    self.assertEqual(fila.evaluate("f => new Set([...f.children].slice(1).map(x => Math.round(x.offsetLeft))).size"), meses)
+                self.assertLessEqual(pg.evaluate("document.documentElement.scrollWidth"), 1366)
+                self.foto(f"8-{correo[:3]}-planilla-75")
+                pg.set_viewport_size({"width": 390, "height": 844})
+                self.assertLessEqual(pg.evaluate("document.documentElement.scrollWidth"), 390)
+                self.foto(f"8-{correo[:3]}-planilla-celular")
+                pg.set_viewport_size({"width": 1366, "height": 768})
+                pg.goto(f"{self.url}/mando.html")
+                expect(pg.locator("[data-g=empresa] .marca.sin text")).to_have_text(a_75)
+                expect(pg.locator("[data-g=empresa] .mia text")).to_have_text(con_acuerdo)
+                self.foto(f"8-{correo[:3]}-mando-75")
+                pg.click("#salir")
+                pg.wait_for_url("**/entrar.html*")
+
     def test_cabe_en_un_celular(self):
         self.pg.set_viewport_size({"width": 390, "height": 844})
         self.pg.goto(f"{self.url}/entrar.html")
