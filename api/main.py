@@ -1,5 +1,12 @@
 """API de Bunker. Documentación interactiva en /docs."""
+import json
+import logging
+import os
+import sys
+from pathlib import Path
 from typing import Literal
+from urllib.parse import quote
+from urllib.request import Request, urlopen
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -8,6 +15,13 @@ from pydantic import BaseModel, Field
 import aprobacion
 import cierre
 import datos
+
+sys.path.append(str(Path(__file__).resolve().parents[1] / "motor"))
+import falta_caja  # noqa: E402
+
+# Con otra base (BUNKER_DB) no se llama por defecto al Vigía del equipo: revisaría la base real.
+AGENTES = os.environ.get("BUNKER_AGENTES_URL", "" if "BUNKER_DB" in os.environ else "http://100.65.253.46:19007")
+ESPERA_VIGIA = 20  # segundos; el modelo local puede tardar más y quien aprueba no debe quedar esperando
 
 app = FastAPI(title="Bunker: caja de proyectos", version="0.2")
 # Solo se ve por Tailscale; las pantallas del equipo corren en otros puertos del mismo servidor.
@@ -18,6 +32,16 @@ app.add_middleware(CORSMiddleware, allow_origin_regex=r"http://(100\.65\.253\.46
 class Cierre(BaseModel):
     reales: dict[str, float] = Field(description="Monto real del mes por partida, en millones")
     decisiones: dict[str, str] = Field(default={}, description="Regla elegida por la persona, por partida")
+
+
+class Variable(BaseModel):
+    supuesto: float = Field(ge=0, le=100_000, description="Con qué valor se evaluó")
+    actual: float = Field(ge=0, le=100_000, description="Cómo está hoy")
+
+
+class Variables(BaseModel):
+    variables: dict[str, Variable] = Field(description="Por id de riesgo de motor/riesgos.json",
+                                           examples=[{"pago_atrasado": {"supuesto": 28, "actual": 56}}])
 
 
 class Decision(BaseModel):
@@ -46,6 +70,18 @@ def proyecto(id):
     return p
 
 
+def revisar_vigia(id):
+    """Pide al Vigía que mire la obra de nuevo. El cierre ya está guardado: ninguna falla aquí puede botarlo."""
+    try:
+        with urlopen(Request(f"{AGENTES}/proyectos/{quote(id, safe='')}/vigia", method="POST"), timeout=ESPERA_VIGIA) as r:
+            return {"revision": "hecha", **json.load(r)}
+    except Exception as e:
+        logging.warning("Revisión del Vigía pendiente en %s: %s", id, e)
+        return {"revision": "pendiente", "mensaje": "El cierre quedó guardado, pero el Vigía no confirmó la revisión: "
+                "sus avisos pueden tener cifras anteriores. Se revisa solo a las 7:00, o antes con POST /proyectos/{id}/vigia "
+                "en el servicio de agentes."}
+
+
 @app.get("/proyectos")
 def listar():
     with datos.conectar() as con:
@@ -69,6 +105,27 @@ def alertas(id: str):
     return cierre.alertas(proyecto(id))
 
 
+@app.post("/proyectos/{id}/diagnostico")
+def diagnosticar(id: str, d: Variables):
+    """Cuándo falta caja, cuánto y por qué, según cómo están hoy los riesgos. NO guarda nada."""
+    p = proyecto(id)
+    if "atraso_obra" in d.variables:
+        # Se mide contra las semanas de obra ya corridas. Sin ellas, el motor diría que no hay atraso.
+        o = responder(falta_caja._a_obra, p)
+        if o["semana_actual"] <= o["semana_inicio"]:
+            raise HTTPException(422, "La obra aún no parte: no se puede medir su atraso")
+    return responder(falta_caja.diagnostico, p, d.model_dump()["variables"])
+
+
+@app.get("/proyectos/{id}/escenarios")
+def escenarios(id: str):
+    """Caja normal, mala y muy mala. Los tamaños de cada riesgo son supuestos por validar."""
+    p = proyecto(id)
+    if p["mes_actual"] >= max((m for x in p["partidas"] for m in x["flujo"]), default=0):
+        raise HTTPException(422, "El proyecto ya no tiene meses por proyectar")
+    return responder(falta_caja.escenarios, p)
+
+
 @app.post("/proyectos/{id}/cierre/simular")
 def simular_cierre(id: str, datos_mes: Cierre):
     """Propone el cierre del mes siguiente y muestra antes y después. NO guarda nada."""
@@ -89,5 +146,9 @@ def cierres(id: str):
 
 @app.post("/cierres/{aviso}/decidir")
 def decidir_cierre(aviso: int, d: Decision):
-    """Aprueba, edita o rechaza. Solo al aprobar o editar se guarda el mes y cambia la proyección."""
-    return responder(aprobacion.decidir, aviso, d.estado, d.persona, d.motivo, d.decisiones)
+    """Aprueba, edita o rechaza. Solo al aprobar o editar se guarda el mes y cambia la proyección.
+
+    `vigia` dice si el Vigía alcanzó a revisar la obra con la proyección nueva (null al rechazar).
+    """
+    r = responder(aprobacion.decidir, aviso, d.estado, d.persona, d.motivo, d.decisiones)
+    return {**r, "vigia": None if d.estado == "rechazado" else revisar_vigia(r["proyecto"])}

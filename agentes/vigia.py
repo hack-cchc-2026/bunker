@@ -22,6 +22,7 @@ import redactor
 
 MESES = ("enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre").split()
 ESTADOS = ("aprobado", "editado", "rechazado")
+SISTEMA = "sistema"  # firma los avisos que se cierran solos
 
 
 class Estado(TypedDict, total=False):
@@ -100,13 +101,14 @@ def avisar(e: Estado):
                  "redactado_por": e["redactado_por"]}
     with datos.conectar() as con:
         con.execute("select pg_advisory_xact_lock(hashtext(%s))", (f"{e['proyecto']}:{e['tipo']}",))
-        previo = con.execute("select id, estado, propuesta from bunker.avisos where proyecto = %s and tipo = %s "
+        previo = con.execute("select id, estado, decidido_por, propuesta from bunker.avisos where proyecto = %s and tipo = %s "
                              "and propuesta->>'agente' = 'vigia' order by id desc limit 1",
                              (e["proyecto"], e["tipo"])).fetchone()
         if previo:
             if previo["propuesta"]["hilo"] == e["hilo"]:
                 return {"aviso": previo["id"], "resultado": "pendiente"}  # reintento de este mismo paso
-            if previo["propuesta"]["hechos"] == h:
+            # Si el sistema lo cerró y el problema volvió igual, hay que avisar de nuevo.
+            if previo["propuesta"]["hechos"] == h and previo["decidido_por"] != SISTEMA:
                 return {"aviso": previo["id"], "resultado": "ya_avisado"}
             if previo["estado"] == "pendiente":
                 # Cambiaron las cifras: se corrige el aviso y sigue esperando en su hilo original.
@@ -150,8 +152,29 @@ def construir(memoria):
 # --- Uso desde la API, el reloj o la consola ---
 def revisar(grafo, proyecto):
     hilo = f"vigia:{proyecto}:{uuid.uuid4()}"
-    e = grafo.invoke({"proyecto": proyecto, "hilo": hilo}, {"configurable": {"thread_id": hilo}})
-    return {k: e.get(k) for k in ("proyecto", "resultado", "tipo", "aviso", "redactado_por")}
+    with datos.conectar() as con:
+        # Una revisión a la vez por obra: una lenta no puede pisar con cifras viejas a una más nueva.
+        con.execute("select pg_advisory_xact_lock(1, hashtext(%s))", (proyecto,))
+        e = grafo.invoke({"proyecto": proyecto, "hilo": hilo}, {"configurable": {"thread_id": hilo}})
+        cerrados = cerrar_resueltos(grafo, proyecto, e["hechos"])
+    return {**{k: e.get(k) for k in ("proyecto", "resultado", "tipo", "aviso", "redactado_por")}, "cerrados": cerrados}
+
+
+def cerrar_resueltos(grafo, proyecto, h):
+    """Cierra los avisos pendientes de un problema que ya no existe. Devuelve sus id."""
+    vigentes = [t for t, sigue in (("falta_caja", "mes" in h), ("supuesto_cambio", h["supuestos"])) if sigue]
+    with datos.conectar() as con:
+        ids = [a["id"] for a in con.execute(
+            "select id from bunker.avisos where proyecto = %s and estado = 'pendiente' "
+            "and propuesta->>'agente' = 'vigia' and tipo <> all(%s) order by id", (proyecto, vigentes))]
+    cerrados = []
+    for id in ids:
+        try:
+            decidir(grafo, id, "rechazado", SISTEMA, "Ya no corresponde: con la proyección vigente el problema no existe")
+            cerrados.append(id)
+        except RuntimeError:  # una persona alcanzó a decidirlo: vale lo suyo
+            pass
+    return cerrados
 
 
 def decidir(grafo, aviso, estado, persona, motivo=None):

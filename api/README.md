@@ -12,9 +12,11 @@ Todo se escribió durante el evento. **Los datos de ejemplo son inventados**; la
 | `GET /proyectos/{id}` | Datos, supuestos y partidas por mes |
 | `GET /proyectos/{id}/caja` | Saldo por mes, primer mes sin caja, TIR y ROI |
 | `GET /proyectos/{id}/alertas` | Falta de caja y supuestos que cambiaron |
+| `POST /proyectos/{id}/diagnostico` | Cuándo falta caja, cuánto y por qué, según los riesgos de hoy (`motor/falta_caja.py`). No guarda |
+| `GET /proyectos/{id}/escenarios` | Caja normal, mala y muy mala, y cuánto pesa cada riesgo. Son supuestos |
 | `POST /proyectos/{id}/cierre/simular` | Cierre del mes siguiente: cambios, preguntas, antes y después. **No guarda** |
 | `POST /proyectos/{id}/cierre` | Igual, pero lo deja **pendiente** de aprobación. La proyección no cambia |
-| `POST /cierres/{aviso}/decidir` | Aprueba, edita o rechaza. Al aprobar o editar, guarda el mes |
+| `POST /cierres/{aviso}/decidir` | Aprueba, edita o rechaza. Al aprobar o editar, guarda el mes y el Vigía revisa la obra de nuevo |
 | `GET /proyectos/{id}/cierres` | Historial: qué se propuso, quién decidió, cuándo y por qué |
 
 ```bash
@@ -22,7 +24,12 @@ curl -X POST http://100.65.253.46:19005/proyectos/edificio-inmobiliaria/cierre/s
   -H 'content-type: application/json' \
   -d '{"reales":{"construccion":455,"publicidad":18,"administracion":15,"intereses":28,"pies":45,"credito":367.36},
        "decisiones":{"pies":"quitar"}}'
+
+curl -X POST http://100.65.253.46:19005/proyectos/edificio-constructora/diagnostico \
+  -H 'content-type: application/json' \
+  -d '{"variables":{"pago_atrasado":{"supuesto":28,"actual":56},"alza_costos":{"supuesto":100,"actual":108}}}'
 ```
+Variables del diagnóstico: los `id` de `motor/riesgos.json`. Un valor que no se puede calcular responde 422.
 
 ## Reglas del cierre
 Si falta el dato real de una partida con monto en el mes, es un error: no se toma como cero.
@@ -42,6 +49,17 @@ Si falta el dato real de una partida con monto en el mes, es un error: no se tom
 - Si la proyección cambió después de proponer, responde 409 y hay que proponer de nuevo: nadie aprueba cifras que no vio.
 - Una propuesta nueva reemplaza a la pendiente. La planilla original se conserva siempre.
 
+## El Vigía después del cierre
+Al aprobar o editar, la API guarda el cierre y recién entonces llama a `POST /proyectos/{id}/vigia` del servicio de agentes. La respuesta trae `vigia`:
+
+- `{"revision": "hecha", "resultado": ..., "aviso": ..., "cerrados": [...]}`: avisos al día. `cerrados` son los que ya no corresponden, por ejemplo porque ya no falta caja.
+- `{"revision": "pendiente", "mensaje": ...}`: el servicio no respondió en 20 segundos o falló. **El cierre quedó guardado igual.** El Vigía lo revisa a las 7:00, o antes con esa misma ruta.
+- `null`: se rechazó y la proyección no cambió.
+
+Por qué así: una sola llamada, sin cola ni tabla nueva. La API no carga LangGraph ni el modelo, y la revisión diaria ya sirve de reintento. Repetirla no duplica avisos.
+
+`BUNKER_AGENTES_URL` indica dónde está el servicio (por defecto, puerto 19007). Si usas otra base con `BUNKER_DB`, defínela también: sin ella la revisión queda pendiente, para no tocar los avisos reales.
+
 ## Límites
 - Montos en millones de pesos, sin IVA ni conversión de UF.
 - TIR sin crédito ni aportes de socios, pero con gastos financieros. Es `null` si no existe o no es única.
@@ -50,7 +68,7 @@ Si falta el dato real de una partida con monto en el mes, es un error: no se tom
 - Actualizar un supuesto aún no recalcula las partidas. `persona` no se verifica: los permisos son T25.
 
 ## Para el equipo
-- Pruebas: `cd api && python -m unittest` (necesita Postgres; borra su proyecto de prueba)
+- Pruebas: `cd api && python -m unittest` (necesita Postgres; borra su proyecto de prueba). `test_punta_a_punta.py` levanta el servicio de agentes en 127.0.0.1:19108, sin modelo, y lo apaga
 - Recargar el ejemplo: `python datos.py` (solo reemplaza los proyectos de `ejemplo.json`, que sale de `generar_ejemplo.py`). Borra los avisos y cierres de esos proyectos.
 - Tablas: `psql hackcchc`, esquema `bunker`. Los `tipo` de la constructora son los mismos de `motor/riesgos.py`.
 - Servicio: `systemctl --user restart hack-api`; registro: `journalctl --user -u hack-api`.
