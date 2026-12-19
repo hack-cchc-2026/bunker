@@ -54,8 +54,8 @@ class Pantalla(ConServicios):
         super().setUpClass()
         web = ThreadingHTTPServer(("127.0.0.1", 0), partial(Archivos, directory=RAIZ / "pantalla"))
         cls.addClassCleanup(web.server_close)
-        cls.addClassCleanup(web.shutdown)
         threading.Thread(target=web.serve_forever, daemon=True).start()
+        cls.addClassCleanup(web.shutdown)
         cls.url = f"http://127.0.0.1:{web.server_port}/consejo.html"
         p = sync_playwright().start()
         cls.addClassCleanup(p.stop)

@@ -106,8 +106,8 @@ class ConServicios(unittest.TestCase):
 
         modelo = ThreadingHTTPServer(("127.0.0.1", 0), ModeloSimulado)
         cls.addClassCleanup(modelo.server_close)
-        cls.addClassCleanup(modelo.shutdown)
         threading.Thread(target=modelo.serve_forever, daemon=True).start()
+        cls.addClassCleanup(modelo.shutdown)
         api, agentes = puerto_libre(), puerto_libre()
         cls.API, cls.AGENTES = f"http://127.0.0.1:{api}", f"http://127.0.0.1:{agentes}"
         cls.entorno.update({"BUNKER_DB": f"host={cls.carpeta} dbname=postgres user=bunker",
