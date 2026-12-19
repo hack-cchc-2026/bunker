@@ -1,0 +1,7 @@
+# Una pregunta por línea. Los datos son inventados.
+# agente | empresa/obra | pregunta | fuente | también debe ver | nota
+#   agente: caja, financiamiento, contratos, materiales o planificacion
+#   fuente: documento#sección que la responde. Si sirve cualquiera de varias, sepáralas con «, ». Un guion (-) si no hay respuesta
+#   también debe ver: lo que cambia o contradice la respuesta. Deben estar todas. Un guion si no hay
+#   Los documentos están en documentos/<empresa>/<obra>/<documento>.md y cada «## nombre» es una sección
+
