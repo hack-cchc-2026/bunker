@@ -94,7 +94,7 @@ Cada persona tiene su llave, con un rol y sus obras:
 - Si un consejo incluye a un contratista que la persona no puede ver, su nombre y su caja llegan vacíos.
 - No hay una llave maestra: los servicios se llaman entre sí con la de quien aprobó.
 - **La pantalla todavía no envía llaves.** Activarlas hoy obliga a usar las consultas directas.
-- Quien aprueba también puede proponer, así que puede aprobar lo suyo. El registro lo muestra.
+- Si la empresa lo pide, nadie aprueba lo que propuso: se activa con `BUNKER_DOS_PERSONAS`. Parte apagado y, sin eso, el registro lo muestra.
 
 ## Registro de acciones
 La tabla `bunker.acciones` guarda quién, qué, en qué obra, cuándo y si resultó, falló o se negó. También dice si el nombre salió de una llave.

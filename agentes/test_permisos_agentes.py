@@ -79,6 +79,23 @@ class TestPermisos(unittest.TestCase):
                          [("pedir_consejo", "Pía", "hecho"), ("decidir_aviso", "Ana", "hecho"),
                           ("anotar_respuesta", "Ana", "hecho"), ("anotar_respuesta", "Ana", "fallido")])
 
+    def test_quien_pidio_el_consejo_no_lo_aprueba_si_la_empresa_lo_pide(self):
+        beto = permisos.crear("Beto", "aprueba", [C])
+        si = {"estado": "aprobado"}
+        with patch.dict(os.environ, {"BUNKER_DOS_PERSONAS": "1"}):
+            id = self.post(f"/proyectos/{C}/consejero", CONSULTA, self.aprueba).json()["aviso"]
+            r = self.post(f"/avisos/{id}/decidir", si, self.aprueba)
+            self.assertEqual((r.status_code, "otra persona" in r.json()["detail"]), (403, True))
+            self.assertEqual(self.registro()[-1], ("decidir_aviso", "Ana", "negado"))
+            self.assertEqual(self.post(f"/avisos/{id}/decidir", si, beto).status_code, 200)
+            nuevo = self.post(f"/avisos/{id}/respuesta", {"acepta": False}, beto).json()["aviso_nuevo"]
+            self.assertEqual(self.post(f"/avisos/{nuevo}/decidir", si, self.aprueba).status_code, 403)  # sigue siendo su caso
+            self.assertEqual(self.post(f"/avisos/{nuevo}/decidir", {"estado": "rechazado", "motivo": "No"}, self.aprueba).status_code, 200)
+            # Anotar el cobro atrasado también abre el caso.
+            id = self.post(f"/proyectos/{C}/cobros", {"id": "EP 1", "monto": 10, "presentado": "2026-10-01", "pago_anunciado": "2026-11-30"},
+                           self.aprueba).json()["aviso"]
+            self.assertEqual([self.post(f"/avisos/{id}/decidir", si, k).status_code for k in (self.aprueba, beto)], [403, 200])
+
     def test_cobros(self):
         ruta, cobro = f"/proyectos/{C}/cobros", {"id": "EP 1", "monto": 10, "presentado": "2026-12-01", "pagado": "2026-12-15"}
         self.assertEqual(self.post(ruta, cobro).status_code, 401)
