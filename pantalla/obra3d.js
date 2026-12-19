@@ -1,5 +1,6 @@
 // La obra en 3D: una fecha, dos futuros (sin decidir y con la decisión) y el mismo dato en el edificio, la Gantt, la caja y las multas.
 // Todas las cifras salen de obra3d-datos.json, que calcula scripts/simular_obra.py. Aquí solo se muestran.
+// Con ?dias= se abre la simulación de otro plazo de pago, ya calculada por el mismo programa.
 const $ = s => document.querySelector(s), nodo = (tag, clase, texto) => { const n = document.createElement(tag); if (clase) n.className = clase; if (texto !== undefined) n.textContent = texto; return n; };
 const limite = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mezcla = (a, b, p) => a + (b - a) * p, suave = x => { x = limite(x); return x * x * (3 - 2 * x); }, tramo = (s, a, b) => suave((s - a) / (b - a));
 const DIA = 864e5, dia = f => Math.round(Date.parse(`${f}T00:00:00Z`) / DIA), num = new Intl.NumberFormat('es-CL', {maximumFractionDigits: 0, useGrouping: 'always'});
@@ -7,8 +8,10 @@ const MESES = 'ene feb mar abr may jun jul ago sep oct nov dic'.split(' '), PART
 const TOLERANCIA = .07; // hasta 7 puntos bajo el plan se muestra verde; se dice en los supuestos
 const LENTO = matchMedia('(prefers-reduced-motion: reduce)'), ANGOSTO = matchMedia('(max-width:900px)');
 
+const OTROS_PLAZOS = ['60', '90']; // cada uno es un archivo aparte
+
 async function iniciar() {
-  const D = await (await fetch('obra3d-datos.json')).json(), R = D.rescate;
+  const p = new URLSearchParams(location.search), pedido = p.get('dias'), D = await (await fetch(`obra3d-datos${OTROS_PLAZOS.includes(pedido) ? `-${pedido}` : ''}.json`)).json(), R = D.rescate;
   const F = Object.fromEntries(Object.entries(D.fechas).map(([k, f]) => [k, dia(f)])), dias = D.dias.map(x => ({...x, t: dia(x.fecha)}));
   const t0 = dias[0].t, t1 = dias.at(-1).t, lleno = Math.max(...dias.flatMap(x => [x.sin_actuar.caja_clp, x.rescate.caja_clp])), cuantosPisos = t => t.pisos[1] - t.pisos[0] + 1, pisosTotal = D.tareas.reduce((s, t) => s + cuantosPisos(t), 0);
 
@@ -36,11 +39,12 @@ async function iniciar() {
   // ---- Lo fijo ----------------------------------------------------------------------------------------------------------------
   const peorMes = Math.max(...dias.map(x => x.sin_actuar.caja_falta_clp)), millones = x => (x / 1e6).toLocaleString('es-CL', {maximumFractionDigits: 1});
   $('#obra').textContent = D.obra; $('#rotulo').textContent = D.rotulo;
+  if (pedido !== null) { const hay = pedido === String(D.pago.avisado_dias); $('#pregunta').hidden = false; $('#pregunta').textContent = hay ? `Simulación: ¿y si pagan a ${D.pago.avisado_dias} días?` : `No hay simulación para ese plazo. Esta es a ${D.pago.avisado_dias} días`; }
   for (const s of [...D.supuestos, `En el edificio, verde es hasta ${Math.round(TOLERANCIA * 100)} puntos bajo el plan. Ámbar es más atraso que eso. Rojo es atraso con multas corriendo.`, 'El porcentaje total es el promedio de las tareas, según cuántos pisos toma cada una.']) $('#supuestos ul').append(nodo('li', '', s.replaceAll('`', '')));
   const quien = R.titulo.split(':')[0]; $('#banco').textContent = quien; $('#mensaje').textContent = `${quien}: cuesta $${millones(R.costo_clp)} millones`;
   $('#t-carta').textContent = D.carta.asunto; $('#para').textContent = `Para: ${D.carta.para}`; $('#texto-carta').textContent = D.carta.texto; $('#si-aceptan').textContent = R.condicion;
   
-  $('.sin b').textContent = `$${num.format(enPesos(multaSin))}`; $('.con b').textContent = `$${num.format(cuesta + multaCon)}`; $('.con em').textContent = `${num.format(cuesta)} de financiamiento y ${num.format(multaCon)} de multas`;
+  $('.sin b').textContent = `$${num.format(enPesos(multaSin))}`; if (multaSin >= D.multa.tope_uf) $('.sin span').textContent = 'millones en multas: llega al tope'; $('.con b').textContent = `$${num.format(cuesta + multaCon)}`; $('.con em').textContent = `${num.format(cuesta)} de financiamiento y ${num.format(multaCon)} de multas`;
   $('#letra').textContent = `Multas: ${num.format(multaSin)} UF contra ${num.format(R.multa_sin_uf)} UF. Proyectado, por confirmar.`; $('#condicion').textContent = `Si aceptan ${pide} días más, la multa baja a $${num.format(enPesos(R.multa_con_uf))} millones`;
   const escribir = (t, largo) => { const f = new Date(t * DIA); if (largo) return f.toLocaleDateString('es-CL', {day: 'numeric', month: 'long', timeZone: 'UTC'}); return `${f.getUTCDate()} ${MESES[f.getUTCMonth()]} ${f.getUTCFullYear()}`; };
   const BIEN = 'La obra avanza', CAMBIO = `Pagará a ${D.pago.avisado_dias} días, no a ${D.pago.pactado_dias}`, FRENO = 'Sin decidir, la obra se frena', RITMO = 'La obra retoma su ritmo', VUELTA = `Volvamos al ${escribir(F.aviso, true)}: esto pasa si decides ese día`, EVITASTE = 'Esto es lo que evitaste', SIGUE = 'Decidió a tiempo: la obra sigue', FIN = 'Decidió a tiempo: la obra se terminó';
@@ -60,7 +64,7 @@ async function iniciar() {
     document.body.classList.toggle('completo', completo); $('#programa').setAttribute('aria-expanded', completo); $('#programa').textContent = completo ? 'Cerrar programa' : 'Ver programa completo';
   }
   armar();
-  function ponerMeses() { const paso = ANGOSTO.matches ? 6 : 3, m = new Date(G0 * DIA); m.setUTCDate(1); $('#meses').replaceChildren(); for (; m / DIA < G1 - 20; m.setUTCMonth(m.getUTCMonth() + 1)) if (m / DIA >= G0 && !(m.getUTCMonth() % paso)) { const s = nodo('span', '', `${MESES[m.getUTCMonth()]}${m.getUTCMonth() && $('#meses').childElementCount ? '' : ` ${m.getUTCFullYear()}`}`); s.style.left = `${pct(m / DIA)}%`; $('#meses').append(s); } }
+  function ponerMeses() { const paso = ANGOSTO.matches ? 6 : 3, m = new Date(G0 * DIA); m.setUTCDate(1); $('#meses').replaceChildren(); for (; m / DIA < G1 - (ANGOSTO.matches ? (G1 - G0) * .2 : 20); m.setUTCMonth(m.getUTCMonth() + 1)) if (m / DIA >= G0 && !(m.getUTCMonth() % paso)) { const s = nodo('span', '', `${MESES[m.getUTCMonth()]}${m.getUTCMonth() && $('#meses').childElementCount ? '' : ` ${m.getUTCFullYear()}`}`); s.style.left = `${pct(m / DIA)}%`; $('#meses').append(s); } }
   ponerMeses(); ANGOSTO.addEventListener('change', ponerMeses);
   const ancho = (el, a, b) => { const l = `${pct(a).toFixed(2)}%`, w = `${Math.max(0, pct(b) - pct(a)).toFixed(2)}%`; if (el.dataset.l !== l + w) { el.dataset.l = l + w; el.style.left = l; el.style.width = w; } };
 
@@ -73,7 +77,8 @@ async function iniciar() {
     const t = Math.round(S.t * 8) / 8; V = vista({...S, t}); const listo = V.tr > .9995, nivel = V.general, senal = listo ? 'Terminada' : nivel ? ['', 'Atrasada', 'Con multas'][nivel] : V.atraso < 1 ? 'Al día' : 'En marcha';
     document.body.dataset.nivel = nivel; const cuerpo = document.body.classList; cuerpo.toggle('espera', !seq && !S.r); cuerpo.toggle('corriendo', !pausa); cuerpo.toggle('cerrado', S.cuentas > 0); pon($('#senal'), senal);
     pon($('.del-plan b'), `${Math.round(V.tp * 100)} %`); pon($('.del-real b'), `${Math.round(V.tr * 100)} %`);
-    const vacia = V.caja < 5e5, linea = V.linea >= 5e5; $('#caja').classList.toggle('falta', vacia && !linea); pon($('#caja b'), `$${num.format(V.caja / 1e6)}`);
+    const vacia = V.caja < 5e5, linea = V.linea >= 5e5; $('#caja').classList.toggle('falta', vacia && !linea); pon($('#caja b'), `$${num.format(Math.max(0, V.caja) / 1e6)}`); // si ni frenando la obra alcanza, en caja hay $0 y los supuestos dicen cuánto falta
+   
     const pide = !linea && V.tarde && S.r < .5; $('#linea').hidden = !linea && !pide; $('#linea').classList.toggle('pide', pide); pon($('#linea'), linea ? `Más $${num.format(V.linea / 1e6)} millones de línea del banco` : pide ? `En el peor mes faltan $${millones(peorMes)} millones` : '');
     $('#pago').classList.toggle('no', V.tarde); pon($('#pago'), V.tarde ? `Pagará a ${D.pago.avisado_dias} días` : `Paga a ${D.pago.pactado_dias} días`); $('#banco').style.opacity = S.r;
     $('#atraso').hidden = S.cuentas > 0; pon($('#atraso b'), num.format(V.atraso)); pon($('#atraso span'), V.atraso === 1 ? 'día de atraso' : 'días de atraso');
@@ -192,7 +197,7 @@ async function iniciar() {
 
   // ---- Partida: ?momento=inicio (o nada) reproduce; sin-actuar y rescate llegan directo a la imagen final.
   // Con &segundo=7 queda detenida en ese segundo de la secuencia: sirve para ensayar y para las fotos. ----------------------------------------------
-  const p = new URLSearchParams(location.search), momento = p.get('momento');
+  const momento = p.get('momento');
   correr(ABRIR); if (momento === 'sin-actuar' || momento === 'rescate') saltar(); const decidido = momento === 'rescate' && p.get('decidido') === '1'; if (decidido) correr(evitado); else if (momento === 'rescate') { rescate(); saltar(); }
   if (p.has('segundo')) { correr(decidido ? evitado : momento === 'rescate' ? rescatar(parada) : ABRIR); if (seq) { seg = limite(Number(p.get('segundo')) || 0, 0, seq.dura); seq.en(seg); pausa = true; } } pintar();
   if (p.get('3d') !== 'no') try {

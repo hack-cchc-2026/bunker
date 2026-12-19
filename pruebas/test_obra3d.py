@@ -197,6 +197,53 @@ class Obra(unittest.TestCase):
         self.pg.keyboard.press("f")
         expect(self.pg.locator("#frase")).to_have_text(DECIDIO)
 
+    def test_cada_plazo_muestra_su_propia_simulacion(self):
+        for dias in (60, 75, 90):
+            d = json.loads((RAIZ / f"pantalla/obra3d-datos{'' if dias == 75 else f'-{dias}'}.json").read_text(encoding="utf-8"))
+            r, quien = d["rescate"], d["rescate"]["titulo"].split(":")[0]
+            cuesta, multa, sin = round(r["costo_clp"] / 1e6), millones(r["multa_sin_uf"]), millones(max(x["sin_actuar"]["multa_uf"] for x in d["dias"]))
+            for ancho, alto in ((1920, 1080), (390, 844)):
+                with self.subTest(dias=dias, ancho=ancho):
+                    self.abrir(f"?dias={dias}&segundo=6", ancho, alto)
+                    self.assertEqual(self.texto("#frase"), f"Pagará a {dias} días, no a 30")
+                    self.assertEqual(self.texto("#pregunta"), f"Simulación: ¿y si pagan a {dias} días?")
+                    expect(self.pg.locator("#rotulo")).to_be_in_viewport()
+                    self.abrir(f"?dias={dias}&segundo=10", ancho, alto)
+                    self.assertEqual(self.texto("#frase"), d["textos"]["atraso"])
+                    self.abrir(f"?dias={dias}&momento=sin-actuar", ancho, alto)
+                    self.asentar()
+                    self.assertEqual(self.estado()["t"], self.estado()["parada"])
+                    self.assertEqual(self.revisar(ancho), ([], []))
+                    self.foto(f"{dias}-sin-actuar-{ancho}")
+                    self.abrir(f"?dias={dias}&momento=rescate&segundo=2.5", ancho, alto)
+                    self.assertTrue(self.texto("#mensaje").startswith(f"{quien}: cuesta $"))
+                    self.assertEqual(self.texto("#banco"), quien)
+                    self.assertEqual(self.revisar(ancho), ([], []))
+                    self.abrir(f"?dias={dias}&momento=rescate", ancho, alto)
+                    self.assertEqual([self.texto(f".{x} b") for x in ("sin", "con")], [f"${sin}", f"${cuesta + multa}"])
+                    self.assertEqual(self.texto(".con em"), f"{cuesta} de financiamiento y {multa} de multas")
+                    self.assertEqual("llega al tope" in self.texto(".sin span"), dias == 90)
+                    self.assertEqual(self.revisar(ancho), ([], []))
+                    self.foto(f"{dias}-rescate-{ancho}")
+                    self.assertEqual(self.fallas, [])
+
+    def test_si_falta_plata_hasta_con_la_obra_detenida_lo_dice(self):
+        self.abrir("?dias=90&momento=sin-actuar")
+        v = self.pg.evaluate("window.obra3d.vista()")
+        self.assertLess(v["caja"], 0)
+        self.assertEqual(self.texto("#caja b"), "$0")
+        self.assertEqual(self.texto("#linea"), "En el peor mes faltan $571,8 millones")
+        self.pg.click("#ver-supuestos")
+        expect(self.pg.locator("#supuestos")).to_contain_text("ni con la obra detenida alcanza")
+
+    def test_un_plazo_sin_simulacion_vuelve_al_de_siempre_y_lo_dice(self):
+        for dias in ("105", "abc", "", "../x"):
+            self.abrir(f"?dias={dias}&momento=sin-actuar")
+            self.assertEqual(self.texto("#pregunta"), f'No hay simulación para ese plazo. Esta es a {DATOS["pago"]["avisado_dias"]} días')
+            self.assertEqual(self.texto("#pago"), f'Pagará a {DATOS["pago"]["avisado_dias"]} días')
+        self.abrir("?momento=sin-actuar")
+        self.assertFalse(self.pg.locator("#pregunta").is_visible())
+
     def test_la_apertura_para_donde_mas_se_separan_el_plan_y_lo_real(self):
         self.abrir("?momento=sin-actuar")
         pisos = {t["id"]: t["pisos"][1] - t["pisos"][0] + 1 for t in DATOS["tareas"]}
@@ -370,18 +417,24 @@ class Obra(unittest.TestCase):
                 with self.subTest(ancho=ancho, momento=momento):
                     self.abrir(f"?momento={momento}&3d=no", ancho, alto)
                     self.assertLessEqual(self.pg.evaluate("document.documentElement.scrollWidth"), ancho)
-                    fuera = self.pg.evaluate("""w => [...document.querySelectorAll('main :is(b,small,p,span,button,output)')].filter(e => { const c = e.getBoundingClientRect(); return c.width && (c.left < -1 || c.right > w + 1); }).map(e => e.id || e.textContent)""", ancho)
+                    fuera, topan = self.revisar(ancho)
                     self.assertEqual(fuera, [])
-                    topan = self.pg.evaluate("""() => {
-                      const r = document.createRange(), caja = s => { const e = document.querySelector(s); if (!e || !e.offsetWidth) return null; if (s !== '#frase') return e.getBoundingClientRect(); r.selectNodeContents(e); return r.getBoundingClientRect(); };
-                      const partes = ['#frase', '#mandos', '#claves', '#lado', '#linea', '#caja', '#gantt', '#quien'].map(s => [s, caja(s)]).filter(x => x[1]), aire = 8;
-                      return partes.flatMap(([a, p], i) => partes.slice(i + 1).filter(([, q]) => p.left < q.right + (innerWidth > 900 ? aire : 0) && q.left < p.right + (innerWidth > 900 ? aire : 0) && p.top < q.bottom - 1 && q.top < p.bottom - 1).map(([b]) => a + ' con ' + b));
-                    }""")
                     self.assertEqual(topan, [])
                     if ancho == 1920:
                         chico = self.pg.evaluate("""[...document.querySelectorAll('main *')].filter(e => e.offsetWidth > 1 && [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()) && !e.closest('.oculto') && parseFloat(getComputedStyle(e).fontSize) < 23.9).map(e => e.id || e.textContent)""")
                         self.assertEqual(chico, [])
                     self.assertEqual(self.fallas, [])
+
+    def revisar(self, ancho):
+        """(textos que se salen de la pantalla, partes que se topan)."""
+        self.asentar()
+        fuera = self.pg.evaluate("""w => [...document.querySelectorAll('main :is(b,small,p,span,button,output)')].filter(e => { const c = e.getBoundingClientRect(); return c.width && (c.left < -1 || c.right > w + 1); }).map(e => e.id || e.textContent)""", ancho)
+        topan = self.pg.evaluate("""() => {
+          const r = document.createRange(), caja = s => { const e = document.querySelector(s); if (!e || !e.offsetWidth) return null; if (s !== '#frase') return e.getBoundingClientRect(); r.selectNodeContents(e); return r.getBoundingClientRect(); };
+          const partes = ['#frase', '#mandos', '#claves', '#lado', '#linea', '#caja', '#gantt', '#quien', '.marca', '#pregunta', '#ver-supuestos'].map(s => [s, caja(s)]).filter(x => x[1]), aire = 8;
+          return partes.flatMap(([a, p], i) => partes.slice(i + 1).filter(([, q]) => p.left < q.right + (innerWidth > 900 ? aire : 0) && q.left < p.right + (innerWidth > 900 ? aire : 0) && p.top < q.bottom - 1 && q.top < p.bottom - 1).map(([b]) => a + ' con ' + b));
+        }""")
+        return fuera, topan
 
     def foto(self, nombre):
         if os.environ.get("BUNKER_CAPTURAS"):
