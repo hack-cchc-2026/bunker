@@ -1,9 +1,12 @@
 """API de los agentes. Documentación interactiva en /docs."""
+import json
 from contextlib import asynccontextmanager
 from datetime import date
 from typing import Annotated, Literal
 
-from fastapi import Depends, FastAPI, HTTPException, Path, Query
+from fastapi import Depends, FastAPI, HTTPException, Path, Query, Response
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, Field, StringConstraints
 
 import vigia  # primero: agrega api/ a la ruta
@@ -27,6 +30,13 @@ async def vida(app):
 
 app = FastAPI(title="Bunker: agentes", version="0.1", lifespan=vida)
 app.add_middleware(permisos.MismaMaquina)
+
+
+@app.exception_handler(RequestValidationError)
+def datos_invalidos(_, e):
+    """El 422 de siempre. El error repite lo recibido, y un NaN no se puede escribir en JSON: va como texto, igual que en api/main.py."""
+    detalle = json.loads(json.dumps(jsonable_encoder(e.errors())), parse_constant=str)
+    return Response(json.dumps({"detail": detalle}), 422, media_type="application/json")
 
 
 # Postgres no guarda el carácter nulo: se rechaza en la entrada.
