@@ -16,6 +16,7 @@ En la obra inventada, pactado a 30 días y avisado a 75: la caja propia aguanta 
 ## Cómo calcula
 - **Factoring:** cada factura se cede al presentarla. Ahí entra el adelanto y desde ahí corre el descuento, hasta que paga el cliente; se suma la comisión sobre la factura. La que ya está presentada se cede el mes que viene. El resto de la factura llega cuando paga el cliente. Se prueban todas las combinaciones de estados de pago del horizonte.
 - **Línea:** gira lo justo para no cruzar la línea roja y paga interés cada mes. No pasa del cupo ni de la tasa máxima legal.
+- **`ceder`:** qué facturas se ceden en `factoring` y `mixta`, una fila por factura, con el mes en que se esperaba cobrarla. Con `presentada: false` la factura todavía no existe según el plan y hoy no se puede ceder. No trae número de factura: el plan no lo tiene.
 
 ## Límites
 - **Las condiciones son inventadas:** 90 % de anticipo, 1,5 % mensual, 0,3 % de comisión, línea al 0,8 % y cupo de $200 millones. Hay que cambiarlas por una cotización real.
