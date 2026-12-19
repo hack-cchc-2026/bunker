@@ -42,7 +42,7 @@ class Plazos(UnOrigen):
 
     def test_cada_plazo_da_su_cifra_por_teclado(self):
         for frase, dias, falta in (("¿Y si me pagan a sesenta días?", 60, 67), ("¿Y si me pagan a setenta y cinco?", 75, 315),
-                                   ("No son 75, son 60 días", 60, 67)):
+                                   ("No son 75 días, son 60", 60, 67)):
             with self.subTest(frase=frase):
                 self.escribir(frase)
                 expect(self.pg.locator("h1")).to_contain_text(f"te faltan ${falta} millones")
@@ -72,6 +72,14 @@ class Plazos(UnOrigen):
         expect(self.pg.locator("#alba-linea")).to_contain_text("No")
         self.assertEqual(self.consejos(self.pg), [])  # ante la duda no inventa un plazo
         self.escribir("¿Y si me pagan a setenta y cinco días?")
+        expect(self.pg.locator("h1")).to_contain_text("te faltan $315 millones")
+
+    def test_con_dos_plazos_pregunta_y_entiende_la_respuesta(self):
+        self.escribir("Nos pagan a 60 o 75 días")
+        expect(self.pg.locator("#alba-linea")).to_contain_text("¿A cuántos días te van a pagar?")
+        self.pg.wait_for_timeout(2000)
+        self.assertEqual(self.consejos(self.pg), [])
+        self.escribir("a 75")
         expect(self.pg.locator("h1")).to_contain_text("te faltan $315 millones")
 
 

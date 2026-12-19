@@ -120,3 +120,30 @@ test('preguntas de un jurado que no pueden fallar', () => {
     const o = G.entender(G.paraAlba(f) ?? ''); assert.equal(o?.accion, a, f); if (d) assert.equal(o.dias, d, f);
   }
 });
+
+// T31, segunda revisión: en una frase puede haber más de un plazo, y otras cifras que no son plazos.
+test('la cifra corregida, negada o anterior no cuenta', () => {
+  for (const [f, n] of [['No son 75 días, son 60', 60], ['no son setenta y cinco días son sesenta', 60], ['a 75 días, perdón, 60 días', 60], ['a 75 días, no, a 60 días', 60], ['son 60 días, no 75 días', 60],
+    ['no pagan a 75 días, pagan a 60', 60], ['en vez de 30 días nos pagan a 75', 75], ['nos pagan a 75 días en vez de 30 días', 75], ['antes pagaban a 30 días y ahora pagan a 75 días', 75],
+    ['el contrato dice 30 días pero pagan a 75 días', 75], ['subieron el plazo de 30 a 75 días', 75], ['se atrasan 15 días más, o sea pagan a 45 días', 45], ['no nos pagan a dos meses, nos pagan a 75 días', 75], ['a 60 días, ¿no?', 60]])
+    assert.deepEqual(G.entender(f), {accion: 'atraso', dias: n}, f);
+  for (const f of ['no son 75 días', 'no quiero 75 días', 'se atrasan 15 días más']) assert.notEqual(G.entender(f)?.accion, 'atraso', f);
+});
+test('si quedan dos plazos distintos, pregunta en vez de adivinar', () => {
+  for (const [f, ...plazos] of [['nos pagan a 60 o 75 días', 60, 75], ['pagan a 60 días o a tres meses', 60, 90], ['a 75 días no a 60 días', 75, 60], ['entre 60 y 75 días', 60, 75], ['unos pagan a 60 días y otros a 90 días', 60, 90]]) {
+    assert.deepEqual(G.entender(f), {accion: 'dudar', plazos}, f); assert.equal(G.diasEn(f), null, f);
+  }
+  assert.match(G.FRASES.dudar([60, 75]), /60 y 75 días\. ¿A cuántos días/);
+  assert.deepEqual(G.entender('pagan a 75 días, sí, 75 días'), {accion: 'atraso', dias: 75});
+});
+test('entiende en letras todos los plazos hasta 199 días', () => {
+  const u = ['', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve'], d = ['', '', 'veinte', 'treinta', 'cuarenta', 'cincuenta', 'sesenta', 'setenta', 'ochenta', 'noventa'];
+  const diez = ['diez', 'once', 'doce', 'trece', 'catorce', 'quince', 'dieciséis', 'diecisiete', 'dieciocho', 'diecinueve'], veinti = {2: 'dós', 3: 'trés', 6: 'séis'};
+  const decir = n => n < 10 ? u[n] : n < 20 ? diez[n - 10] : n % 10 === 0 ? d[n / 10] : n < 30 ? 'veinti' + (veinti[n % 10] ?? u[n % 10]) : `${d[Math.floor(n / 10)]} y ${u[n % 10]}`;
+  for (let n = 2; n < 200; n++) { const t = n < 100 ? decir(n) : n === 100 ? 'cien' : `ciento ${decir(n - 100)}`; assert.equal(G.diasEn(`me pagan a ${t} días`), n, t); }
+});
+test('un porcentaje, un monto o la duración de la obra no son un plazo, y mirar la caja no es un atraso', () => {
+  for (const f of ['pagan el 50%', 'pagan el 80 por ciento', 'me pagan 1.500 millones', 'me pagan $200', 'el plazo de la obra es de 18 meses', 'la obra dura dieciocho meses', 'pagan 8 semanas tarde', 'cómo está la caja a 30 días', 'qué significa pagar a 45 días', 'qué pasó hace 10 días'])
+    assert.ok(!['atraso', 'dudar'].includes(G.entender(f)?.accion), f);
+  for (const [f, n] of [['me pagan el 50% a 60 días', 60], ['nos deben 315 millones y pagan a 60 días', 60], ['el plazo de la obra cambió y nos pagan a 75 días', 75], ['cómo queda la caja si pagan a 75 días', 75]]) assert.deepEqual(G.entender(f), {accion: 'atraso', dias: n}, f);
+});

@@ -5,7 +5,7 @@ import * as G from './alba-guion.js';
 import {API, AGENTES, OBRA, sesion, pedir as leer} from './sesion.js';
 
 const $ = s => document.querySelector(s);
-let activa = false, visto = null, escuchando = null, turno = 0, enVivo = false, ultima = null, calculando = false;
+let activa = false, visto = null, escuchando = null, turno = 0, enVivo = false, ultima = null, calculando = false, pregunteDias = false;
 
 export async function caso() {
   const id = encodeURIComponent(OBRA);
@@ -71,12 +71,15 @@ async function atender(texto) {
   texto = texto.trim(); if (!texto) return;
   activar(); voz.callar(); $('#alba-oido').textContent = `«${texto}»`; $('#alba').dataset.estado = 'piensa';
   try {
-    const orden = G.entender(texto) ?? await preguntarModelo(texto);
+    // Si Alba acaba de preguntar a cuántos días, «a 75» basta como respuesta.
+    const dicho = G.entender(texto), respuesta = pregunteDias && !dicho && G.diasEn(texto); pregunteDias = dicho?.accion === 'dudar';
+    const orden = dicho ?? (respuesta ? {accion: 'atraso', dias: respuesta} : await preguntarModelo(texto));
     if (orden?.accion === 'callar') { $('#alba').dataset.estado = 'lista'; return enfocar(null); }
     if (!orden) return decir(G.FRASES.noEntendi);
     const c = await caso(), {accion, dias} = orden; visto = c.clave;
     if (accion === 'ayuda') return decir(G.FRASES.ayuda);
     if (accion === 'estado') return decir(G.estado(c.obra, c.p, c.quien));
+    if (accion === 'dudar') return decir(G.FRASES.dudar(orden.plazos));   // dos plazos en la frase: pregunta, no adivina
     if (accion === 'atraso') return calcular(dias, c);
     if (!c.p) return decir(G.FRASES.sinCaso);
     if (accion === 'decidir') return decir(sesion ? G.FRASES.decidir.replace('Escribe tu nombre y usa el botón', 'Usa el botón: queda a tu nombre') : G.FRASES.decidir);
