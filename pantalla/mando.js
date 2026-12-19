@@ -9,9 +9,9 @@ const DESTINO = {calendario: 'la inmobiliaria', traspaso: 'los contratistas', co
 // --- Lo que hizo ---
 function pasos(a, caja, cobro) {
   const p = a?.propuesta, l = [];
-  if (!p || p.seguimiento === 'cerrado') {
+  if (!p || ['cerrado', 'reemplazado'].includes(p.seguimiento)) {
     l.push(['', caja.mes_sin_caja ? `Proyecté la caja: en el peor mes faltan <b>${plata(caja.saldo_peor)}</b>` : `Proyecté la caja: en el peor mes quedan <b>${plata(caja.saldo_peor)}</b>`]);
-    if (p) l.push(['persona', `<b>${esc(a.decidido_por)}</b> rechazó mi última propuesta`]);
+    if (p) l.push(p.seguimiento === 'cerrado' ? ['persona', `<b>${esc(a.decidido_por)}</b> rechazó mi última propuesta`] : ['', 'Volví a calcular: ya no hay nada que decidir']);
     if (cobro) l.push(['espera', cobro.pago_anunciado ? `${esc(cobro.id)}: sigo el pago anunciado` : `${esc(cobro.id)}: espero saber cuándo lo pagan`]);
     return l;
   }
@@ -27,6 +27,7 @@ function pasos(a, caja, cobro) {
   else {
     l.push(['persona', `<b>${esc(a.decidido_por)}</b> aprobó: ${esc(o?.nombre ?? '')}`]);
     if (p.seguimiento === 'aplicado') l.push(['persona', `<b>${esc(p.respuesta?.persona)}</b> anotó que aceptaron`], ['', 'Actualicé la proyección de la caja']);
+    else if (p.seguimiento === 'no_aceptado') l.push(['persona', 'No aceptaron'], ['espera', 'Falta que pidas la propuesta que sigue']);
     else l.push(['espera', 'Espero que anotes la respuesta']);
   }
   return l;
@@ -48,7 +49,7 @@ const trabajando = () => $('#consejo').inert;
 const ESTADOS = {habla: 'Te explico', escucha: 'Te escucho', piensa: 'Pensando…'};
 function estado() {
   const e = $('#alba').dataset.estado, fallo = !$('#error').hidden;
-  const t = trabajando() ? 'Trabajando…' : ESTADOS[e] ?? (fallo ? 'Necesito que revises esto' : $('.alerta') ? 'Encontré un problema' : $('.espera') && $('.portada.espera') ? 'Esperando una respuesta' : $('.portada') ? 'Todo en orden' : 'Conectando…');
+  const t = trabajando() ? 'Trabajando…' : ESTADOS[e] ?? (fallo && !/nada que decidir/i.test($('#error').textContent) ? 'Necesito que revises esto' : $('.alerta') ? 'Encontré un problema' : $('.espera') && $('.portada.espera') ? 'Esperando una respuesta' : $('.portada') ? 'Todo en orden' : 'Conectando…');
   const s = $('#estado span'); if (s.textContent !== t) s.textContent = t;
 }
 // Mientras la pantalla espera a la API, se muestra el mismo texto que el botón que se apretó.

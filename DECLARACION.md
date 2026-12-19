@@ -31,4 +31,4 @@ El trabajo del viernes partió en el repositorio privado. Al crear este, pasamos
 - Programas y bibliotecas: Python, PostgreSQL, FastAPI, Uvicorn, Pydantic, psycopg, LangGraph, openpyxl, httpx2 (solo en las pruebas) y el cliente de OpenAI, que aquí solo se conecta al modelo local. Tipografía Barlow.
 - Modelo de IA del producto: Qwen 3.6 de 27B, abierto, en un servidor propio con Ollama. Lee el correo de la inmobiliaria y redacta; no calcula ni elige.
 - Voz de Alba, opcional: **ElevenLabs**, un servicio externo, es la que usamos en la demo. De respaldo, en nuestro servidor: Piper (GPL-3.0) o Kokoro, con voces ya entrenadas por terceros. Ninguno viene en este repositorio. El micrófono usa el reconocimiento de voz del navegador, que en Chrome es de Google.
-- Asistentes usados durante el evento: Claude Code para programar y Codex para revisar los modelos de cálculo.
+- Asistentes usados durante el evento: Claude Code para programar y Codex para revisar los modelos de cálculo. Codex también programó modelos financieros y un enlace de prueba, en ramas aparte que no son parte de esta versión.

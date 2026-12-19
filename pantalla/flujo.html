@@ -25,8 +25,8 @@ main{display:grid;gap:30px;align-content:start}
 .flujo{grid-template-columns:1fr}.flujo .cab,.via{display:none}.paso.hace{border-right:0}.paso.saldo{border-top:0;background:#e6efe8;padding-top:0}.paso.saldo:empty{display:none}.saldo b{display:inline}
 body>header{flex-wrap:wrap;padding:10px 16px}nav a{padding:6px 8px;font-size:16px}.tabla tr{display:grid;grid-template-columns:1.35fr 1.3fr 1.2fr .95fr;border-bottom:1px solid var(--ln)}.tabla tr>*{border:0;padding:8px 6px;font-size:15px}.tabla thead th{font-size:14px}.tabla td:last-child{grid-column:1/-1;padding-top:0;color:var(--mut)}.tabla th:last-child{display:none}
 .quien{display:block;font-size:15px;color:var(--mut);font-weight:600}}
-</style></head><body>
-<header><b>Bunker</b><nav aria-label="Vistas"><a href="flujo.html" aria-current="page">Cómo funciona</a><a href="consejo.html">Atraso de pago</a><a href="index.html">Cierre de mes</a></nav></header>
+</style><link rel="stylesheet" href="mando.css"><link rel="stylesheet" href="mando-paginas.css"></head><body class="mando">
+<header><b>Bunker</b><nav aria-label="Vistas"><a href="mando.html">Atraso de pago</a><a href="index.html">Cierre de mes</a><a href="flujo.html" aria-current="page">Cómo funciona</a></nav></header>
 <main>
 <section><h1>La inmobiliaria pagará a 75 días. ¿Qué hace la constructora?</h1>
 <p class="baja">Bunker calcula cuándo faltará plata, compara las salidas y deja el mensaje listo. El gerente de finanzas decide.</p></section>
@@ -39,7 +39,7 @@ body>header{flex-wrap:wrap;padding:10px 16px}nav a{padding:6px 8px;font-size:16p
 <section><h2>Del aviso a la decisión</h2>
 <ol class="flujo">
 <li class="cab" aria-hidden="true"><span>Inmobiliaria</span><span>Bunker</span><span>Gerente de finanzas</span><span>Caja, peor mes</span></li>
-<li><div class="paso hace"><span class="quien">Inmobiliaria</span><strong>1. Avisa el atraso</strong><p>Pagará a 75 días, no a 30. Una persona carga el dato.</p></div><div class="via"></div><div class="via"></div><div class="paso saldo"><b>+$419 millones</b> con pago a 30 días</div></li>
+<li><div class="paso hace"><span class="quien">Inmobiliaria</span><strong>1. Avisa el atraso</strong><p>Pagará a 75 días, no a 30. Una persona pega el correo y Bunker lo lee.</p></div><div class="via"></div><div class="via"></div><div class="paso saldo"><b>+$419 millones</b> con pago a 30 días</div></li>
 <li><div class="via"></div><div class="paso hace"><span class="quien">Bunker</span><strong>2. Calcula</strong><p>Recalcula la caja de la obra, mes a mes, con el nuevo plazo.</p></div><div class="via"></div><div class="paso saldo"><b class="mal">−$315 millones</b> con pago a 75 días</div></li>
 <li><div class="via"></div><div class="paso hace"><span class="quien">Bunker</span><strong>3. Compara y redacta</strong><p>Prueba cuatro salidas. Descarta las que dejan sin caja a la constructora o a su contratista.</p></div><div class="via"></div><div class="paso saldo"></div></li>
 <li><div class="via"></div><div class="via"></div><div class="paso hace"><span class="quien">Gerente de finanzas</span><strong>4. Decide</strong><p>Aprueba, edita o rechaza. Queda quién y cuándo, y el motivo si rechaza.</p></div><div class="paso saldo">No cambia: falta el acuerdo</div></li>

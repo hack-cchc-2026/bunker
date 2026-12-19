@@ -61,6 +61,23 @@ class TestCorreo(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "no deja clara", msg=t):
                 self.leer(t, fecha=f)
 
+    def test_ni_promesas_ni_rangos_ni_preguntas(self):
+        for t in ("El EP 10 se paga el 14 de febrero, previa aprobación del directorio.",
+                  "Una vez que el banco gire, pagamos el 14 de febrero.",
+                  "Deberíamos pagar el 14 de febrero.",
+                  "Esperamos pagar el 14 de febrero.",
+                  "Tan pronto llegue el crédito pagamos, el 14 de febrero.",
+                  "Haremos lo posible por pagar el 14 de febrero.",
+                  "Pagamos el 14 de febrero, descontando las multas.",
+                  "Pagamos entre el 1 y el 14 de febrero.",
+                  "¿Les acomoda si pagamos el 14 de febrero?"):
+            with self.assertRaisesRegex(ValueError, "no deja clara", msg=t):
+                self.leer(t, fecha="14 de febrero")
+        with self.assertRaisesRegex(ValueError, "no deja clara"):  # la duda viene en otra oración
+            t = "Pagamos el 14 de febrero."
+            with patch.object(correo, "pedir", return_value={"cobro": "EP 10", "frase": t, "fecha": "14 de febrero"}):
+                correo.interpretar(t + " El banco aún no confirma los fondos.", UNO, HOY)
+
     def test_lo_claro_sigue_pasando(self):
         for t, f in (("Sí, pagamos el 14 de febrero.", "14 de febrero"), ("El pago se posterga hasta el 14 de febrero.", "14 de febrero"),
                      ("Desde ahora pagaremos a 75 días.", "75 días")):

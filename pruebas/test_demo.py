@@ -138,6 +138,14 @@ class Demo(ConServicios):
         self.responder(a, True, espera=409)
         self.saldo(self.caja(), 190)  # se aplicó una sola vez
 
+    def test_si_se_reinicia_la_base_la_primera_accion_funciona(self):
+        self.avisar(75)
+        a = self.ultimo()["id"]
+        type(self).base("restart")  # corta las conexiones que los agentes tenían abiertas
+        self.decidir(a, estado="aprobado")
+        self.responder(a, True)
+        self.assertEqual(self.ultimo()["propuesta"]["seguimiento"], "aplicado")
+
     def test_reiniciar_deja_la_demo_como_al_inicio(self):
         inicio, electrico = self.caja(), self.caja(ELECTRICO)
         a = self.avisar(75)["aviso"]
