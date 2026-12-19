@@ -74,6 +74,20 @@ class Entrada(UnOrigen):
         expect(pg.locator("#hizo")).to_contain_text("Ana Rojas")
         expect(pg.locator("h1")).to_contain_text("Acuerdo aplicado")
 
+    def test_la_raiz_abre_una_obra_de_la_empresa(self):
+        pg = self.pg
+        for correo in (ANA, PEDRO):
+            pg.goto(f"{self.url}/")
+            pg.wait_for_url("**/entrar.html*")
+            self.escribir(correo)
+            pg.wait_for_url("**/mando.html*")
+            pg.goto(f"{self.url}/")  # con la sesión ya abierta, el link corto no puede caer en la obra de otro
+            pg.wait_for_url("**/mando.html*")
+            expect(pg.locator("h1")).to_contain_text("La caja alcanza")
+            expect(pg.locator("#error")).to_be_hidden()
+            pg.click("#salir")
+            pg.wait_for_url("**/entrar.html*")
+
     def test_al_salir_no_queda_nada_de_la_otra_empresa(self):
         pg, segunda = self.pg, self.pestana()
         pg.goto(f"{self.url}/entrar.html")
