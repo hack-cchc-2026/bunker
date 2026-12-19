@@ -1,0 +1,21 @@
+{
+  "actualizado": "2026-12-17T18:00:00-03:00",
+  "datos": {
+    "fecha": "2026-12-17",
+    "condiciones": {
+      "dias_pago": {"valor": 30, "pagina": 2, "frase": "El Mandante pagará cada estado de pago a los 30 (treinta) días corridos contados desde su presentación.", "fecha": "2026-03-02", "confirmada_por": "Administrador de contrato"},
+      "retencion": {"valor": 5, "pagina": 2, "frase": "De cada estado de pago se retendrá un 5% (cinco por ciento) como garantía de la correcta ejecución.", "fecha": "2026-03-02", "confirmada_por": "Administrador de contrato"}
+    },
+    "estados_de_pago": [
+      {"id": "ep-3", "nombre": "Estado de pago 3", "presentado": "2026-11-02", "base_retencion_clp": 80000000, "total_clp": 95200000, "retenido_clp": 4000000, "retenido_al": "2026-11-16", "pagado_clp": 0, "pagado_al": "2026-12-17"}
+    ]
+  },
+  "respaldos": {
+    "contratos/condiciones/dias_pago": {"valor": 30, "documento": "Acta de adjudicación (inventada)"},
+    "contratos/condiciones/retencion": {"valor": 5, "documento": "Acta de adjudicación (inventada)"},
+    "contratos/ep-3/presentado": {"valor": "2026-11-02", "documento": "Carátula con timbre del mandante (inventada)"},
+    "contratos/ep-3/total_clp": {"valor": 95200000, "documento": "Factura del estado de pago 3 (inventada)"},
+    "contratos/ep-3/retenido_clp": {"valor": 4000000, "documento": "Liquidación del mandante (inventada)"},
+    "contratos/ep-3/pagado_clp": {"valor": 0, "documento": "Cartola al 17-12-2026 (inventada)"}
+  }
+}
