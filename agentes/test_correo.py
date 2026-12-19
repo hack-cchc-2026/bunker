@@ -250,14 +250,12 @@ class TestRecibir(unittest.TestCase):
                 u = con.execute("select id, propuesta->>'seguimiento' as paso from bunker.avisos where proyecto = %s order by id desc limit 1", (C,)).fetchone()
             self.assertEqual((u["id"], u["paso"]), (a, "cerrado" if rechazar else "espera_decision"))
 
-    def test_una_pregunta_no_reemplaza_un_acuerdo_que_espera_respuesta(self):
+    def test_un_cobro_sin_fecha_no_bloquea_los_dias_escritos_a_mano(self):
         C = test_consejero.C
         cobros.anotar(C, "EP 2", 120, P, contratista=test_consejero.K)
-        a = self.recibir("Pagaremos el 1 de marzo.", "1 de marzo")["aviso"]
-        consejero.decidir(self.grafo, a, "aprobado", "Ana")
-        self.assertEqual(self.aviso(a)["propuesta"]["seguimiento"], "espera_respuesta")
-        self.assertEqual(consejero.aconsejar(self.grafo, C, 60, contratista=test_consejero.K)["resultado"], "solo_pregunta")
-        self.assertEqual(self.aviso(a)["propuesta"]["seguimiento"], "espera_respuesta")
+        for dias in (75, 60, 90, 75):  # el plan B de la demo: el modelo no responde y los días se escriben
+            r = consejero.aconsejar(self.grafo, C, dias, contratista=test_consejero.K)
+            self.assertEqual(r["resultado"], "pendiente", dias)
 
     def test_una_pregunta_no_rebaja_un_atraso_que_se_detecto_solo(self):
         C = test_consejero.C
@@ -271,8 +269,8 @@ class TestRecibir(unittest.TestCase):
         cobros.anotar(C, "EP 2", 120, P, P + timedelta(400), contratista=test_consejero.K)
         a = cobros.revisar(self.grafo, C, P)["aviso"]
         r = consejero.aconsejar(self.grafo, C, 365, contratista=test_consejero.K)
-        self.assertNotEqual(r["resultado"], "solo_pregunta")
-        self.assertNotEqual(r["aviso"], a)
+        self.assertEqual(r["resultado"], "pendiente")
+        self.assertGreater(r["aviso"], a)
 
     def test_despues_de_un_acuerdo_aplicado_un_atraso_nuevo_avisa(self):
         C = test_consejero.C
