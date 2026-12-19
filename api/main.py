@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field, FiniteFloat
 import aprobacion
 import cierre
 import datos
+import mercado
 import permisos
 import planilla
 import ventas
@@ -90,6 +91,18 @@ class Decision(BaseModel):
                                 description="Quién decide, solo en modo demostración. Con llave se ignora: vale la de la llave")
     motivo: str | None = Field(default=None, description="Obligatorio al rechazar")
     decisiones: dict[str, str] = Field(default={}, description="Solo al editar: regla por partida")
+
+
+class Mercado(BaseModel):
+    variables: list[str] | None = Field(default=None, max_length=10, description="Cuáles actualizar: dolar, cobre, tpm. Sin esto, "
+                                        "todas las que cambiaron y tienen un dato válido")
+    persona: str | None = Field(default=None, min_length=1, description="Quién propone, solo en modo demostración")
+
+
+class DecisionMercado(BaseModel):
+    estado: Literal["aprobado", "rechazado"]
+    persona: str | None = Field(default=None, min_length=1, description="Quién decide, solo en modo demostración")
+    motivo: str | None = Field(default=None, description="Obligatorio al rechazar")
 
 
 def responder(f, *args):
@@ -218,6 +231,34 @@ def decidir_cierre(aviso: int, d: Decision, pedido: Pedido, q: Quien = Depends(q
         r = responder(aprobacion.decidir, aviso, d.estado, q.persona or "", d.motivo, d.decisiones)
         detalle.append(f"cierre {aviso}: {d.estado}")
     # La dirección sale de la conexión, no del encabezado Host: ese lo escribe quien llama.
+    return {**r, "vigia": None if d.estado == "rechazado" else revisar_vigia(r["proyecto"], q.llave, pedido.scope["server"][0])}
+
+
+# --- Mercado: dólar, cobre y tasa al día, con su efecto en la caja. ---
+@app.get("/proyectos/{id}/mercado", dependencies=VER)
+def ver_mercado(id: str):
+    """Valor de la planificación contra el de hoy, con fuente y fecha, y la caja antes y después. NO guarda nada."""
+    return responder(mercado.simular, proyecto(id))
+
+
+@app.post("/proyectos/{id}/mercado", status_code=201)
+def proponer_mercado(id: str, m: Mercado, q: Quien = Depends(quien)):
+    """Deja el cambio pendiente. La caja no cambia hasta que una persona aprueba."""
+    q = q.firma(m.persona)
+    with permisos.accion(q, "propone", id) as detalle:
+        a = responder(mercado.proponer, id, m.variables, q.persona)
+        detalle.append(f"mercado {a['id']}")
+    return a
+
+
+@app.post("/mercado/{aviso}/decidir")
+def decidir_mercado(aviso: int, d: DecisionMercado, pedido: Pedido, q: Quien = Depends(quien)):
+    """Aprueba o rechaza. Solo al aprobar cambian los supuestos y la proyección."""
+    q = q.firma(d.persona)
+    autor = None if d.estado == "rechazado" else permisos.autor_de(aviso)
+    with permisos.accion(q, "aprueba", permisos.proyecto_de(aviso), autor) as detalle:
+        r = responder(mercado.decidir, aviso, d.estado, q.persona or "", d.motivo)
+        detalle.append(f"mercado {aviso}: {d.estado}")
     return {**r, "vigia": None if d.estado == "rechazado" else revisar_vigia(r["proyecto"], q.llave, pedido.scope["server"][0])}
 
 
