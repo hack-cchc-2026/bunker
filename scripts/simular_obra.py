@@ -1,6 +1,6 @@
 """La obra del Edificio T3 en el tiempo: el plan, qué pasa si nadie decide y qué pasa con el rescate. Datos inventados.
 
-Uso: python scripts/simular_obra.py   # escribe pantalla/obra3d-datos.json
+Uso: python scripts/simular_obra.py   # escribe pantalla/obra3d-datos.json, con el pago a 75 días, y un archivo más por cada plazo de PLAZOS
 """
 import importlib.util
 import json
@@ -9,7 +9,6 @@ from datetime import date, timedelta
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[1]
-SALIDA = RAIZ / "pantalla/obra3d-datos.json"
 CASO = RAIZ / "backend/datos/ejemplos/constructora-piloto/edificio"
 for carpeta in ("backend/bunker-shared", "modelo"):
     sys.path.insert(0, str(RAIZ / carpeta))
@@ -19,6 +18,7 @@ from bunker_shared import motor  # noqa: E402
 
 PISOS, PISO_CORTE = 14, 8
 DIAS_AVISADOS = 75
+PLAZOS = (60, DIAS_AVISADOS, 90)  # con más días la regla simple da atrasos que ya no son creíbles
 DIAS_TRAMITE = 30  # supuesto prudente y sin fuente: lo que demoran el banco y el factoring en entregar la plata
 COBRO = {"estado_pago", "retencion"}  # lo que paga la inmobiliaria
 OBRA = {"materiales", "mano_obra", "subcontratos"}  # lo que se gasta solo si la obra avanza
@@ -26,6 +26,13 @@ PARTIDA = {"obra_gruesa": "obra_gruesa", "instalacion_electrica": "instalaciones
 DEPENDE = {"terminaciones": ["obra_gruesa"], "tabiques_9_14": ["tabiques", "obra_gruesa"],
            "instalacion_electrica_9_14": ["instalacion_electrica", "obra_gruesa"], "terminaciones_9_14": ["terminaciones", "tabiques_9_14"]}
 MESES = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split()
+
+
+def archivo(avisado):
+    return RAIZ / f"pantalla/obra3d-datos{'' if avisado == DIAS_AVISADOS else f'-{avisado}'}.json"
+
+
+SALIDA = archivo(DIAS_AVISADOS)
 
 
 def agente(nombre):
@@ -192,13 +199,13 @@ class Escenario:
 
 # --- salida
 
-def carta(dias, entrega_plan, hoy):
+def carta(dias, entrega_plan, hoy, avisado):
     return {"para": "[Nombre y cargo], inmobiliaria del Edificio T3", "asunto": f"Edificio T3: solicitud de aumento de plazo de {dias} días",
             "texto": f"""[Ciudad], {hablada(hoy)}
 
 Estimados:
 
-Recibimos su aviso: los estados de pago del Edificio T3 se pagarán a {DIAS_AVISADOS} días y no a 30, como se pactó.
+Recibimos su aviso: los estados de pago del Edificio T3 se pagarán a {avisado} días y no a 30, como se pactó.
 
 Ese cambio nos obliga a reprogramar la obra.
 
@@ -211,10 +218,10 @@ Saluda atentamente,
 [Constructora]"""}
 
 
-def caso():
-    """El caso con el pago a 75 días, como lo ve el agente de financiamiento."""
+def caso(avisado=DIAS_AVISADOS):
+    """El caso con el pago a esos días, como lo ve el agente de financiamiento."""
     datos = leer("financiamiento")
-    datos["pago"]["dias_avisados"] = DIAS_AVISADOS
+    datos["pago"]["dias_avisados"] = avisado
     obras = json.loads((RAIZ / "datos/edificio-api.json").read_text(encoding="utf-8"))
     datos["proyecto"] = next(o for o in obras if o["rol"] == datos["proyecto"]["proyecto_del_edificio"])
     return datos
@@ -230,15 +237,16 @@ def cajas_del_motor(p, datos):
     financiamiento = agente("agente-financiamiento")
     c = financiamiento.comparar(datos)
     mejor = next(o for o in c["opciones"] if o["id"] == c["recomendada"])
-    meses = {x["mes"] for x in mejor["ceder"]}
+    meses = {x["mes"] for x in mejor.get("ceder", [])}  # vacío si basta la línea del banco
     ceder = {m for m in motor.meses_de_cobro(p, datos["horizonte_meses"]) if motor.fecha_de(p, m).isoformat() in meses}
     con = financiamiento.con_factoring(p, datos, ceder)[0]
     con = motor.con_linea(con, datos["linea"]["tasa_mensual_pct"], datos["linea_roja_clp"], datos["horizonte_meses"])[0]
-    return mejor, cierres(motor.atrasar(p, DIAS_AVISADOS - datos["pago"]["dias_pactados"])), cierres(con), con
+    return mejor, cierres(motor.atrasar(p, datos["pago"]["dias_avisados"] - datos["pago"]["dias_pactados"])), cierres(con), con
 
 
-def simular():
-    plan, datos = leer("planificacion"), caso()
+def simular(avisado=DIAS_AVISADOS):
+    """Los dos futuros de la obra si avisan que pagarán a `avisado` días."""
+    plan, datos = leer("planificacion"), caso(avisado)
     p, hoy = motor.preparar(datos["proyecto"]), date.fromisoformat(plan["fecha"])
     uf = next(s for s in p["supuestos"] if s["id"] == "uf")
     valor = {x[0]: x[4] for x in parametros.P}  # la columna «valor de hoy» del caso
@@ -254,7 +262,7 @@ def simular():
     mejor, normal, rescatada, con = cajas_del_motor(p, datos)
     ayuda = {m: rescatada[m] - normal[m] for m in normal}
     ayuda = {m: x - ayuda.get(m - 1, 0) for m, x in ayuda.items()}  # por mes, no acumulada
-    demora = DIAS_AVISADOS - datos["pago"]["dias_pactados"]
+    demora = avisado - datos["pago"]["dias_pactados"]
     frenada, sigue = ({m["mes"]: m for m in frenar(p, demora, x)} for x in (None, ayuda))
     mes_de = lambda d: (d.year - inicio.year) * 12 + d.month - inicio.month + 1
     ritmo = lambda corrida, d: corrida[mes_de(d)]["ritmo"] if mes_de(d) in corrida else 1
@@ -302,31 +310,37 @@ def simular():
              "sin_actuar": foto("sin_actuar", d), "rescate": foto("rescate", d)} for d in sorted(cortes)]
 
     iso = lambda par: [x.isoformat() for x in par]
-    meses_tarde, cerca = round((casos["sin_actuar"].entrega - entrega).days / 30), round(multa((casos["sin_actuar"].entrega - entrega).days), -3)
+    tarde = (casos["sin_actuar"].entrega - entrega).days
+    cuanto, total = f"{round(tarde / 30)} meses" if tarde >= 45 else f"{tarde} días", multa(tarde)
+    multas = f"llega al tope de {miles(tope)}" if total >= tope else f"cerca de {miles(min(tope, round(total, -3 if total >= 2000 else -1)))}"
+    cede, (hoyo, espera) = mejor.get("facturas", 0), [-min(x for _, x in c) / motor.MILLON for c in (caja["sin_actuar"], caja["rescate"])]
+    quien, lento = ("Banco y factoring", "El banco y el factoring demoran") if cede else ("Línea del banco", "El banco demora")
     millones = f"{mejor['costo_clp'] / motor.MILLON:.1f}".replace(".", ",")
     return {
         "rotulo": "Simulación con datos inventados", "obra": "Edificio T3", "pisos": PISOS, "uf_clp": uf["valor"], "uf_fecha": uf["fecha"],
         "fechas": {"inicio": inicio.isoformat(), "hoy": hoy.isoformat(), "aviso": hoy.isoformat(), "entrega_plan": entrega.isoformat(),
                    "entrega_sin_actuar": casos["sin_actuar"].entrega.isoformat(), "entrega_rescate": casos["rescate"].entrega.isoformat(), "fin": fin.isoformat()},
-        "pago": {"pactado_dias": datos["pago"]["dias_pactados"], "avisado_dias": DIAS_AVISADOS},
+        "pago": {"pactado_dias": datos["pago"]["dias_pactados"], "avisado_dias": avisado},
         "multa": {"uf_dia": uf_dia, "tope_uf": tope, "por_confirmar": True},
         "tareas": [{**{k: t[k] for k in ("id", "nombre", "partida", "pisos", "critica", "supuesta")}, "plan": iso(t["plan"]),
                     **{k: iso(e.fechas[t["id"]]) for k, e in casos.items()}} for t in tareas.values()],
         "dias": dias,
-        "textos": {"atraso": f"Si nadie decide, la entrega se atrasa unos {meses_tarde} meses.",
-                   "multa": f"Multa: cerca de {miles(cerca)} UF, proyectada y por confirmar."},
-        "rescate": {"titulo": "Banco y factoring: la obra sigue",
+        "textos": {"atraso": f"Si nadie decide, la entrega se atrasa unos {cuanto}.",
+                   "multa": f"Multa: {multas} UF, proyectada y por confirmar."},
+        "rescate": {"titulo": f"{quien}: la obra sigue",
                     "mensaje": f"La obra retoma su ritmo. Nueva entrega: {hablada(casos['rescate'].entrega)}.",
                     "costo_clp": mejor["costo_clp"], "multa_sin_uf": multa(propio + pide), "multa_con_uf": multa(propio),
                     "condicion": f"Solo si aceptan {pide} días más, la multa baja de {miles(multa(propio + pide))} a {miles(multa(propio))} UF. Aún no responde."},
-        "carta": carta(pide, entrega, hoy),
+        "carta": carta(pide, entrega, hoy, avisado),
         "supuestos": [
             "Todo es inventado: la obra, el programa y las cifras.",
-            f"Unos {meses_tarde} meses de atraso, con una regla simple: se avanza lo que se puede pagar.",
+            f"Unos {cuanto} de atraso, con una regla simple: se avanza lo que se puede pagar.",
             f"La obra ya traía {propio} días de atraso y pierde {pide} más hasta que llega la plata. No contamos días recuperados.",
             "Multa que se arriesga si no se pide a tiempo el aumento de plazo. Depende del contrato.",
             "Freno: la obra avanza solo lo que puede pagar. Cada mes se pagan primero los gastos generales y el IVA. Si lo que queda cubre la mitad de la obra del mes, avanza la mitad. Lo no hecho se corre: no se paga ni se cobra todavía. Los días perdidos no se recuperan.",
-            f"«En caja» es la plata con la obra frenada. Lo que falta para seguir al ritmo normal es otra pregunta: cuánto se necesitaría con pagos a {DIAS_AVISADOS} días. No se suman. Ninguna descuenta el atraso que la obra ya trae ni la multa.",
+            f"«En caja» es la plata con la obra frenada. Lo que falta para seguir al ritmo normal es otra pregunta: cuánto se necesitaría con pagos a {avisado} días. No se suman. Ninguna descuenta el atraso que la obra ya trae ni la multa.",
+            *([f"Sin decidir, en los meses más justos ni con la obra detenida alcanza para los gastos generales y el IVA: faltan hasta ${miles(hoyo)} millones."] if hoyo >= 0.5 else []),
+            *([f"Con el rescate también faltan hasta ${miles(espera)} millones mientras llega la plata. Hay que cubrirlos aparte: el costo no los incluye."] if espera >= 0.5 else []),
             "Las cifras de caja son de cierre de mes. Entre cierres se dibuja una recta.",
             "El último avance medido se usa como el de hoy.",
             "Una tarea que no ha partido hereda el mayor atraso de las tareas de las que depende. No se usan holguras.",
@@ -334,10 +348,11 @@ def simular():
             f"La obra gruesa de los pisos 1 al {PISO_CORTE} se da por terminada. Sus fechas son supuestas.",
             f"La fecha de entrega es supuesta: {hablada(entrega)}, el último día de la obra en el modelo de caja.",
             f"Multa por confirmar: {str(pct).replace('.', ',')} % diario de {miles(precio)} UF, el precio del contrato sin IVA. Son {miles(uf_dia)} UF por día desde la entrega. El tope de {valor['tope_multa']} % es supuesto: el contrato del caso no trae tope.",
-            "Desde el aviso los pagos van atrasados hasta el final. Los puntos que caen al estanque muestran lo que paga la inmobiliaria cada mes, comparado con el plan. Sin actuar también bajan porque la obra frenada cobra menos. En el rescate bajan más cuando paga una factura cedida, porque esa plata va al factoring.",
-            f"La cuenta es mensual: reparte cada pago a {DIAS_AVISADOS} días entre dos meses. Si llega entero en el segundo, falta más plata y hay que recalcular el rescate.",
-            f"Rescate: usar la línea del banco y ceder {mejor['facturas']} facturas cuando se presenten. Cuesta ${millones} millones y en los meses más justos la caja queda en ${miles(max(0, mejor['caja_minima_clp']))}: ahí cubre la línea del banco, hasta su cupo.",
-            f"El banco y el factoring demoran {DIAS_TRAMITE} días en entregar la plata, hasta el {hablada(plata)}. Es un supuesto prudente y sin fuente. Hasta entonces la obra se frena igual: de ahí salen los {pide} días que se piden. El costo del rescate y los cierres de mes no incluyen esa demora.",
+            "Desde el aviso los pagos van atrasados hasta el final. Los puntos que caen al estanque muestran lo que paga la inmobiliaria cada mes, comparado con el plan. Sin actuar también bajan porque la obra frenada cobra menos."
+            + (" En el rescate bajan más cuando paga una factura cedida, porque esa plata va al factoring." if cede else ""),
+            *([f"La cuenta es mensual: reparte cada pago a {avisado} días entre dos meses. Si llega entero en el segundo, falta más plata y hay que recalcular el rescate."] if demora % 30 else []),
+            f"Rescate: usar la línea del banco{f' y ceder {cede} facturas cuando se presenten' if cede else ', sin ceder facturas'}. Cuesta ${millones} millones y en los meses más justos la caja queda en ${miles(max(0, mejor['caja_minima_clp']))}: ahí cubre la línea del banco, hasta su cupo.",
+            f"{lento} {DIAS_TRAMITE} días en entregar la plata, hasta el {hablada(plata)}. Es un supuesto prudente y sin fuente. Hasta entonces la obra se frena igual: de ahí salen los {pide} días que se piden. El costo del rescate y los cierres de mes no incluyen esa demora.",
         ],
     }
 
@@ -355,5 +370,6 @@ def texto(d):
 
 
 if __name__ == "__main__":
-    SALIDA.write_text(texto(simular()), encoding="utf-8")
-    print(f"Listo: {SALIDA.relative_to(RAIZ)}")
+    for plazo in PLAZOS:
+        archivo(plazo).write_text(texto(simular(plazo)), encoding="utf-8")
+        print(f"Listo: {archivo(plazo).relative_to(RAIZ)}")

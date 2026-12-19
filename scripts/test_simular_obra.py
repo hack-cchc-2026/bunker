@@ -130,6 +130,40 @@ class Simulacion(unittest.TestCase):
         for x in D["supuestos"]:
             self.assertNotRegex(x, r"`|\w_\w")
 
+    def test_cada_plazo_calza_con_el_agente_de_financiamiento(self):
+        for dias, salida, cuesta in ((60, "linea", 2_005_479), (75, "mixta", 39_381_782), (90, "mixta", 60_727_691)):
+            with self.subTest(dias=dias):
+                d = json.loads(s.archivo(dias).read_text(encoding="utf-8"))
+                self.assertEqual(s.archivo(dias).read_text(encoding="utf-8"), s.texto(s.simular(dias)), "Corre python scripts/simular_obra.py")
+                c = s.agente("agente-financiamiento").comparar(s.caso(dias))
+                mejor = next(o for o in c["opciones"] if o["id"] == c["recomendada"])
+                self.assertEqual((c["dias_avisados"], c["recomendada"], mejor["costo_clp"]), (dias, salida, cuesta))
+                self.assertEqual((d["pago"]["avisado_dias"], d["rescate"]["costo_clp"]), (dias, cuesta))
+                self.assertEqual(max(x["sin_actuar"]["caja_falta_clp"] for x in d["dias"]), -c["opciones"][0]["caja_minima_clp"])
+                plata = s.dia(date.fromisoformat(d["fechas"]["hoy"]), s.DIAS_TRAMITE).isoformat()
+                self.assertEqual(min(x["rescate"]["caja_clp"] for x in d["dias"] if x["fecha"][:7] > plata[:7]), mejor["caja_minima_clp"])
+                espera = -min(x["rescate"]["caja_clp"] for x in d["dias"])
+                self.assertEqual("mientras llega la plata" in " ".join(d["supuestos"]), espera > 5e5)  # si falta plata en la espera, se dice
+                libre = min(x["rescate"]["linea_disponible_clp"] for x in d["dias"] if x["fecha"] >= plata)
+                self.assertAlmostEqual(libre, 200_000_000 - mejor.get("deuda_clp", mejor["recibe_clp"]), delta=2)
+                # solo se nombra al factoring si de verdad se ceden facturas
+                dicho = " ".join([d["rescate"]["titulo"], *d["supuestos"]]).lower()
+                self.assertEqual("factoring" in dicho, bool(mejor.get("facturas")))
+                self.assertIn(f"pagarán a {dias} días", d["carta"]["texto"])
+                self.assertEqual((set(d), set(d["rescate"]), set(d["dias"][0]["rescate"])), (set(D), set(D["rescate"]), set(DIAS[0]["rescate"])))
+
+    def test_el_atraso_y_la_multa_se_dicen_como_son_en_cada_plazo(self):
+        esperado = {60: ("unos 17 días", "cerca de 1.280 UF"), 75: ("unos 3 meses", "cerca de 7.000 UF"), 90: ("unos 7 meses", "llega al tope de 7.500 UF")}
+        antes = 0
+        for dias in s.PLAZOS:
+            d = json.loads(s.archivo(dias).read_text(encoding="utf-8"))
+            tarde = (date.fromisoformat(d["fechas"]["entrega_sin_actuar"]) - date.fromisoformat(d["fechas"]["entrega_plan"])).days
+            self.assertGreater(tarde, antes)
+            antes = tarde
+            self.assertIn(esperado[dias][0], d["textos"]["atraso"])
+            self.assertIn(esperado[dias][1], d["textos"]["multa"])
+            self.assertEqual(max(x["sin_actuar"]["multa_uf"] for x in d["dias"]), min(7500, 75 * tarde))
+
     def test_no_cambia_el_caso(self):
         antes = copy.deepcopy(P)
         s.frenar(P, 45)
