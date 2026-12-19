@@ -24,10 +24,10 @@ El límite no está en la variable, sino en la caja. La **holgura** es el peor s
 | Nivel | Cuándo | Decide | Plazo |
 |---|---|---|---|
 | Verde | Se pierde menos de 25 % de la holgura | Nadie: queda registrado | |
-| Amarillo | Se pierde 25 % o más | Jefe de finanzas | 5 días hábiles |
+| Amarillo | Se pierde 25 % o más, o al cierre del año la deuda con el banco pasa a ser mayor que la caja | Jefe de finanzas | 5 días hábiles |
 | Rojo | El actor queda sin caja | Gerente general | El mismo día |
 
-El 25 % y los plazos son supuestos del equipo. Los indicadores que aún no mueven el modelo usan umbrales fijos, también supuestos.
+El 25 % y los plazos son supuestos del equipo. Este nivel mide **cuánto empeora** la caja con un cambio. Es distinto del colchón de `modelo/edificio.py` y del aviso diario, que miran si el peor mes **cubre un mes de gastos**. Los indicadores que aún no mueven el modelo usan umbrales fijos, también supuestos.
 
 ## Hasta dónde aguanta cada uno
 Se mueve una variable a la vez, en el edificio ficticio.
