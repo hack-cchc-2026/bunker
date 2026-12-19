@@ -112,7 +112,7 @@ function selector(cambiar) {
     caja.append(b);
   });
   // En el centro de mando va sobre la figura; en otras pantallas, en una fila justo debajo.
-  const marco = $('#presencia'); if (marco) marco.append(caja); else { caja.className = 'fila'; lienzo.after(caja); }
+  const marco = $('#presencia'); if (marco) marco.append(caja); else { caja.className = 'figuras-debajo'; lienzo.after(caja); }
 }
 
 const lienzo = globalThis.document && $('#avatar');
