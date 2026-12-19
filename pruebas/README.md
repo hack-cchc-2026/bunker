@@ -8,6 +8,7 @@
 | `test_pantalla.py` | Lo mismo en el navegador, con las curvas dibujadas mes a mes, más rechazar, recargar a mitad de camino y verla en un celular |
 | `servicios.py` | Levanta un PostgreSQL y los dos servicios en 127.0.0.1, con puertos libres, y los borra al final, también si se corta con Ctrl+C |
 
+- **Antes de un ensayo, corre también `python -m unittest discover -s motor`:** avisa si la imagen de la lámina quedó vieja.
 - No toca la base ni los servicios del equipo: se puede correr antes de cada ensayo.
 - Necesita `agentes/requirements.txt`, `initdb` y `pg_ctl`. La pantalla necesita además `playwright` y Chrome. **Si falta algo, esa parte se salta: antes de un ensayo, el final debe decir `Ran 9 tests` y `OK`, sin `skipped`.**
 - `BUNKER_CAPTURAS=<carpeta>` guarda una imagen de cada paso.
