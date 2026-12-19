@@ -40,8 +40,8 @@ function techoDosAguas() {
   g.setAttribute('position', new T.Float32BufferAttribute([A, B, C, b, a, c, B, b, c, B, c, C, a, A, C, a, C, c, a, b, B, a, B, A].flat(), 3));
   const tri = [0, 0, 1, 0, .5, 1], q1 = [0, 0, 1, 0, 1, 1], q2 = [0, 0, 1, 1, 0, 1]; g.setAttribute('uv', new T.Float32BufferAttribute([...tri, ...tri, ...q1, ...q2, ...q1, ...q2, ...q1, ...q2], 2)); g.computeVertexNormals(); return g;
 }
-// Tres etapas de izquierda a derecha, cada una con dos columnas de casas que parten por el frente.
-const CASA = {ancho: 2.15, fondo: 2.5, muro: 1.45, techo: .95, porFila: 2, dx: 2.75, dz: 3.7, calle: 1.1};
+// Tres etapas de izquierda a derecha, cada una con dos a cuatro columnas de casas que parten por el frente.
+const CASA = {ancho: 2.15, fondo: 2.5, muro: 1.45, techo: .95, dx: 2.75, dz: 3.7, calle: 1.1};
 
 export function crear(lienzo, datos) {
   const casas = datos.tipo === 'casas';
@@ -62,8 +62,8 @@ export function crear(lienzo, datos) {
   for (let i = NX - 1; i >= 0; i--) borde.push([(i + .5) * DX - ANCHO / 2, -FONDO / 2, DX, 2]);
   for (let i = 0; i < NZ; i++) borde.push([-ANCHO / 2, (i + .5) * DZ - FONDO / 2, DZ, 3]);
   // Las casas: dónde va cada una, según su número y la etapa a la que pertenece.
-  const etapas = casas ? datos.tareas.filter(t => t.partida === 'obra_gruesa').sort((x, y) => x.pisos[0] - y.pisos[0]) : [], anchoTotal = etapas.length * (CASA.porFila * CASA.dx + CASA.calle) - CASA.calle - (CASA.dx - CASA.ancho);
-  const lugares = etapas.flatMap((t, e) => Array.from({length: t.pisos[1] - t.pisos[0] + 1}, (_, i) => { const filas = Math.ceil((t.pisos[1] - t.pisos[0] + 1) / CASA.porFila); return [e * (CASA.porFila * CASA.dx + CASA.calle) + i % CASA.porFila * CASA.dx + CASA.ancho / 2 - anchoTotal / 2, ((filas - 1) / 2 - Math.floor(i / CASA.porFila)) * CASA.dz]; }));
+  const etapas = casas ? datos.tareas.filter(t => t.partida === 'obra_gruesa').sort((x, y) => x.pisos[0] - y.pisos[0]) : [], porEtapa = casas ? etapas[0].pisos[1] : 0, porFila = porEtapa > 16 ? 4 : porEtapa > 12 ? 3 : 2, anchoTotal = etapas.length * (porFila * CASA.dx + CASA.calle) - CASA.calle - (CASA.dx - CASA.ancho);
+  const lugares = etapas.flatMap((t, e) => Array.from({length: t.pisos[1] - t.pisos[0] + 1}, (_, i) => { const filas = Math.ceil((t.pisos[1] - t.pisos[0] + 1) / porFila); return [e * (porFila * CASA.dx + CASA.calle) + i % porFila * CASA.dx + CASA.ancho / 2 - anchoTotal / 2, ((filas - 1) / 2 - Math.floor(i / porFila)) * CASA.dz]; }));
   if (casas) for (const t of datos.tareas) {
     const [a, b] = t.pisos, cuantas = b - a + 1, {ancho: w, fondo: f, muro: h, techo} = CASA;
     // Cada lista es una casa: las piezas salen en el orden en que se construyen.
@@ -139,7 +139,7 @@ export function crear(lienzo, datos) {
 
   const tareas = Object.fromEntries(datos.tareas.map(t => [t.id, {color: 0, foco: 0, oculta: 0, apagada: 0, partida: t.partida}]));
   // Cuánto se corre y cuánto ancho se reserva. El T3 no cambia.
-  const bajo = !casas && n < 10, corre = casas ? .075 : bajo ? .04 : 0, reserva = casas ? anchoTotal + 5.5 : bajo ? 22 : 20;
+  const filas = casas ? Math.ceil(lugares.length / etapas.length / porFila) : 0, bajo = !casas && n < 14, corre = casas ? .075 : bajo ? .04 : 0, reserva = casas ? anchoTotal + 5.5 : bajo ? 22 : 20;
   let giro = casas ? .3 : .5, reloj = 0, vuelta = 0, marcha = 0, rect = null, antes = '', nitidez = Math.min(devicePixelRatio, 2), cuadros = 0, desde = 0, previo = 0;
   const va = (x, meta, k) => Math.abs(meta - x) < .002 ? meta : x + (meta - x) * k;
 
@@ -151,7 +151,7 @@ export function crear(lienzo, datos) {
   }
   function mirar(g) {
     // La distancia sale del espacio libre para el edificio: sirve igual en el proyector y en el teléfono.
-    const tan = Math.tan(camara.fov * Math.PI / 360), alto = (casas ? 14.5 : TOPE + 4.4) / (rect.hh / rect.h), ancho = reserva / (rect.hw / rect.h), d = Math.max(alto, ancho) / 2 / tan + (casas ? CASA.dz * 1.5 : FONDO / 2), mira = casas ? .6 : TOPE / 2 + .9; // las casas se miran desde más arriba, para ver todas las filas
+    const tan = Math.tan(camara.fov * Math.PI / 360), alto = (casas ? 3.6 * filas + .1 : TOPE + 4.4) / (rect.hh / rect.h), ancho = reserva / (rect.hw / rect.h), d = Math.max(alto, ancho) / 2 / tan + (casas ? CASA.dz * (filas - 1) / 2 : FONDO / 2), mira = casas ? .6 : TOPE / 2 + .9; // las casas se miran desde más arriba, para ver todas las filas
     camara.position.set(Math.sin(g) * d, mira + d * (casas ? .52 : .13), Math.cos(g) * d); camara.lookAt(0, mira, 0);
   }
   /** Los bordes de la obra en la pantalla, en píxeles, mirada con el giro `g`. Sirve para probar que nada quede bajo las cifras. */
