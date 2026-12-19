@@ -224,7 +224,7 @@ class Voz(UnOrigen):
         self.agente.guion = [("ver_obras", {}), ("ver_caja", {}), ("simular_atraso", {"dias": 60}), ("ver_caja", {"obra": "Edificio T3"}), ("ver_caja", {"obra": OBRA}), ("ver_caja", {"obra": "Obra que no existe"})]
         self.agente.resultados, self.agente.lista, self.agente.recibido = {}, [], []
         self.entrar(pg, PEDRO)
-        self.assertNotRegex(pg.locator("body").inner_text(), r"Edificio T3|\bAna\b|Constructora A|\b31[45]\b")
+        self.assertNotRegex(pg.locator("body").inner_text(), r"Edificio T3|\bAna\b|Rocanorte|\b31[45]\b")
         self.boton(pg).click()
         self.hasta(pg, lambda: len(self.agente.lista) == 6, "Pedro conversa")
         self.assertNotRegex(json.dumps(self.agente.lista[:3], ensure_ascii=False), r"Edificio T3|\b419\b|\b31[45]\b|\bAna\b")
@@ -233,7 +233,7 @@ class Voz(UnOrigen):
         self.assertRegex(self.agente.lista[2]["result"], r"\b21\b")  # a Ana, con la misma pregunta, le faltan 67
         ajena, por_codigo, inventada = [m["result"] for m in self.agente.lista[3:]]
         for r in (ajena, por_codigo):
-            self.assertNotRegex(r, r"\b419\b|\b31[45]\b|\bAna\b|Constructora A")
+            self.assertNotRegex(r, r"\b419\b|\b31[45]\b|\bAna\b|Rocanorte")
         limpio = lambda t: t.replace("Edificio T3", "X").replace(OBRA, "X").replace("Obra que no existe", "X")
         self.assertEqual(limpio(ajena), limpio(inventada), "lo ajeno responde distinto de lo que no existe")
         self.assertNotRegex(json.dumps([m for m in self.agente.recibido if m.get("type") == "conversation_initiation_client_data"]), r"Ana|Edificio T3")

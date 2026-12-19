@@ -53,7 +53,7 @@ class Decision(UnOrigen):
 
     def firmar(self, pg, valor, motivo=None):
         if not LOGIN:  # con sesión firma quien entró: no hay dónde escribir otro nombre
-            pg.fill("#persona", "Ana")
+            pg.fill("#persona", "Ana Rojas")
         if motivo:
             pg.fill("#motivo", motivo)
         pg.click(f"button[value={valor}]")
@@ -131,7 +131,7 @@ class Decision(UnOrigen):
             self.ve(pg, "h1", SIGUE)
             self.assertEqual(self.iguales(SIGUE, "5-rechazado")["opciones"], [])  # sin plan B: nadie de afuera dijo que no
             for hoja in self.hojas.values():
-                self.ve(hoja, ".bajada", "Ana rechazó la última propuesta: «Prefiero hablarlo antes»")
+                self.ve(hoja, ".bajada", "Ana Rojas rechazó la última propuesta: «Prefiero hablarlo antes»")
                 self.assertNotIn("No aceptaron", hoja.locator("body").inner_text())
             self.assertEqual(self.casos(), [("rechazado", "cerrado", "calendario")])
             self.assertEqual(self.caja_de(), antes)
@@ -183,7 +183,7 @@ class Decision(UnOrigen):
         self.assertEqual(self.casos(), [("pendiente", "espera_decision", "calendario")])
         self.firmar(self.pg, "aprobar")
         self.ve(self.pg, "h1", "Falta la respuesta de la inmobiliaria")
-        self.assertEqual(self.consejos(self.pg)[0]["decidido_por"], "Ana")
+        self.assertEqual(self.consejos(self.pg)[0]["decidido_por"], "Ana Rojas")
 
 
 if __name__ == "__main__":
