@@ -295,6 +295,12 @@ def obras_de(texto, semaforo):
     return sorted((o for o in semaforo if o["obra_id"] in lugar), key=lambda o: lugar[o["obra_id"]]), None
 
 
+def sin_obra(texto, nombre):
+    """«¿Cuánto me falta en el Edificio Norte?» → «cuanto me falta»: la misma pregunta, sin decir dónde."""
+    propias = "|".join(map(re.escape, [normal(nombre), normal(nombre).split()[-1]]))
+    return re.sub(rf" (en|para|del?|con) (el |la )?(obra )?({propias})$", "", normal(texto).strip(" ?¿.!"))
+
+
 def solo_nombra(texto, obra):
     """«Volvamos al Edificio T3», «Mall Poniente»: quiere hablar de esa obra y no pregunta nada más."""
     ir = r"volv\w+|vuelv\w+|vamos|pas\w+|cambi\w+|habl\w+|veamos|vemos|ver|sig\w+|ahora|mejor|bueno|ya|ok|alba|por|favor|me|nos|te|quiero|a|al|de|del|en|con|sobre|el|la|lo|obra|proyecto|edificio|otra|vez"
