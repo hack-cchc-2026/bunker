@@ -68,6 +68,22 @@ class Conversar(unittest.TestCase):
             self.assertIn(x, ms[0]["texto"])
         self.assertIn("mixta", [o["id"] for o in self.alba().responder("sí")["tarjeta"]["datos"]["opciones"]])
 
+    def test_dice_solo_lo_que_le_toca_al_gerente(self):
+        otro = aviso("materiales/x", "critica")  # le toca a otro cargo
+        for avisos, dice in (([aviso()], None), ([aviso(), otro], None), ([aviso(subio=True), otro], "Te toca una decisión."),
+                             ([aviso(subio=True), aviso("financiamiento/pago/salida", "media", "Gerente general"), otro], "Te tocan 2 decisiones: 1 crítica y 1 más."),
+                             ([aviso(subio=True), aviso("materiales/x", subio=True)], "Te tocan 2 decisiones, todas críticas.")):
+            self.m, self.v = Memoria(), Vecinos(*avisos)
+            self.alba().ponerse_al_dia()
+            texto = self.m.mensajes("e")[0]["texto"]
+            self.assertIn(dice or "¿Vemos", texto)
+            self.assertEqual("Te toca" in texto, dice is not None)
+            self.assertNotIn("sin decidir", texto)
+
+    def test_avisa_si_queda_debiendo(self):
+        f = {**comparacion(), "opciones": [{**o, "deuda_final_clp": 48_300_000} for o in comparacion()["opciones"]]}
+        self.assertIn("devolver el adelanto; además, al cerrar esos 6 meses todavía le deberías $48,3 millones al banco", dominio.financiamiento(f)[0])
+
     def test_vuelve_a_hablar_si_sube_al_gerente(self):
         self.alba().ponerse_al_dia()
         self.v.lista = [aviso(subio=True)]
@@ -91,12 +107,15 @@ class Conversar(unittest.TestCase):
 
     def test_factoring_y_otro_supuesto(self):
         r = self.decir("No me pagan, ¿hago factoring o pongo caja propia?")
-        for x in ("56 días", "$50,8 millones", "cupo es de $200 millones", "calendario de pago", "supuesto"):
+        for x in ("56 días", "$50,8 millones", "calendario de pago", "supuestas", "devolver el adelanto"):
             self.assertIn(x, r)
+        self.assertLessEqual(r.count(". "), 2)  # tres frases: el resto está en la tarjeta
+        self.assertNotIn("cupo", r)
         r = self.decir("¿Y si el banco me cobra 2 %?")
-        self.assertIn("Antes costaba $50,8 millones", r)
+        for x in ("Antes costaba $50,8 millones", "supuestas", "devolver el adelanto"):
+            self.assertIn(x, r)
         self.assertIn({"tasa_linea_pct": 2.0}, self.v.pedidos)
-        self.decir("¿y si me pagan a noventa días?")
+        self.assertIn("devolver el adelanto", self.decir("¿y si me pagan a noventa días?"))
         self.assertIn({"tasa_linea_pct": 2.0, "dias_avisados": 90}, self.v.pedidos)  # se suma a lo anterior
         self.v.pedidos.clear()
         self.decir("¿Me conviene hacer factoring?")
@@ -252,7 +271,7 @@ class Conversar(unittest.TestCase):
             r = self.decir(frase)
             self.assertIn("$314,9 millones", r, frase)
             self.assertNotIn("cupo", r, frase)
-        self.assertIn("cupo", self.decir("sí"))
+        self.assertIn("$50,8 millones", self.decir("sí"))
 
     def test_una_obra_por_su_nombre(self):
         r = self.alba().responder("¿Cómo va el Mall Poniente?")
@@ -351,6 +370,15 @@ class Borradores(unittest.TestCase):
         self.assertIn("[monto y mes de presentación de cada uno]", texto)
         self.assertNotIn("$", texto)
 
+    def test_una_factura_ya_presentada_se_distingue(self):
+        ya = {**CEDER[0], "mes": "2026-12-01", "presentacion": "2026-11-01", "presentada": True}
+        for ceder, si, no in (([ya], "se presentó en noviembre de 2026", "no existen"), ([ya, *CEDER], "Las que faltan por presentar todavía no existen", "Las facturas todavía no existen"),
+                              ([CEDER[0], {**CEDER[0], "partida": "otra", "nombre": "Estado de pago del anexo"}], "Estado de pago del anexo, $214.936.000", "se presentó")):
+            self.f["opciones"][2]["ceder"] = ceder
+            texto = self.aprobar()["tarjeta"]["datos"][1]["texto"]
+            self.assertIn(si, texto)
+            self.assertNotIn(no, texto)
+
     def test_no_usa_el_supuesto_que_probo(self):
         self.decir("¿factoring o caja propia?", "¿y si me pagan a 60 días?", "apruébalo")
         self.v.pedidos.clear()
@@ -370,15 +398,6 @@ class Borradores(unittest.TestCase):
         self.v.financiamiento = lambda *_: {"opciones": [{}, {}]}  # respuesta rara
         self.assertIn("No pude preparar", self.decir("muéstrame los borradores")["texto"])
         self.v.financiamiento = bueno
-    def test_una_factura_ya_presentada_se_distingue(self):
-        ya = {**CEDER[0], "mes": "2026-12-01", "presentacion": "2026-11-01", "presentada": True}
-        for ceder, si, no in (([ya], "se presentó en noviembre de 2026", "no existen"), ([ya, *CEDER], "Las que faltan por presentar todavía no existen", "Las facturas todavía no existen"),
-                              ([CEDER[0], {**CEDER[0], "partida": "otra", "nombre": "Estado de pago del anexo"}], "Estado de pago del anexo, $214.936.000", "se presentó")):
-            self.f["opciones"][2]["ceder"] = ceder
-            texto = self.aprobar()["tarjeta"]["datos"][1]["texto"]
-            self.assertIn(si, texto)
-            self.assertNotIn(no, texto)
-
         self.assertEqual(len(self.decir("muéstrame los borradores")["tarjeta"]["datos"]), 3)
         self.assertEqual(len(self.v.decisiones), 1)
 
