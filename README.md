@@ -17,10 +17,12 @@ Un edificio **inventado** de 80 departamentos, visto por la constructora que lo 
 
 | Opción | Peor saldo de la constructora | Peor saldo del contratista | Costo |
 |---|---|---|---|
-| **Acordar un pago a 45 días: la recomendada** | $190 millones | $21 millones | $0 |
+| **Acordar 45 días para el estado de pago 10 y los siguientes (recomendada)** | $190 millones | $21 millones | $0 |
 | Usar una línea de crédito: plan B | $0, justo | $21 millones | $15 millones |
 | Pagar 4 semanas más tarde al contratista | $60 millones | **Le faltan $36 millones** | $0 |
 | Comprar terminaciones por anticipado | **Le faltan $474 millones** | $21 millones | Ahorra $4 millones |
+
+**¿Qué significan los $190 millones?** Es el saldo mínimo que estima el modelo mensual al repartir cada cobro a 45 días por mitades entre dos meses. Si cada pago llega completo en el segundo mes, [faltan $67 millones](docs/cifras.md#el-límite-de-los-45-días). Antes de aceptar, conviene confirmar las fechas de depósito.
 
 5. **Decide el gerente de finanzas.** Aprueba, corrige o rechaza. Si aprueba, queda un mensaje listo, que envía él.
 6. **Llega la respuesta.** Si la inmobiliaria acepta, cambia la proyección. Si no, Bunker propone la línea de crédito.
