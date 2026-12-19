@@ -94,6 +94,11 @@ class Financiamiento(unittest.TestCase):
         with self.assertRaises(KeyError):
             dominio.revisar(d)
 
+    def test_muestra_las_condiciones_usadas(self):
+        s = " ".join(dominio.comparar(datos())["supuestos"])
+        for x in ("90 %", "1,5 %", "0,3 %", "0,8 %", "$200.000.000", "75 días", "devolver el adelanto"):
+            self.assertIn(x, s)
+
     def test_no_cambia_lo_que_recibe(self):
         d = datos()
         antes = copy.deepcopy(d)

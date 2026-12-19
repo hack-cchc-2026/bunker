@@ -116,7 +116,8 @@ def comparar(datos):
     aguanta = dias_que_aguanta(p, datos)
     return {"dias_pactados": pago["dias_pactados"], "dias_avisados": pago["dias_avisados"], "equilibrio_dias": aguanta, "horizonte_meses": horizonte, "opciones": opciones,
             "recomendada": sirven[0]["id"] if sirven else None, "tasa_equilibrio_pct": _tasa_que_empata(tarde, opciones, roja, horizonte),
-            "por_que": _por_que(aguanta, pago["dias_avisados"], opciones, sirven), "con_responsabilidad": datos["factoring"]["con_responsabilidad"]}
+            "por_que": _por_que(aguanta, pago["dias_avisados"], opciones, sirven), "con_responsabilidad": datos["factoring"]["con_responsabilidad"],
+            "supuestos": _supuestos(datos)}
 
 
 def _tasa_que_empata(tarde, opciones, roja, horizonte):
@@ -129,6 +130,16 @@ def _tasa_que_empata(tarde, opciones, roja, horizonte):
         media = (baja + alta) / 2
         baja, alta = (media, alta) if motor.con_linea(tarde, media, roja, horizonte)[2] < factoring["costo_clp"] else (baja, media)
     return round(alta, 2)
+
+
+def _supuestos(datos):
+    """Las condiciones usadas, en frases: sin ellas a la vista nadie puede revisar el costo."""
+    f, l, pct = datos["factoring"], datos["linea"], lambda x: f"{x:g} %".replace(".", ",")
+    return [f"Factoring: adelanta {pct(f['anticipo_pct'])} de cada factura, cobra {pct(f['descuento_mensual_pct'])} mensual y {pct(f['comision_pct'])} de comisión",
+            "Factoring con responsabilidad: si el cliente no paga, hay que devolver el adelanto" if f["con_responsabilidad"] else "Factoring sin responsabilidad",
+            f"Línea del banco: {pct(l['tasa_mensual_pct'])} mensual, con cupo de {pesos(l['cupo_clp'])}",
+            f"Todos los estados de pago llegan a {datos['pago']['dias_avisados']} días. Se comparan {datos['horizonte_meses']} meses",
+            "Poner caja propia no incluye lo que esa plata rendiría en otra parte"]
 
 
 def _por_que(aguanta, avisan, opciones, sirven):

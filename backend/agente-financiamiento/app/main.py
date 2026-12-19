@@ -20,6 +20,6 @@ def comparacion(pedido: Entrada, _=Depends(solo("orquestador")), p: str = Depend
     if not tema["datos"]:
         raise HTTPException(409, "La obra no tiene datos de financiamiento")
     try:
-        return comparar(tema["datos"])
+        return {"obra_id": pedido.obra_id, **comparar(tema["datos"])}
     except DATOS_MALOS:
         raise HTTPException(422, "Los datos de financiamiento no se pueden usar") from None
