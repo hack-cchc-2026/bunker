@@ -4,8 +4,9 @@ Recibe el correo donde la inmobiliaria dice a cuántos días pagará. Si se enti
 
 - `POST /v1/correos {obra_id, de, asunto, texto}` → `{id, leido, dias_avisados, motivo}`.
 - `GET /v1/correos`: los de esa empresa, el más nuevo primero.
+- `GET /v1/plazo?obra_id=`: el plazo que vale ahora en `datos`. Alba lo mira antes de registrar una aprobación.
 
-Las dos rutas piden la llave de la empresa. La empresa sale de la llave, nunca del correo.
+Todas las rutas piden la llave de la empresa. La empresa sale de la llave, nunca del correo.
 
 ## Cómo lee
 Reglas en código, sin IA, en `app/lectura.py`. No busca palabras prohibidas: acepta solo formas afirmativas conocidas.

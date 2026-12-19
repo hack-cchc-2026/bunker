@@ -70,3 +70,12 @@ def recibir(c: Correo, tenant: str = Depends(empresa), x_bunker_llave: str = Hea
 def listar(tenant: str = Depends(empresa)):
     """El más nuevo primero."""
     return list(correos.get(tenant, ()))
+
+
+@app.get("/v1/plazo")
+def plazo(obra_id: str, tenant: str = Depends(empresa)):
+    """A cuántos días avisaron que pagarán, directo de `datos`: sirve aunque la revisión esté caída."""
+    try:
+        return datos("GET", "/v1/avisos-de-pago", params={"tenant_id": tenant, "obra_id": obra_id}, reintentos=1)
+    except FallaVecino as e:
+        raise HTTPException(404 if e.codigo == 404 else 502, "No se pudo leer el plazo vigente") from None

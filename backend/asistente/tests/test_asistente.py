@@ -29,6 +29,12 @@ def comparacion(dias=75, tasa=0.8):
 class Vecinos:
     def __init__(self, *avisos):
         self.lista, self.decisiones, self.pedidos, self.caido = list(avisos), [], [], False
+        self.vigente = {"dias_avisados": 75, "fecha_aviso": "2026-12-18", "actualizado": None}
+
+    def plazo(self, obra):
+        if self.vigente is FallaVecino:
+            raise FallaVecino("el plazo de pago", "no respondió")
+        return self.vigente
 
     def avisos(self):
         if self.caido:
@@ -105,6 +111,38 @@ class Conversar(unittest.TestCase):
             texto = dominio.financiamiento({**f, "recomendada": id})[0]
             self.assertTrue(texto.startswith(dice), texto)
             self.assertEqual("devolver el adelanto" in texto, id == "factoring")
+
+    def test_no_aprueba_si_llego_otro_plazo_sin_calcular(self):
+        nuevo = {"dias_avisados": 120, "fecha_aviso": "2026-12-19", "actualizado": "2026-12-19T10:00:00-03:00"}
+        salida = aviso("financiamiento/pago/salida", "media", "Gerente general", titulo="¿Factoring o caja propia? Tu caja aguanta hasta 56 días y avisan 75")
+        dice = "Llegó otro plazo (120 días) y todavía no lo he calculado. No apruebo con el anterior."
+        for a in (aviso(subio=True), salida, aviso("meta/caja", subio=True)):
+            for pasos in (("¿cómo van mis obras?", "apruébalo"), ("¿cómo van mis obras?", None, "apruébalo", "sí")):  # ya había llegado, o llega entre medio
+                with self.subTest(clave=a["clave"], pasos=len(pasos)):
+                    self.m, self.v = Memoria(), Vecinos(a)
+                    for x in pasos[:-1]:
+                        x and self.decir(x)
+                    self.v.vigente = nuevo
+                    self.assertEqual(self.decir(pasos[-1]), dice)
+                    self.decir("sí")
+                    self.assertEqual(self.v.decisiones, [])
+        for a, vigente in (({**salida, "titulo": salida["titulo"].replace("75", "120")}, nuevo), ({**aviso(subio=True), "datos_al": nuevo["actualizado"]}, nuevo),
+                           (salida, {**nuevo, "dias_avisados": 75}), (aviso("materiales/x", subio=True), FallaVecino)):  # ya se calculó, repiten el mismo plazo, o no depende del pago
+            self.m, self.v = Memoria(), Vecinos(a)
+            self.v.vigente = vigente
+            for x in ("¿cómo van mis obras?", "apruébalo", "sí"):
+                r = self.decir(x)
+            self.assertIn("Quedó aprobado", r)
+            self.assertEqual(len(self.v.decisiones), 1)
+
+    def test_si_no_puede_comprobar_el_plazo_no_aprueba(self):
+        self.v = Vecinos(aviso(subio=True))
+        self.decir("¿cómo van mis obras?")
+        self.decir("apruébalo")
+        self.v.vigente = FallaVecino
+        self.assertIn("No pude comprobar a cuántos días", self.decir("sí"))
+        self.assertIn("No pude comprobar a cuántos días", self.decir("apruébalo"))
+        self.assertEqual(self.v.decisiones, [])
 
     def test_avisa_si_queda_debiendo(self):
         f = {**comparacion(), "opciones": [{**o, "deuda_final_clp": 48_300_000} for o in comparacion()["opciones"]]}

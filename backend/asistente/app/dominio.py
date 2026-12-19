@@ -3,6 +3,7 @@
 Cada respuesta sigue el mismo orden: qué pasa, por qué, cuánto es y qué se puede hacer. Frases cortas, porque también se escuchan.
 """
 import re
+from datetime import datetime
 
 from bunker_shared.contratos import en_palabras
 
@@ -246,6 +247,21 @@ def _otro_anio(c, anio):
     if not anio or anio in c["hoy"]["periodo"] or (c["anterior"] and anio in c["anterior"]["periodo"]):
         return ""
     return next((f + " " for f in re.split(r"(?<=\.) ", c["nota"]) if anio in f), f"No tengo la cifra de {anio}. ")
+
+
+def depende_del_pago(a):
+    return a["clave"].startswith(("caja/", "financiamiento/", "meta/"))
+
+
+def plazo_viejo(a, avisos, plazo):
+    """Los días que avisaron después de calcular este aviso, o None si está al día."""
+    if not plazo or not plazo["actualizado"]:
+        return None
+    if a["clave"].startswith("meta/"):  # junta varios temas: vale lo que diga el de la caja
+        a = next((x for x in avisos if (x["obra_id"], x["clave"]) == (a["obra_id"], "caja/falta")), a)
+    dicho = re.search(r"\bavisan (\d+)", a["titulo"])
+    al_dia = int(dicho[1]) == plazo["dias_avisados"] if dicho else a["datos_al"] and datetime.fromisoformat(a["datos_al"]) >= datetime.fromisoformat(plazo["actualizado"])
+    return None if al_dia else plazo["dias_avisados"]
 
 
 def correo_de(a):
