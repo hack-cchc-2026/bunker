@@ -34,7 +34,7 @@ Los cilindros son tablas que viven en la misma base, Postgres. La pantalla muest
 | ¿Cuándo actúa? | Cada día a las 7:00, al recibir un correo o anotar un cobro que anuncia atraso, y al aprobar un cierre de mes. El reloj lo pone el servidor: ver [instalación](instalacion.md) |
 | ¿Hasta dónde llega solo? | Detecta, calcula, compara, recomienda y redacta. También cierra sus propios avisos cuando el problema ya no existe. No envía, no paga y no firma |
 | ¿Cómo se corrige? | Se elige otra opción, se edita el mensaje o se rechaza. Queda registrado quién y cuándo. El motivo es obligatorio al rechazar un cierre o un consejo; en lo demás es opcional |
-| ¿Qué necesita en una empresa real? | La caja de la obra por partida y mes (hoy se carga a mano: no hay importador de planillas), los estados de pago con sus fechas y una persona que decida. Para uso real, además: llaves activas, conexión cifrada, respaldo de la base y validar los supuestos |
+| ¿Qué necesita en una empresa real? | La caja de la obra por partida y mes (se carga desde una plantilla de Excel), los estados de pago con sus fechas y una persona que decida. Para uso real, además: llaves activas, conexión cifrada, respaldo de la base y validar los supuestos |
 
 ## Decisiones técnicas
 | Decisión | Por qué | Qué dejamos de lado |

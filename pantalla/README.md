@@ -12,6 +12,9 @@ Orden de la pantalla, pensado para el gerente: cuánto falta y cuándo, qué se 
 Usa `edificio-t3-constructora`; con `?obra=<id>` usa otra. Busca al contratista con el mismo nombre terminado en `-contratista`. Todas las cifras salen de las API, puertos 19005 y 19007 de la misma máquina que sirve la página.
 Decidir gasta el aviso de la demo **para todo el equipo**: para ensayar, usa una copia de la obra.
 
+## Cargar una obra: `cargar.html` (T76)
+Sube una planilla de Excel, muestra qué entendió Bunker o qué celda corregir, y recién entonces crea la obra. La lectura la hace la API (`POST :19005/planillas/revisar` y `/planillas`).
+
 ## Cierre de mes: `index.html` (T6 y T16)
 
 El aviso que recibe el gerente y la pantalla donde aprueba, edita o rechaza.
