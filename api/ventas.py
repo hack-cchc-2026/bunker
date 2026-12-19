@@ -48,8 +48,8 @@ SUPUESTOS = (
     "se asume que el precio incluye IVA.",
     "Al vender más lento, la administración sigue a su promedio hasta la última venta. La publicidad no se alarga.",
     "No se recalcula el IVA a favor que se arrastra entre meses. El tratamiento del IVA no está validado con un contador.",
-    "Un gasto de un solo mes, como una comisión, no se repite ni se elimina. Los gastos financieros que en general "
-    "no van en meses seguidos se tratan como comisiones sueltas, no como intereses.",
+    "Un gasto de un solo mes, como una comisión, no se repite ni se elimina. Los gastos financieros sin un ritmo "
+    "regular (cada mes o cada tres meses, por ejemplo) se tratan como comisiones sueltas, no como intereses.",
     "Los gastos previstos para después de la última venta se mueven con ella.",
     "La construcción y los giros del crédito no cambian con las ventas.",
     "Nadie escritura antes de la entrega. Se toma como entrega el primer pago del crédito o el último de la construcción.",
@@ -96,10 +96,23 @@ def _deuda(p):
 
 
 def _son_sueltos(gasto):
-    """Los intereses se pagan mes a mes; las comisiones, en meses separados. {mes: monto}"""
+    """Los intereses se pagan mes a mes o cada cierto número fijo de meses; las comisiones, sin un ritmo. {mes: monto}"""
     meses = sorted(gasto)
-    seguidos = sum(b - a == 1 for a, b in zip(meses, meses[1:]))
-    return seguidos < (len(meses) - 1) / 2
+    saltos = [b - a for a, b in zip(meses, meses[1:])]
+    ritmo = max(map(saltos.count, saltos), default=0)
+    # Con dos pagos separados no se puede hablar de ritmo.
+    return saltos.count(1) < len(saltos) / 2 and (ritmo < 2 or ritmo <= len(saltos) / 2)
+
+
+def _supuestos(p):
+    """Los de siempre y, si al mover las ventas alguna partida se toma por comisiones, cuál."""
+    sueltas = []
+    for x in p["partidas"]:
+        gasto = {m: monto(c) for m, c in x["flujo"].items() if monto(c) > 0}
+        if x["tipo"] == "gastos_financieros" and len(gasto) > 1 and _son_sueltos(gasto):
+            sueltas.append(f"«{x['nombre']}»")
+    return [*SUPUESTOS, *([f"En este proyecto se trató como comisiones sueltas: {', '.join(sueltas)}. Si son intereses, "
+                           "vender más lento cuesta más de lo que se muestra."] if sueltas else [])]
 
 
 def _mover_ventas(p, velocidad):
@@ -210,7 +223,7 @@ def simular(proyecto, precio_pct=0, velocidad_pct=0, tasa_puntos=0):
     if tasa_puntos:
         _cambiar_tasa(nuevo, tasa_puntos)
     return {"cambios": cambios, "antes": _corto(proyecto), "despues": _corto(nuevo),
-            "supuestos": list(SUPUESTOS), "proyecto": nuevo}
+            "supuestos": _supuestos(proyecto) if velocidad_pct else list(SUPUESTOS), "proyecto": nuevo}
 
 
 def tabla_precio(proyecto):
@@ -237,7 +250,7 @@ def venta_necesaria(proyecto, baja_precio_pct):
     hoy = sin_acelerar["antes"]
     salida = {"baja_precio_pct": baja_precio_pct, "compensa": None, "velocidad_pct": None, "hoy": hoy,
               "con_rebaja": sin_acelerar["despues"], "con_rebaja_y_velocidad": None,
-              "velocidad_maxima_pct": VELOCIDAD_RAZONABLE, "supuestos": list(SUPUESTOS)}
+              "velocidad_maxima_pct": VELOCIDAD_RAZONABLE, "supuestos": _supuestos(proyecto)}
     tir_hoy = tir(proyecto)
     if tir_hoy is None:
         return {**salida, "mensaje": "No se puede responder: la TIR de hoy no existe o no es única, "

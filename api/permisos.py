@@ -105,8 +105,8 @@ def quien(request: Request, llave: str | None = Depends(APIKeyHeader(name=ENCABE
                 return replace(q, persona=x["persona"].strip(), rol=x["rol"], proyectos=tuple(x["proyectos"]),
                                verificada=True, llave=llave)
         codigo, motivo = 401, "Esa llave no existe" if llave else f"Falta tu llave en el encabezado {ENCABEZADO}"
-    ruta = request.url.path
-    registrar(q, request.path_params.get("id") if ruta.startswith("/proyectos/") else None, "negado", f"{motivo} ({ruta})")
+    # Sin proyecto: si no, cualquiera sin llave llenaría el registro de una obra ajena. La ruta queda en el detalle.
+    registrar(q, None, "negado", f"{motivo} ({request.url.path})")
     raise HTTPException(codigo, motivo)
 
 
@@ -146,12 +146,13 @@ def registrar(q, proyecto, resultado, detalle=None):
         registro.exception("No se pudo guardar en el registro de acciones: %s", fila)
 
 
-def acciones(q, proyecto=None, limite=100):
+def acciones(q, proyecto=None, limite=100, resultado=None):
     q.exigir("ve", proyecto)
     with datos.conectar() as con:
         return con.execute("select * from bunker.acciones where (%(p)s::text is null or proyecto = %(p)s) "
+                           "and (%(r)s::text is null or resultado = %(r)s) "
                            "and (%(v)s::text[] is null or proyecto = any(%(v)s)) order by id desc limit %(n)s",
-                           {"p": proyecto, "v": q.visibles(), "n": limite}).fetchall()
+                           {"p": proyecto, "v": q.visibles(), "n": limite, "r": resultado}).fetchall()
 
 
 def estado():
