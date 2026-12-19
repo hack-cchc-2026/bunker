@@ -217,7 +217,7 @@ function pintar() {
     main.innerHTML = (cambio ? portada('alerta sola', null, 'La caja cambió: hay que calcular de nuevo', `El aviso de pago a ${p.evento.dias_pago} días sigue, pero las cifras de esa propuesta ya no valen.${rechazo}`)
       : sigue ? portada('alerta sola', null, `Si pagan a ${p.evento.dias_pago} días, te faltan ${contador(sigue.saldo_peor)}`, `El peor mes es ${esc(sigue.mes_peor)} y la caja queda en rojo desde ${esc(sigue.sin_caja)}.${rechazo}`)
       : portada(c.mes_sin_caja ? 'alerta sola' : 'calma', null, c.mes_sin_caja ? `Te faltan ${contador(c.saldo_peor)}` : 'La caja alcanza', `En el peor mes queda en ${plata(c.saldo_peor)}.${rechazo}`))
-      + `<div class="ancho mesa">${cambio ? formEvento('Calcular con la caja de hoy', 'Calcular de nuevo', p.evento.dias_pago) + (obra.cobro ? formCorreo(obra.cobro, false) : '') : obra.cobro ? formCorreo(obra.cobro) : formEvento('¿Cambió el plazo de pago?', 'Ver qué pasa')}<div class="dos">${grafico('empresa', 'La caja de tu empresa', 320,
+      + `<div class="ancho mesa">${cambio ? `<div class="pila">${formEvento('Calcular con la caja de hoy', 'Calcular de nuevo', p.evento.dias_pago)}${obra.cobro ? formCorreo(obra.cobro, false) : ''}</div>` : obra.cobro ? formCorreo(obra.cobro) : formEvento('¿Cambió el plazo de pago?', 'Ver qué pasa')}<div class="dos">${grafico('empresa', 'La caja de tu empresa', 320,
         sigue ? [[`Pago a ${p.evento.dias_pago} días, sin actuar`, ROJO, sigue.meses, 'sin']] : [], ['Proyección vigente', c.meses])}</div></div>`;
   } else {
     const fija = p.seguimiento !== 'espera_decision', listo = p.seguimiento === 'aplicado', s = p.sin_actuar, o = opcion(p);
