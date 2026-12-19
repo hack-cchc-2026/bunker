@@ -187,6 +187,11 @@ Avisa que un cliente prometió pagar ese día y faltan $22 millones, y recomiend
 ```
 El contrato de ejemplo dice dos plazos distintos a propósito: debe pedir que una persona lo revise.
 
+**La combinación de medidas** busca qué juntar cuando una sola no alcanza o no la aceptan. Usa el edificio de la demo:
+```bash
+python agentes/combinar.py
+```
+
 **El retorno de un piloto** compara el tiempo y los costos antes y después. Necesita un CSV con tus datos, porque no trae uno de ejemplo. Columnas: `periodo`, `segmento`, `precio`, `implementacion`, `minutos_base`, `minutos_piloto`, `valor_hora`, `costo_base`, `costo_real` y `respaldo`.
 ```bash
 python scripts/piloto.py mis-datos.csv

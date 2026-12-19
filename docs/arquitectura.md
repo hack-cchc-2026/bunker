@@ -59,6 +59,7 @@ El navegador habla con un solo servidor propio. Quién puede ver cada obra lo de
 | Cambio de dólar, cobre o tasa (`api/mercado.py`) | Por la API: propone, y cambia la caja solo si una persona aprueba |
 | Simular ventas (`api/ventas.py`) | Por la API, para la inmobiliaria |
 | Cobrador de promesas de pago (`agentes/cobrador.py`) | **Sin conectar.** Se corre desde la terminal, con sus propias tablas |
+| Combinar medidas (`agentes/combinar.py`) | **Sin conectar.** Se corre desde la terminal |
 | Lector de contratos escaneados (`agentes/contrato.py`) | **Sin conectar.** Probado con un solo contrato, inventado |
 | Proyección económica a 11 meses (`riesgo/proyeccion.py`) | **Sin conectar.** Es un escenario para comparar |
 | Gestor de riesgo (`riesgo/gestor.py`) | **Sin conectar.** Entrega un informe. La API sí usa su revisión de datos (`curar.py`) |
@@ -183,7 +184,7 @@ La [Ley 19.983](https://www.bcn.cl/leychile/navegar?idNorma=233421) cuenta el pl
 
 > hasta 15 días para aprobar el estado de pago, más 30 desde que se recibe la factura.
 
-El mensaje a la inmobiliaria lo dice así, y la opción de pagar más tarde al contratista trae una nota con el límite legal. La pantalla la muestra junto al resultado de la opción elegida. Bunker **no descarta opciones por la ley**: decide la persona.
+El mensaje a la inmobiliaria lo dice así, y las opciones de acordar un calendario y de pagar más tarde al contratista traen una nota legal. La pantalla la muestra junto al resultado de la opción elegida. Bunker **no descarta opciones por la ley**: decide la persona.
 
 Es una lectura nuestra de la ley, no asesoría legal. Supone que la factura se emite al aprobarse el estado de pago. **Falta validarla con mentores.**
 
@@ -216,7 +217,7 @@ Es una lectura nuestra de la ley, no asesoría legal. Supone que la factura se e
 - El control del texto de la IA es una lista de palabras: reduce el riesgo, no lo elimina. Por eso lo lee una persona.
 - El Consejero mira una constructora y un contratista a la vez, y no combina opciones.
 - No se ha probado en una empresa real. La IA se midió con 45 casos inventados por nosotros.
-- Cinco piezas con pruebas todavía no están conectadas a la API ni a las pantallas: ver [qué está conectado](#qué-está-conectado-y-qué-es-solo-código).
+- Seis piezas con pruebas todavía no están conectadas a la API ni a las pantallas: ver [qué está conectado](#qué-está-conectado-y-qué-es-solo-código).
 - El reajuste por dólar, UF, cobre y tasa (`motor/macro.py`) y el gestor de riesgo (`riesgo/`) funcionan por separado: los agentes todavía no los usan. La API sí usa el reajuste para dólar, cobre y tasa.
 
 Para correrlo: [instalacion.md](instalacion.md). Más detalle en [agentes/](../agentes/README.md), [motor/](../motor/README.md) y [api/](../api/README.md).

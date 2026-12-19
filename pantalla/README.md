@@ -8,7 +8,7 @@ Todas las pantallas hablan con un solo servidor, el de `alba/`, que reenvía `/a
 - Al salir se borra lo que quedó en el navegador, y las otras pestañas vuelven a la entrada.
 - Sin login es el modo demostración: cada quien escribe su nombre y nadie lo comprueba.
 
-## Atraso de pago: `consejo.html` (T11, la demo)
+## Atraso de pago: `consejo.html` (T11, respaldo de `mando.html`)
 La inmobiliaria avisa que pagará más tarde. La pantalla compara las opciones del Consejero y muestra su efecto en la caja de la constructora **y** del contratista.
 
 Orden de la pantalla, pensado para el gerente: cuánto falta y cuándo, qué se recomienda, las opciones junto a la curva y, al final, la decisión. Al elegir, la curva se mueve con la escala fija. Con «reducir movimiento» activado no hay animaciones.
@@ -21,7 +21,7 @@ Usa `edificio-t3-constructora`; con `?obra=<id>` usa otra. Busca al contratista 
 Decidir gasta el aviso de la demo **para todo el equipo**: para ensayar, usa una copia de la obra.
 
 ## Cargar una obra: `cargar.html` (T76)
-Sube una planilla de Excel, muestra qué entendió Bunker o qué celda corregir, y recién entonces crea la obra. La lectura la hace la API (`POST /api/caja/planillas/revisar` y `/planillas`).
+Sube una planilla de Excel, muestra qué entendió Bunker o qué celda corregir, y recién entonces crea la obra. La lectura la hace la API (`POST /api/caja/planillas/revisar` y `/planillas`). Al final se anota un estado de pago de la obra (`cobro.js`, `POST /api/agentes/proyectos/{id}/cobros`); corregirlo o marcarlo como pagado se hace por la API.
 
 ## Cierre de mes: `index.html` (T6 y T16)
 

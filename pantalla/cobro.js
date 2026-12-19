@@ -13,7 +13,7 @@ export function ofrecer(o, abrir = false) {
 function dicho(r) {
   if (r.aviso) return 'Ese pago va atrasado y ya hay un caso abierto.';
   if (r.resultado === 'sin_problema') return 'Ese pago va atrasado, pero la caja alcanza.';
-  return 'Si la inmobiliaria escribe, pega su correo en la obra. La revisión diaria avisa si el pago se atrasa.';
+  return 'Si la inmobiliaria escribe, pega su correo en la obra. Si el pago se atrasa y por eso falta caja, la revisión diaria avisa.';
 }
 $('form').onsubmit = async ev => {
   ev.preventDefault();
