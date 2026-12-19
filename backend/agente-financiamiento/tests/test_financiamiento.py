@@ -61,6 +61,43 @@ class Financiamiento(unittest.TestCase):
         self.assertEqual(dominio.comparar(datos(cupo=10**9))["recomendada"], "linea")
         self.assertEqual(dominio.comparar(datos(cupo=0))["recomendada"], "factoring")
 
+    def test_la_combinacion_se_sostiene_hasta_pagar_la_deuda(self):
+        """Con 6 meses recomendaba ceder los meses 11 y 14: un mes después la línea pasaba el cupo."""
+        p, usar = motor.preparar(CASO["proyecto"]), lambda ceder, meses: motor.con_linea(dominio.con_factoring(p, datos(), ceder)[0], 0.8, 0, meses)
+        self.assertLess(usar({11, 14}, 6)[1], 200_000_000)
+        self.assertGreater(usar({11, 14}, 7)[1], 265_000_000)
+        mixta = opciones(datos())["mixta"]
+        self.assertEqual((mixta["facturas"], mixta["deuda_final_clp"]), (2, 0))
+        self.assertAlmostEqual(mixta["costo_clp"] / 1e6, 39.38, delta=0.01)
+        _, deuda, _, final = usar({12, 15}, 12)  # hasta el último mes de la obra
+        self.assertEqual((deuda, final), (mixta["deuda_clp"], 0))
+
+    def test_dice_que_facturas_se_ceden(self):
+        for meses in (6, 10):
+            for cupo in (0, 200_000_000):
+                for id, o in opciones(datos(cupo=cupo, horizonte_meses=meses)).items():
+                    if id not in ("factoring", "mixta"):
+                        self.assertNotIn("ceder", o)
+                        continue
+                    filas = o["ceder"]
+                    self.assertEqual((len(filas), filas), (o["facturas"], sorted(filas, key=lambda x: x["mes"])))
+                    self.assertEqual(sum(x["adelanto_clp"] for x in filas), o["recibe_clp"] - o.get("deuda_clp", 0))
+
+    def test_una_factura_por_presentar_se_distingue(self):
+        p = motor.preparar(CASO["proyecto"])  # la obra va en noviembre de 2026, mes 9
+        ya, falta = dominio.facturas_a_ceder(p, datos(), {11, 10})
+        self.assertEqual(ya, {"partida": "estados_de_pago_in", "nombre": "Estados de pago", "mes": "2026-12-01", "monto_clp": 438_900_000,
+                              "adelanto_clp": 395_010_000, "presentacion": "2026-11-01", "presentada": True})
+        self.assertEqual((falta["mes"], falta["presentacion"], falta["presentada"]), ("2027-01-01", "2026-12-01", False))
+
+    def test_dos_facturas_el_mismo_mes_son_dos_filas(self):
+        d = datos()
+        pago = next(x for x in d["proyecto"]["partidas"] if x["id"] == "estados_de_pago_in")
+        d["proyecto"]["partidas"].append({**copy.deepcopy(pago), "id": "otro_pago"})
+        filas = dominio.facturas_a_ceder(motor.preparar(d["proyecto"]), d, {11})
+        self.assertEqual([x["partida"] for x in filas], ["estados_de_pago_in", "otro_pago"])
+        self.assertEqual(dominio.con_factoring(motor.preparar(d["proyecto"]), d, {11})[2], sum(x["adelanto_clp"] for x in filas))
+
     def test_toda_salida_recomendada_respeta_la_linea_roja(self):
         for dias in (57, 60, 75, 90, 120):
             for roja in (0, 100_000_000):
@@ -76,7 +113,7 @@ class Financiamiento(unittest.TestCase):
     def test_la_tasa_que_empata(self):
         tasa = dominio.comparar(datos())["tasa_equilibrio_pct"]
         tarde = motor.atrasar(motor.preparar(CASO["proyecto"]), 45)
-        self.assertAlmostEqual(motor.con_linea(tarde, tasa, 0, 6)[2] / opciones(datos())["factoring"]["costo_clp"], 1, delta=0.01)
+        self.assertAlmostEqual(motor.con_linea(tarde, tasa, 0, CASO["horizonte_meses"])[2] / opciones(datos())["factoring"]["costo_clp"], 1, delta=0.01)
 
     def test_si_nada_alcanza_lo_dice(self):
         h, = dominio.revisar(datos(linea_roja_clp=5_000_000_000))

@@ -1,6 +1,6 @@
 {
  "fecha": "2026-12-19",
- "fuente": "Cámara Chilena de la Construcción. Los informes autorizan su reproducción si se cita la fuente.",
+ "fuente": "Cámara Chilena de la Construcción. Citamos cifras puntuales, con su fuente y página.",
  "regla": "Son contexto. Ninguna cambia la caja sola: una persona decide si la usa como supuesto. null significa que el informe no trae el dato.",
  "informes": {
   "mach70_act": {

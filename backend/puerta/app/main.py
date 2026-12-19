@@ -1,4 +1,5 @@
-"""Lo único que ve el navegador: entrega la pantalla y deja pasar tres pedidos. La llave de la empresa se queda aquí."""
+"""Lo único que ve el navegador: entrega la pantalla y deja pasar cuatro pedidos. La llave de la empresa se queda aquí."""
+import json
 import os
 from pathlib import Path
 
@@ -14,6 +15,7 @@ app = crear("puerta", docs_url=None, redoc_url=None, openapi_url=None)
 # Un nombre ajeno que apunte a esta máquina no puede hacerse pasar por la pantalla.
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", *filter(None, os.environ.get("BUNKER_PUERTA_NOMBRES", "").split(","))])
 PANTALLA = Path(__file__).resolve().parents[3] / "pantalla"
+CORREO = Path(__file__).resolve().parent.parent / "correo-ejemplo.json"
 ARCHIVOS = {"gerente.html", "gerente.js", "gerente-datos.js", "gerente-ejemplo.json", "gerente.css", "estilo.css", "mando.css", "avisos.css",
             "barlow-400.woff2", "barlow-600.woff2", "barlow-condensed-700.woff2"}
 REGLAS = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
@@ -60,6 +62,22 @@ def conversacion():
 @app.post("/v1/mensajes", dependencies=[Depends(misma_pagina)])
 def mensaje(m: Mensaje):
     return pasar("POST", "ASISTENTE", "/v1/mensajes", "asistente", cuerpo=m.model_dump(), espera=60)
+
+
+@app.get("/v1/correos", dependencies=[Depends(misma_pagina)])
+def correos():
+    return pasar("GET", "BUZON", "/v1/correos", "buzon", reintentos=1)
+
+
+def solo_demo():
+    if os.environ.get("BUNKER_DEMO") != "1":
+        raise HTTPException(404, "No existe")
+
+
+@app.post("/v1/ejemplo/correo", status_code=201, dependencies=[Depends(solo_demo), Depends(misma_pagina)])
+def correo_de_ejemplo():
+    """Hace llegar el correo inventado, como si lo mandara la inmobiliaria. El texto es fijo: el navegador no lo elige."""
+    return pasar("POST", "BUZON", "/v1/correos", "buzon", cuerpo=json.loads(CORREO.read_text(encoding="utf-8")), espera=90)
 
 
 @app.get("/", include_in_schema=False)

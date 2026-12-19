@@ -4,7 +4,10 @@ Un servicio por agente, cada uno en su carpeta, con su código, sus datos y sus 
 
 ```mermaid
 flowchart LR
-  R[Reloj o documento nuevo] --> O[orquestador<br/>cuida la meta de caja]
+  I[Correo de la inmobiliaria] --> B[buzon]
+  B -->|solo los días| D
+  B -->|pide revisar| O
+  R[Reloj] --> O[orquestador<br/>cuida la meta de caja]
   O -->|permiso corto| C[agente-caja]
   O -->|permiso corto| F[agente-financiamiento]
   O -->|permiso corto| M[agente-materiales]
@@ -19,12 +22,14 @@ flowchart LR
   G <-->|navegador| W[puerta]
   W <-->|una conversación| A[asistente<br/>Alba]
   A --> O & N
+  W --> B
 ```
 
 | Carpeta | Qué hace | Estado |
 |---|---|---|
 | `bunker-shared` | Contrato común, llaves entre servicios y borde igual para todos | Listo |
 | `datos` | Único dueño de los datos. Abre permisos de cinco minutos: una empresa, una obra, un agente | Listo, con casos inventados en JSON |
+| `buzon` | Lee en un correo a cuántos días pagarán, guarda el dato y pide la revisión. Si hay duda, no adivina | Listo, con correos que le pasan. No está conectado a una casilla |
 | `agente-caja` | Cuándo falta caja, cuánto y qué salida conviene, con el motor de Bunker | Listo |
 | `agente-financiamiento` | «No me pagan»: caja propia, línea del banco o factoring, con su costo y hasta qué día aguanta la caja | Listo |
 | `agente-materiales` | Material de más y material por acabarse | Listo |
@@ -34,11 +39,13 @@ flowchart LR
 | `orquestador` | Corre a los agentes a la vez, junta sus efectos, recalcula la meta, ordena por prioridad y decide si vigilar, notificar o escalar | Listo |
 | `notificaciones` | Deja borradores por cargo y urgencia, guarda la decisión y sube al gerente general lo que nadie decidió a tiempo | Listo. No envía nada |
 | `asistente` | Alba conversa con el gerente: habla primero, explica, compara con otro supuesto y pide confirmar | Listo. Se ve en `pantalla/gerente.html` |
-| `puerta` | Lo único que ve el navegador: entrega la pantalla y deja pasar tres pedidos. Guarda la llave de la empresa | Listo, sin ingreso con clave |
+| `puerta` | Lo único que ve el navegador: entrega la pantalla y deja pasar cuatro pedidos. Guarda la llave de la empresa | Listo, sin ingreso con clave |
+| `conector-ejemplo` | Trae datos de un software **simulado**, los traduce al tema `contratos` y rechaza lo dudoso | Ejemplo aparte, se corre desde la terminal |
 
 ## Probarlo
 ```bash
 python backend/levantar.py     # levanta todo en 127.0.0.1, revisa la obra inventada y se apaga
+python backend/levantar.py --demo   # la vista del gerente antes del correo de la inmobiliaria
 python backend/probar.py       # pruebas de cada servicio y de todos juntos
 ```
 Usa las dependencias de `requirements.txt`. No usa Postgres.
@@ -81,7 +88,8 @@ Si no está en `orquestador/agentes.json`, se agrega ahí. `levantar.py` lo cone
 - Los avisos muestran de cuándo son los datos, pero un archivo viejo no se rechaza.
 - La salida recomendada se compara contra quedarse sin caja, no contra una línea roja más alta.
 - Un aviso aprobado vuelve a pedir decisión si cambia, aunque sea solo un día más de atraso.
-- No hay reloj: alguien tiene que llamar a `POST /v1/revisar`. El escalamiento al gerente general se revisa en esa misma llamada.
+- El aviso de pago que llega por correo vive en memoria, y su respaldo es el mismo correo: el supervisor no tiene otra fuente para confirmarlo.
+- No hay reloj: sin un correo nuevo, alguien tiene que llamar a `POST /v1/revisar`. El escalamiento al gerente general se revisa en esa misma llamada.
 - Los plazos para decidir corren de noche y en feriados.
 - Quien aprueba escribe su cargo. Falta unirlo con las cuentas de la API.
 - Las reglas de severidad, los plazos para decidir, los pesos por tipo de obra y el 2 % de tolerancia son supuestos del equipo.
