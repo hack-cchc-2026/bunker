@@ -60,6 +60,11 @@ class CasosJson:
         self._avisos[tenant, obra] = {"dias_avisados": dias_avisados, "fecha_aviso": fecha_aviso.isoformat(), "documento": documento,
                                       "actualizado": datetime.now(ZoneInfo("America/Santiago")).isoformat(timespec="seconds")}
 
+    def plazo_vigente(self, tenant, obra):
+        """{dias_avisados, fecha_aviso, actualizado}. `actualizado` es None si no ha llegado ningún aviso nuevo. None si la obra no tiene un pago."""
+        pago = (self.tema(tenant, obra, "caja")[1] or {}).get("pago")
+        return pago and {**{k: pago[k] for k in ("dias_avisados", "fecha_aviso")}, "actualizado": self._avisos.get((tenant, obra), {}).get("actualizado")}
+
     @staticmethod
     def _traer(d):
         """{"proyecto_del_edificio": "constructora"} trae la obra de la demo, sin copiar sus cifras aquí."""

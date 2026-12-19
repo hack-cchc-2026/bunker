@@ -95,6 +95,33 @@ class Demo(unittest.TestCase):
             self.assertIn("llegó otro plazo (120 días). Estos borradores quedaron viejos", m["texto"])
             self.assertIsNone(m["tarjeta"])
 
+    def test_no_aprueba_el_calculo_anterior_si_llego_otro_plazo(self):
+        """Se cae un servicio y llega otro correo: el dato ya es nuevo, pero el aviso todavía no."""
+        dice = "Llegó otro plazo (120 días) y todavía no lo he calculado. No apruebo con el anterior."
+        for caido in ("financiamiento", "orquestador"):
+            with self.subTest(caido), Backend(demo=True) as b:
+                b.revisar()
+                b.correo("Pagaremos a 75 días.")
+                b.decir("¿factoring o caja propia?")
+                self.assertEqual(b.decir("aprueba el factoring")["tarjeta"]["datos"]["confirmar"], "aprobado")
+                b.apagar(caido)
+                b.correo("Pagaremos a 120 días.")
+                self.assertEqual(b.decir("sí")["texto"], dice)  # llegó entre la pregunta y el «sí»
+                self.assertEqual(b.decir("aprueba el factoring")["texto"], dice)
+                b.decir("sí")
+                self.assertEqual([a["clave"] for a in b.avisos() if a["estado"] == "aprobado"], [])
+
+    def test_el_registro_dice_que_se_confirmo(self):
+        with Backend(demo=True) as b:
+            b.revisar()
+            b.correo("Pagaremos a 75 días.")
+            b.correo("Pagaremos a 120 días.")  # ya calculado: se puede aprobar
+            for frase in ("¿factoring o caja propia?", "aprueba el factoring", "sí"):
+                m = b.decir(frase)
+            self.assertIn("Quedó aprobado", m["texto"])
+            aprobado, = (a for a in b.avisos() if a["estado"] == "aprobado")
+            self.assertRegex(aprobado["decision"]["motivo"], r"^Confirma el dato del correo de la inmobiliaria del \d{2}-\d{2}-\d{4}: pago a 120 días$")
+
     def test_cada_proceso_recibe_solo_sus_llaves(self):
         b = Backend(demo=True)
         for s in b._puertos.values():

@@ -89,6 +89,14 @@ class Datos(unittest.TestCase):
         return self.web.post("/v1/avisos-de-pago", headers={"X-Bunker-Llave": llave}, json={
             "tenant_id": "constructora-demo", "obra_id": "edificio", "dias_avisados": 80, "fecha_aviso": "2026-12-19", "documento": "Correo", **mas})
 
+    def test_el_buzon_ve_el_plazo_vigente(self):
+        ver = lambda llave=B, obra="edificio": self.web.get("/v1/avisos-de-pago", headers={"X-Bunker-Llave": llave}, params={"tenant_id": "constructora-demo", "obra_id": obra})
+        self.assertEqual((ver().json()["dias_avisados"], ver().json()["actualizado"]), (75, None))
+        self.avisar()
+        self.assertEqual((ver().json()["dias_avisados"], ver().json()["fecha_aviso"]), (80, "2026-12-19"))
+        self.assertEqual(ver().json()["actualizado"], self.web.get("/v1/tema", headers=self.con(self.abrir("caja").json())).json()["actualizado"])
+        self.assertEqual([ver(obra="no-existe").status_code, ver(llave=S).status_code], [404, 403])
+
     def test_un_aviso_de_pago_cambia_caja_y_financiamiento_con_su_respaldo(self):
         ver = lambda agente, **de: self.web.get("/v1/tema", headers=self.con(self.abrir(agente, **de).json())).json()
         antes, contratos = ver("caja"), ver("contratos")["datos"]
