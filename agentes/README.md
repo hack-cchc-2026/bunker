@@ -124,7 +124,7 @@ Son pocos casos y ninguno es un correo real: sirve para encontrar fallas, no par
 
 `cobrador.py` es un proceso que corre sin que nadie lo llame. Guarda todo en Postgres, en el esquema `bunker_cobranza`. No usa IA y todavía no está conectado a la demo.
 
-1. Lee las cartolas que llegan a `CARPETA/<empresa>/*.csv` (`id;fecha;glosa;monto`) y calza cada abono con la factura que nombra. Si no está claro, lo deja por identificar.
+1. Lee las cartolas que llegan a `CARPETA/<empresa>/*.csv` (`id;fecha;glosa;monto`) y calza cada abono con la factura que nombra. Si no está claro, lo deja por identificar y avisa: no cuenta esa plata además del cobro que espera. Una persona dice de qué factura es.
 2. Revisa si cada promesa se cumplió y si alcanza para los sueldos.
 3. Deja un aviso con la salida recomendada y el mensaje escrito. No repite un aviso si nada cambió y lo cierra si ya no hace falta.
 
@@ -137,7 +137,7 @@ python cobrador.py CARPETA --cada 300   # queda mirando, cada 300 segundos
 BUNKER_DB=... python -m unittest test_cobrador   # usar una base de prueba
 ```
 
-Límites: la cartola llega como archivo, no desde un banco. Las promesas y las decisiones se anotan por código; falta su pantalla.
+Límites: la cartola llega como archivo, no desde un banco. Las promesas, las decisiones y los movimientos por identificar se anotan por código; falta su pantalla.
 
 ## Lector de contratos escaneados (T111)
 
@@ -147,7 +147,7 @@ Límites: la cartola llega como archivo, no desde un banco. Las promesas y las d
 |---|---|
 | Pasa la imagen a texto, con su grado de certeza | `pdftoppm` y `tesseract`, en el servidor |
 | Señala en qué frase está el plazo, el anticipo, la retención, la multa y su tope | La IA local |
-| Comprueba que la frase exista, lee la cifra y marca dudas: borrosa, con condición, días hábiles, o dos cláusulas que no coinciden | El código |
+| Comprueba que la frase exista, lee la cifra y marca dudas: borrosa, mal leída, con condición, días hábiles, dos cifras en la frase o dos cláusulas que no coinciden | El código |
 | Acepta, corrige o descarta cada dato | Una persona |
 | Calcula el efecto en la caja | El motor |
 

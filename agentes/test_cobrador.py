@@ -113,6 +113,49 @@ class Cobrador(unittest.TestCase):
         self.assertEqual([x["documento"] for x in m], [None] * 4)
         self.assertEqual(k.leer(self.con, ID)[0]["caja"], 26_000_001)
 
+    def test_plata_sin_identificar_no_se_cuenta_dos_veces(self):
+        self.con.execute(f"update {k.B}.compromisos set monto = 40000000 where empresa = %s and tipo = 'sueldos'", (ID,))
+        k.prometer(self.con, ID, "Factura 101", "2027-01-28", "Dueño", D(18))
+        self.cartola("t1;2027-01-18;Transferencia cliente;28000000\n", hoy=D(18))
+        a = k.revisar(self.con, ID, D(18))
+        self.assertEqual(a["resumen"]["brecha"], 1_000_000)
+        self.assertIn("1 movimiento por identificar", a["mensaje"])
+        self.assertIsNone(k.revisar(self.con, ID, D(18)))  # no repite
+        k.identificar(self.con, ID, "t1", "Factura 101", "Dueño", D(18))
+        self.assertEqual(k.revisar(self.con, ID, D(18))["resumen"]["brecha"], 1_000_000)  # igual que si la glosa la nombrara
+        self.assertNotIn("Factura 101", [c["id"] for c in k.leer(self.con, ID)[0]["cobros"]])
+
+    def test_avisa_lo_suelto_aunque_haya_una_promesa(self):
+        self.hasta_la_promesa()
+        self.cartola("t1;2027-01-19;TRANSF sin detalle;1000000\n", hoy=D(19))
+        self.assertIn("por identificar", k.revisar(self.con, ID, D(19))["mensaje"])
+
+    def test_lo_suelto_nunca_esconde_una_falta(self):
+        """Sea de la factura que sea, la falta que se informa no es menor que la verdadera."""
+        for n, monto in enumerate((1_000_000, 9_000_000, 28_000_000)):
+            for m, (doc, total) in enumerate((("Factura 101", 28_000_000), ("Factura 87", 9_000_000), ("Factura 102", 30_000_000))):
+                if monto > total:
+                    continue
+                id = f"{ID}-{n}{m}"
+                k.cargar(self.con, id, cobranza.EJEMPLO)
+                k.prometer(self.con, id, "Factura 101", "2027-01-28", "Dueño", D(18))
+                f = Path(self.dir.name) / "s.csv"
+                f.write_text(CABEZA + f"t;2027-01-18;TRANSF;{monto}\n", encoding="utf-8")
+                k.importar(self.con, id, f, D(18))
+                brecha = lambda: k._situacion(*[k.leer(self.con, id)[0], D(18), [], False])["resumen"]["brecha"]
+                antes = brecha()
+                k.identificar(self.con, id, "t", doc, "Dueño", D(18))
+                self.assertGreaterEqual(antes, brecha(), (monto, doc))
+
+    def test_identificar(self):
+        self.cartola("t1;2027-01-18;TRANSF;30000000\n", "t2;2027-01-18;Factura 101;28000000\n", "t3;2027-01-18;Rechazo Factura 101;-28000000\n", hoy=D(18))
+        for mov, doc, quien, error in (("t1", "Factura 101", "Dueño", ValueError), ("t1", "Factura 102", " ", ValueError), ("t1", "No existe", "Dueño", LookupError),
+                                       ("no", "Factura 102", "Dueño", LookupError), ("t2", "Factura 102", "Dueño", RuntimeError), ("t3", "Factura 102", "Dueño", ValueError)):
+            with self.assertRaises(error, msg=(mov, doc)):
+                k.identificar(self.con, ID, mov, doc, quien, D(18))
+        k.identificar(self.con, ID, "t3", "Factura 101", "Dueño", D(18))  # el banco rechazó el pago: la factura se vuelve a cobrar
+        self.assertEqual({c["id"]: c["monto"] for c in k.leer(self.con, ID)[0]["cobros"]}["Factura 101"], 28_000_000)
+
     def test_cartola_mala(self):
         for fila in ("a;2027-01-30;futura;1\n", "a;ayer;x;1\n", "a;2027-01-18;x;0\n", "a;2027-01-18;x;1,5\n", "a;2027-01-18\n"):
             with self.assertRaises(ValueError):
