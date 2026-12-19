@@ -257,7 +257,7 @@ let corre = null, delCorreo = [];
 const botones = [...document.querySelectorAll('[data-rapida]')];
 const avisar = (texto, falla) => { $('#aviso').textContent = texto; $('#aviso').dataset.tono = falla ? 'falla' : ''; };
 function soltar(texto = '', falla = false) { clearTimeout(corre?.plazo); corre = null; avisar(texto, falla); botones.forEach(b => b.removeAttribute('aria-disabled')); }
-const siTermino = () => { if (corre?.listo && corre.leido && !tocando) soltar(corre.nota, corre.falla); };   // `listo`: llegó su historia. `leido`: se miró el registro después de terminar el pedido, así no queda nada por contar.
+const siTermino = () => { if (corre?.listo && corre.leido && !tocando) { if (corre.dijo) paso(`Alba respondió: «${corre.dijo}»`); soltar(corre.nota, corre.falla); } };   // `listo`: llegó su historia. `leido`: se miró el registro después de terminar el pedido, así no queda nada por contar.
 const RAPIDA = {
   async correo() {
     // Un mismo correo no llega dos veces. Si ya llegó, se vuelve a contar lo que pasó, con su hora.
@@ -278,12 +278,13 @@ const RAPIDA = {
   async tpm() {
     avisar('Alba está respondiendo. La respuesta queda en la vista del gerente.');
     const r = await pedir('mensajes', {espera: 65_000, cuerpo: {texto: '¿Cómo me afecta el alza de la TPM?'}});
-    corre.nota = `Alba respondió: «${r.texto.split(/(?<=[.?!])\s/)[0]}»`;
+    const frases = r.texto.split(/(?<=[.?!])\s/);
+    corre.dijo = frases[1] ?? frases[0];   // la primera repite lo que ya mostró Economía
   },
 };
 for (const b of botones) b.onclick = async () => {
   if (corre) return;
-  const esta = corre = {tipo: b.dataset.rapida, historia: b.dataset.rapida === 'correo' ? 'correo' : 'pregunta', listo: false, hecho: false, leido: false, nota: '', falla: false, plazo: 0};
+  const esta = corre = {tipo: b.dataset.rapida, historia: b.dataset.rapida === 'correo' ? 'correo' : 'pregunta', listo: false, hecho: false, leido: false, nota: '', falla: false, dijo: '', plazo: 0};
   botones.forEach(x => x.setAttribute('aria-disabled', 'true'));
   try {
     await RAPIDA[esta.tipo]();

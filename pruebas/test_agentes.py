@@ -196,7 +196,7 @@ class Oficina(unittest.TestCase):
                     self.assertEqual(self.estados(), {q: "hecho" if q == "financiamiento" else "quieto" for q in CINCO})
                     expect(relato).to_contain_text(re.compile(r"Economía mostró la TPM: de \d,\d\d\s% a \d,\d\d\s%, desde el \d\d-\d\d-20\d\d.*recalculó, suponiendo que el banco traspasa.*Alba le respondió", re.S))
                     self.assertNotIn("en vivo", relato.inner_text().lower())
-                    expect(self.pg.locator("#aviso")).to_contain_text("Alba respondió: «")
+                    expect(relato).to_contain_text("Alba respondió: «Si tu banco traspasara todo el cambio")
                 self.assertLessEqual(self.pg.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
                 if ancho > 980:
                     self.assertEqual(self.tapadas(), [])
