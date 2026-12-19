@@ -342,97 +342,97 @@
     "flujo": [
      {
       "mes": 1,
-      "proyectado": 21.0,
-      "real": 21.0
+      "proyectado": 24.72,
+      "real": 24.72
      },
      {
       "mes": 2,
-      "proyectado": 23.66,
-      "real": 23.66
+      "proyectado": 27.4,
+      "real": 27.4
      },
      {
       "mes": 3,
-      "proyectado": 26.5,
-      "real": 26.5
+      "proyectado": 30.26,
+      "real": 30.26
      },
      {
       "mes": 4,
-      "proyectado": 29.54,
-      "real": 29.54
+      "proyectado": 33.32,
+      "real": 33.32
      },
      {
       "mes": 5,
-      "proyectado": 32.81,
-      "real": 32.81
+      "proyectado": 36.6,
+      "real": 36.6
      },
      {
       "mes": 6,
-      "proyectado": 36.33,
-      "real": 36.33
+      "proyectado": 40.13,
+      "real": 40.13
      },
      {
       "mes": 7,
-      "proyectado": 40.14,
-      "real": 40.14
+      "proyectado": 43.97,
+      "real": 43.97
      },
      {
       "mes": 8,
-      "proyectado": 44.29,
-      "real": 44.29
+      "proyectado": 48.14,
+      "real": 48.14
      },
      {
       "mes": 9,
-      "proyectado": 48.85,
-      "real": 48.85
+      "proyectado": 52.71,
+      "real": 52.71
      },
      {
       "mes": 10,
-      "proyectado": 53.88,
+      "proyectado": 57.76,
       "real": null
      },
      {
       "mes": 11,
-      "proyectado": 59.44,
+      "proyectado": 63.34,
       "real": null
      },
      {
       "mes": 12,
-      "proyectado": 65.71,
+      "proyectado": 69.62,
       "real": null
      },
      {
       "mes": 13,
-      "proyectado": 72.9,
+      "proyectado": 76.83,
       "real": null
      },
      {
       "mes": 14,
-      "proyectado": 81.3,
+      "proyectado": 85.25,
       "real": null
      },
      {
       "mes": 15,
-      "proyectado": 91.4,
+      "proyectado": 95.36,
       "real": null
      },
      {
       "mes": 16,
-      "proyectado": 104.03,
+      "proyectado": 108.0,
       "real": null
      },
      {
       "mes": 17,
-      "proyectado": 120.86,
+      "proyectado": 124.85,
       "real": null
      },
      {
       "mes": 18,
-      "proyectado": 146.07,
+      "proyectado": 150.08,
       "real": null
      },
      {
       "mes": 19,
-      "proyectado": 196.31,
+      "proyectado": 200.33,
       "real": null
      }
     ]
@@ -445,7 +445,7 @@
     "flujo": [
      {
       "mes": 20,
-      "proyectado": 239.56,
+      "proyectado": 253.37,
       "real": null
      }
     ]
@@ -621,8 +621,8 @@
     "flujo": [
      {
       "mes": 1,
-      "proyectado": 99.74,
-      "real": 99.74
+      "proyectado": 117.4,
+      "real": 117.4
      },
      {
       "mes": 2,
@@ -761,32 +761,32 @@
      },
      {
       "mes": 29,
-      "proyectado": 12.91,
+      "proyectado": 3.1,
       "real": null
      },
      {
       "mes": 30,
-      "proyectado": 8.83,
+      "proyectado": 0.56,
       "real": null
      },
      {
       "mes": 31,
-      "proyectado": 1.6,
+      "proyectado": 0.1,
       "real": null
      },
      {
       "mes": 32,
-      "proyectado": 0.29,
+      "proyectado": 0.02,
       "real": null
      },
      {
       "mes": 33,
-      "proyectado": 0.05,
+      "proyectado": 0.0,
       "real": null
      },
      {
       "mes": 34,
-      "proyectado": 0.01,
+      "proyectado": 0.0,
       "real": null
      },
      {
@@ -904,12 +904,7 @@
      },
      {
       "mes": 22,
-      "proyectado": 21.49,
-      "real": null
-     },
-     {
-      "mes": 23,
-      "proyectado": 1.46,
+      "proyectado": 20.75,
       "real": null
      }
     ]
@@ -922,22 +917,22 @@
     "flujo": [
      {
       "mes": 21,
-      "proyectado": 2465.1,
+      "proyectado": 2607.18,
       "real": null
      },
      {
       "mes": 22,
-      "proyectado": 3876.71,
+      "proyectado": 4076.4,
       "real": null
      },
      {
       "mes": 23,
-      "proyectado": 2898.11,
+      "proyectado": 3041.31,
       "real": null
      },
      {
       "mes": 24,
-      "proyectado": 1911.79,
+      "proyectado": 1998.05,
       "real": null
      },
      {
@@ -972,37 +967,37 @@
      },
      {
       "mes": 31,
-      "proyectado": 426.81,
+      "proyectado": 102.43,
       "real": null
      },
      {
       "mes": 32,
-      "proyectado": 292.03,
+      "proyectado": 18.51,
       "real": null
      },
      {
       "mes": 33,
-      "proyectado": 52.77,
+      "proyectado": 3.34,
       "real": null
      },
      {
       "mes": 34,
-      "proyectado": 9.54,
+      "proyectado": 0.6,
       "real": null
      },
      {
       "mes": 35,
-      "proyectado": 1.72,
+      "proyectado": 0.11,
       "real": null
      },
      {
       "mes": 36,
-      "proyectado": 0.31,
+      "proyectado": 0.02,
       "real": null
      },
      {
       "mes": 37,
-      "proyectado": 0.06,
+      "proyectado": 0.0,
       "real": null
      }
     ]
@@ -1015,17 +1010,12 @@
     "flujo": [
      {
       "mes": 21,
-      "proyectado": 1972.08,
+      "proyectado": 2085.74,
       "real": null
      },
      {
       "mes": 22,
-      "proyectado": 3101.37,
-      "real": null
-     },
-     {
-      "mes": 23,
-      "proyectado": 225.83,
+      "proyectado": 3213.54,
       "real": null
      }
     ]
@@ -1038,12 +1028,12 @@
     "flujo": [
      {
       "mes": 24,
-      "proyectado": 126.28,
+      "proyectado": 195.34,
       "real": null
      },
      {
       "mes": 25,
-      "proyectado": 266.35,
+      "proyectado": 278.63,
       "real": null
      },
      {
@@ -1078,37 +1068,37 @@
      },
      {
       "mes": 32,
-      "proyectado": 54.7,
+      "proyectado": 13.13,
       "real": null
      },
      {
       "mes": 33,
-      "proyectado": 37.43,
+      "proyectado": 2.37,
       "real": null
      },
      {
       "mes": 34,
-      "proyectado": 6.76,
+      "proyectado": 0.43,
       "real": null
      },
      {
       "mes": 35,
-      "proyectado": 1.22,
+      "proyectado": 0.08,
       "real": null
      },
      {
       "mes": 36,
-      "proyectado": 0.22,
+      "proyectado": 0.01,
       "real": null
      },
      {
       "mes": 37,
-      "proyectado": 0.04,
+      "proyectado": 0.0,
       "real": null
      },
      {
       "mes": 38,
-      "proyectado": 0.01,
+      "proyectado": 0.0,
       "real": null
      }
     ]
