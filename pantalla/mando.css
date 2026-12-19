@@ -4,12 +4,15 @@
 .mando>header{background:none;border-bottom:1px solid var(--ln);padding:8px 28px}.mando nav a[aria-current]{background:none;color:var(--ok);box-shadow:inset 0 -2px var(--ok)}
 .mando nav a{color:#c4d6d0}.mando footer{color:var(--mut)}.mando :focus-visible{outline-color:#8fd0ff}
 .mando #error{background:#3a1a0c;color:#ffd9c6;border-bottom:1px solid #ff7a3d}
-.sala{display:grid;grid-template-columns:clamp(300px,25vw,430px) minmax(0,1fr);flex:1}
+.sala{display:grid;grid-template-columns:clamp(320px,28vw,500px) minmax(0,1fr);flex:1}
 
 /* La agente */
 .mando #alba{position:sticky;inset:0 auto auto;height:calc(100vh - 60px);align-self:start;background:none;border-right:1px solid var(--ln);display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:8px 24px 18px;min-height:0;z-index:1}
 .mando #alba-cara{display:block;position:absolute;width:1px;height:1px;margin:0;opacity:0;pointer-events:none}
-#esfera{width:100%;height:min(34vh,330px);flex:none;transition:height .4s}.mando #alba.activa #esfera{height:min(25vh,270px)}
+#presencia{position:relative;height:min(46vh,480px);margin:-8px -24px 0;flex:none;transition:height .4s}.mando #alba.activa #presencia{height:min(40vh,430px)}
+#presencia canvas{position:absolute;inset:0;width:100%;height:100%}#avatar{opacity:0;transition:opacity .6s;-webkit-mask:linear-gradient(#000 82%,transparent);mask:linear-gradient(#000 82%,transparent)}
+.con-avatar #avatar{opacity:1}#esfera{transition:opacity .6s}.con-avatar #esfera{opacity:.28}
+#estado i{font-style:normal;display:block;font-size:15px;color:var(--mut)}
 #estado{text-align:center;font-size:17px;color:var(--mut)}#estado b{font:700 26px/1 BC;color:var(--ink);display:block;margin-bottom:2px}#estado span{color:rgb(var(--luz))}
 .mando #alba-voz{max-width:none}.mando #alba-linea{font-size:19px;min-height:0;max-height:5.4em;text-wrap:pretty}.mando #alba-resto{color:#6f8a83}.mando #alba-pie{font-size:14px;min-height:0}
 .mando #alba-inicio{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mando #alba.activa #alba-inicio{display:none}.mando #alba-inicio button{padding:8px 6px;font-size:15px}

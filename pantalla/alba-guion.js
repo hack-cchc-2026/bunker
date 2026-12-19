@@ -123,3 +123,17 @@ export function paraAlba(texto) {
   const m = texto.match(/(?:^|[\s,.¿¡])alba(?!\p{L})[\s,.:]*(.*)$/isu);
   return m && m[1].trim().length > 2 ? m[1].trim() : null;
 }
+
+// --- Labios del avatar ---
+const BOCAS = {a: 'aa', e: 'E', i: 'I', y: 'I', o: 'O', u: 'U', w: 'U', p: 'PP', b: 'PP', m: 'PP', f: 'FF', v: 'FF', t: 'DD', d: 'DD', n: 'nn', ñ: 'nn', l: 'nn',
+  s: 'SS', z: 'SS', c: 'KK', k: 'KK', q: 'KK', g: 'KK', j: 'KK', x: 'KK', r: 'RR'}, NUMERO = ['E', 'O', 'aa', 'I'];
+
+/** Forma de la boca para la letra en esa posición. Null en pausas. */
+export function bocaDe(texto, i) {
+  const c = (texto[i] ?? '').toLowerCase().normalize('NFD').replace(/\u0301|\u0308/g, '').normalize('NFC'), sigue = (texto[i + 1] ?? '').toLowerCase();
+  if (c === 'h') return (texto[i - 1] ?? '').toLowerCase() === 'c' ? 'CH' : bocaDe(texto, i + 1);
+  if (c === 'c' && /[eiéí]/.test(sigue)) return 'SS';
+  if (c === 'c' && sigue === 'h') return 'CH';
+  if (/\d/.test(c)) return NUMERO[(Number(c) + i) % 4];   // una cifra se dice con varias sílabas
+  return BOCAS[c] ?? null;
+}
