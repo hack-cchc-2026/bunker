@@ -126,6 +126,10 @@ class Simulacion(unittest.TestCase):
         for x in ("$", "caja", "banco", "factoring", "ley", "cláusula", "artículo"):
             self.assertNotIn(x, c.lower())
 
+    def test_los_supuestos_se_leen_sin_nombres_de_campos(self):
+        for x in D["supuestos"]:
+            self.assertNotRegex(x, r"`|\w_\w")
+
     def test_no_cambia_el_caso(self):
         antes = copy.deepcopy(P)
         s.frenar(P, 45)
