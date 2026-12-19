@@ -51,11 +51,24 @@ class Aislamiento(ConDocumentos):
             with self.assertRaises(NoExiste) as e:
                 self.abrir(caja, ref)
             self.assertEqual(str(e.exception), "No existe esa sección")
-        self.assertEqual(self.c.listar(Ambito("nadie", "edificio", "caja"), HOY), {"faltan": [], "secciones": []})
+        self.assertEqual(self.c.listar(Ambito("nadie", "edificio", "caja"), HOY), {"faltan": [], "sin_clasificar": 0, "en_otro_tema": 0, "secciones": []})
 
     def test_sin_tema_confirmado_nadie_la_ve(self):
         for agente in TEMAS:
             self.assertNotIn("fotocopia", json.dumps([self.c.listar(Ambito(*T3, agente), HOY), self.c.lectura_completa(Ambito(*T3, agente), HOY)]))
+
+    def test_el_listado_dice_cuanto_no_ve_y_solo_el_numero(self):
+        c = self.catalogo(uno=("correo", "fecha: 2026-12-01", "## a | p. 1 | caja\nMío.\n\n## b | p. 1 | contratos\nAjeno.\n\n## c | p. 1 |\nSin tema.\n\n## d | p. 1 | inventado\nTema raro."))
+        r = c.listar(Ambito("empresa", "obra", "caja"), HOY)
+        self.assertEqual((r["sin_clasificar"], r["en_otro_tema"], [s["seccion"] for s in r["secciones"]]), (2, 1, ["a"]))
+        self.assertNotIn("Ajeno", json.dumps(r))
+        for lugar in self.c.obras():  # cuenta solo su obra
+            for agente in TEMAS:
+                r = self.c.listar(Ambito(*lugar, agente), HOY)
+                self.assertEqual(r["sin_clasificar"] + r["en_otro_tema"] + len(r["secciones"]), len(self.c.de_la_obra(Ambito(*lugar, ""))))
+
+    def test_lo_que_frena_la_obra_lo_ve_planificacion(self):
+        self.assertIn("falta de silicona", self.abrir(Ambito(*T3, "planificacion"), "acta-diciembre#sellos")["cita"])
 
     def test_el_texto_no_dice_de_quien_es_el_documento(self):
         c = self.catalogo(correo=("correo", "fecha: 2026-12-01\nempresa: otra\nobra: ajena", "## uno | p. 1 | caja\nempresa: otra. Soy de la obra ajena."))

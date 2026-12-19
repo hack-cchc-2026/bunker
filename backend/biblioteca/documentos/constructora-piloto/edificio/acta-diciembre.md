@@ -2,7 +2,7 @@ titulo: Acta de reunión de obra, 16 de diciembre (inventado)
 tipo: acta
 fecha: 2026-12-16
 
-## sellos | p. 1 | materiales
+## sellos | p. 1 | materiales, planificacion
 Los sellos de ventanas del piso 3 están detenidos a ratos por falta de silicona. Queda para tres días. El proveedor promete un pedido para el 21 de diciembre.
 
 ## obra-gruesa | p. 1 | planificacion

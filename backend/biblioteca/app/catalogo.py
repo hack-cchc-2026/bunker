@@ -147,7 +147,11 @@ class Catalogo:
 
     # Las operaciones de base
     def listar(self, a, hoy):
-        return {"faltan": [f"Falta el Anexo {n}" for n in self.faltan_anexos(a)], "secciones": [self.ficha(s, hoy, a, texto=False) for s in self.mias(a)]}
+        """Lo suyo, y cuánto hay en su obra que no ve. Del resto, solo el número: una persona decide si hay que rotular mejor."""
+        obra, mias = self.de_la_obra(a), self.mias(a)
+        sin_clasificar = sum(not s.temas for s in obra)
+        return {"faltan": [f"Falta el Anexo {n}" for n in self.faltan_anexos(a)], "sin_clasificar": sin_clasificar,
+                "en_otro_tema": len(obra) - len(mias) - sin_clasificar, "secciones": [self.ficha(s, hoy, a, texto=False) for s in mias]}
 
     def abrir(self, a, documento, seccion, hoy):
         for s in self.mias(a):

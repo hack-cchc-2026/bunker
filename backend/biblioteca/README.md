@@ -11,6 +11,13 @@ python backend/probar.py biblioteca
 ## Conclusión
 **Con estos documentos gana leer, no buscar.** Cada agente lee entero lo de su tema y los contratos completos con sus anexos. La búsqueda no pasó la prueba: con preguntas escritas por quien no la construyó, no encontró ninguna fuente de 8. Por eso el servicio no ofrece búsqueda.
 
+**Qué no dice esta prueba:**
+- Mide si el documento **llega** al agente, no si el agente responde bien.
+- Al leer, la fuente viene incluida por construcción. Leer parte con ventaja en esa columna.
+- No prueba que «un RAG no sirve». Probamos dos búsquedas sencillas, por palabras y por significado, y su combinación. La de significado que siempre entrega tres llegó a 4 de 8, pero no sabe decir que no sabe.
+
+Pendiente: que un lector responda las preguntas y una persona lo corrija.
+
 ## Qué se comparó
 40 documentos inventados, 4 obras, 2 empresas. 35 preguntas propias, escritas antes del buscador, y 10 **ajenas**, escritas por otra IA que leyó los documentos sin ver el buscador ni las propias. La búsqueda usa palabras, con SQLite FTS5.
 
@@ -19,20 +26,22 @@ Cada celda dice propias · ajenas.
 | Forma | Trae la fuente | Equivocada sin avisar | Anexo vigente que no aparece ni se avisa | Secciones de otra empresa u obra | De otro tema | Letras entregadas |
 |---|---|---|---|---|---|---|
 | (a) Leer toda la obra | 29/29 · 7/8 | 0 · 1 | 0/6 · 0/2 | 0 · 0 | 68 % · 69 % | 3.437 · 2.480 |
-| **(a) Leer su tema y los contratos completos** | **28/29 · 7/8** | **1 · 0** | **0/6 · 0/2** | **0 · 0** | 28 % · 39 % | 1.205 · 1.179 |
+| **(a) Leer su tema y los contratos completos** ¹ | **28/29 · 7/8** | **1 · 0** | **0/6 · 0/2** | **0 · 0** | 28 % · 39 % | 1.205 · 1.179 |
 | (b) Índice común sin separar (control) | 11/29 · 0/8 | 8 · 0 | 5/6 · 2/2 | 21 · 0 | 24 % · 0 % | 122 · 0 |
 | (b) Índice común, separado por obra | 13/29 · 0/8 | 4 · 0 | 3/6 · 2/2 | 0 · 0 | 22 % · 0 % | 0 · 0 |
 | (c) Un índice por agente | 15/29 · 0/8 | 2 · 0 | 3/6 · 2/2 | 0 · 0 | 0 % · 0 % | 0 · 0 |
 | (d) Un índice con filtro por tema | 15/29 · 0/8 | 0 · 0 | 0/6 · 2/2 | 0 · 0 | 0 % · 0 % | 0 · 0 |
 | (d) Filtro por tema más contratos completos | 19/29 · 4/8 | 1 · 1 | 0/6 · 0/2 | 0 · 0 | 51 % · 71 % | 817 · 695 |
 
-- **En las formas que leen, la fuente viene incluida; en las que buscan, tiene que estar entre las 3 primeras.** No medimos si quien lee la usa bien.
+¹ **Un rótulo se corrigió después de medir.** La falta de silicona estaba solo en materiales; ahora también está en planificación, porque lo que frena la obra lleva los dos temas. La tabla es la de antes. Al repetir la medición con el rótulo corregido, en las preguntas propias esta fila pasa a 29/29, sin equivocadas y con 1.245 letras; en las ajenas queda igual. Las demás filas no cambian. Como la corrección vino de ver esa falla, el resultado que vale es el primero.
+
+- **No es la misma exigencia:** en las formas que buscan, la fuente tiene que estar entre las 3 primeras.
 - «Equivocada sin avisar» es el error que más pesa: entregó algo que no era la fuente, o sin el documento que la cambia, y no avisó. Un cero con 0/8 no es mérito: no entregó nada.
 - **Letras** es la mediana por pregunta. Cero significa que en la mayoría no encontró nada.
 - **Señuelos:** pedidos por su nombre desde otra obra, salieron 60 de 60 veces del índice común sin separar y ninguna vez de las demás formas.
 - **Tiempo:** menos de 1 ms por pregunta en todas. Aquí no decide.
 
-**Leer toda la obra acierta una más.** Con tan pocos documentos también serviría y es más simple. Elegimos leer por tema porque entrega un tercio del texto en las preguntas propias y respeta el permiso mínimo. El precio: lo mal rotulado no se ve. Así falló «¿Qué partida frena la falta de silicona?»: la sección estaba solo en materiales, y planificación no la vio.
+**Leer toda la obra acertó una más, antes de esa corrección.** Con tan pocos documentos también serviría y es más simple. Elegimos leer por tema porque entrega un tercio del texto en las preguntas propias y respeta el permiso mínimo. El precio: lo mal rotulado no se ve. Así falló «¿Qué partida frena la falta de silicona?»: la sección estaba solo en materiales, y planificación no la vio. Por eso el listado de cada agente dice cuántas secciones de su obra están sin clasificar y cuántas en otro tema: solo el número.
 
 ### Palabras o significado
 Con filtro por tema, agregamos un modelo chico en CPU y sin internet (`multilingual-e5-small`):
@@ -42,7 +51,9 @@ Con filtro por tema, agregamos un modelo chico en CPU y sin internet (`multiling
 | Palabras | 15/29 · 0/8 | 5/6 · 2/2 | 0 · 0 | 0,1 |
 | Significado | 11/29 · 0/8 | 4/6 · 1/2 | 0 · 2 | 9 a 12 |
 | Palabras más significado | 16/29 · 0/8 | 4/6 · 1/2 | 0 · 2 | 10 a 12 |
-| Significado, siempre entrega 3 | 26/29 · 4/8 | 0/6 · 0/2 | 0 · 0 | 9 a 10 |
+| Significado, siempre entrega 3 ² | 26/29 · 4/8 | 0/6 · 0/2 | 0 · 0 | 9 a 10 |
+
+² Con el rótulo corregido, 27/29 · 4/8. Las otras tres no cambian.
 
 Ordena mejor que las palabras, pero no sabe callarse: si siempre entrega algo, acierta más y nunca dice «no confirmado». Aflojar la búsqueda por palabras tiene el mismo costo: si basta que calce el 10 % de la pregunta, sube a 23/29 y 4/8, con 2 respuestas ajenas equivocadas sin avisar. Los umbrales se eligieron con 8 preguntas aparte (`preguntas/ajuste.txt`), muy pocas para afinarlos.
 
@@ -73,7 +84,7 @@ La lista de contratos completos es fija. Existe por un caso concreto: la cláusu
 
 | Ruta | Quién | Qué entrega |
 |---|---|---|
-| `GET /v1/secciones` | un agente | la lista de lo suyo, sin texto, y los anexos que faltan |
+| `GET /v1/secciones` | un agente | la lista de lo suyo, sin texto; los anexos que faltan; cuántas secciones de su obra no ve |
 | `POST /v1/abrir` | un agente | una sección completa |
 | `GET /v1/lectura-completa` | un agente | sus contratos completos y qué falta |
 | `POST /v1/cita` | el supervisor | una sección ya citada |
