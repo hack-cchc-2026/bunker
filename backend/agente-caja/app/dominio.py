@@ -5,7 +5,15 @@ from . import motor
 
 
 def meta(datos, costo_clp=0, dias_atraso=0):
-    """¿La caja cruza la línea roja dentro del horizonte? Es la meta que cuida el orquestador."""
+    """La meta que cuida el orquestador, en el peor atraso entre 0 y `dias_atraso`.
+
+    No basta con mirar el último día: un atraso largo corre los pagos fuera del horizonte y la falta de caja desaparece de la vista.
+    """
+    return min((_meta(datos, costo_clp, d) for d in [*range(0, dias_atraso, 7), dias_atraso]), key=lambda m: m["peor_saldo_clp"])
+
+
+def _meta(datos, costo_clp, dias_atraso):
+    """¿La caja cruza la línea roja dentro del horizonte?"""
     p, pago = motor.preparar(datos["proyecto"]), datos["pago"]
     de_mas = max(0, pago["dias_avisados"] - pago["dias_pactados"])
     meses = motor.proyectar(p, de_mas, costo_clp, dias_atraso)[:datos["horizonte_meses"]]
@@ -30,7 +38,10 @@ def revisar(datos):
         if salida:
             accion = salida["nombre"]
             if salida["id"] == "calendario":
-                accion += f": que los estados de pago se paguen a {salida['datos']['dias_pago']} días"
+                accion += f": que los estados de pago se paguen a {salida['datos']['dias_pago']} días, con fechas fijas"
+                entero = salida["entero"]
+                if entero and entero["saldo_peor"] < 0:
+                    accion += f". Si un pago llega entero en el segundo mes, podrían faltar {pesos(motor.a_pesos(-entero['saldo_peor']))}"
     return [Hallazgo(
         id="caja/falta", causa="caja", partida="estados_de_pago", fecha=datos["fecha"], fecha_impacto=m["cruza_en"],
         titulo=f"Faltará caja: en el peor mes faltan {pesos(falta)}", impacto_clp=falta, severidad=severidad_por_monto(falta),

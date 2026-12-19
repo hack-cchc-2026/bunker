@@ -58,12 +58,19 @@ class Planificacion(unittest.TestCase):
             h, = revisar(partida(avance_pct=avance))
             self.assertEqual(rango(h), (int(40 - avance), 300))
             self.assertIn("días de atraso, y 300 o más si no mejora el ritmo", h.titulo)
-        h, = revisar(partida(avance_programado_pct=8, avance_pct=0))
-        self.assertEqual(rango(h), (8, 8))
             self.assertIn("al menos", h.titulo)
             self.assertEqual(h.confianza, 0.5)
 
+        h, = revisar(partida(avance_programado_pct=8, avance_pct=0))
+        self.assertEqual(rango(h), (8, 8))
+        h, = revisar(partida(avance_programado_pct=8, avance_pct=3))  # el máximo nunca baja del mínimo
+        self.assertEqual(rango(h), (5, 5))
+
     def test_plazo_vencido(self):
+        for mas in ({}, {"avance_programado_pct": 90}):  # vencido, el programa entregado ya no manda
+            h, = revisar(partida(avance_pct=97, **mas), fecha="2027-04-20")
+            self.assertEqual(rango(h), (12, 13))
+        self.assertEqual(len(revisar(partida(avance_pct=60, avance_programado_pct=60), fecha="2027-04-10")), 1)  # último día
         # Al 20 de abril van 109 días y lleva 90 %: perdió 19. Al ritmo real termina en 121,1.
         h, = revisar(partida(avance_pct=90), fecha="2027-04-20")
         self.assertEqual((rango(h), h.fecha_impacto), ((19, 22), date(2027, 4, 20)))
@@ -97,7 +104,7 @@ class Planificacion(unittest.TestCase):
 
     def test_datos_que_no_se_pueden_usar(self):
         malas = [{"avance_pct": x} for x in (None, "32", True, -1, 101, float("nan"))]
-        malas += [{"critica": None}, {"id": ""}, {"id": "a/b"}, {"id": "muros "}, {"id": "Muros"}, {"id": 7}, {"nombre": None}, {"nombre": " "}, {"nombre": "x" * 81}, {"avance_programado_pct": 120}, {"avance_programado_pct": "40"}, {"termino": "2026-12-01"}, {"termino": "pronto"}, {"inicio": None}]
+        malas += [{"critica": None}, {"id": ""}, {"id": "a/b"}, {"id": "muros "}, {"id": "Muros"}, {"id": 7}, {"nombre": None}, {"nombre": " "}, {"nombre": "x" * 81}, {"avance_programado_pct": 120}, {"avance_programado_pct": "40"}, {"avance_programado_pct": 30, "inicio": "2027-03-01"}, {"termino": "2026-12-01"}, {"termino": "pronto"}, {"inicio": None}]
         for mala in malas:
             with self.subTest(mala), self.assertRaises((ValueError, KeyError, TypeError)):
                 revisar(partida(**mala))

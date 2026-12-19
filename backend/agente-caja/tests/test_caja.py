@@ -21,7 +21,8 @@ class Caja(unittest.TestCase):
         directo = motor.falta_caja.diagnostico(p, {"pago_atrasado": {"supuesto": 30, "actual": 75}})["hoy"]
         self.assertEqual(h.impacto_clp, round(directo["falta_maxima"] * 1_000_000))
         self.assertEqual((h.impacto_clp, h.severidad, h.fecha_impacto.isoformat()), (314_900_000, "critica", "2027-01-01"))
-        self.assertIn("a 45 días", h.accion_recomendada)
+        self.assertIn("a 45 días, con fechas fijas", h.accion_recomendada)
+        self.assertIn("$66.600.000", h.accion_recomendada)  # el mismo límite que muestra la demo
 
     def test_si_la_caja_alcanza_no_avisa(self):
         self.assertEqual(dominio.revisar(datos(30)), [])
@@ -34,6 +35,12 @@ class Caja(unittest.TestCase):
         base, costo = dominio.meta(datos()), dominio.meta(datos(), costo_clp=10_000_000)
         self.assertEqual(base["peor_saldo_clp"] - costo["peor_saldo_clp"], 10_000_000)
         self.assertNotEqual(dominio.meta(datos(), dias_atraso=28), base)
+
+    def test_mas_atraso_nunca_mejora_la_meta(self):
+        metas = [dominio.meta(datos(), dias_atraso=n) for n in (0, 13, 60, 120, 140, 160, 196, 300)]
+        saldos = [m["peor_saldo_clp"] for m in metas]
+        self.assertEqual(saldos, sorted(saldos, reverse=True))
+        self.assertFalse(any(m["cumple"] for m in metas))
 
     def test_horizonte(self):
         self.assertTrue(dominio.meta(datos(horizonte_meses=1))["cumple"])

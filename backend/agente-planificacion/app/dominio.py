@@ -2,7 +2,7 @@
 
 El atraso se entrega como rango:
 - mínimo: lo que ya se perdió, si desde hoy se avanza al ritmo programado;
-- máximo: lo que se perderá, si se sigue al ritmo real.
+- máximo: lo que se perderá, si se sigue igual de lento respecto del programa.
 """
 import math
 import re
@@ -31,9 +31,11 @@ def atraso(inicio, termino, avance, medido, programado=None):
     plazo, corridos = (termino - inicio).days + 1, (medido - inicio).days
     if plazo < 1:
         raise ValueError("La partida termina antes de empezar")
+    if corridos < 0 and programado:
+        raise ValueError("El programa pide avance antes de que la partida empiece")
     if corridos <= 0 or avance == 100:  # no le toca partir, o ya terminó
         return 0, 0
-    if programado is None or medido > termino:  # con el plazo vencido, cada día que pasa suma
+    if programado is None or medido >= termino:  # con el plazo cumplido, cada día que pasa suma
         programado = corridos / plazo * 100
     minimo = math.floor(round((programado - avance) / 100 * plazo, 6))
     if minimo < 1:  # menos de un día es ruido de la medición

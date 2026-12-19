@@ -11,13 +11,13 @@ Compara el avance real con el programado y dice cuántos días se atrasa la obra
 | | Qué supone | Cuenta |
 |---|---|---|
 | **Mínimo** | Desde hoy se avanza al ritmo programado | plazo × (programado − real) |
-| **Máximo** | Se sigue al ritmo real | plazo × (programado ÷ real − 1) |
+| **Máximo** | Se sigue igual de lento respecto del programa | plazo × (programado ÷ real − 1) |
 
 Ejemplo: plazo de 100 días, debería llevar 40 % y lleva 32 %. Ya se perdieron **8 días**. A ese ritmo la partida toma 100 × 40 ÷ 32 = 125 días: **25 de atraso**.
 
 - Son días corridos hasta la fecha en que se midió el avance. Una medición vieja no suma atraso. El plazo incluye el primer y el último día; el día en que parte todavía no cuenta como corrido.
 - El mínimo se redondea hacia abajo y el máximo hacia arriba, con tope de 730.
-- **Si la obra no entrega el avance programado,** se supone parejo: a mitad de plazo, mitad del avance. Con el plazo vencido se usa siempre el parejo, para que cada día que pasa sume.
+- **Si la obra no entrega el avance programado,** se supone parejo: a mitad de plazo, mitad del avance. Desde el último día del plazo se usa siempre el parejo, para que cada día que pasa sume.
 - **Con menos de 10 % de avance,** el ritmo todavía dice poco. El aviso dice «al menos», la confianza baja a 0,5 y el máximo se calcula como si llevara 10 %, sin bajar nunca del mínimo. El mismo aviso sale si el máximo llega al tope.
 
 ## Qué hace con la plata

@@ -36,6 +36,8 @@ class Evidencia(Base):
     ref: str = Field(min_length=1, max_length=200)
     valor: float | str
     fecha: date  # la del dato, no la de la revisión
+    pagina: int | None = Field(default=None, ge=1)  # solo si sale de un documento
+    cita: str | None = Field(default=None, max_length=600)
 
 
 class EfectoCaja(Base):
@@ -123,8 +125,11 @@ class Aviso(Base):
     severidad: Severidad
     para: Cargo
     titulo: str = Field(max_length=200)
-    texto: str = Field(max_length=2000)
+    texto: str = Field(max_length=2000)  # qué se recomienda
+    motivo: str = Field(default="", max_length=400)  # por qué llega a esta persona
+    respaldo: str = Field(default="", max_length=1000)  # qué encontró el supervisor
     requiere_decision: bool
+    datos_al: datetime | None = None  # de cuándo son los datos con que se calculó
 
 
 def severidad_por_monto(clp):
