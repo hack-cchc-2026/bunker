@@ -17,10 +17,11 @@ simula un edificio de 10 pisos con factoring|simula la construcción de una torr
 ¿qué tal un condominio de 18 casas?|quiero construir un edificio de 8 pisos|simula un edificio en La Florida, me pagan a 60 días|muéstrame dos torres de 12 pisos|simula un edificio frente a un hospital
 quiero un edificio de 10 pisos|¿qué pasa si construyo un edificio de 12 pisos?|¿qué pasaría con un conjunto de 30 casas si me pagan a 90 días?|edificio de 10 pisos|¿qué pasa si me pagan a 90 días en un edificio de 10 pisos?
 ¿cuánto me faltaría con un edificio de 10 pisos?|simula una casa con piscina|¿puedes mostrarme una casa de dos pisos?|¿y si tuviera 20 pisos?|oye, muéstrame cómo sería un condominio de 20 casas""".replace("\n", "|").split("|")
-PARECIDAS = """¿Y si fuera un hospital?|simula un hospital|un colegio en 3D|simula un galpón|quiero probar con un colegio|¿se puede con un hotel?|¿y si fuera un mall?|muéstrame una carretera|simula un iglú|simula un estadio para 40.000 personas
+PARECIDAS = """¿se puede con un hotel?|¿y si fuera un mall?|muéstrame una carretera|simula un iglú|simula un estadio para 40.000 personas
 simula una planta solar|¿cómo sería un jardín infantil?|un observatorio en 3D|simula un centro comercial de 3 pisos|¿puedes simular un aeropuerto?|simula una piscina
-¿y si mi obra fuera un hotel de 8 pisos?|y para un colegio?|un hospital|simula una línea de metro|simula el hospital de Temuco|¿me puedes simular una obra vial?|simula una bodega para un banco""".replace("\n", "|").split("|")
+¿y si mi obra fuera un hotel de 8 pisos?|simula una línea de metro|¿me puedes simular una obra vial?|simula una bodega para un banco""".replace("\n", "|").split("|")
 PUENTES = "muéstrame un puente en 3D|¿y con un puente?|Simula un puente, me pagan a 90 días|simula un puente".split("|")  # con simulación propia
+PROPIAS = "¿Y si fuera un hospital?|simula un hospital|un colegio en 3D|simula un galpón|quiero probar con un colegio|y para un colegio?|un hospital|simula el hospital de Temuco|simula una clínica a 60 días|¿y si fuera una escuela?".split("|")
 EJEMPLOS = "¿cómo va el edificio de seis pisos?|¿cómo van las 24 casas?|¿Cómo está el conjunto de 24 casas?|muéstrame las 24 casas en 3D|muéstrame el edificio de seis pisos|¿qué pasa con el edificio de 10 pisos?".split("|")
 NO_PIDEN = """¿cómo va el Edificio Norte?|muéstrame el Edificio Norte|muéstrame el edificio norte en 3D|¿cuánto falta en los pisos 9 al 14?|¿y si me pagan a 90 días?|¿y a 60 días?|simula factoring al 2 %|simula que me pagan a 60 días|simula el banco al 2 %
 simula factoring al 2 % en un edificio de 10 pisos|muéstrame el contrato|muéstrame el contrato del edificio de 10 pisos|muéstrame cuánto falta en el edificio de 10 pisos|muéstrame los borradores|muéstrame el Edificio T3 en 3D|muéstrame el T3
@@ -44,7 +45,7 @@ class Simular(unittest.TestCase):
         return t["datos"]["frase"] if t.get("tipo") == "simulacion" else None
 
     def test_cualquier_obra_nueva_abre_la_simulacion_sin_cifras_ni_consultas(self):
-        for frases, dice in ((TAL_CUAL, simular.AVISA), (PARECIDAS, f"{simular.AVISA} {simular.PARECIDO}"), (PUENTES, f"{simular.AVISA} {simular.PUENTE}"), (EJEMPLOS, simular.EJEMPLO)):
+        for frases, dice in ((TAL_CUAL, simular.AVISA), (PARECIDAS, f"{simular.AVISA} {simular.PARECIDO}"), (PUENTES, f"{simular.AVISA} {simular.PUENTE}"), (PROPIAS, simular.AVISA), (EJEMPLOS, simular.EJEMPLO)):
             self.assertNotRegex(dice, r"\d")
             for frase in frases:
                 with self.subTest(frase):

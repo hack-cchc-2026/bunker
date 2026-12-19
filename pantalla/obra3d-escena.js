@@ -69,7 +69,7 @@ export function crear(lienzo, datos) {
   if (forma) for (const t of datos.tareas) {
     const lista = []; for (let p = t.pisos[0]; p <= t.pisos[1]; p++) lista.push(...forma.partes[t.partida](p));
     lista.forEach(([g, x, y, z, sx, sy, sz, girada], k) => {
-      const q = girada ? DE_LADO : Q, [a, b] = girada ? [sz, sx] : [sx, sz]; pieza(g, t.id, k, lista.length, x, y, z, a, sy, b, [t.id], q); // girada: el ancho y el fondo se dicen como se ven
+      const q = girada === true ? DE_LADO : girada ? new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), girada) : Q, [a, b] = girada === true ? [sz, sx] : [sx, sz]; pieza(g, t.id, k, lista.length, x, y, z, a, sy, b, [t.id], q); // girada: el ancho y el fondo se dicen como se ven
       (g === 'techo' ? sombraTecho : sombra).push({tarea: t.id, parte: k, total: lista.length, x, y, z, sx: a, sy, sz: b, q, fuerza: .7});
     });
   } else if (casas) for (const t of datos.tareas) {

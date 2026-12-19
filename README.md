@@ -20,7 +20,7 @@ El gerente general de una constructora **inventada** tiene tres obras. A una le 
 6. **El gerente aprueba y confirma.** Quedan tres borradores para revisar. Nada se envía, se paga ni se firma.
 7. **La obra en 3D muestra cómo sigue:** cerca de $95 millones entre multas y financiamiento.
 
-La obra en 3D es una simulación con una regla simple: se avanza lo que se puede pagar. No es un pronóstico. También hay ejemplos de otras obras privadas, cada una con sus partidas y sus supuestos a la vista. Todo es inventado.
+La obra en 3D es una simulación con una regla simple: se avanza lo que se puede pagar. No es un pronóstico. También hay ejemplos de otras obras privadas (casas, un puente de acceso a un loteo, un hospital, un colegio y un galpón), cada una con sus partidas y sus supuestos a la vista. Todo es inventado.
 
 **Para verla,** con las [bibliotecas instaladas](docs/instalacion.md):
 ```

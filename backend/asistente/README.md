@@ -6,7 +6,7 @@ Alba, la asistente del gerente general. Una sola conversación que sigue donde q
 - **Hasta dónde llega:** explica, compara y registra una decisión confirmada. No calcula, no envía y no paga.
 - **Temas:** sus obras, cómo financiarse (con otro plazo o tasa si lo piden), el informe de la CChC (`datos/macro-cchc.json`) y el alza de la TPM (`datos/tpm.json`).
 - **Lo que no tiene, lo dice:** margen, dólar, quiebras, días que demoran en pagar las inmobiliarias y cotizaciones de bancos. No contesta con otra cifra parecida.
-- **Simula a pedido:** «simula un edificio de 10 pisos», «¿cómo sería con 40 casas?» o «un hospital en 3D». Entrega la frase y el 3D abre esa obra o lo más parecido. Un puente siempre es «de acceso a un loteo», una obra privada. Justo después, «¿y a 60 días?» cambia solo eso. No da cifras ni consulta a nadie, y las obras del gerente ganan siempre (`app/simular.py`).
+- **Simula a pedido:** «simula un edificio de 10 pisos», «¿cómo sería con 40 casas?» o «un hospital en 3D». Entrega la frase y el 3D abre esa obra. Si no tiene simulación propia, como un hotel, abre lo más parecido y lo avisa. Un puente siempre es «de acceso a un loteo», una obra privada. Justo después, «¿y a 60 días?» cambia solo eso. No da cifras ni consulta a nadie, y las obras del gerente ganan siempre (`app/simular.py`).
 - **Para ensayar:** [21 preguntas con su respuesta](../../docs/preguntas-gerente.md), con prueba automática.
 
 ## «¿De dónde salió ese dato?»

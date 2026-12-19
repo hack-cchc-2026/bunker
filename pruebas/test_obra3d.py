@@ -58,6 +58,9 @@ class Archivos(unittest.TestCase):
 
 OTRAS = {  # nombre, quién paga y sus partidas
     "puente": ("Puente de acceso a un loteo", "Inmobiliaria", ["Fundaciones", "Pilas", "Vigas", "Tablero", "Terminaciones"]),
+    "hospital": ("Hospital privado", "Clínica privada", ["Fundaciones", "Estructura", "Redes clínicas", "Terminaciones", "Equipamiento"]),
+    "colegio": ("Colegio particular", "Colegio particular", ["Fundaciones", "Estructura", "Techumbre", "Terminaciones", "Patio"]),
+    "galpon": ("Galpón industrial", "Empresa industrial", ["Fundaciones", "Marcos", "Techo", "Cierres", "Terminaciones"]),
 }
 
 
@@ -362,7 +365,8 @@ class Obra(unittest.TestCase):
 
     def test_los_ejemplos_se_abren_con_un_clic_o_con_el_teclado(self):
         esperado = (("Edificio de 20 pisos a 90 días", "edificio-20", "90", ""), ("Condominio de 40 casas", "casas-36", "75", "Te muestro 36 casas, lo más parecido que tengo calculado."),
-                    ("Un hospital", "seis-pisos", "75", "No tengo un modelo de hospital. Te muestro un edificio de 6 pisos"), ("Simula un puente, me pagan a 90 días", "puente", "90", ""))
+                    ("Simula un hospital a 60 días", "hospital", "60", ""), ("Simula un puente, me pagan a 90 días", "puente", "90", ""),
+                    ("Un colegio a 75 días", "colegio", "75", ""), ("Simula un galpón a 90 días", "galpon", "90", ""))
         for i, (frase, obra, dias, dice) in enumerate(esperado):
             for ancho, alto in ((1366, 768), (390, 844)):
                 with self.subTest(frase=frase, ancho=ancho):
@@ -418,7 +422,7 @@ class Obra(unittest.TestCase):
         with self.pg.expect_navigation():
             self.pg.click("#describir button[type=submit]")
         self.pg.wait_for_selector("body[data-listo]", timeout=60000)
-        self.assertIn("No tengo un modelo de hospital. Te muestro un edificio de 6 pisos", self.texto("#respuesta"))
+        self.assertEqual((self.pg.evaluate("document.querySelector('#proyecto').value"), self.texto("#respuesta")), ("hospital", "Sin plazo de pago, uso 75 días."))
         self.pg.close()
         self.abrir("?describe=hola&momento=sin-actuar")
         self.assertEqual(self.pg.evaluate("document.querySelector('#proyecto').value"), "edificio-10")

@@ -20,7 +20,7 @@ OTRA = (r"(?:lineas? de metro|tranvias?|teleferico|hospital(?:es)?|clinicas?|con
         r"|campus|hotel(?:es)?|hostal(?:es)?|malls?|centros? (?:comercial|medico|deportivo|cultural|civico|de salud|de datos|de distribucion)(?:es)?|strip center|supermercados?|tiendas?|locales|restaurantes?|galpon(?:es)?|bodegas?"
         r"|fabricas?|plantas?|industrias?|oficinas|estadios?|gimnasios?|piscinas?|canchas?|iglesias?|templos?|carcel(?:es)?|aeropuertos?|terminal(?:es)?|estacion(?:es)?|metro|muelles?|puertos?|represas?|embalses?|canal(?:es)?"
         r"|parques?|plazas?|museos?|teatros?|cines?|bibliotecas?|estacionamientos?|casinos?|data centers?|comisarias?|cuartel(?:es)?|asilos?|residencias?|invernaderos?|silos?)")
-CON_MODELO = r"puentes?"  # tienen su propia simulación en pantalla/obra3d-pedido.js: no son «lo más parecido»
+CON_MODELO = r"(?:puentes?|hospital(?:es)?|clinicas?|colegios?|escuelas?|liceos?|galpon(?:es)?)"  # tienen su propia simulación en pantalla/obra3d-pedido.js: no son «lo más parecido»
 TIPO = rf"(?:{VIVIENDA}|{OTRA})\b(?! (?:{LUGAR})\b)"
 PISOS, CASAS = NUM + r" (?:pisos?|niveles)\b", NUM + r" (?:casas?|viviendas?)\b"
 DIAS = NUM + r" (?:dias?|semanas?|quincenas?|mes(?:es)?)\b"

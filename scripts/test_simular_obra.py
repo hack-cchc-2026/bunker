@@ -275,6 +275,8 @@ class Simulacion(unittest.TestCase):
                     if t["avance_pct"] is not None:  # el programado es el de sus fechas
                         a, b = (date.fromisoformat(t[c]) for c in ("inicio", "termino"))
                         self.assertAlmostEqual(t["avance_programado_pct"], (hoy - a).days / ((b - a).days + 1) * 100, delta=2)
+                p = s.motor.preparar(s.caso(75, clave)["proyecto"])
+                self.assertGreaterEqual(s.cierres(p)[p["mes_actual"]], 0)  # hasta el aviso, la obra se paga sola
                 dias = json.loads(s.archivo_grilla(clave).read_text(encoding="utf-8"))
                 for d in dias.values():
                     r, hoy_ = d["rescate"], next(y for y in d["dias"] if y["fecha"] == d["fechas"]["hoy"])

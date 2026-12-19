@@ -352,8 +352,10 @@ class Vista(unittest.TestCase):
         self.ultimo("datos inventados", "No es una de tus obras")
         self.decir("¿y a 60 días?")  # sigue la simulación, y solo la última ofrece el botón
         expect(enlace).to_have_attribute("href", f"obra3d.html?describe={quote(frase.replace('90', '60'))}")
-        self.decir("simula un hospital")
+        self.decir("simula un hotel")
         self.ultimo("lo más parecido que tengo")
+        self.decir("simula un hospital")  # tiene simulación propia
+        self.ultimo("Te abro una simulación con datos inventados")
         expect(enlace).to_have_attribute("href", f"obra3d.html?describe={quote('simula un hospital')}")
         self.decir("¿cómo va el Edificio Norte?")
         self.ultimo("Edificio Norte")
