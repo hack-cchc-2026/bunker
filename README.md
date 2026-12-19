@@ -35,7 +35,7 @@ La idea de fondo: una constructora puede salvar su caja quebrando a su contratis
 - **La persona decide.** Bunker no envía, no paga y no firma.
 
 ## Cómo correrlo
-Necesitas Python y PostgreSQL. La guía paso a paso, desde cero, está en **[docs/instalacion.md](docs/instalacion.md)**.
+Necesitas Python 3.12 o más nuevo y PostgreSQL. La guía paso a paso, desde cero, está en **[docs/instalacion.md](docs/instalacion.md)**.
 
 Si solo quieres ver el cálculo, basta Python, sin instalar nada más:
 ```

@@ -3,12 +3,12 @@
 Al terminar tendrás la demo funcionando en tu computador. No necesitas inteligencia artificial, claves ni cuentas.
 
 ## 1. Lo que necesitas
-- **Python** 3.11 o más nuevo.
+- **Python** 3.12 o más nuevo. Míralo con `python3 --version`.
 - **PostgreSQL**, la base de datos, instalado y andando.
 - **Git**, para bajar el código.
 - Los puertos 19005, 19006 y 19007 libres.
 
-Lo probamos en Linux, con PostgreSQL 19 y Python 3.11 y 3.14. En Mac debería funcionar igual, pero no lo hemos probado. En Windows, usa WSL.
+Lo probamos en Linux, con PostgreSQL 19 y Python 3.12 y 3.14. En Mac debería funcionar igual, pero no lo hemos probado. En Windows, usa WSL.
 
 ## 2. Bajar el código e instalar
 ```bash
