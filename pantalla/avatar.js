@@ -8,10 +8,10 @@ import * as T from './avatar/tres.js';
 const $ = s => document.querySelector(s), quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const RUTA = new URL('./avatar/', import.meta.url).href, FIGURAS = ['Blazer negro', 'Rubia con lentes', 'Traje café', 'Traje a rayas'];
-/** Figura de 1 a 4: la de la dirección (?figura=2), la última elegida o la primera. */
+/** Figura de 1 a 4: la de la dirección (?figura=2), la última elegida o la de traje café. */
 function elegida() {
   let g; try { g = localStorage.getItem('alba-figura'); } catch {}
-  const n = Number(new URLSearchParams(location.search).get('figura') ?? g); return FIGURAS[n - 1] ? n : 1;
+  const n = Number(new URLSearchParams(location.search).get('figura') ?? g); return FIGURAS[n - 1] ? n : 3;
 }
 // Carga una de las figuras y la deja con los brazos abajo, lista para moverse.
 async function persona(cual) {

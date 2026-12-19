@@ -47,7 +47,7 @@ Siempre se puede escribir en vez de hablar.
 
 ## Avatar 3D
 `pantalla/avatar.js` dibuja a Alba como analista financiera sobre el centro de mando. Los labios siguen la letra que suena (`bocaDe`, en `alba-guion.js`) y se abren según el volumen. Mira lo que está mostrando, parpadea y ladea la cabeza cuando escucha.
-- Hay cuatro figuras. Se cambian con los botones junto al avatar o con `?figura=1` a `4`, y el navegador recuerda la elección.
+- Hay cuatro figuras; parte la 3, de traje café. Se cambian con los botones junto al avatar o con `?figura=1` a `4`, y el navegador recuerda la elección.
 - Cada figura pesa cerca de 4 MB; solo se descarga la que se usa. Si el equipo no llega a 40 cuadros por segundo, baja la nitidez y después los cuadros.
 - Sin 3D, o si falla la carga, queda la esfera y todo lo demás funciona. Con «reducir movimiento» deja quietos el cuerpo y la cabeza; siguen los labios, el parpadeo y la mirada.
 - Es una figura genérica, no una persona real. Modelo: Microsoft RocketBox (MIT), licencia en `pantalla/avatar/`.
