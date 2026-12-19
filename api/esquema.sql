@@ -38,3 +38,15 @@ create table if not exists bunker.cobros (
   dias_consultados int,  -- último atraso que ya vio el Consejero
   primary key (proyecto, id));
 alter table bunker.cobros add column if not exists cita text;  -- frase del correo que anunció la fecha
+
+-- Registro de acciones: solo se agrega. Sin referencia a proyectos, para que recargar una obra no lo borre ni choque con él.
+create table if not exists bunker.acciones (
+  id bigint generated always as identity primary key,
+  cuando timestamptz not null default now(),
+  persona text, verificada boolean not null, -- verificada: la persona salió de una llave
+  accion text not null, proyecto text,
+  resultado text not null check (resultado in ('hecho','negado','fallido')), detalle text);
+create or replace function bunker.solo_agregar() returns trigger language plpgsql as $$
+begin raise exception 'bunker.acciones solo admite agregar filas'; end $$;
+create or replace trigger solo_agregar before update or delete or truncate on bunker.acciones
+  for each statement execute function bunker.solo_agregar();

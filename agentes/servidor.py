@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from datetime import date
 from typing import Annotated, Literal
 
-from fastapi import FastAPI, HTTPException, Path, Query
+from fastapi import Depends, FastAPI, HTTPException, Path, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, StringConstraints
 
@@ -13,10 +13,13 @@ import consejero
 import correo
 import datos
 import memoria
+import permisos
+from permisos import Quien, quien
 
 
 @asynccontextmanager
 async def vida(app):
+    permisos.al_partir()
     with memoria.abrir() as m:
         app.state.vigia, app.state.consejero = vigia.construir(m), consejero.construir(m)
         yield
@@ -24,7 +27,7 @@ async def vida(app):
 
 app = FastAPI(title="Bunker: agentes", version="0.1", lifespan=vida)
 app.add_middleware(CORSMiddleware, allow_origin_regex=r"http://(100\.65\.253\.46|localhost|127\.0\.0\.1):\d+",
-                   allow_methods=["GET", "POST"], allow_headers=["content-type"])
+                   allow_methods=["GET", "POST"], allow_headers=["content-type", permisos.ENCABEZADO])
 
 
 # Postgres no guarda el carácter nulo: se rechaza en la entrada.
@@ -37,7 +40,7 @@ Aviso = Annotated[int, Path(ge=1, le=2**63 - 1)]
 
 class Decision(BaseModel):
     estado: Literal["aprobado", "editado", "rechazado"]
-    persona: Texto = Field(description="Quién decide. Sin verificar: los permisos son T25")
+    persona: Texto | None = Field(default=None, description="Quién decide, solo en modo demostración. Con llave se ignora")
     motivo: Texto | None = Field(default=None, description="Obligatorio al rechazar un consejo")
     opcion: Texto | None = Field(default=None, description="Consejero, al editar: otra opción de la lista")
     mensaje: Texto | None = Field(default=None, description="Consejero, al editar: mensaje corregido")
@@ -55,7 +58,7 @@ class Consulta(BaseModel):
 
 class Respuesta(BaseModel):
     acepta: bool
-    persona: Texto = Field(description="Quién anota la respuesta")
+    persona: Texto | None = Field(default=None, description="Quién anota, solo en modo demostración. Con llave se ignora")
     motivo: Texto | None = None
 
 
@@ -70,43 +73,63 @@ def responder(f, *args, **kw):
         raise HTTPException(422, str(e))
 
 
-@app.post("/proyectos/{id}/vigia")
-def revisar(id: Proyecto):
+app.get("/estado")(permisos.estado)
+
+
+@app.post("/proyectos/{id}/vigia", name="revisar_vigia")
+def revisar(id: Proyecto, q: Quien = Depends(quien)):
     """Revisa la obra ahora. Si falta caja, deja un aviso y queda esperando la decisión."""
-    return responder(vigia.revisar, app.state.vigia, id)
+    with permisos.accion(q, "propone", id) as detalle:
+        r = responder(vigia.revisar, app.state.vigia, id)
+        detalle.append(r["resultado"])
+    return r
 
 
-@app.post("/proyectos/{id}/consejero")
-def aconsejar(id: Proyecto, c: Consulta):
+@app.post("/proyectos/{id}/consejero", name="pedir_consejo")
+def aconsejar(id: Proyecto, c: Consulta, q: Quien = Depends(quien)):
     """Compara las opciones ante un pago más tardío y deja una recomendación para decidir."""
     d = c.model_dump()
     fijos = {k: d.pop(k) for k in ("dias_pago", "dias_pactados", "contratista")}
-    return responder(consejero.aconsejar, app.state.consejero, id, **fijos, parametros=d)
+    if c.contratista:  # el consejo muestra la caja de esa otra obra
+        q.exigir("ve", c.contratista)
+    with permisos.accion(q, "propone", id) as detalle:
+        r = responder(consejero.aconsejar, app.state.consejero, id, **fijos, parametros=d)
+        detalle.append(f"aviso {r['aviso']}: {r['resultado']}")
+    return r
 
 
 @app.get("/avisos")
-def avisos(proyecto: Filtro = None, estado: Filtro = None):
+def avisos(proyecto: Filtro = None, estado: Filtro = None, q: Quien = Depends(quien)):
+    q.exigir("ve", proyecto)
     with datos.conectar() as con:
         filas = con.execute("select * from bunker.avisos where (%(p)s::text is null or proyecto = %(p)s) "
-                           "and (%(e)s::text is null or estado = %(e)s) order by id desc limit 100",
-                           {"p": proyecto, "e": estado}).fetchall()
+                            "and (%(e)s::text is null or estado = %(e)s) "
+                            "and (%(v)s::text[] is null or proyecto = any(%(v)s)) order by id desc limit 100",
+                            {"p": proyecto, "e": estado, "v": q.visibles()}).fetchall()
         return [{**a, "vigente": consejero.vigente(con, a)} for a in filas]
 
 
-@app.post("/avisos/{id}/decidir")
-def decidir(id: Aviso, d: Decision):
+@app.post("/avisos/{id}/decidir", name="decidir_aviso")
+def decidir(id: Aviso, d: Decision, q: Quien = Depends(quien)):
     """Retoma el grafo donde quedó y registra la decisión. No envía nada."""
     with datos.conectar() as con:
-        a = con.execute("select propuesta->>'agente' as agente from bunker.avisos where id = %s", (id,)).fetchone()
-    if a and a["agente"] == "consejero":
-        return responder(consejero.decidir, app.state.consejero, id, d.estado, d.persona, d.motivo, d.opcion, d.mensaje)
-    return responder(vigia.decidir, app.state.vigia, id, d.estado, d.persona, d.motivo)
+        a = con.execute("select proyecto, propuesta->>'agente' as agente from bunker.avisos where id = %s", (id,)).fetchone()
+    q = q.firma(d.persona)
+    persona = q.persona or ""
+    with permisos.accion(q, "aprueba", a and a["proyecto"]) as detalle:
+        detalle.append(f"aviso {id}: {d.estado}")
+        if a and a["agente"] == "consejero":
+            return responder(consejero.decidir, app.state.consejero, id, d.estado, persona, d.motivo, d.opcion, d.mensaje)
+        return responder(vigia.decidir, app.state.vigia, id, d.estado, persona, d.motivo)
 
 
-@app.post("/avisos/{id}/respuesta")
-def respuesta(id: Aviso, r: Respuesta):
+@app.post("/avisos/{id}/respuesta", name="anotar_respuesta")
+def respuesta(id: Aviso, r: Respuesta, q: Quien = Depends(quien)):
     """Anota si la contraparte aceptó. Si acepta, cambia la proyección; si no, el Consejero propone otra opción."""
-    return responder(consejero.responder, app.state.consejero, id, r.acepta, r.persona, r.motivo)
+    q = q.firma(r.persona)
+    with permisos.accion(q, "aprueba", permisos.proyecto_de(id)) as detalle:  # si acepta, cambia la caja
+        detalle.append(f"aviso {id}: {'aceptó' if r.acepta else 'no aceptó'}")
+        return responder(consejero.responder, app.state.consejero, id, r.acepta, q.persona or "", r.motivo)
 
 
 class Cobro(BaseModel):
@@ -119,27 +142,36 @@ class Cobro(BaseModel):
     compra_partida: Texto | None = None
 
 
-@app.get("/proyectos/{id}/cobros")
+@app.get("/proyectos/{id}/cobros", dependencies=[Depends(permisos.ver)])
 def ver_cobros(id: Proyecto):
     with datos.conectar() as con:
         return con.execute("select * from bunker.cobros where proyecto = %s order by presentado desc, id", (id,)).fetchall()
 
 
-@app.post("/proyectos/{id}/cobros")
-def anotar_cobro(id: Proyecto, c: Cobro):
+@app.post("/proyectos/{id}/cobros", name="anotar_cobro")
+def anotar_cobro(id: Proyecto, c: Cobro, q: Quien = Depends(quien)):
     """Anota un estado de pago y revisa si hay atraso. Si lo hay y falta caja, el Consejero trabaja solo."""
-    responder(cobros.anotar, id, c.id, **c.model_dump(exclude={"id"}))
-    return responder(cobros.revisar, app.state.consejero, id)
+    if c.contratista:  # el consejo muestra la caja de esa otra obra
+        q.exigir("ve", c.contratista)
+    with permisos.accion(q, "propone", id) as detalle:
+        detalle.append(f"cobro {c.id}")
+        responder(cobros.anotar, id, c.id, **c.model_dump(exclude={"id"}))
+        r = responder(cobros.revisar, app.state.consejero, id)
+        detalle.append(r["resultado"])
+    return r
 
 
 class Correo(BaseModel):
     texto: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=5000, pattern=SIN_NULO)]
 
 
-@app.post("/proyectos/{id}/correos")
-def recibir_correo(id: Proyecto, c: Correo):
+@app.post("/proyectos/{id}/correos", name="recibir_correo")
+def recibir_correo(id: Proyecto, c: Correo, q: Quien = Depends(quien)):
     """Lee el correo de la inmobiliaria y anota la fecha de pago. Si no está clara, responde 422 y no anota nada."""
-    return responder(correo.recibir, app.state.consejero, id, c.texto)
+    with permisos.accion(q, "propone", id) as detalle:
+        r = responder(correo.recibir, app.state.consejero, id, c.texto)
+        detalle += [f"cobro {r['cobro']}", f"anunciado para el {r['pago_anunciado']}", r["resultado"]]
+        return r
 
 
 @app.get("/vigia/grafo")
