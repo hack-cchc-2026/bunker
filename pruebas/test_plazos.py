@@ -45,6 +45,7 @@ class Plazos(UnOrigen):
                                    ("No son 75 días, son 60", 60, 67)):
             with self.subTest(frase=frase):
                 self.escribir(frase)
+                expect(self.pg.locator(".bajada")).to_contain_text(f"a {dias} días")  # el título sube desde 0 y puede pasar por la otra cifra
                 expect(self.pg.locator("h1")).to_contain_text(f"te faltan ${falta} millones")
                 self.assertEqual(self.vigente()[2], dias)
         self.escribir("¿Y si me pagan a noventa días?")
@@ -92,6 +93,7 @@ class Plazos(UnOrigen):
         expect(self.pg.locator("#alba-linea")).to_contain_text("estoy calculando")  # no se queda callada
         self.pg.wait_for_timeout(500)
         frenados[0].continue_()
+        expect(self.pg.locator(".bajada")).to_contain_text("a 60 días")  # el título sube desde 0 y, camino a 315, puede pasar por 67
         expect(self.pg.locator("h1")).to_contain_text("te faltan $67 millones")
         self.assertEqual(self.vigente()[2], 60)
 
