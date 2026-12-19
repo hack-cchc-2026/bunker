@@ -1,4 +1,4 @@
-// El edificio en 3D: cada bloque es un pedazo de una tarea del programa.
+// El edificio en 3D, o el conjunto de casas: cada bloque es un pedazo de una tarea del programa.
 // Recibe cuánto va del plan y cuánto de verdad, por tarea, y lo dibuja. No sabe de fechas, plata ni botones.
 import * as T from './obra3d/three.module.min.js';
 
@@ -34,24 +34,53 @@ function fantasma() {
       void main(){vec2 e=min(vUv,1.-vUv)/fwidth(vUv); float l=1.-smoothstep(1.4*uPx,2.4*uPx,min(e.x,e.y)); float a=max(l*vDato.x,vDato.y); if(a<.004)discard; gl_FragColor=vec4(uC,a);}`});
 }
 
+// Un techo a dos aguas de una unidad, con la cumbrera hacia el frente.
+function techoDosAguas() {
+  const A = [-.5, 0, .5], B = [.5, 0, .5], C = [0, 1, .5], a = [-.5, 0, -.5], b = [.5, 0, -.5], c = [0, 1, -.5], g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute([A, B, C, b, a, c, B, b, c, B, c, C, a, A, C, a, C, c, a, b, B, a, B, A].flat(), 3));
+  const tri = [0, 0, 1, 0, .5, 1], q1 = [0, 0, 1, 0, 1, 1], q2 = [0, 0, 1, 1, 0, 1]; g.setAttribute('uv', new T.Float32BufferAttribute([...tri, ...tri, ...q1, ...q2, ...q1, ...q2, ...q1, ...q2], 2)); g.computeVertexNormals(); return g;
+}
+// Tres etapas de izquierda a derecha, cada una con dos columnas de casas que parten por el frente.
+const CASA = {ancho: 2.15, fondo: 2.5, muro: 1.45, techo: .95, porFila: 2, dx: 2.75, dz: 3.7, calle: 1.1};
+
 export function crear(lienzo, datos) {
+  const casas = datos.tipo === 'casas';
   const r = new T.WebGLRenderer({canvas: lienzo, antialias: true, alpha: true, powerPreference: 'high-performance'});
   r.toneMapping = T.NeutralToneMapping; r.toneMappingExposure = 1.1; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; r.shadowMap.autoUpdate = false;
-  const escena = new T.Scene(), camara = new T.PerspectiveCamera(22, 1, 1, 400), n = datos.pisos, TOPE = n * ALTO;
+  const escena = new T.Scene(), camara = new T.PerspectiveCamera(22, 1, 1, 400), n = datos.pisos, TOPE = casas ? CASA.muro + CASA.techo : n * ALTO;
   escena.add(new T.HemisphereLight('#d8f0ff', '#0b1d19', 1.15));
   const sol = new T.DirectionalLight('#fff0dc', 3.1); sol.position.set(-17, 30, 26); sol.target.position.set(0, TOPE / 2, 0); sol.castShadow = true;
   sol.shadow.mapSize.set(2048, 2048); Object.assign(sol.shadow.camera, {left: -17, right: 17, top: 17, bottom: -17, near: 5, far: 80}); sol.shadow.bias = -.0006; sol.shadow.normalBias = .03;
   const contra = new T.DirectionalLight('#7fd8ff', 1.7); contra.position.set(18, 14, -16); escena.add(sol, sol.target, contra);
 
   // Las piezas: a qué tarea pertenecen, en qué orden se construyen y dónde van.
-  const caja = new T.BoxGeometry(1, 1, 1).translate(0, .5, 0), grupos = {concreto: [], redes: [], muro: [], vidrio: []}, sombra = [];
+  const caja = new T.BoxGeometry(1, 1, 1).translate(0, .5, 0), grupos = {concreto: [], redes: [], muro: [], vidrio: [], techo: []}, sombra = [], sombraTecho = [], prisma = casas ? techoDosAguas() : null;
   const pieza = (g, tarea, parte, total, x, y, z, sx, sy, sz, juntas = [tarea]) => grupos[g].push({tarea, parte, total, x, y, z, sx, sy, sz, juntas});
   const borde = []; // el perímetro, partiendo por el frente
   for (let i = 0; i < NX; i++) borde.push([(i + .5) * DX - ANCHO / 2, FONDO / 2, DX, 0]);
   for (let i = NZ - 1; i >= 0; i--) borde.push([ANCHO / 2, (i + .5) * DZ - FONDO / 2, DZ, 1]);
   for (let i = NX - 1; i >= 0; i--) borde.push([(i + .5) * DX - ANCHO / 2, -FONDO / 2, DX, 2]);
   for (let i = 0; i < NZ; i++) borde.push([-ANCHO / 2, (i + .5) * DZ - FONDO / 2, DZ, 3]);
-  for (const t of datos.tareas) {
+  // Las casas: dónde va cada una, según su número y la etapa a la que pertenece.
+  const etapas = casas ? datos.tareas.filter(t => t.partida === 'obra_gruesa').sort((x, y) => x.pisos[0] - y.pisos[0]) : [], anchoTotal = etapas.length * (CASA.porFila * CASA.dx + CASA.calle) - CASA.calle - (CASA.dx - CASA.ancho);
+  const lugares = etapas.flatMap((t, e) => Array.from({length: t.pisos[1] - t.pisos[0] + 1}, (_, i) => { const filas = Math.ceil((t.pisos[1] - t.pisos[0] + 1) / CASA.porFila); return [e * (CASA.porFila * CASA.dx + CASA.calle) + i % CASA.porFila * CASA.dx + CASA.ancho / 2 - anchoTotal / 2, ((filas - 1) / 2 - Math.floor(i / CASA.porFila)) * CASA.dz]; }));
+  if (casas) for (const t of datos.tareas) {
+    const [a, b] = t.pisos, cuantas = b - a + 1, {ancho: w, fondo: f, muro: h, techo} = CASA;
+    // Cada lista es una casa: las piezas salen en el orden en que se construyen.
+    const partes = {
+      obra_gruesa: [['concreto', 0, 0, 0, w + .25, .14, f + .25], ['concreto', 0, .14, -f / 2 + .07, w, h - .14, .14], ['concreto', -w / 2 + .07, .14, 0, .14, h - .14, f], ['concreto', w / 2 - .07, .14, 0, .14, h - .14, f],
+        ['concreto', -w / 2 + .3, .14, f / 2 - .07, .6, h - .14, .14], ['concreto', w / 2 - .3, .14, f / 2 - .07, .6, h - .14, .14], ['concreto', 0, h - .3, f / 2 - .07, w, .3, .14]],
+      instalaciones: [['redes', 0, .14, 0, .5, .95, .5], ['redes', w / 2 + .11, .14, f / 2 - .5, .2, 1, .6], ['redes', -w / 2 - .06, .14, f / 2 - .4, .1, h - .14, .12]],
+      terminaciones: [['vidrio', -w / 2 - .04, .16, -.15, .08, h - .2, f * .78], ['vidrio', w / 2 + .04, .16, -.35, .08, h - .2, f * .62], ['vidrio', 0, .16, -f / 2 - .04, w, h - .2, .08], ['techo', 0, h, 0, w + .5, techo, f + .5],
+        ['vidrio', -w / 2 + .36, .2, f / 2 + .03, .62, h - .3, .08], ['vidrio', w / 2 - .36, .2, f / 2 + .03, .62, h - .3, .08], ['muro', 0, .16, f / 2, .5, .95, .08]]}[t.partida];
+    for (let p = a; p <= b; p++) {
+      const [X, Z] = lugares[p - 1], total = cuantas * partes.length;
+      partes.forEach(([g, x, y, z, sx, sy, sz], k) => pieza(g, t.id, (p - a) * partes.length + k, total, X + x, y, Z + z, sx, sy, sz));
+      const va = (p - a) * partes.length;
+      if (t.partida === 'obra_gruesa') sombra.push({tarea: t.id, parte: va + partes.length - 1, total, x: X, y: 0, z: Z, sx: w, sy: h, sz: f, fuerza: 1});
+      if (t.partida === 'terminaciones') sombraTecho.push({tarea: t.id, parte: va + 3, total, x: X, y: h, z: Z, sx: w + .5, sy: techo, sz: f + .5, fuerza: 1});
+    }
+  } else for (const t of datos.tareas) {
     const [a, b] = t.pisos, pisos = b - a + 1;
     for (let p = a; p <= b; p++) {
       const y = (p - 1) * ALTO, va = p - a;
@@ -80,17 +109,18 @@ export function crear(lienzo, datos) {
       }
     }
   }
-  const mallas = {}, nuevo = (clave, piezas, mat) => {
-    const geo = caja.clone(), dato = new T.InstancedBufferAttribute(new Float32Array(piezas.length * 3), 3).setUsage(T.DynamicDrawUsage); geo.setAttribute('aDato', dato);
+  const mallas = {}, nuevo = (clave, piezas, mat, forma = caja) => {
+    const geo = forma.clone(), dato = new T.InstancedBufferAttribute(new Float32Array(piezas.length * 3), 3).setUsage(T.DynamicDrawUsage); geo.setAttribute('aDato', dato);
     const m = new T.InstancedMesh(geo, mat, Math.max(1, piezas.length)); m.count = piezas.length; m.frustumCulled = false; m.instanceMatrix.setUsage(T.DynamicDrawUsage); escena.add(m);
     return mallas[clave] = {m, piezas, dato};
   };
   nuevo('concreto', grupos.concreto, material(.85, .6, .08)); nuevo('redes', grupos.redes, material(.45, .05, .3)); nuevo('muro', grupos.muro, material(.6, .1, .14, .62)); nuevo('vidrio', grupos.vidrio, material(.28, 0, .26));
-  for (const k of ['concreto', 'redes', 'muro', 'vidrio']) mallas[k].m.castShadow = mallas[k].m.receiveShadow = true;
-  const gris = fantasma(); nuevo('sombra', sombra, gris).m.renderOrder = 2;
+  if (casas) nuevo('techo', grupos.techo, material(.6, .08, .2, .74), prisma);
+  for (const k of ['concreto', 'redes', 'muro', 'vidrio', 'techo'].filter(k => mallas[k])) mallas[k].m.castShadow = mallas[k].m.receiveShadow = true;
+  const gris = fantasma(); nuevo('sombra', sombra, gris).m.renderOrder = 2; if (casas) nuevo('sombraTecho', sombraTecho, gris, prisma).m.renderOrder = 2;
   // La silueta del edificio terminado: se ve siempre, muy tenue.
   const silueta = nuevo('silueta', Array.from({length: n}, (_, i) => ({i})), gris), M = new T.Matrix4(), Q = new T.Quaternion(), V = new T.Vector3(), E = new T.Vector3();
-  silueta.piezas.forEach(({i}) => { silueta.m.setMatrixAt(i, M.compose(V.set(0, i * ALTO, 0), Q, E.set(ANCHO, ALTO, FONDO))); silueta.dato.setXY(i, .3, .012); });
+  silueta.piezas.forEach(({i}) => { silueta.m.setMatrixAt(i, casas ? M.compose(V.set(lugares[i][0], 0, lugares[i][1]), Q, E.set(CASA.ancho + .25, .16, CASA.fondo + .25)) : M.compose(V.set(0, i * ALTO, 0), Q, E.set(ANCHO, ALTO, FONDO))); silueta.dato.setXY(i, .3, .012); });
 
   // Suelo: un disco de luz que se apaga hacia los bordes, con la grilla del terreno.
   const c2 = Object.assign(document.createElement('canvas'), {width: 1024, height: 1024}), g2 = c2.getContext('2d');
@@ -105,16 +135,30 @@ export function crear(lienzo, datos) {
   const grua = new T.Group(), pluma = new T.Group(), ALTURA = TOPE + 1.9; grua.add(reja(ALTURA, .3, false), pluma); pluma.position.y = ALTURA;
   const brazo = reja(10, .24, true), contrapeso = reja(3.4, .24, true); contrapeso.rotation.y = Math.PI; pluma.add(brazo, contrapeso, puntos([[0, 1.6, 0], [8, .2, 0], [0, 1.6, 0], [-3.2, .2, 0], [0, 0, 0], [0, 1.6, 0]]));
   const peso = new T.Mesh(caja, new T.MeshStandardMaterial({color: '#48645d', roughness: .8})); peso.scale.set(1, 1, .8); peso.position.set(-3, -1, 0); const cable = puntos([[0, 0, 0], [0, -1, 0]]), carga = new T.Mesh(caja, peso.material); carga.scale.set(1.1, .3, .7); pluma.add(peso, cable, carga); cable.position.x = carga.position.x = 6.4;
-  grua.position.set(-ANCHO / 2 - 1.9, 0, -2.2); escena.add(grua);
+  grua.position.set(-ANCHO / 2 - 1.9, 0, -2.2); grua.visible = !casas; escena.add(grua); // las casas no llevan grúa torre
 
   const tareas = Object.fromEntries(datos.tareas.map(t => [t.id, {color: 0, foco: 0, oculta: 0, apagada: 0, partida: t.partida}]));
-  let giro = .5, reloj = 0, vuelta = 0, marcha = 0, rect = null, antes = '', nitidez = Math.min(devicePixelRatio, 2), cuadros = 0, desde = 0, previo = 0;
+  // Cuánto se corre y cuánto ancho se reserva. El T3 no cambia.
+  const bajo = !casas && n < 10, corre = casas ? .075 : bajo ? .04 : 0, reserva = casas ? anchoTotal + 5.5 : bajo ? 22 : 20;
+  let giro = casas ? .3 : .5, reloj = 0, vuelta = 0, marcha = 0, rect = null, antes = '', nitidez = Math.min(devicePixelRatio, 2), cuadros = 0, desde = 0, previo = 0;
   const va = (x, meta, k) => Math.abs(meta - x) < .002 ? meta : x + (meta - x) * k;
 
   function medir(hueco) {
     const a = lienzo.getBoundingClientRect(), b = hueco.getBoundingClientRect(); if (!a.width) return; rect = {w: a.width, h: a.height, x: b.left - a.left, y: b.top - a.top, hw: b.width, hh: b.height};
     r.setPixelRatio(nitidez); r.setSize(a.width, a.height, false); gris.uniforms.uPx.value = nitidez; camara.aspect = a.width / a.height;
-    camara.setViewOffset(a.width, a.height, a.width / 2 - (rect.x + rect.hw / 2), a.height / 2 - (rect.y + rect.hh / 2), a.width, a.height); antes = '';
+    camara.setViewOffset(a.width, a.height, a.width / 2 - (rect.x + rect.hw / 2) + (a.width > 900 ? a.width * corre : 0), // los otros proyectos van más a la izquierda, para no pasar bajo las cifras
+      a.height / 2 - (rect.y + rect.hh / 2), a.width, a.height); antes = '';
+  }
+  function mirar(g) {
+    // La distancia sale del espacio libre para el edificio: sirve igual en el proyector y en el teléfono.
+    const tan = Math.tan(camara.fov * Math.PI / 360), alto = (casas ? 14.5 : TOPE + 4.4) / (rect.hh / rect.h), ancho = reserva / (rect.hw / rect.h), d = Math.max(alto, ancho) / 2 / tan + (casas ? CASA.dz * 1.5 : FONDO / 2), mira = casas ? .6 : TOPE / 2 + .9; // las casas se miran desde más arriba, para ver todas las filas
+    camara.position.set(Math.sin(g) * d, mira + d * (casas ? .52 : .13), Math.cos(g) * d); camara.lookAt(0, mira, 0);
+  }
+  /** Los bordes de la obra en la pantalla, en píxeles, mirada con el giro `g`. Sirve para probar que nada quede bajo las cifras. */
+  function bordes(g = giro) {
+    mirar(g); camara.updateMatrixWorld(); const w = (casas ? CASA.ancho + .5 : ANCHO + .4) / 2, f = (casas ? CASA.fondo + .5 : FONDO + .4) / 2, xs = [], ys = [], c = lienzo.getBoundingClientRect();
+    for (const [x, z] of casas ? lugares : [[0, 0]]) for (const a of [-w, w]) for (const y of [0, TOPE]) for (const b of [-f, f]) { V.set(x + a, y, z + b).project(camara); xs.push(c.left + (V.x + 1) / 2 * rect.w); ys.push(c.top + (1 - V.y) / 2 * rect.h); }
+    mirar(giro); return {izquierda: Math.min(...xs), derecha: Math.max(...xs), arriba: Math.min(...ys), abajo: Math.max(...ys)};
   }
   /** v: {plan, real, nivel} por tarea, foco, frente (0 a 1: la cámara deja de girar y mira de frente), trabaja. Devuelve si hace falta otro cuadro. */
   function pintar(v, dt, quieto) {
@@ -130,8 +174,8 @@ export function crear(lienzo, datos) {
     const firma = JSON.stringify([v.plan, v.real]);
     if (mueve || firma !== antes) {
       antes = firma; mueve = true;
-      for (const clave of ['concreto', 'redes', 'muro', 'vidrio', 'sombra']) {
-        const {m, piezas, dato} = mallas[clave], espectro = clave === 'sombra';
+      for (const clave of Object.keys(mallas).filter(k => k !== 'silueta')) {
+        const {m, piezas, dato} = mallas[clave], espectro = clave.startsWith('sombra');
         piezas.forEach((p, i) => {
           const real = limite(v.real[p.tarea] * p.total - p.parte), t = tareas[p.tarea];
           if (espectro) {
@@ -144,15 +188,13 @@ export function crear(lienzo, datos) {
       r.shadowMap.needsUpdate = true;
     }
     const libre = quieto ? 0 : 1 - v.frente; reloj += dt * libre; marcha = quieto ? 0 : va(marcha, v.trabaja ? 1 : 0, 1 - Math.exp(-dt * 2)); vuelta += dt * marcha;
-    const meta = libre ? .42 + Math.sin(reloj * .16) * .2 : .24, g = quieto ? meta : giro + (meta - giro) * (1 - Math.exp(-dt * 1.6)); if (Math.abs(g - giro) > 1e-5 || marcha) mueve = true; giro = g;
+    const meta = libre ? (casas ? .3 + Math.sin(reloj * .16) * .08 : .42 + Math.sin(reloj * .16) * .2) : .24, g = quieto ? meta : giro + (meta - giro) * (1 - Math.exp(-dt * 1.6)); if (Math.abs(g - giro) > 1e-5 || marcha) mueve = true; giro = g;
     pluma.rotation.y = .5 + Math.sin(vuelta * .5) * .9; const baja = -1.6 - (1 + Math.sin(vuelta * .9)) * 1.1; cable.scale.y = -baja; carga.position.y = baja - .3;
-    // La distancia sale del espacio libre para el edificio: sirve igual en el proyector y en el teléfono.
-    const tan = Math.tan(camara.fov * Math.PI / 360), alto = (TOPE + 4.4) / (rect.hh / rect.h), ancho = 20 / (rect.hw / rect.h), d = Math.max(alto, ancho) / 2 / tan + FONDO / 2, mira = TOPE / 2 + .9;
-    camara.position.set(Math.sin(giro) * d, mira + d * .13, Math.cos(giro) * d); camara.lookAt(0, mira, 0);
+    mirar(giro);
     if (mueve || quieto) r.render(escena, camara);
     // Si el equipo no alcanza 40 cuadros por segundo, baja la nitidez. Una pausa larga (otra pestaña) no cuenta.
     const ya = performance.now(); if (ya - previo > 600) { cuadros = 0; desde = ya; } previo = ya; cuadros++; if (ya - desde > 2500) { if (desde && cuadros / (ya - desde) * 1000 < 40 && nitidez > .8) { nitidez = Math.max(.75, nitidez - .25); r.setPixelRatio(nitidez); gris.uniforms.uPx.value = nitidez; } cuadros = 0; desde = ya; }
     return mueve;
   }
-  return {medir, pintar, colores: () => Object.fromEntries(Object.entries(tareas).map(([k, t]) => [k, t.color])), piezas: () => Object.fromEntries(Object.entries(mallas).map(([k, x]) => [k, x.piezas.length])), info: r.info};
+  return {medir, pintar, bordes, colores: () => Object.fromEntries(Object.entries(tareas).map(([k, t]) => [k, t.color])), piezas: () => Object.fromEntries(Object.entries(mallas).map(([k, x]) => [k, x.piezas.length])), info: r.info};
 }

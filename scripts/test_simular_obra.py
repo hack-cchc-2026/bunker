@@ -3,6 +3,7 @@ import json
 import unittest
 from datetime import date
 
+import proyectos_3d
 import simular_obra as s
 
 D = json.loads(s.SALIDA.read_text(encoding="utf-8"))
@@ -163,6 +164,53 @@ class Simulacion(unittest.TestCase):
             self.assertIn(esperado[dias][0], d["textos"]["atraso"])
             self.assertIn(esperado[dias][1], d["textos"]["multa"])
             self.assertEqual(max(x["sin_actuar"]["multa_uf"] for x in d["dias"]), min(7500, 75 * tarde))
+
+    def test_el_generador_reproduce_la_caja_del_t3(self):
+        t3 = s.caso()["proyecto"]
+        mio = proyectos_3d.caja(t3["id"], t3["nombre"], t3["supuestos"])
+        self.assertEqual({k: v for k, v in mio.items()}, {k: v for k, v in t3.items() if k != "nota"})
+
+    def test_cada_proyecto_y_plazo(self):
+        """Cifras del agente de financiamiento, multa con tope, fechas en orden y un atraso creíble."""
+        for proyecto, x in proyectos_3d.PROYECTOS.items():
+            tarde_antes = -1
+            for dias in s.PLAZOS:
+                with self.subTest(proyecto=proyecto, dias=dias):
+                    d = json.loads(s.archivo(dias, proyecto).read_text(encoding="utf-8"))
+                    self.assertEqual(s.archivo(dias, proyecto).read_text(encoding="utf-8"), s.texto(s.simular(dias, proyecto)), "Corre python scripts/simular_obra.py")
+                    c = s.agente("agente-financiamiento").comparar(s.caso(dias, proyecto))
+                    mejor, f = next(o for o in c["opciones"] if o["id"] == c["recomendada"]), d["fechas"]
+                    self.assertEqual((d["rescate"]["costo_clp"], d["alcanza"]), (mejor["costo_clp"], c["recomendada"] == "caja_propia"))
+                    self.assertEqual(max(y["sin_actuar"]["caja_falta_clp"] for y in d["dias"]), max(0, -c["opciones"][0]["caja_minima_clp"]))
+                    self.assertEqual("factoring" in d["rescate"]["titulo"].lower(), bool(mejor.get("facturas")))
+                    self.assertEqual(d["obra"], x["nombre"])
+                    self.assertIn("inventado", d["rotulo"])
+                    # multa: nunca sobre el tope de su contrato
+                    p = x["parametros"]
+                    tope, por_dia = p["contrato_uf"] * p["tope_multa"] / 100, p["contrato_uf"] * p["multa"] / 100
+                    tarde = (date.fromisoformat(f["entrega_sin_actuar"]) - date.fromisoformat(f["entrega_plan"])).days
+                    self.assertEqual(d["multa"]["tope_uf"], tope)
+                    self.assertEqual(max(y["sin_actuar"]["multa_uf"] for y in d["dias"]), round(min(tope, por_dia * tarde)))
+                    # atraso: crece con el plazo de pago y no pasa de 7 meses
+                    self.assertTrue(tarde_antes < tarde <= 210, tarde)
+                    tarde_antes = tarde
+                    self.assertTrue(f["aviso"] <= f["hoy"] < f["entrega_plan"] < f["entrega_rescate"] <= f["entrega_sin_actuar"] <= f["fin"])
+                    for k in ("plan", *CASOS):
+                        self.assertEqual(max(t[k][1] for t in d["tareas"]), f[f"entrega_{k}"])
+                    for leer in (lambda y: y["plan"], lambda y: y["sin_actuar"]["avance"], lambda y: y["rescate"]["avance"]):
+                        for id in leer(d["dias"][0]):
+                            v = [leer(y)[id] for y in d["dias"]]
+                            self.assertEqual((v, v[0], v[-1]), (sorted(v), 0, 1), id)
+                    for partida in ("obra_gruesa", "instalaciones", "terminaciones"):
+                        self.assertEqual(sorted(n for t in d["tareas"] if t["partida"] == partida for n in range(t["pisos"][0], t["pisos"][1] + 1)), list(range(1, x["pisos"] + 1)))
+                    if d["alcanza"]:
+                        self.assertEqual(f["entrega_rescate"], f["entrega_sin_actuar"])
+                        self.assertGreaterEqual(min(y["sin_actuar"]["caja_clp"] for y in d["dias"]), 0)
+                    for y in d["supuestos"]:
+                        self.assertNotRegex(y, r"`|\w_\w")
+
+    def test_en_las_casas_con_pago_a_60_dias_la_caja_alcanza(self):
+        self.assertEqual([json.loads(s.archivo(d, "casas").read_text(encoding="utf-8"))["alcanza"] for d in s.PLAZOS], [True, False, False])
 
     def test_no_cambia_el_caso(self):
         antes = copy.deepcopy(P)
