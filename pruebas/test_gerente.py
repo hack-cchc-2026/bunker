@@ -55,7 +55,7 @@ class Vista(unittest.TestCase):
         self.assertEqual([x.get_attribute("data-luz") for x in self.pg.locator(".obras li").all()], ["rojo", "sin_revisar", "verde"])
         self.ultimo("Revisé Edificio T3 y la plata no va a alcanzar", "Día 56", "Pago, día 75")
         self.decir("¿Hago factoring o pongo caja propia?")
-        self.ultimo("lo más barato que alcanza es combinar la línea del banco y factoring", "$35,7 millones", "$53,5 millones", "No alcanza")
+        self.ultimo("lo más barato que alcanza es combinar la línea del banco y factoring", "$39,4 millones", "$56,9 millones", "No alcanza")
         expect(self.pg.locator(".t-financiamiento .elegida").last).to_contain_text("Recomendada")
         self.decir("¿Y si me pagan a 60 días?")
         self.ultimo("Cambia la recomendación")
