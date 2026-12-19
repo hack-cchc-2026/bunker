@@ -27,6 +27,7 @@ html{scroll-behavior:smooth;scroll-padding-top:16px}
 .pasos .hecho{border-color:#5fc3a6;color:#fff}.pasos [aria-current]{border-color:var(--or);color:#fff;font-weight:600}
 
 .mesa{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:32px 48px;align-items:start}
+.pila{display:grid;gap:24px}
 .vista{position:sticky;top:16px;display:grid;gap:18px}#curvas{display:grid;gap:22px}
 .veredicto{font-size:21px;line-height:1.35;font-weight:600;color:#00604d;text-wrap:balance}.veredicto.mal{color:var(--red)}
 .lienzo{position:relative;margin-top:4px}.grafico svg{overflow:visible;touch-action:pan-y}
