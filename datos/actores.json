@@ -1,0 +1,214 @@
+{
+ "nota": "La flecha va de quien paga a quien recibe. Esquema propuesto, sin validar con mentores.",
+ "nodos": [
+  {
+   "id": "comprador",
+   "nombre": "Comprador",
+   "tipo": "externo"
+  },
+  {
+   "id": "banco",
+   "nombre": "Banco",
+   "tipo": "externo"
+  },
+  {
+   "id": "inmobiliaria",
+   "nombre": "Inmobiliaria",
+   "tipo": "usuario"
+  },
+  {
+   "id": "constructora",
+   "nombre": "Constructora",
+   "tipo": "usuario"
+  },
+  {
+   "id": "contratista",
+   "nombre": "Contratista",
+   "tipo": "usuario"
+  },
+  {
+   "id": "proveedor",
+   "nombre": "Proveedor de materiales",
+   "tipo": "externo"
+  },
+  {
+   "id": "trabajadores",
+   "nombre": "Trabajadores y cotizaciones",
+   "tipo": "externo"
+  },
+  {
+   "id": "factoring",
+   "nombre": "Factoring",
+   "tipo": "externo"
+  },
+  {
+   "id": "sii",
+   "nombre": "SII (IVA)",
+   "tipo": "externo"
+  }
+ ],
+ "pagos": [
+  {
+   "paga": "comprador",
+   "recibe": "inmobiliaria",
+   "concepto": "Pie",
+   "cuando": "En cuotas, desde la promesa",
+   "variables": [
+    "velocidad_venta",
+    "desistimientos",
+    "desempleo"
+   ]
+  },
+  {
+   "paga": "banco",
+   "recibe": "inmobiliaria",
+   "concepto": "Saldo del precio, con el hipotecario del comprador",
+   "cuando": "Al escriturar, después de la recepción",
+   "variables": [
+    "tasa_hipotecaria",
+    "permisos_recepcion",
+    "desistimientos"
+   ]
+  },
+  {
+   "paga": "banco",
+   "recibe": "inmobiliaria",
+   "concepto": "Giros del crédito de construcción",
+   "cuando": "Cada mes, según avance",
+   "variables": [
+    "credito_disponible",
+    "avance_fisico"
+   ]
+  },
+  {
+   "paga": "inmobiliaria",
+   "recibe": "banco",
+   "concepto": "Intereses y devolución del crédito",
+   "cuando": "Interés en el camino; capital al escriturar",
+   "variables": [
+    "tpm",
+    "velocidad_venta"
+   ]
+  },
+  {
+   "paga": "inmobiliaria",
+   "recibe": "constructora",
+   "concepto": "Anticipo, estados de pago y retención",
+   "cuando": "Al inicio, cada mes y al final",
+   "variables": [
+    "avance_fisico",
+    "dias_pago",
+    "uf",
+    "adicionales"
+   ]
+  },
+  {
+   "paga": "constructora",
+   "recibe": "contratista",
+   "concepto": "Estados de pago y retención",
+   "cuando": "Cada mes y al final",
+   "variables": [
+    "avance_fisico",
+    "dias_pago",
+    "cotizaciones_al_dia"
+   ]
+  },
+  {
+   "paga": "constructora",
+   "recibe": "proveedor",
+   "concepto": "Hormigón, cemento, acero y otros",
+   "cuando": "Según plazo de la factura",
+   "variables": [
+    "cemento",
+    "hormigon",
+    "acero",
+    "dolar"
+   ]
+  },
+  {
+   "paga": "contratista",
+   "recibe": "proveedor",
+   "concepto": "Materiales de su especialidad",
+   "cuando": "Contado o plazo corto (por validar)",
+   "variables": [
+    "metales_no_ferrosos",
+    "pinturas",
+    "dolar"
+   ]
+  },
+  {
+   "paga": "constructora",
+   "recibe": "trabajadores",
+   "concepto": "Sueldos y cotizaciones",
+   "cuando": "Cada mes, sin atraso posible",
+   "variables": [
+    "remuneraciones"
+   ]
+  },
+  {
+   "paga": "contratista",
+   "recibe": "trabajadores",
+   "concepto": "Sueldos y cotizaciones",
+   "cuando": "Cada mes, sin atraso posible",
+   "variables": [
+    "remuneraciones"
+   ]
+  },
+  {
+   "paga": "factoring",
+   "recibe": "constructora",
+   "concepto": "Adelanto de facturas",
+   "cuando": "Cuando vende la factura",
+   "variables": [
+    "tpm",
+    "solidez_contraparte"
+   ]
+  },
+  {
+   "paga": "factoring",
+   "recibe": "contratista",
+   "concepto": "Adelanto de facturas",
+   "cuando": "Cuando vende la factura",
+   "variables": [
+    "tpm",
+    "solidez_contraparte"
+   ]
+  },
+  {
+   "paga": "inmobiliaria",
+   "recibe": "factoring",
+   "concepto": "Factura que la constructora cedió",
+   "cuando": "Al vencer",
+   "variables": [
+    "dias_pago"
+   ]
+  },
+  {
+   "paga": "constructora",
+   "recibe": "factoring",
+   "concepto": "Factura que el contratista cedió",
+   "cuando": "Al vencer",
+   "variables": [
+    "dias_pago"
+   ]
+  },
+  {
+   "paga": "constructora",
+   "recibe": "sii",
+   "concepto": "IVA del mes",
+   "cuando": "Cada mes",
+   "variables": [
+    "iva_mes"
+   ]
+  },
+  {
+   "paga": "contratista",
+   "recibe": "sii",
+   "concepto": "IVA del mes",
+   "cuando": "Cada mes",
+   "variables": [
+    "iva_mes"
+   ]
+  }
+ ]
+}
