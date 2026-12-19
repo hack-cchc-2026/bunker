@@ -59,7 +59,7 @@ def leer(asunto, texto):
     for frase in re.findall(r"(?:[^.;!?]|\.(?=\d))+[.;!?]?", t):
         if not (m := PLAZO.search(frase)):
             continue
-        if re.search(r"\d,? $", frase[:m.start(1)]):  # «de 30 a 75 días» sin decir que cambia: puede ser un rango
+        if re.search(r"\b\d+,? $", frase[:m.start(1)]):  # «de 30 a 75 días» sin decir que cambia: puede ser un rango
             break
         if m[1] == "de" and (SUMA.search(frase) or "plazo" not in frase[:m.start(1)]):
             return None, "Dice días de más o de atraso, no el plazo total"
