@@ -28,8 +28,9 @@ El trabajo del viernes partió en el repositorio privado. Al crear este, pasamos
 - Las fuentes de las variables de mercado están enlazadas en `docs/variables-y-actores.md`.
 
 ## Componentes de terceros
-- Programas y bibliotecas: Python, PostgreSQL, FastAPI, Uvicorn, Pydantic, psycopg, LangGraph, openpyxl, httpx2 (solo en las pruebas) y el cliente de OpenAI, que aquí solo se conecta al modelo local. Tipografía Barlow.
+- Programas y bibliotecas: Python, PostgreSQL, FastAPI, Uvicorn, Pydantic, psycopg, LangGraph, openpyxl, httpx2 (solo en las pruebas) y el cliente de OpenAI, que aquí solo se conecta al modelo local. Tipografías Barlow, Outfit y Roboto (las tres OFL).
 - Modelo de IA del producto: Qwen 3.6 de 27B, abierto, en un servidor propio con Ollama. Lee el correo de la inmobiliaria y redacta; no calcula ni elige.
 - Avatar de Alba: figuras 3D `Business_Female_01` a `04` de [Microsoft RocketBox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT), que redujimos para la web, y [three.js](https://threejs.org) r180 (MIT) para dibujarla. Vienen en `pantalla/avatar/`, bajados durante el evento. El movimiento de labios, ojos y cabeza es código nuestro.
+- Foto de la portada de la planilla (`pantalla/obra.jpg`): obra en Santiago, de Oreo Priest, dominio público, [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Costanera_Center_dec_24_2007.JPG). Bajada durante el evento, recortada y sin marcas. Solo ilustra.
 - Voz de Alba, opcional: **ElevenLabs**, un servicio externo, es la que usamos en la demo. De respaldo, en nuestro servidor: Piper (GPL-3.0) o Kokoro, con voces ya entrenadas por terceros. Ninguno viene en este repositorio. El micrófono usa el reconocimiento de voz del navegador, que en Chrome es de Google.
 - Asistentes usados durante el evento: Claude Code para programar y Codex para revisar los modelos de cálculo. Codex también programó modelos financieros y un enlace de prueba, en ramas aparte que no son parte de esta versión.
