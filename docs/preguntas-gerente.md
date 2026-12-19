@@ -39,6 +39,8 @@ De repuesto: «¿Cuánta plata me va a faltar?», la respuesta más corta.
 | 15 | ¿Cuánto han subido los sueldos en la construcción? | 3,3 % por sobre la inflación. Un reajuste por UF no lo cubre | Informe MACh 70, p. 39 |
 | 16 | ¿Cómo viene la inversión en construcción el 2027? | La Cámara proyecta entre 4,8 % y 6,8 % de alza en total, y +4,5 % en vivienda privada. Este año viene casi plano | Actualización MACh 70, p. 10 |
 
+**Si preguntan por la tasa del Banco Central:** «¿Cómo me afecta el alza de la TPM?». Subió de 4,50 % a 4,75 % anual desde el 16-12-2026. Si el banco traspasara toda el alza a la línea, T3 pagaría $76.010 más en 10 meses, sobre $39,4 millones. La recomendación no cambia: el problema es el plazo de pago, que en el peor mes deja faltando $314,9 millones. El alza es un dato cargado a mano (`datos/tpm.json`), no algo que Bunker detectó.
+
 ## Las que no debe responder
 | N.º | Pregunta | Respuesta corta | Qué faltaría |
 |---|---|---|---|

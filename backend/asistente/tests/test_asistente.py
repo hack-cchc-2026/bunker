@@ -9,6 +9,7 @@ from bunker_shared.cliente import FallaVecino
 from bunker_shared.contratos import pesos
 
 INFORME = json.loads((Path(__file__).resolve().parents[3] / "datos/macro-cchc.json").read_text(encoding="utf-8"))
+TPM = json.loads((Path(__file__).resolve().parents[3] / "datos/tpm.json").read_text(encoding="utf-8"))
 
 
 def aviso(clave="caja/falta", severidad="critica", para="Gerente de finanzas", subio=False, **mas):
@@ -22,7 +23,7 @@ def comparacion(dias=75, tasa=0.8):
     linea = {"id": "linea", "nombre": "Usar la línea del banco", "costo_clp": 9_000_000, "alcanza": False, "por_que_no": "Se necesitan $319.428.110 y el cupo es de $200.000.000"}
     mixta = {"id": "mixta", "nombre": "Combinar la línea del banco y factoring", "costo_clp": round(50_000_000 + 1_000_000 * tasa), "facturas": 3, "alcanza": True}
     alcanza = dias <= 56
-    return {"obra_id": "edificio", "dias_avisados": dias, "dias_pactados": 30, "equilibrio_dias": 56, "horizonte_meses": 6, "con_responsabilidad": True,
+    return {"obra_id": "edificio", "dias_avisados": dias, "dias_pactados": 30, "equilibrio_dias": 56, "horizonte_meses": 6, "tasa_linea_pct": tasa, "con_responsabilidad": True,
             "opciones": [{**caja, "caja_minima_clp": 1, "alcanza": True}] if alcanza else [caja, linea, mixta], "recomendada": "caja_propia" if alcanza else "mixta"}
 
 
@@ -50,6 +51,9 @@ class Vecinos:
             raise FallaVecino("el cálculo de la caja", "no respondió")
         self.pedidos.append(dict(cambios))
         return comparacion(cambios.get("dias_avisados", 75), cambios.get("tasa_linea_pct", 0.8))
+
+    def tpm(self):
+        return TPM
 
     def decidir(self, p):
         self.decisiones.append(p)

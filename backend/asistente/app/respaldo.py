@@ -9,7 +9,7 @@ import re
 
 from bunker_shared.cliente import FallaVecino
 
-from . import dominio, entender, modelo
+from . import dominio, entender, modelo, tpm
 
 ELEGIDA = "La frase es textual, pero la eligió un modelo: revisa que conteste lo que preguntas."
 INVENTADOS = "Los documentos son inventados para la demostración."
@@ -379,6 +379,8 @@ class Respaldo:
                 informes = tarjeta["datos"]["informes"]
                 return " ".join(["Sale de informes públicos de la Cámara Chilena de la Construcción.",
                                  *(f"{informes[c['hoy']['informe']]['titulo']}, página {c['hoy']['pagina']}: “{c['hoy']['cita']}”." for c in tarjeta["datos"]["cifras"])])
+        if tema == "tpm":
+            return tpm.de_donde_sale(self.a.v.tpm())
         if tema in ("sin_dato", "macro"):
             return "No te di ese dato: no lo tengo, así que no hay un documento que mostrarte."
         if not e["ultimo"] or e["ultimo"][0] != obra["obra_id"]:  # nombró otra obra, o todavía no se habla de ninguna: lo primero que tiene

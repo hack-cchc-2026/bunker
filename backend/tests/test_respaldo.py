@@ -140,9 +140,9 @@ class Preguntas(unittest.TestCase):
             self.assertNotIn("“", m["texto"], frase)
             self.assertIsNone(m["tarjeta"], frase)
 
-    def test_la_tasa_del_banco_central_ofrece_probar_la_de_su_banco(self):
+    def test_la_tasa_del_banco_central_y_despues_la_de_su_banco(self):
         self.dice("¿Cuándo hay que entregar la obra?", "Anexo 1, página 1 (plazo)")  # no pide un documento, pero solo está ahí
-        self.dice("subió la tasa del Banco Central, ¿cómo me afecta?", "no es la que te cobra tu banco", "«el banco al 1,5 %»")
+        self.dice("subió la tasa del Banco Central, ¿cómo me afecta?", "una línea pactada a tasa fija no cambia")
         self.dice("el banco al 1,5 %", "Con el banco al 1,5 % mensual, en Edificio T3", "$42 millones", "Antes costaba $39,4 millones")
 
     def test_pedir_un_respaldo_no_decide_nada(self):

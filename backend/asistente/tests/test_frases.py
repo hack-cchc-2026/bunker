@@ -229,9 +229,9 @@ class Frases(unittest.TestCase):
         for frase in ("¿Qué dice la Cámara?", "¿Cómo está la economía?", "¿Cuánto han subido los sueldos?", "¿Cómo va la venta de viviendas?"):
             self.assertIn("%" if "venta" not in frase else "viviendas", self.hablar(frase), frase)
 
-    def test_la_tasa_del_banco_central_lleva_a_la_de_su_banco(self):
+    def test_la_tasa_del_banco_central_no_es_la_de_su_banco(self):
         for frase in ("subió la tasa del Banco Central, ¿cómo me afecta?", "¿A cuánto está la tasa del Banco Central?"):
-            self.assertEqual(self.hablar(frase), "No tengo la tasa del Banco Central, y no es la que te cobra tu banco. Dime cuánto te cotizaron al mes y lo recalculo, por ejemplo «el banco al 1,5 %».")
+            self.assertIn("subió la TPM de 4,50 % a 4,75 % anual", self.hablar(frase))
         self.assertIn("Con el banco al 1,5 % mensual", self.hablar("el banco al 1,5 %"))
         self.assertEqual(self.hablar("cuánto le debo al banco"), "No tengo tu saldo ni tu deuda en el banco.")
 

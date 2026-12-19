@@ -4,7 +4,7 @@ Alba, la asistente del gerente general. Una sola conversación que sigue donde q
 
 - **Dueño:** gerente general. **Cuándo actúa:** al abrir la conversación, si hay un aviso crítico nuevo o algo subió a su cargo.
 - **Hasta dónde llega:** explica, compara y registra una decisión confirmada. No calcula, no envía y no paga.
-- **Temas:** sus obras, cómo financiarse (con otro plazo o tasa si lo piden) y el informe de la CChC (`datos/macro-cchc.json`).
+- **Temas:** sus obras, cómo financiarse (con otro plazo o tasa si lo piden) el informe de la CChC (`datos/macro-cchc.json`) y el alza de la TPM (`datos/tpm.json`).
 - **Lo que no tiene, lo dice:** margen, dólar, quiebras, días que demoran en pagar las inmobiliarias y cotizaciones de bancos. No contesta con otra cifra parecida.
 - **Para ensayar:** [21 preguntas con su respuesta](../../docs/preguntas-gerente.md), con prueba automática.
 
@@ -17,6 +17,9 @@ Contesta con el documento, la página y la frase textual: «Contrato, página 2 
 - **Una cifra calculada no está en un documento.** Lo dice, y cita los datos de entrada que sí lo están.
 - **Dice qué cambió:** el anexo que reemplazó al contrato, la oferta vencida, el correo que avisa otro plazo sin cambiar lo pactado y el anexo que falta.
 - **Si no lo encuentra, lo dice.** [Cuántas veces cita bien y cuántas no](../biblioteca/README.md#cita-el-documento-correcto).
+
+## «¿Cómo me afecta el alza de la TPM?»
+El alza es un dato cargado a mano, con su fecha y su fuente: Bunker no la busca ni la detecta. Alba pide dos veces la misma comparación a financiamiento, con la tasa cargada y con el alza anual dividida en 12 meses, y dice la diferencia. Supone que el banco traspasa toda el alza a la línea, y lo dice. Otra tasa o una baja no las calcula. Lo hace `app/tpm.py`.
 
 ## Uso
 Con la llave de la empresa en `X-Bunker-Llave`:
@@ -32,6 +35,7 @@ Con la llave de la empresa en `X-Bunker-Llave`:
 | `aviso` | Un aviso, con `puedes_decidir`. Si trae `confirmar`, la pantalla muestra «Sí» y «No», que se mandan como texto |
 | `borradores` | `[{para, asunto, texto}]`, al confirmar cómo financiar una obra. Correos para copiar: nada se envía |
 | `respaldo` | `obra_id`, `obra` y `citas`: `[{documento, seccion, titulo, pagina, fecha, estado, dice, frase}]`. La pantalla todavía no la dibuja: todo está en `texto` |
+| `tpm` | `obra_id`, `obra`, `tpm` (el dato, con fecha y fuentes) y las dos comparaciones: `hoy` y `con_el_cambio`. La pantalla todavía no la dibuja: todo está en `texto` |
 | `macro` | `cifras`, `informes` con página y enlace, y `nota` |
 
 ## Cómo está hecho
