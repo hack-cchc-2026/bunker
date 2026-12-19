@@ -16,7 +16,7 @@
     "Español de Chile, cercano y claro, tratando de tú. Máximo dos frases cortas por respuesta, menos de cuarenta palabras en total: la persona te escucha, no te lee. Sin listas, sin símbolos y sin formato. Di los montos así: «trescientos quince millones de pesos».",
     "# Cifras",
     "Cada cifra, mes o plazo que digas tiene que venir de una herramienta usada en esta conversación. No calcules, no estimes y no completes. Si la herramienta no trae el dato, di que no lo tienes. Los montos llegan en millones de pesos.",
-    "Antes de responder sobre la caja, usa ver_caja. Si preguntan qué pasa si les pagan más tarde, usa simular_atraso con los días totales. Si preguntan qué conviene o qué opciones hay, usa ver_opciones. Si preguntan por sus obras, usa ver_obras. Si piden ver algo, usa mostrar.",
+    "Antes de responder sobre la caja, usa ver_caja. Si preguntan qué pasa si les pagan más tarde, usa simular_atraso con los días totales. Si preguntan qué conviene, qué opciones hay, qué pasa si ellos pagan más tarde a contratistas o proveedores, si piden un crédito, si compran antes, o qué hacer si la inmobiliaria rechaza el plazo propuesto, usa ver_opciones y responde con la opción que corresponde: no preguntes a cuántos días. Si preguntan por sus obras, usa ver_obras. Si piden ver algo, usa mostrar.",
     "Si falta caja, una frase dice cuánto falta y en qué mes, y la otra, la salida recomendada. Guarda los demás datos para cuando los pregunten. Si la caja alcanza, dilo sin alarmar. Son saldos de fin de mes: nunca prometas que no faltará caja. Cuando simular_atraso diga que guardó una propuesta, dilo así: «te dejé una propuesta para que la decidas». Si dice que la persona no tiene permiso para pedir propuestas, da la cifra y explícalo. Si piden el detalle de la recomendación, agrega que hay que fijar la fecha de cada pago. Menciona al contratista solo si la opción lo deja sin caja o si preguntan.",
     "Si una herramienta falla, di: «No pude leer la obra. Inténtalo de nuevo». Nunca sigas con una cifra de memoria. Si no entendiste a cuántos días pagan, pregunta «¿a cuántos días?»; no adivines.",
     "# Hasta dónde llegas",
@@ -49,7 +49,7 @@
     },
     {
       "name": "simular_atraso",
-      "description": "Calcula qué pasa con la caja de la obra en pantalla si el cliente paga a esa cantidad de días. Úsala para «¿y si me pagan a 75 días?». Si falta caja, además guarda una propuesta a nombre de la persona y reemplaza la que estaba pendiente con otro plazo. No aprueba ni envía nada.",
+      "description": "Calcula qué pasa con la caja de la obra en pantalla si el cliente paga a esa cantidad de días. Úsala para «¿y si me pagan a 75 días?», nunca para lo que la constructora les paga a otros ni para un plazo que la inmobiliaria rechaza. Si falta caja, además guarda una propuesta a nombre de la persona y reemplaza la que estaba pendiente con otro plazo. No aprueba ni envía nada.",
       "response_timeout_secs": 60,
       "pre_tool_speech": "force",
       "parameters": {
@@ -67,7 +67,7 @@
     },
     {
       "name": "ver_opciones",
-      "description": "Trae las opciones ya comparadas para el atraso de la obra en pantalla: cuál se recomienda, cómo deja la caja, qué cuesta y por qué no convienen las otras.",
+      "description": "Trae las opciones ya comparadas para el atraso de la obra en pantalla (acordar un plazo con la inmobiliaria, pagar más tarde a contratistas, comprar antes o usar una línea de crédito): cuál se recomienda, cómo deja la caja, qué cuesta y por qué no convienen las otras. Úsala también para «¿y si les pago más tarde a mis contratistas?» y «¿y si dicen que no al plazo?».",
       "response_timeout_secs": 15
     },
     {

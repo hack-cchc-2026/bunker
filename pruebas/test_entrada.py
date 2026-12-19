@@ -1,52 +1,20 @@
 """Entrar, ver solo lo de la empresa y salir, en el navegador y con los servicios de verdad (BUNKER_LOGIN=1)."""
-import os
 import re
-import subprocess
-import sys
 import unittest
 
-from servicios import OBRA, RAIZ, ConServicios, puerto_libre
-from test_pantalla import CAPTURAS, CHROME, expect, sync_playwright
+from servicios import OBRA
+from test_pantalla import CAPTURAS, expect
+from un_origen import ANA, LOGIN, PEDRO, UnOrigen
 
-CLAVE = "clave-solo-de-prueba"
-OTRA = "edificio-constructora"
-# Dos empresas inventadas, cada una con su obra. La base es la temporal de la prueba.
-EMPRESAS = f"""
-import datos, sesiones as s
-with datos.conectar() as con:
-    datos.crear_tablas(con)
-    for id, nombre, correo, persona in (("a", "Constructora A", "ana@a.example", "Ana Rojas"), ("b", "Constructora B", "pedro@b.example", "Pedro Lagos")):
-        s.crear_empresa(con, id, nombre)
-        s.crear_usuario(con, correo, "{CLAVE}", persona, "aprueba", id)
-    s.crear_usuario(con, "marta@a.example", "{CLAVE}", "Marta Soto", "ve", "a")
-    con.execute("update bunker.proyectos set empresa = null")
-    for obra, e in (("{OBRA}", "a"), ("{OBRA.replace('constructora', 'contratista')}", "a"), ("{OTRA}", "b")):
-        s.asignar(con, obra, e)
-"""
+OTRA, MARTA = "edificio-arrayan-constructora", "marta@rocanorte.example"
 
 
-@unittest.skipUnless(sync_playwright and CHROME, "Falta playwright o Chrome para probar la pantalla")
-@unittest.skipUnless((RAIZ / "api/sesiones.py").exists(), "Falta el login en la API")
-class Entrada(ConServicios):
-    @classmethod
-    def setUpClass(cls):
-        os.environ["BUNKER_LOGIN"] = "1"
-        cls.addClassCleanup(os.environ.pop, "BUNKER_LOGIN")
-        super().setUpClass()
-        web = puerto_libre()
-        cls.entorno.update({"BUNKER_CAJA_URL": cls.API, "BUNKER_VOZ_ENV": "/dev/null", "BUNKER_VOZ_SOCKET": f"{cls.carpeta}/no-hay"})
-        cls.servicio("alba", "servidor:app", web)
-        cls.url = f"http://127.0.0.1:{web}"
-        p = sync_playwright().start()
-        cls.addClassCleanup(p.stop)
-        cls.navegador = p.chromium.launch(executable_path=CHROME)
-        cls.addClassCleanup(cls.navegador.close)
-
+@unittest.skipUnless(LOGIN, "Falta el login en la API")
+class Entrada(UnOrigen):
     def setUp(self):
         super().setUp()
-        subprocess.run([sys.executable, "-c", EMPRESAS], cwd=RAIZ / "api", env=self.entorno, check=True)
-        self.contexto = self.navegador.new_context(viewport={"width": 1366, "height": 768})
-        self.addCleanup(self.contexto.close)
+        self.ventana = self.contexto()
+        self.url = self.WEB
         self.errores, self.pedidos = [], []
         self.addCleanup(lambda: self.assertEqual(self.errores, [], "Errores de JavaScript"))
         # El navegador no habla con ningún otro puerto.
@@ -54,9 +22,10 @@ class Entrada(ConServicios):
         self.pg = self.pestana()
 
     def pestana(self):
-        pg = self.contexto.new_page()
+        pg = self.ventana.new_page()
         pg.on("pageerror", lambda e: self.errores.append(str(e)))
         pg.on("request", lambda r: self.pedidos.append(r.url))
+        pg.set_viewport_size({"width": 1366, "height": 768})
         return pg
 
     def foto(self, nombre):
@@ -64,10 +33,10 @@ class Entrada(ConServicios):
             self.pg.wait_for_timeout(1200)
             self.pg.screenshot(path=f"{CAPTURAS}/entrada-{nombre}.png")
 
-    def entrar(self, correo="ana@a.example", clave=CLAVE, pg=None):
-        pg = pg or self.pg
+    def escribir(self, correo=ANA, clave=None):
+        pg = self.pg
         pg.fill("#correo", correo)
-        pg.fill("#clave", clave)
+        pg.fill("#clave", clave or self.clave[correo])
         pg.click("button.pri")
 
     def test_entra_decide_y_firma_la_sesion(self):
@@ -75,12 +44,12 @@ class Entrada(ConServicios):
         pg.goto(f"{self.url}/mando.html")
         pg.wait_for_url("**/entrar.html*")
         self.foto("1-entrar")
-        self.entrar(clave="otra-clave-mala")
+        self.escribir(clave="otra-clave-mala")
         expect(pg.locator("#error")).to_have_text("El correo o la clave no coinciden.")
         self.assertEqual(pg.input_value("#clave"), "")
-        self.entrar()
+        self.escribir()
         pg.wait_for_url("**/mando.html*")
-        expect(pg.locator(".cuenta")).to_contain_text("Constructora A")
+        expect(pg.locator(".cuenta")).to_contain_text("Constructora Rocanorte")
         expect(pg.locator(".cuenta")).to_contain_text("Ana Rojas")
         self.assertEqual(pg.locator("#obra option").evaluate_all("x => x.map(o => o.value)"), [OBRA])
         expect(pg.locator("h1")).to_contain_text("La caja alcanza")
@@ -99,7 +68,7 @@ class Entrada(ConServicios):
         expect(pg.locator(".portada .bajada")).to_contain_text("Aprobó Ana Rojas")
         pg.click("nav a:has-text('Planilla')")
         expect(pg.locator("h1")).to_contain_text("Falta la respuesta")
-        expect(pg.locator(".cuenta")).to_contain_text("Constructora A")
+        expect(pg.locator(".cuenta")).to_contain_text("Constructora Rocanorte")
         self.foto("4-planilla")
         pg.click("button[value=si]")
         expect(pg.locator("#hizo")).to_contain_text("Ana Rojas")
@@ -108,8 +77,10 @@ class Entrada(ConServicios):
     def test_al_salir_no_queda_nada_de_la_otra_empresa(self):
         pg, segunda = self.pg, self.pestana()
         pg.goto(f"{self.url}/entrar.html")
-        self.entrar()
+        self.escribir()
         pg.wait_for_url("**/mando.html*")
+        expect(pg.locator("h1")).to_contain_text("La caja alcanza")
+        pg.click("nav a:has-text('Planilla')")  # deja una página con datos detrás del botón Atrás
         expect(pg.locator("h1")).to_contain_text("La caja alcanza")
         segunda.goto(f"{self.url}/planilla.html?obra={OBRA}")
         expect(segunda.locator(".cuenta")).to_contain_text("Ana Rojas")
@@ -122,13 +93,13 @@ class Entrada(ConServicios):
         self.assertEqual(pg.evaluate("fetch('/api/caja/proyectos').then(r => r.status)"), 401)
         pg.go_back()
         pg.wait_for_url("**/entrar.html*")
-        self.entrar("pedro@b.example")
+        self.escribir(PEDRO)
         pg.wait_for_url("**/mando.html*")
-        expect(pg.locator(".cuenta")).to_contain_text("Constructora B")
+        expect(pg.locator(".cuenta")).to_contain_text("Constructora Montelar")
         expect(pg.locator(".cuenta")).to_contain_text("Pedro Lagos")
         self.assertEqual(pg.locator("#obra option").evaluate_all("x => x.map(o => o.value)"), [OTRA])
         expect(pg.locator(".portada")).to_be_visible()
-        for ajeno in ("Ana Rojas", "Constructora A", "Edificio T3"):
+        for ajeno in ("Ana Rojas", "Constructora Rocanorte", "Edificio T3"):
             self.assertNotIn(ajeno, pg.locator("body").inner_text())
         self.foto("5-otra-empresa")
         # La obra de Ana, escrita a mano en la dirección: no se ve y no se confirma que exista.
@@ -141,23 +112,23 @@ class Entrada(ConServicios):
     def test_si_entra_otra_persona_la_pestana_vieja_cambia(self):
         pg = self.pg
         pg.goto(f"{self.url}/entrar.html")
-        self.entrar()
+        self.escribir()
         pg.wait_for_url("**/mando.html*")
         expect(pg.locator(".cuenta")).to_contain_text("Ana Rojas")
-        pg.evaluate("c => fetch('/api/caja/sesion', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({correo: 'pedro@b.example', clave: c})})", CLAVE)
+        pg.evaluate("c => fetch('/api/caja/sesion', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({correo: c[0], clave: c[1]})})", [PEDRO, self.clave[PEDRO]])
         pg.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
         expect(pg.locator(".cuenta")).to_contain_text("Pedro Lagos")
 
     def test_sesion_vencida_y_rol_que_solo_mira(self):
         pg = self.pg
         pg.goto(f"{self.url}/entrar.html?volver=https://otro.example/")
-        self.entrar("marta@a.example")
+        self.escribir(MARTA)
         pg.wait_for_url(re.compile(re.escape(self.url) + "/mando.html"))
         expect(pg.locator(".cuenta")).to_contain_text("Solo puede ver")
         pg.click("text=Prefiero escribir los días")
         pg.click("#evento button")
         expect(pg.locator("#error")).to_contain_text("Tu rol")
-        self.contexto.clear_cookies()
+        self.ventana.clear_cookies()
         pg.click("#evento button")
         pg.wait_for_url("**/entrar.html*")
         expect(pg.locator("#nota")).to_have_text("Tu sesión terminó. Entra otra vez para seguir.")
@@ -166,7 +137,7 @@ class Entrada(ConServicios):
         self.pg.set_viewport_size({"width": 390, "height": 844})
         self.pg.goto(f"{self.url}/entrar.html")
         self.foto("6-celular-entrar")
-        self.entrar()
+        self.escribir()
         self.pg.wait_for_url("**/mando.html*")
         for pagina in ("mando", "planilla", "cargar", "flujo"):
             self.pg.goto(f"{self.url}/{pagina}.html")

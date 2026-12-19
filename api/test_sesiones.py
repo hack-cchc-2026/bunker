@@ -189,6 +189,23 @@ class TestSesiones(unittest.TestCase):
     def test_otra_pagina_del_servidor_no_puede_usar_la_cookie(self):
         r = self.ana.post(f"/proyectos/{A}/cierre", json=CIERRE, headers={"Sec-Fetch-Site": "same-site"})
         self.assertEqual(r.status_code, 403)
+        for api in (self.ana, self.agentes(self.ana)):  # por http con una IP, Chrome manda solo Origin
+            for origen in ("http://testserver:19003", "null"):
+                r = api.post(f"/proyectos/{A}/vigia", headers={"Origin": origen})
+                self.assertEqual((r.status_code, r.json()["detail"]), (403, "El pedido viene de otra página"))
+        self.assertEqual(self.ana.post("/sesion/salir", headers={"Origin": "http://testserver:19003"}).status_code, 403)
+        self.assertEqual(self.ana.get("/sesion").status_code, 200)
+        self.assertEqual(self.ana.post(f"/proyectos/{A}/cierre", json=CIERRE, headers={"Origin": "http://testserver"}).status_code, 201)
+
+    def test_detras_del_reenvio_el_origen_ya_viene_revisado(self):
+        api = TestClient(main.app, base_url="http://127.0.0.1:19115", cookies={sesiones.COOKIE: self.ana.cookies[sesiones.COOKIE]})
+        r = api.post(f"/proyectos/{A}/cierre", json=CIERRE, headers={"Origin": "http://100.65.253.46:19009"})
+        self.assertEqual(r.status_code, 201, r.text)
+
+    def test_un_caracter_roto_no_es_un_error_interno(self):
+        for cuerpo in ('{"correo": "ana@prueba.invalid", "clave": "\\ud800"}', '{"correo": "\\ud800@prueba.invalid", "clave": "x"}'):
+            r = TestClient(main.app, raise_server_exceptions=False).post("/sesion", content=cuerpo, headers={"content-type": "application/json"})
+            self.assertIn(r.status_code, (401, 422), r.text)
 
     def test_sin_login_no_hay_sesiones(self):
         del os.environ["BUNKER_LOGIN"]
