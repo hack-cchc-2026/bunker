@@ -14,8 +14,7 @@ from test_pantalla import CHROME, expect, sync_playwright
 
 LOGIN = (RAIZ / "api" / "sesiones.py").exists()
 ANA, LUIS, PEDRO = "ana@empresa-a.test", "luis@empresa-a.test", "pedro@empresa-b.test"
-# La obra de Pedro: la de los datos de las dos empresas o, si aún no están, la otra obra inventada.
-OBRA_B = "edificio-arrayan-constructora" if any("edificio-arrayan" in f.read_text(encoding="utf-8") for f in (RAIZ / "api").rglob("*.*") if f.suffix in (".py", ".json")) else "edificio-constructora"
+OBRA_B = "edificio-arrayan-constructora"
 SEMBRAR = """
 import json, sys, datos, sesiones
 d = json.loads(sys.stdin.read())
@@ -51,7 +50,7 @@ class UnOrigen(ConServicios):
             datos = {"empresas": [["prueba-a", "Constructora A"], ["prueba-b", "Constructora B"]],
                      "usuarios": [[ANA, cls.clave[ANA], "Ana", "aprueba", "prueba-a"], [LUIS, cls.clave[LUIS], "Luis", "propone", "prueba-a"],
                                   [PEDRO, cls.clave[PEDRO], "Pedro", "aprueba", "prueba-b"]],
-                     "obras": [[OBRA, "prueba-a"], [ELECTRICO, "prueba-a"], [OBRA_B, "prueba-b"]]}
+                     "obras": [[OBRA, "prueba-a"], [ELECTRICO, "prueba-a"], [OBRA_B, "prueba-b"], [OBRA_B.replace("constructora", "contratista"), "prueba-b"]]}
             subprocess.run([sys.executable, "-c", SEMBRAR], cwd=RAIZ / "api", env=cls.entorno, input=json.dumps(datos), text=True, check=True, capture_output=True)
 
     def contexto(self, **mas):

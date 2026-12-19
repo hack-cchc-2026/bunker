@@ -221,14 +221,17 @@ class Voz(UnOrigen):
         self.assertEqual(pg.evaluate("[localStorage.length, sessionStorage.length, document.cookie]"), [0, 0, ""])
 
         # El mismo navegador: entra Pedro y le pregunta a Alba por la obra de Ana.
-        self.agente.guion = [("ver_obras", {}), ("ver_caja", {}), ("ver_caja", {"obra": "Edificio T3"}), ("ver_caja", {"obra": OBRA}), ("ver_caja", {"obra": "Obra que no existe"})]
+        self.agente.guion = [("ver_obras", {}), ("ver_caja", {}), ("simular_atraso", {"dias": 60}), ("ver_caja", {"obra": "Edificio T3"}), ("ver_caja", {"obra": OBRA}), ("ver_caja", {"obra": "Obra que no existe"})]
         self.agente.resultados, self.agente.lista, self.agente.recibido = {}, [], []
         self.entrar(pg, PEDRO)
         self.assertNotRegex(pg.locator("body").inner_text(), r"Edificio T3|\bAna\b|Constructora A|\b31[45]\b")
         self.boton(pg).click()
-        self.hasta(pg, lambda: len(self.agente.lista) == 5, "Pedro conversa")
-        self.assertNotRegex(json.dumps(self.agente.lista[:2], ensure_ascii=False), r"Edificio T3|\b419\b|\b31[45]\b|\bAna\b")
-        ajena, por_codigo, inventada = [m["result"] for m in self.agente.lista[2:]]
+        self.hasta(pg, lambda: len(self.agente.lista) == 6, "Pedro conversa")
+        self.assertNotRegex(json.dumps(self.agente.lista[:3], ensure_ascii=False), r"Edificio T3|\b419\b|\b31[45]\b|\bAna\b")
+        self.assertIn("Edificio Arrayán", self.agente.lista[0]["result"])
+        self.assertIn("176", self.agente.lista[1]["result"])
+        self.assertRegex(self.agente.lista[2]["result"], r"\b21\b")  # a Ana, con la misma pregunta, le faltan 67
+        ajena, por_codigo, inventada = [m["result"] for m in self.agente.lista[3:]]
         for r in (ajena, por_codigo):
             self.assertNotRegex(r, r"\b419\b|\b31[45]\b|\bAna\b|Constructora A")
         limpio = lambda t: t.replace("Edificio T3", "X").replace(OBRA, "X").replace("Obra que no existe", "X")
