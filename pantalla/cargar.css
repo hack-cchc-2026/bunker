@@ -7,3 +7,6 @@
 #resultado .corregir td:last-child,#resultado .corregir th:last-child{text-align:left}
 #resultado .cifra{font:700 38px/1.1 BC;color:#fff}#resultado .cifra.mala{color:#ff8a4c}
 #resultado .ojo{border-left:3px solid #ffd24a;padding:8px 14px}
+/* El botón del navegador cambia de idioma y aspecto: se usa uno propio */
+.subir{position:relative;display:flex;align-items:center;gap:14px;flex-wrap:wrap}#cargar #archivo{position:absolute;width:1px;height:1px;padding:0;border:0;opacity:0}
+.subir label{cursor:pointer}#archivo:focus-visible+label{outline:3px solid #8fd0ff;outline-offset:3px}#archivo:disabled+label{opacity:.5;cursor:default}

@@ -119,6 +119,7 @@ function activar() {
 $('#alba-partir').onclick = () => { if (activar()) atenderEstado(); };
 const atenderEstado = async () => { try { const c = await caso(); visto = c.clave; decir('Hola, soy Alba, tu analista financiera. ' + G.estado(c.obra, c.p, c.quien)); } catch { decir('No pude leer los datos de la obra.'); } };
 $('#alba-callar').onclick = () => { if (enVivo) pararVivo(); turno++; voz.callar(); escuchando?.abort(); $('#alba').dataset.estado = 'lista'; enfocar(null); };
+addEventListener('pagehide', () => $('#alba-callar').onclick()); // la voz del navegador sigue hablando si no se corta
 $('#alba-form').onsubmit = ev => { ev.preventDefault(); const c = $('#alba-texto'); atender(c.value); c.value = ''; };
 
 const Oido = window.SpeechRecognition || window.webkitSpeechRecognition, mic = $('#alba-mic'), vivo = $('#alba-vivo');

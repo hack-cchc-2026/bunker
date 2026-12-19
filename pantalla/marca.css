@@ -1,0 +1,64 @@
+/* La marca de Bunker en todas las páginas. Azul: la plata y lo que se puede hacer. Naranjo: solo la plata que falta.
+   Una portada con la foto de la obra dice qué pasa; de ella sale la hoja blanca con los números. Va al final y solo cambia el aspecto. */
+@font-face{font-family:L;font-weight:400 700;src:url(outfit.woff2)}
+@font-face{font-family:B;font-weight:400 700;src:url(roboto.woff2)}
+:root{--n:#2f3846;--ink:#2f3846;--fondo:#e3e9f2;--paper:#fff;--ln:#d9dee6;--mut:#586579;--am:#006edc;--or:#006edc;--rojo:#cf3200;--red:#cf3200;--ok:#0052a3;--dk:#0052a3;--sel:#e8f2ff;--azul:#0052a3}
+body{font-size:16px;background:var(--fondo)}h1,h2,h3,legend{font-family:L,Arial,sans-serif!important;letter-spacing:0}h1{font-size:42px;line-height:1.15;font-weight:600}legend{font-size:22px}.cab h2{font-family:B,Arial!important}
+body>header{background:#fff;color:var(--azul);height:64px;border-bottom:1px solid var(--ln);padding:0 28px}body>header b{font:700 24px/1 B,Arial;color:var(--azul)}
+nav a,nav a[aria-current]{color:var(--n)}nav a:hover{color:var(--am)}nav a[aria-current],nav .aqui{color:var(--azul);font-weight:600;box-shadow:inset 0 -3px var(--am)}.sub a[aria-current],#roles [aria-pressed=true]{color:var(--azul)!important;box-shadow:inset 0 -3px var(--am)}
+button,.boton{border-radius:4px;border-color:#a9b8cc;color:var(--azul);font-family:B,Arial}button:hover,.boton:hover{background:var(--sel)}
+.pri,button.pri{background:var(--am);border-color:var(--am);color:#fff}.pri:hover,button.pri:hover{background:var(--azul)}input,textarea{border-radius:4px;border-color:#8c99ab}
+button:disabled,button.pri:disabled{background:#e6eaf0;border-color:var(--ln);color:#5b6675}:focus-visible{outline-color:#df3601}#error{background:#fff1ec;border-color:var(--rojo)}
+
+.portada{border-top-width:4px}.portada.calma{border-color:var(--am)}.leido q{background:linear-gradient(transparent 60%,#bfdcff 60%)}
+.cab,.borrador{background:#f8f9fc}.b{background:var(--am)}.b.neg{background:#df3601}.b.sin{background:none;border-color:#9fb0c6}.b.sin.neg{border-color:#df3601;background:repeating-linear-gradient(135deg,rgb(223 54 1/.17) 0 4px,transparent 4px 9px)}
+.fila.con .peor{box-shadow:inset 0 0 0 2px var(--azul)}#veredicto{background:var(--azul)}#veredicto:has(.mal){background:#fff1ec;color:var(--rojo)}#veredicto .mal,#veredicto.mal{color:var(--rojo)}#veredicto.mal{background:#fff1ec}
+.sello{background:var(--azul);border-radius:4px}.firma,#guardar,.decide{border:1px solid #a9c9ee!important;border-top:4px solid var(--am)!important;border-radius:4px}.opcion input{accent-color:var(--am)}
+#alba{background:var(--azul)}#medidor i{background:#fff}#alba-resto{color:#a9c9ee}#alba-pie,#alba-inicio{color:#dbe9fa}
+#alba button:not(.pri){background:#00438a;border-color:#5f93cc;color:#fff}#alba button:not(.pri):hover{background:#003a78}#alba .pri,#alba #alba-mic,#alba [aria-pressed=true]{background:#fff;border-color:#fff;color:var(--azul)}#alba button:disabled{color:#a9c9ee}
+#hizo{background:#f8f9fc}#hizo .espera,#hizo .ahora{background:#d5e7fd;box-shadow:inset 4px 0 var(--am)}
+
+/* Cierre de mes, cómo funciona y por riesgo */
+.aviso{border-color:var(--rojo)}.aviso:not(:has(.luz)){border-color:var(--am)}.luz::before{border-radius:50%!important}.luz.verde::before{background:var(--am)}.luz.amarillo::before{background:#f2a900}
+svg [stroke="#008066"]{stroke:var(--am)}svg [fill="#008066"]{fill:var(--am)}svg [stroke="#c2410c"]{stroke:#df3601}svg [fill="#c2410c"]{fill:#df3601}#tip{background:var(--n)}
+article:first-child,.lado,.limites h3,.tabla,.flujo .cab>span{border-top-color:var(--am)!important}.bien{color:var(--azul)}.paso.hace{box-shadow:inset 4px 0 #9fb0c6}.flujo li>.hace:nth-child(3){box-shadow:inset 4px 0 var(--am)}.paso strong,.modulo h2{font-family:B,Arial!important}
+#casos [aria-pressed=true]{background:var(--azul);border-color:var(--azul);color:#fff}#nuevo{background:#d5e7fd}.nivel{border-radius:4px}.principal:not(.alerta) .nivel,.amarillo>.nivel{background:#ffe3a3;color:#4d3600}.verde>.nivel,.principal.verde .nivel{background:var(--azul);color:#fff}
+@media(max-width:820px){h1{font-size:30px}body>header{height:56px;padding:0 12px}}
+
+/* La portada y la hoja que sale de ella */
+body>header,.sub{background:none;border:0;padding:0 36px}body>header{height:72px}body>header b{font:700 26px/1 L,Arial;color:#0b1f3a;letter-spacing:-.01em}nav a,nav a[aria-current],nav .aqui{box-shadow:none!important;border-radius:99px;height:40px;align-self:center}nav a[aria-current],nav .aqui{background:#0b1f3a!important;color:#fff!important}nav a:hover:not([aria-current]){background:#d3ddeb}
+.sub{display:flex;align-items:center;gap:6px;margin:0 0 12px}.sub a,.sub a[aria-current],#roles button{height:38px;min-height:38px;padding:0 16px;margin:0;border-radius:99px;box-shadow:none!important}.sub a[aria-current],#roles [aria-pressed=true]{background:#fff!important;color:var(--azul)!important}#roles button:hover{background:#d3ddeb}
+.sala{gap:16px;padding:0 24px 24px}main{background:none;border:0;padding:0 0 24px}body>main{padding:0 24px 24px;max-width:1720px!important;background:none!important;border:0!important}
+.portada,.aviso,#resumen,.principal,body>main>.lema{border:0!important;border-radius:20px;color:#fff;padding:26px 40px 92px!important;margin:0;background:linear-gradient(90deg,rgb(7 22 45/.94) 25%,rgb(7 30 66/.5)),url(obra.jpg) 50% 72%/cover #0b1f3a}
+.portada.calma,.principal.verde{background-image:linear-gradient(90deg,rgb(0 58 120/.94) 25%,rgb(0 82 163/.5)),url(obra.jpg)}
+.portada h1,.aviso h1,#resumen h1,.principal h1,.lema h1{font-size:clamp(32px,4.1vw,60px);line-height:1.06;font-weight:500;letter-spacing:-.02em;margin:6px 0 4px;max-width:22ch;color:#fff}.cifra{color:#ff9d66}
+.portada :is(.obra,.pasos,.pasos li,small,p),.aviso :is(p,small),#resumen :is(p,span),.principal :is(p,dt),.lema p{color:#d6e2f2!important}.pasos [aria-current]{color:#fff!important}.portada .bajada b{color:#fff}.portada q{background:none;color:#fff;border-left:3px solid #ff9d66;padding-left:12px}
+main>.portada~*{background:#fff;margin:0 28px}.portada+*{margin-top:-64px!important;border-radius:14px 14px 0 0;position:relative;overflow-y:hidden}main>.portada~:last-child{border-radius:0 0 14px 14px;padding-bottom:28px}main>.portada~:nth-child(2):last-child{border-radius:14px}.portada+.panel{padding-top:24px}main>.portada~#accion,main>.portada~fieldset{padding-top:24px}
+aside{top:12px;height:calc(100vh - 24px);border-radius:20px;overflow:hidden;background:#fff}#alba{background:#0b1f3a}#avatar{background:#15315a!important}#alba button:not(.pri){background:#15315a;border-color:#3d5c88}#alba button:not(.pri):hover{background:#1d3f72}#hizo{background:#fff}
+.pri,button.pri{border-radius:10px}button,.boton{border-radius:10px}.portada .pri,.aviso .pri,.principal .pri{background:#fff;border-color:#fff;color:var(--azul)}.firma,#guardar,.decide{border-radius:12px!important}
+
+#aviso,#cerrado,#decision{width:100%}.aviso{padding-bottom:44px!important;min-height:min(62vh,560px);align-content:center;gap:14px}.luz{color:inherit}
+#decision{gap:0 20px}#resumen{grid-column:1/-1}#cifras{border-color:rgb(255 255 255/.25)}#cifras div{border-color:rgb(255 255 255/.25)}#cifras b{font-family:L,Arial}#grafico,#tarjetas,#guardar,#registro{background:#fff;padding:24px 28px}#grafico{margin:-60px 0 0 28px;border-radius:14px;align-self:start}#tarjetas{margin:-60px 28px 0 0;border-radius:14px}article:first-child{border-top:0!important;padding-top:0}#guardar{margin:20px 28px 0 0}#registro{margin:20px 28px 0;border:0;border-radius:14px}
+#cerrado{background:#fff!important;border-radius:20px;padding:32px 40px!important;margin:0 24px;width:auto!important}
+
+main:has(.lema){gap:0!important}main>.lema~section{background:#fff;margin:0 28px;padding:28px 32px}main>.lema+*{margin-top:-64px!important;border-radius:14px 14px 0 0}main>.lema~section:last-child{border-radius:0 0 14px 14px}.lema+.cambio{border:0!important;border-bottom:1px solid var(--ln)!important}
+#casos{background:none;border:0;padding:0 36px 14px}#nuevo{margin:0 24px 12px;border-radius:12px}.pregunta{padding:0 12px 10px}.principal h1{max-width:26ch}.principal dl{border-color:rgb(255 255 255/.25)}.principal dl div+div{border-color:rgb(255 255 255/.25)}.principal dd{color:#fff;font-family:L,Arial}.principal dd.mal,.principal .mal{color:#ff9d66}.decide{color:var(--ink);background:#fff}.decide p{color:var(--mut)!important}
+.principal~*{background:#fff;margin:0 28px;padding:0 28px 20px}.principal+*{margin-top:-64px;border-radius:14px;border-top:0!important;position:relative}.principal+.lado .modulo:first-child{border-top:0}
+body>footer{padding:0 36px 18px;background:none}
+#consejo,#modulos{grid-template-columns:minmax(0,1fr)}legend{float:left;width:100%}legend~*{clear:both}main>.portada~.panel,main>.portada~details,#accion>.panel{margin-top:0;padding-top:24px}main>.portada~fieldset{margin-top:0;margin-bottom:0}main>.portada~.panel:nth-child(2){margin-top:-64px!important}main>.portada~.panel:nth-child(2){padding-bottom:24px}
+#aviso{display:block!important;padding:0 24px 24px}#aviso[hidden]{display:none!important}.aviso{width:100%;max-width:none!important}nav a{white-space:nowrap}
+@media(max-width:1000px){.sala{padding:0 12px 16px}aside{height:auto;margin-top:16px}}
+@media(max-width:820px){body>header{height:60px;padding:0 14px;gap:8px}body>header b{font-size:21px}nav a,nav a[aria-current],nav .aqui{padding:0 9px!important;height:36px;font-size:14px}.sub,#casos{padding:0 14px 8px;flex-wrap:wrap}body>main,#aviso{padding:0 12px 16px}.portada,.aviso,#resumen,.principal,body>main>.lema{padding:20px 18px 84px!important}main>.portada~*,main>.lema~section,.principal~*{margin-left:8px;margin-right:8px}main>.lema~section{padding:20px 16px}#grafico,#tarjetas,#guardar,#registro{margin-left:8px;margin-right:8px;padding:18px 16px}#tarjetas{margin-top:12px}#cerrado{margin:0;padding:20px 16px!important;overflow-x:auto}}
+@media(max-width:700px){.opcion{grid-template-columns:22px repeat(3,minmax(0,1fr))}}
+/* Qué es cada barra */
+.barras>span:first-child{display:grid;align-content:center;gap:6px;padding-left:28px}.clave{display:flex;align-items:center;gap:8px;font-weight:400}.barras .clave i{position:static;flex:none;width:16px;height:12px;background:var(--am)}.barras .clave .no{border:1.5px dashed #df3601;background:repeating-linear-gradient(135deg,rgb(223 54 1/.17) 0 4px,transparent 4px 9px)}
+.portada .pri,.solo{justify-self:start}
+/* Proyector y pantallas grandes: todo más grande, y el menú alineado con la portada */
+@media(min-width:1700px){html{zoom:1.2}aside{height:calc(100vh/1.2 - 24px)}body>header,.sub,#casos,body>footer{width:100%;max-width:1720px;margin-left:auto;margin-right:auto}}
+@media(max-width:700px){.barras>span:first-child{padding-left:16px}.pasos li+li::before{margin:0 5px}.pasos{font-size:13px}}
+.num{white-space:nowrap}.num small{white-space:normal}
+/* Menú en celular: su propia fila, que se desliza si no cabe */
+@media(max-width:820px){body>header{flex-wrap:wrap;height:auto;padding:12px 14px 10px;row-gap:8px}nav[aria-label=Vistas]{flex-basis:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:0 14px}nav[aria-label=Vistas] a{flex:none;font-size:13.5px;padding:0 8px!important}}
+@media(max-width:700px){.grafico{position:relative}.empresa .cab h2 small::after{content:"Desliza →";display:block}.fila>:first-child{align-self:stretch;display:grid;align-content:center}.contratista .cab>:first-child{display:block}.opcion{column-gap:10px}.opcion .num b{font-size:15px}}
+/* Que se vean todos los enlaces, en dos filas */
+@media(max-width:820px){nav[aria-label=Vistas]{flex-wrap:wrap;overflow:visible}}

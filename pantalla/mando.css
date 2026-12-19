@@ -59,6 +59,6 @@
 
 .mando .nombre>b{font-size:18px;line-height:1.2}.mando .opcion .sello{position:absolute;right:10px;top:-10px;margin:0}.mando .opcion{position:relative}
 @media(max-width:1300px){.mando .opciones{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:980px){.sala{display:block}.mando #alba{position:static;height:auto;border:0}.mando #curvas,.mando .mesa:has(>.panel){grid-template-columns:minmax(0,1fr)}#hizo{max-height:260px}.mando .ancho{padding:0 16px}}
+@media(max-width:980px){.sala{display:flex;flex-direction:column}.sala>*{width:100%}.mando #alba{order:2;position:static;height:auto;border:0;border-top:1px solid var(--ln)}.mando #presencia,.mando #alba.activa #presencia{height:300px;margin-top:0}.mando #curvas,.mando .mesa:has(>.panel){grid-template-columns:minmax(0,1fr)}#hizo{overflow:visible}.mando .ancho{padding:0 16px}}
 @media(max-width:620px){.mando .opciones{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){#hizo li,#hizo .ahora::before{animation:none}}
