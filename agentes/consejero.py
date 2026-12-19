@@ -290,8 +290,15 @@ def construir(memoria):
 
 # --- Uso desde la API ---
 def aconsejar(grafo, proyecto, dias_pago, dias_pactados=None, contratista=None, parametros=None, origen=None):
+    """`origen` viene solo si lo activó un cobro atrasado. En ese caso no puede anular lo que ya aprobó una persona."""
     with datos.conectar() as con:
         _bloquear(con, proyecto)
+        if origen:
+            a = con.execute("update bunker.avisos set propuesta = propuesta || jsonb_build_object('atraso_mayor', %s::jsonb) "
+                            "where proyecto = %s and propuesta->>'agente' = 'consejero' "
+                            "and propuesta->>'seguimiento' = 'espera_respuesta' returning id", (Jsonb(origen), proyecto)).fetchone()
+            if a:
+                return {"proyecto": proyecto, "resultado": "espera_respuesta", "aviso": a["id"], "recomendada": None}
         p = _leer(con, proyecto)
         vigente = next((s["valor"] for s in p["supuestos"] if s["id"] == "dias_pago"), 30)
         hilo = f"consejero:{proyecto}:{uuid.uuid4()}"

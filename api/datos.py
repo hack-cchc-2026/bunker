@@ -3,7 +3,7 @@
   python datos.py          crea las tablas y recarga SOLO los proyectos de ejemplo.json
   python datos.py --demo   deja como al inicio SOLO la obra de la demo (constructora y contratista)
 
-Recargar una obra borra sus cierres, avisos y casos pendientes de los agentes.
+Recargar una obra borra sus cierres, avisos y casos pendientes de los agentes. El registro de acciones se conserva.
 """
 import json
 import os
@@ -53,8 +53,14 @@ def olvidar(con, id):
                         (f"vigia:{id}:", f"consejero:{id}:"))
 
 
-def cargar(con, proyectos):
+def crear_tablas(con):
+    """Se puede repetir. El candado evita que dos servicios que parten juntos choquen al crearlas."""
+    con.execute("select pg_advisory_xact_lock(2, 0)")
     con.execute((AQUI / "esquema.sql").read_text(encoding="utf-8"))
+
+
+def cargar(con, proyectos):
+    crear_tablas(con)
     for p in proyectos:
         con.execute("delete from bunker.proyectos where id = %s", (p["id"],))
         olvidar(con, p["id"])
