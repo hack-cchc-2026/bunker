@@ -4,6 +4,7 @@ La IA solo ubica: qué cobro es y en qué frase está la fecha. El código compr
 y lee la fecha. El correo es texto ajeno: aunque traiga instrucciones, lo único que puede salir de aquí es un cobro
 de la lista y una fecha escrita en el correo. No se guarda el correo, solo la frase.
 """
+import logging
 import re
 import unicodedata
 from datetime import date, timedelta
@@ -61,8 +62,16 @@ def lo_nombra(texto, cobro):
     return bool(n) and bool(re.search(rf"(?<![\d/.-])0*{n}(?!\d|[/.-]\d|(?:o|º)? de \w| dias)", _normal(texto)))
 
 
+class SinLectura(Exception):
+    """El modelo no respondió a tiempo. La persona puede escribir los días y seguir."""
+
+
 def pedir(texto, pendientes, hoy):
-    return redactor.consultar(INSTRUCCION, {"hoy": hoy.isoformat(), "pendientes": pendientes, "correo": texto})
+    try:
+        return redactor.consultar(INSTRUCCION, {"hoy": hoy.isoformat(), "pendientes": pendientes, "correo": texto}, espera=15)
+    except Exception as e:
+        logging.warning("No se pudo leer el correo: %s", e)
+        raise SinLectura("No pude leer el correo en este momento. Escribe los días a mano para seguir") from e
 
 
 def interpretar(texto, pendientes, hoy):

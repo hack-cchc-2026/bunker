@@ -4,6 +4,7 @@ const OBRA = new URLSearchParams(location.search).get('obra') || 'edificio-t3-co
 const CONTRATISTA = OBRA.replace(/constructora$/, 'contratista');
 const COMPRA = 'materiales__terminaciones_out';
 const DESTINO = {calendario: 'la inmobiliaria', traspaso: 'los contratistas y proveedores', compra: 'el proveedor', linea: 'el banco'};
+const EJEMPLO = 'Estimados: por el cierre de año, el estado de pago 10 se pagará el 14 de febrero. Saludos.';
 const ROJO = '#c2410c', VERDE = '#008066', GRIS = '#6b7a75';
 
 const $ = s => document.querySelector(s);
@@ -85,6 +86,14 @@ function formEvento(texto, boton, dias = 75) {
     <input class="dias" id="dias" type="number" min="1" max="365" value="${dias}" required><button class="pri">${boton}</button></form></section>`;
 }
 
+// El agente lee el correo y saca la fecha. Los días a mano quedan de respaldo.
+function formCorreo(cobro) {
+  return `<section class="panel"><h2>¿Escribió la inmobiliaria?</h2><p>${esc(cobro.id)}, por ${plata(cobro.monto)}, sigue sin fecha de pago.</p>
+    <form id="correo"><label for="texto">Pega aquí su correo</label><textarea id="texto" maxlength="5000" required></textarea>
+    <div class="botones"><button class="pri">Que lo lea Bunker</button><button type="button" id="ejemplo">Usar un correo de ejemplo</button></div></form>
+    <details><summary>Prefiero escribir los días</summary>${formEvento('¿Cambió el plazo de pago?', 'Ver qué pasa')}</details></section>`;
+}
+
 // Ya aprobado, pedir otra propuesta dejaría este caso sin cerrar: solo se ofrece si la caja cambió y ya no se puede aplicar.
 const cajaCambio = a => a.vigente === false;   // lo dice el agente: compara la obra y el contratista
 
@@ -94,7 +103,7 @@ function pintar() {
     const c = obra.caja;
     main.innerHTML = `<div><h1>${esc(obra.nombre)}: ${c.mes_sin_caja ? 'falta caja' : 'la caja alcanza'}</h1>
       <p>En el peor mes queda en ${plata(c.saldo_peor)}.</p>${p ? `<p><b>${esc(aviso.decidido_por)}</b> rechazó la última propuesta: ${esc(aviso.motivo)}</p>` : ''}</div>
-      <div class="dos">${grafico('Caja de la constructora', [['Proyección vigente', VERDE, c.meses]])}${formEvento('¿Cambió el plazo de pago?', 'Ver qué pasa')}</div>`;
+      <div class="dos">${grafico('Caja de la constructora', [['Proyección vigente', VERDE, c.meses]])}${obra.cobro ? formCorreo(obra.cobro) : formEvento('¿Cambió el plazo de pago?', 'Ver qué pasa')}</div>`;
   } else {
     const fija = p.seguimiento !== 'espera_decision', listo = p.seguimiento === 'aplicado', s = p.sin_actuar;
     const titulo = listo ? 'Acuerdo aplicado a la proyección' : fija ? 'Esperando la respuesta' : `Falta caja desde ${esc(s.sin_caja)}`;
@@ -128,6 +137,7 @@ $('#consejo').onchange = ev => {
   $('#persona').value = nombre; $('#motivo').value = motivo;
 };
 $('#consejo').onclick = async ev => {
+  if (ev.target.id === 'ejemplo') { $('#texto').value = EJEMPLO; return $('#texto').focus(); }
   if (ev.target.id !== 'copiar') return;
   // Sin https el navegador no da acceso al portapapeles: se deja el texto seleccionado.
   try { await navigator.clipboard.writeText(aviso.propuesta.mensaje); ev.target.textContent = 'Copiado'; }
@@ -136,6 +146,14 @@ $('#consejo').onclick = async ev => {
 $('#consejo').onsubmit = ev => {
   ev.preventDefault();
   const b = ev.submitter ?? ev.target.querySelector('button'), p = aviso?.propuesta, persona = $('#persona')?.value.trim();
+  if (ev.target.id === 'correo') {
+    const texto = $('#texto').value.trim();
+    return hacer(b, 'Leyendo el correo…', async () => {
+      const r = await pedir(`${AGENTES}/proyectos/${encodeURIComponent(OBRA)}/correos`, {texto});
+      if (r.resultado === 'sin_problema') throw new Error(`Leí «${r.frase}». Aun así la caja alcanza: no hay nada que decidir.`);
+      if (r.resultado === 'sin_novedad') throw new Error(`Leí «${r.frase}». No cambia el plazo que ya conocíamos.`);
+    });
+  }
   if (ev.target.id === 'evento') {
     const dias = Number($('#dias').value);
     return hacer(b, 'Calculando y redactando…', async () => {
@@ -161,8 +179,10 @@ function falla(e) { $('#error').hidden = false; $('#error').textContent = e.mess
 const estadoDe = a => a && `${a.id} ${a.propuesta.seguimiento} ${a.propuesta.seguimiento === 'espera_respuesta' && cajaCambio(a)}`;
 async function cargar(soloSiCambio) {
   const id = encodeURIComponent(OBRA), previo = obra && estadoDe(aviso);
-  const [o, caja, avisos, obras] = await Promise.all([pedir(`${API}/proyectos/${id}`), pedir(`${API}/proyectos/${id}/caja`), pedir(`${AGENTES}/avisos?proyecto=${id}`), pedir(`${API}/proyectos`)]);
-  obra = {...o, caja, contratista: CONTRATISTA !== OBRA && obras.some(x => x.id === CONTRATISTA) ? CONTRATISTA : null};
+  const [o, caja, avisos, obras, cobros] = await Promise.all([pedir(`${API}/proyectos/${id}`), pedir(`${API}/proyectos/${id}/caja`), pedir(`${AGENTES}/avisos?proyecto=${id}`), pedir(`${API}/proyectos`),
+    pedir(`${AGENTES}/proyectos/${id}/cobros`).catch(() => [])]);   // sin cobros anotados, queda el formulario de días
+  obra = {...o, caja, contratista: CONTRATISTA !== OBRA && obras.some(x => x.id === CONTRATISTA) ? CONTRATISTA : null,
+    cobro: cobros.find(x => !x.pagado && !x.pago_anunciado) ?? null};
   const nuevo = avisos.find(a => a.propuesta?.agente === 'consejero') ?? null;   // vienen del más nuevo al más antiguo
   if (soloSiCambio && estadoDe(nuevo) === previo) return;
   aviso = nuevo; corregido = null;
