@@ -395,7 +395,7 @@ class Obra(unittest.TestCase):
 
     def test_describir_la_obra(self):
         for frase, obra, dias, dice in (("edificio de 9 pisos, me pagan a tres meses", "Edificio de 10 pisos", "90", "Te muestro 10 pisos, lo más parecido que tengo calculado."),
-                                        ("treinta y seis casas", "Conjunto de 36 casas", "75", "No dijiste el plazo de pago"), ("edificio de 4 pisos a 60 días", "Edificio de 4 pisos", "60", "")):
+                                        ("treinta y seis casas", "Conjunto de 36 casas", "75", "Sin plazo de pago, uso 75 días."), ("edificio de 4 pisos a 60 días", "Edificio de 4 pisos", "60", "")):
             with self.subTest(frase=frase):
                 self.abrir("?proyecto=t3&momento=sin-actuar")
                 self.pg.fill("#frase-obra", frase)
