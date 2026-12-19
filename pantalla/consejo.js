@@ -51,9 +51,9 @@ function grafico(id, titulo, alto, fijas, con, eje = []) {
     ${marcas.map(n => `<line class="${n ? 'guia' : 'cero'}" x1="${iz}" x2="${A - de}" y1="${y(n)}" y2="${y(n)}"/><text class="eje" x="${iz - 8}" y="${y(n) + 5}" text-anchor="end">${n < 0 ? '−' : ''}$${Math.abs(n).toLocaleString('es-CL')}</text>`).join('')}
     ${Array.from({length: MESES}, (_, i) => `<text class="eje" x="${x(i)}" y="${H - 6}" text-anchor="middle">${mes(obra.mes_actual + i)}</text>`).join('')}
     ${quietas.map(d => `${d.clase === 'sin' ? `<path class="falta" clip-path="url(#${id}-bajo)" d="${area(d.v)}"/>` : ''}<path class="quieta" d="${linea(d.v)}" stroke="${d.color}"/>`).join('')}
-    ${v ? `<path class="falta con-area" clip-path="url(#${id}-bajo)"/><path class="con" clip-path="url(#${id}-sobre)" stroke="${VERDE}" pathLength="1"/><path class="con" clip-path="url(#${id}-bajo)" stroke="${ROJO}" pathLength="1"/>` : ''}
+    ${v ? `<path class="falta con-area" clip-path="url(#${id}-bajo)"/><path class="con" clip-path="url(#${id}-sobre)" stroke="${VERDE}"/><path class="con" clip-path="url(#${id}-bajo)" stroke="${ROJO}"/>` : ''}
     <line class="cursor" y1="${ar}" y2="${H - ab}" hidden/>
-    ${quietas.filter(d => d.clase === 'sin').map(d => { const i = peor(d.v); return `<g class="marca sin"><circle cx="${x(i)}" cy="${y(d.v[i])}" r="5" fill="${d.color}"/><text x="${x(i)}" y="${y(d.v[i]) + 22}" text-anchor="middle" fill="${d.color}">${plata(d.v[i])}</text></g>`; }).join('')}
+    ${quietas.filter(d => d.clase === 'sin').map(d => { const i = peor(d.v); return `<g class="marca sin"><circle cx="${x(i)}" cy="${y(d.v[i])}" r="5" fill="${d.color}"/><text x="${x(i)}" y="${y(d.v[i]) + 22}" text-anchor="middle" style="fill:${d.color}">${plata(d.v[i])}</text></g>`; }).join('')}
     ${v ? '<g class="marca mia"><circle r="6"/><text></text></g>' : ''}</svg><div class="dato" hidden></div></div>
     <p class="leyenda">${todas.map(d => `<span><i style="border-color:${d.color};border-top-style:${d.clase ? 'dashed' : 'solid'}"></i>${esc(d.nombre)}</span>`).join('')}</p>
     <details><summary>Ver como tabla</summary><div class="tabla">${tabla(id)}</div></details></section>`;
@@ -71,7 +71,7 @@ function trazar(caja, g, v) {
 function marcar(caja, g) {
   const i = peor(g.v), m = caja.querySelector('.mia'), t = m.querySelector('text'), n = g.v[i], color = Math.round(n) < 0 ? ROJO : VERDE;
   m.querySelector('circle').setAttribute('cx', g.x(i)); m.querySelector('circle').setAttribute('cy', g.y(n)); m.querySelector('circle').setAttribute('fill', color);
-  t.setAttribute('x', g.x(i)); t.setAttribute('y', g.y(n) + (n < 0 ? 24 : -13)); t.setAttribute('fill', color); t.setAttribute('text-anchor', i === MESES - 1 ? 'end' : 'middle');
+  t.setAttribute('x', g.x(i)); t.setAttribute('y', g.y(n) + (n < 0 ? 24 : -13)); t.style.fill = color; t.setAttribute('text-anchor', i === MESES - 1 ? 'end' : 'middle');
   t.textContent = plata(n);
   const sin = g.quietas.find(d => d.clase === 'sin');   // si mi curva va por debajo, su etiqueta taparía la otra
   caja.querySelector('.marca.sin')?.toggleAttribute('hidden', !!sin && g.v[peor(sin.v)] < sin.v[peor(sin.v)]);
@@ -80,7 +80,7 @@ function marcar(caja, g) {
 function activar() {
   document.querySelectorAll('[data-g]').forEach(caja => {
     const g = G[caja.dataset.g], svg = caja.querySelector('svg'), dato = caja.querySelector('.dato'), cursor = caja.querySelector('.cursor');
-    if (g.v) { trazar(caja, g, g.v); marcar(caja, g); }
+    if (g.v) { const sin = g.quietas.find(d => d.clase === 'sin'); marcar(caja, g); if (sin) { g.vista = sin.v; animar(caja, g); } else trazar(caja, g, g.v); }   // al abrir, la curva sube desde «sin actuar»
     svg.onpointermove = ev => {
       const c = svg.getBoundingClientRect(), k = c.width / g.A, i = Math.max(0, Math.min(MESES - 1, Math.round(((ev.clientX - c.left) / k - g.iz) / (g.A - g.iz - g.de) * (MESES - 1))));
       cursor.removeAttribute('hidden'); cursor.setAttribute('x1', g.x(i)); cursor.setAttribute('x2', g.x(i));
@@ -93,13 +93,16 @@ function activar() {
 // Lleva la curva de una opción a otra. La cifra de la marca y la tabla cambian de inmediato: solo se anima la línea.
 function mover(id, meses) {
   const g = G[id], caja = document.querySelector(`[data-g="${id}"]`); if (!g?.v || !caja) return;
-  const de = g.vista ?? g.v, a = serie(meses), turno = g.turno = (g.turno ?? 0) + 1, inicio = performance.now();
-  g.v = a; marcar(caja, g); caja.querySelector('.tabla').innerHTML = tabla(id);
-  if (quieto.matches || document.hidden) { g.vista = a; return trazar(caja, g, a); }
+  g.vista ??= g.v; g.v = serie(meses); marcar(caja, g); caja.querySelector('.tabla').innerHTML = tabla(id); animar(caja, g);
+}
+function animar(caja, g) {
+  const de = g.vista, turno = g.turno = (g.turno ?? 0) + 1, inicio = performance.now();
+  if (quieto.matches || document.hidden) { g.vista = g.v; return trazar(caja, g, g.v); }
+  trazar(caja, g, de);
   requestAnimationFrame(function paso(ahora) {
     if (turno !== g.turno) return;
-    const t = Math.min(1, Math.max(0, (ahora - inicio) / 520)), e = 1 - (1 - t) ** 4;
-    g.vista = a.map((n, i) => de[i] + (n - de[i]) * e); trazar(caja, g, g.vista);
+    const t = Math.min(1, Math.max(0, (ahora - inicio) / 700)), e = 1 - (1 - t) ** 4;
+    g.vista = g.v.map((n, i) => de[i] + (n - de[i]) * e); trazar(caja, g, g.vista);
     if (t < 1) requestAnimationFrame(paso);
   });
 }
@@ -120,7 +123,7 @@ function detalle(o) {
   return {calendario: `Pago a ${d.dias_pago} días como máximo`, traspaso: `Mueve sus pagos ${d.semanas} semanas`,
     compra: `${plata(d.compra ?? 0)} en ${esc(d.partida)}`, linea: `Hasta ${plata(d.monto ?? 0)}`}[o.id] ?? '';
 }
-const costo = n => n > 0.5 ? `Cuesta ${plata(n)}` : n < -0.5 ? `Ahorra ${plata(-n)}` : 'Sin costo financiero';
+const costo = n => n > 0.5 ? `Cuesta <span class="junto">${plata(n)}</span>` : n < -0.5 ? `Ahorra <span class="junto">${plata(-n)}</span>` : 'Sin costo financiero';
 
 function lista(p, fija) {
   return `<fieldset class="opciones"><legend>${fija ? 'Lo que se comparó' : '¿Qué puedes hacer?'}</legend><p class="ayuda">${fija ? '' : 'Toca una opción y mira cómo cambia la caja. '}Las cifras son la caja en su peor mes.</p>${p.opciones.map(o => `<label class="opcion">
@@ -144,23 +147,23 @@ function veredicto(p) {
   const c = o.constructora, k = o.contratista;
   const yo = c.sin_caja ? `Tu empresa queda sin caja en ${c.sin_caja}` : Math.round(c.saldo_peor) <= 0 ? 'Tu caja llega justo a cero' : `Tu caja no baja de ${millones(c.saldo_peor)}`;
   const el = !k ? '.' : k.sin_caja ? `${c.sin_caja ? ' y' : ', pero'} tu contratista queda sin caja en ${k.sin_caja}.` : c.sin_caja ? '. Tu contratista no queda en rojo.' : ' y tu contratista tampoco queda en rojo.';
-  return `<p class="veredicto ${c.sin_caja || k?.sin_caja ? 'mal' : ''}">${esc(yo + el)}</p>`;
+  return `<p class="veredicto ${c.sin_caja || k?.sin_caja ? 'mal' : ''}">${esc((p.seguimiento === 'espera_respuesta' ? `Si aceptan, ${yo[0].toLowerCase()}${yo.slice(1)}` : yo) + el)}</p>`;
 }
 const campoNombre = '<label for="persona">Tu nombre</label><input id="persona" required maxlength="80" autocomplete="name">';
 
 function formDecision(p) {
   const propia = elegida && elegida === p.opcion;
-  return `<section class="panel"><h2>Tu decisión</h2><form id="decidir">
+  return `<section class="panel"><h2>Tu decisión</h2><form id="decidir" class="firma"><div>
     ${propia ? `<label for="mensaje">Mensaje para ${DESTINO[elegida]}. Puedes corregirlo</label><textarea id="mensaje" maxlength="2000" required>${esc(corregido ?? p.mensaje)}</textarea>`
-      : elegida ? `<p>Elegiste otra opción. Al aprobar, el agente redacta el mensaje para ${DESTINO[elegida]} y podrás leerlo antes de enviarlo.</p>` : '<p>Ninguna opción alcanza por sí sola. Elige una o rechaza.</p>'}
-    ${campoNombre}<label for="motivo">Motivo (obligatorio si rechazas)</label><input id="motivo" maxlength="300">
+      : elegida ? `<p>Elegiste otra opción. Al aprobar, el agente redacta el mensaje para ${DESTINO[elegida]} y podrás leerlo antes de enviarlo.</p>` : '<p>Ninguna opción alcanza por sí sola. Elige una o rechaza.</p>'}</div>
+    <div>${campoNombre}<label for="motivo">Motivo (obligatorio si rechazas)</label><input id="motivo" maxlength="300">
     <div class="botones"><button class="pri" value="aprobar" ${elegida ? '' : 'disabled'}>Aprobar esta opción</button><button value="rechazar">Rechazar todo</button></div>
-    <p><small>Aprobar no envía nada ni cambia la proyección. Eso ocurre cuando confirmes la respuesta.</small></p></form></section>`;
+    <p><small>Aprobar no envía nada ni cambia la proyección. Eso ocurre cuando confirmes la respuesta.</small></p></div></form></section>`;
 }
 function formRespuesta(p) {
-  return `<section class="panel"><h2>Mensaje listo para ${DESTINO[p.opcion]}</h2><p class="borrador">${esc(p.mensaje)}</p>
-    <button id="copiar" type="button">Copiar mensaje</button><p>Aprobó <b>${esc(aviso.decidido_por)}</b>. Envíalo tú y anota aquí qué respondieron.</p>
-    <form id="responder">${campoNombre}<div class="botones"><button class="pri" value="si">Aceptaron</button><button value="no">No aceptaron</button></div></form></section>`;
+  return `<section class="panel"><h2>Mensaje listo para ${DESTINO[p.opcion]}</h2><div class="firma"><div><p class="borrador">${esc(p.mensaje)}</p>
+    <button id="copiar" type="button">Copiar mensaje</button></div>
+    <form id="responder"><p>Envíalo tú y anota aquí qué respondieron.</p>${campoNombre}<div class="botones"><button class="pri" value="si">Aceptaron</button><button value="no">No aceptaron</button></div></form></div></section>`;
 }
 function formEvento(texto, boton, dias = 75) {
   return `<section class="panel"><h2>${texto}</h2><form id="evento"><label for="dias">¿A cuántos días avisó que pagará la inmobiliaria?</label>

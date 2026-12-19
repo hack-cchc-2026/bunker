@@ -11,7 +11,8 @@ html{scroll-behavior:smooth;scroll-padding-top:16px}
 .portada.espera h1,.portada.calma h1{max-width:20ch;font-size:clamp(38px,4.6vw,60px)}
 .portada:not(.alerta) .ancho>div:first-child,.portada .ancho>div:first-child:nth-last-child(2){grid-column:1/-1}
 .obra{font-weight:600;color:#b9cdc7;margin-bottom:10px}.bajada{font-size:20px;max-width:52ch;margin-top:18px;color:#e3ebe8}
-.cifra{color:#ff9a62;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cifra{color:#ff9a62;white-space:nowrap}.junto{white-space:nowrap}
+.portada>.ancho>div:last-child{padding-bottom:36px}
 .consejo{background:#fff;color:var(--ink);padding:22px 24px;display:grid;gap:10px}
 .consejo h2{font-size:30px;line-height:1.1}
 .cambio{display:grid;grid-template-columns:1fr 1fr;border-block:1px solid var(--ln);padding:12px 0;margin:4px 0}
@@ -54,12 +55,12 @@ summary{cursor:pointer;min-height:32px;width:fit-content}.tabla{overflow-x:auto}
 .panel .panel{border:0;padding:12px 0 0}.panel .panel h2{font-size:22px}
 .otra{margin-top:20px}.otra .panel{margin-top:10px}
 
+.panel .firma{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px 48px}.firma>*{display:grid;gap:10px;align-content:start}.firma button{justify-self:start}.firma textarea{min-height:190px}
+
 @media(prefers-reduced-motion:no-preference){
-  .con{animation:trazo 1s cubic-bezier(.22,1,.36,1)}
   button,.boton{transition:background-color .15s,transform .1s}button:active,.boton:active{transform:scale(.98)}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-@keyframes trazo{from{stroke-dasharray:1;stroke-dashoffset:1}to{stroke-dasharray:1;stroke-dashoffset:0}}
 @media(max-width:980px){.portada>.ancho,.mesa{grid-template-columns:minmax(0,1fr)}.vista{position:static}}
-@media(max-width:820px){.ancho{padding:0 16px}.portada{padding-top:24px}#consejo{gap:28px}.bajada{font-size:18px}.pasos li{font-size:14px;line-height:1.25}
-  .panel{padding:18px 16px}nav a{padding:6px 8px;font-size:16px}}
+@media(max-width:820px){.panel .firma{grid-template-columns:minmax(0,1fr)}body>header{flex-wrap:wrap;padding:10px 16px 0;gap:8px}body>header nav{width:100%;justify-content:space-between;gap:0}.ancho{padding:0 16px}.portada{padding-top:24px}#consejo{gap:28px}.bajada{font-size:18px}.pasos li{font-size:14px;line-height:1.25}
+  .panel{padding:18px 16px}nav a{padding:8px 6px;font-size:15px;white-space:nowrap}}
