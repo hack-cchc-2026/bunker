@@ -33,6 +33,13 @@ class Puerta(unittest.TestCase):
         self.assertNotIn("access-control-allow-origin", permiso.headers)
         self.vecino.assert_not_called()
 
+    def test_entrega_cada_simulacion_en_3d(self):
+        datos = sorted(x.name for x in main.PANTALLA.glob("obra3d-datos*.json"))
+        self.assertTrue({"obra3d-datos.json", "obra3d-datos-60.json", "obra3d-datos-90.json"} <= set(datos))
+        for nombre in ("obra3d.html", *datos):
+            with self.subTest(nombre):
+                self.assertEqual(self.web.get("/" + nombre).status_code, 200)
+
     def test_un_nombre_ajeno_no_sirve(self):
         self.assertEqual(self.web.get("/v1/conversacion", headers={**PROPIA, "Host": "malo.cl"}).status_code, 400)
         self.vecino.assert_not_called()

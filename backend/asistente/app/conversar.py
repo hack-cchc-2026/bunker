@@ -4,7 +4,7 @@ import re
 from bunker_shared.cliente import FallaVecino
 from bunker_shared.contratos import en_palabras
 
-from . import borradores, dominio, entender, modelo, respaldo, tpm
+from . import borradores, dominio, entender, modelo, respaldo, simular, tpm
 
 AYUDA = "Puedo contarte cómo van tus obras, comparar factoring, banco y caja propia, o decirte qué dice el último informe de la Cámara. ¿Qué vemos?"
 
@@ -72,6 +72,8 @@ class Asistente:
             return self._decir(f"No pude revisarlo ahora ({f.servicio} no respondió). No te doy una cifra sin comprobarla. Prueba de nuevo en un momento.")
 
     def _contestar(self, texto, visto=None):
+        if r := simular.contestar(self, texto, visto):
+            return r
         ofrece, self.e["ofrece"] = self.e.get("ofrece"), None
         esperaba = bool(self.e["pendiente"])
         if self.e["pendiente"] and visto is not None and visto != self.e["pendiente"].get("mensaje"):

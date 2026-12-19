@@ -1,5 +1,6 @@
 import copy
 import json
+import re
 import unittest
 from datetime import date
 
@@ -172,12 +173,14 @@ class Simulacion(unittest.TestCase):
 
     def test_cada_proyecto_y_plazo(self):
         """Cifras del agente de financiamiento, multa con tope, fechas en orden y un atraso creíble."""
-        for proyecto, x in proyectos_3d.PROYECTOS.items():
+        for proyecto, x in [(k, proyectos_3d.proyecto(k)) for k in (*proyectos_3d.PROYECTOS, *proyectos_3d.CLAVES)]:
+            en_archivo = json.loads(s.archivo_grilla(proyecto).read_text(encoding="utf-8")) if proyecto in proyectos_3d.CLAVES else None
             tarde_antes = -1
             for dias in s.PLAZOS:
                 with self.subTest(proyecto=proyecto, dias=dias):
-                    d = json.loads(s.archivo(dias, proyecto).read_text(encoding="utf-8"))
-                    self.assertEqual(s.archivo(dias, proyecto).read_text(encoding="utf-8"), s.texto(s.simular(dias, proyecto)), "Corre python scripts/simular_obra.py")
+                    d = en_archivo[str(dias)] if en_archivo else json.loads(s.archivo(dias, proyecto).read_text(encoding="utf-8"))
+                    if not en_archivo:
+                        self.assertEqual(s.archivo(dias, proyecto).read_text(encoding="utf-8"), s.texto(s.simular(dias, proyecto)), "Corre python scripts/simular_obra.py")
                     c = s.agente("agente-financiamiento").comparar(s.caso(dias, proyecto))
                     mejor, f = next(o for o in c["opciones"] if o["id"] == c["recomendada"]), d["fechas"]
                     self.assertEqual((d["rescate"]["costo_clp"], d["alcanza"]), (mejor["costo_clp"], c["recomendada"] == "caja_propia"))
@@ -208,6 +211,29 @@ class Simulacion(unittest.TestCase):
                         self.assertGreaterEqual(min(y["sin_actuar"]["caja_clp"] for y in d["dias"]), 0)
                     for y in d["supuestos"]:
                         self.assertNotRegex(y, r"`|\w_\w")
+
+    def test_la_grilla_esta_al_dia_y_sus_obras_son_creibles(self):
+        for clave in proyectos_3d.CLAVES:
+            with self.subTest(clave=clave):
+                self.assertEqual(s.archivo_grilla(clave).read_text(encoding="utf-8"), s.grilla(clave), "Corre python scripts/simular_obra.py")
+                x = proyectos_3d.proyecto(clave)
+                base = proyectos_3d.PROYECTOS[x["escala"]]
+                self.assertAlmostEqual(x["parametros"]["contrato_uf"] / x["pisos"], base["parametros"]["contrato_uf"] / base["pisos"], delta=1)
+                for c in x["perfil"]:
+                    self.assertAlmostEqual(sum(x["perfil"][c]), sum(base["perfil"][c]), delta=0.02)
+                    self.assertEqual(len(x["perfil"][c]), x["meses"])
+                for dias, d in json.loads(s.archivo_grilla(clave).read_text(encoding="utf-8")).items():
+                    r, hoy = d["rescate"], next(y for y in d["dias"] if y["fecha"] == d["fechas"]["hoy"])
+                    self.assertTrue(3 <= hoy["sin_actuar"]["atraso_dias"] <= 5, dias)
+                    if not d["alcanza"]:  # rescatar sale más barato que no decidir
+                        multa = max(y["sin_actuar"]["multa_uf"] for y in d["dias"])
+                        self.assertLess(r["costo_clp"] + r["multa_sin_uf"] * d["uf_clp"], multa * d["uf_clp"])
+        self.assertLess(sum(s.archivo_grilla(c).stat().st_size for c in proyectos_3d.CLAVES), 3_500_000)
+
+    def test_el_navegador_y_el_generador_tienen_la_misma_grilla(self):
+        codigo = (s.RAIZ / "pantalla/obra3d-pedido.js").read_text(encoding="utf-8")
+        claves = dict((k, int(n)) for n, k in re.findall(r"(\d+): '([\w-]+)'", codigo))
+        self.assertEqual(claves, {k: proyectos_3d.proyecto(k)["pisos"] for k in (*proyectos_3d.PROYECTOS, *proyectos_3d.CLAVES)})  # sin el T3: es una obra del gerente
 
     def test_en_las_casas_con_pago_a_60_dias_la_caja_alcanza(self):
         self.assertEqual([json.loads(s.archivo(d, "casas").read_text(encoding="utf-8"))["alcanza"] for d in s.PLAZOS], [True, False, False])

@@ -5,6 +5,7 @@ modelo del Edificio T3, con estos parámetros. Las dos obras partieron en marzo 
 """
 import importlib.util
 from collections import defaultdict
+from datetime import date, timedelta
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[1]
@@ -59,6 +60,66 @@ PROYECTOS = {
 }
 
 
+# La grilla para «Describe tu obra»: otros tamaños, escalados desde los dos proyectos de arriba. Esos dos tamaños no se repiten aquí,
+# y el de 14 pisos es el Edificio T3. Con 28 a 32 casas no queda ninguna tarea crítica en curso hoy y la regla del atraso no aplica: no están.
+# Fuera por no pasar las pruebas sin ajustar nada: con 16 pisos a 60 días el rescate no conviene, sobre 24 pisos la peor caja cae fuera de lo que mira
+# el agente de financiamiento, y sobre 60 casas el atraso no crece con el plazo de pago.
+GRILLA = {"edificio": ("seis-pisos", (4, 8, 10, 12, 18, 20, 24)), "casas": ("casas", (6, 12, 18, 36, 48, 60))}
+MESES_POR_UNIDAD = {"edificio": 1 / 2, "casas": 1 / 6}  # un mes más de obra cada 2 pisos o cada 6 casas
+
+
+def _estirar(perfil, meses):
+    """El mismo reparto del trabajo en otra cantidad de meses."""
+    suma, acumulado = 0, [0]
+    for x in perfil:
+        suma += x
+        acumulado.append(suma)
+
+    def hasta(x):
+        i = min(int(x), len(perfil) - 1)
+        return acumulado[i] + perfil[i] * (x - i)
+    cortes = [hasta(m * len(perfil) / meses) for m in range(meses + 1)]
+    return [round(b - a, 3) for a, b in zip(cortes, cortes[1:])]
+
+
+def escalar(tipo, tamano):
+    """Un proyecto de otro tamaño. La regla: contrato, caja inicial y línea crecen en proporción al tamaño; el presupuesto en % no cambia;
+    la obra dura un mes más cada 2 pisos o cada 6 casas; el programa se estira lo mismo, y hoy lleva los mismos días de atraso."""
+    x = PROYECTOS[GRILLA[tipo][0]]
+    k, meses = tamano / x["pisos"], x["meses"] + round((tamano - x["pisos"]) * MESES_POR_UNIDAD[tipo])
+    partio, hoy = date(2026, 3, 1), date.fromisoformat(HOY)
+    largo = lambda m: (date(2026 + (2 + m) // 12, (2 + m) % 12 + 1, 1) - partio).days  # desde marzo de 2026, en meses completos
+    mover = lambda f, dias: partio + timedelta(days=round(((f - partio).days + dias) * largo(meses) / largo(x["meses"])) - dias)  # el término de una tarea sigue siendo el día antes de la que viene
+    unidad, corte = ("pisos {} al {}", {3: tamano // 2, 6: tamano}) if tipo == "edificio" else ("casas {} a {}", {n: n * tamano // 24 for n in (8, 16, 24)})
+    tareas = []
+    for t in x["tareas"]:
+        a, b = t["pisos"]
+        pisos = [corte.get(a - 1, 0) + 1, corte[b]]
+        inicio, termino = mover(date.fromisoformat(t["inicio"]), 0), mover(date.fromisoformat(t["termino"]), 1)
+        plazo, programado = (termino - inicio).days + 1, None
+        if inicio < date.fromisoformat(MEDIDO) and termino >= hoy:
+            programado = round((date.fromisoformat(MEDIDO) - inicio).days / plazo * 100, 1)
+        real = None if programado is None else max(0, round(programado - ATRASO_HOY / plazo * 100 - 0.1, 1))
+        tareas.append(_t(t["id"], f"{t['nombre'].split(',')[0]}, {unidad.format(*pisos)}", t["partida"], pisos, inicio.isoformat(), termino.isoformat(), t["critica"], t["depende"], programado, real))
+    p = {**x["parametros"], **{c: round(x["parametros"][c] * k) for c in ("contrato_uf", "caja_constructora_uf", "unidades")}}
+    return {"nombre": f"Edificio de {tamano} pisos" if tipo == "edificio" else f"Conjunto de {tamano} casas", "tipo": tipo, "pisos": tamano, "meses": meses, "parametros": p,
+            "perfil": {c: _estirar(v, meses) for c, v in x["perfil"].items()}, "linea": {**x["linea"], "cupo_clp": round(x["linea"]["cupo_clp"] * k)}, "tareas": tareas, "escala": GRILLA[tipo][0]}
+
+
+ATRASO_HOY = 4  # días que ya traen las obras de la grilla
+
+
+def proyecto(id):
+    """El proyecto por su clave: «seis-pisos», «casas» o uno de la grilla, como «edificio-10»."""
+    if id in PROYECTOS:
+        return PROYECTOS[id]
+    tipo, tamano = id.rsplit("-", 1)
+    return escalar(tipo, int(tamano))
+
+
+CLAVES = [f"{tipo}-{n}" for tipo, (_, tamanos) in GRILLA.items() for n in tamanos]
+
+
 def _tipo(concepto, entra):
     """El tipo de cada pago de la constructora, igual que en modelo/exportar.py."""
     if "retención" in concepto:
@@ -86,6 +147,6 @@ def caja(id, nombre, supuestos, parametros=None, perfil=None, meses=18):
 
 def financiamiento(id, supuestos):
     """Lo que pide el agente de financiamiento para ese proyecto, con el pago pactado a 30 días."""
-    x = PROYECTOS[id]
+    x = proyecto(id)
     return {"fecha": HOY, "proyecto": caja(id, x["nombre"], supuestos, x["parametros"], x["perfil"], x["meses"]), "pago": {"dias_pactados": 30, "dias_avisados": 30},
             "linea_roja_clp": 0, "horizonte_meses": 10, "factoring": dict(FACTORING), "linea": dict(x["linea"])}
