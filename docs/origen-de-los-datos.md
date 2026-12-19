@@ -22,6 +22,15 @@ Los cinco archivos por tema están en `backend/datos/ejemplos/constructora-pilot
 - **`avance-obra/`:** las medidas de una sala salen de tres láminas de una licitación pública. Sus fotos son simuladas.
 - **Investigación anterior al evento:** está en la [declaración](../DECLARACION.md). No alimenta las cifras de la demo.
 
+## De la economía a la obra
+| | Qué hace hoy |
+|---|---|
+| **Tasa del banco o del factoring** | El gerente dice la que le cotizaron y el agente de financiamiento recalcula. En la obra inventada, si el banco sube de 0,8 % a 1,5 % mensual, la salida más barata pasa de $39,4 a $42 millones en 10 meses |
+| **Cifras de la CChC** | Alba las explica con página y cita. No cambian la caja de ninguna obra. Las extrajo una IA y falta que una persona las apruebe |
+| **UF, dólar y tasa del Banco Central** | Los agentes de `backend/` no los usan. La demo principal los tiene por su API: propone y una persona aprueba |
+
+Para que otra cifra de la economía cambie la caja hace falta un dato propio de la obra: cotizaciones por insumo, nómina o la cláusula de reajuste. Mientras no exista, no se calcula un efecto.
+
 ## En una empresa real
 | Dato | De dónde vendría | Quién lo confirma |
 |---|---|---|
