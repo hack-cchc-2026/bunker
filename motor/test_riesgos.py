@@ -54,7 +54,7 @@ class TestRiesgos(unittest.TestCase):
 
     def test_variables_a_mano(self):
         v = {r["id"]: r["variable_ejemplo"] for r in CATALOGO["riesgos"]}
-        # 28 de 40 = 30 % menos; 28 días = 4 semanas; 6 puntos a 33/16 por semana = 2,9 -> 3
+        # 28 de 40 = 30 % menos; 30 días = 1 mes = 4 semanas; 6 puntos a 33/16 por semana = 2,9 -> 3
         self.assertEqual(choques_desde(self.obra, v), {"venta_lenta": 30, "pago_atrasado": 4,
                          "alza_costos": 8, "atraso_obra": 3, "garantia_cobrada": 0})
 
