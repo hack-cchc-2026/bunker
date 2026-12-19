@@ -126,6 +126,12 @@ class Pronostico(unittest.TestCase):
         self.falla(422, lambda: self.llega([mala]))
         self.assertEqual([d["version"] for d in self.historial()["documentos"] if d["tipo"] == "gantt"], [1])
 
+    def test_lo_que_una_persona_rechaza_no_vuelve_a_aparecer(self):
+        self.llega(L["inicio"])
+        id = self.llega(L["medicion_mala"])["por_revisar"]["id"]
+        c = self.b.decidir_version(OBRA, id, "rechazar", "Administrador de obra", "La medición está mal")["ciclo"]
+        self.assertEqual((c["resultado"], c["motivo"], c["vigente"]["version"], c["por_revisar"]), ("sin_cambios", "Una persona ya rechazó este mismo cálculo", 1, None))
+
     def test_la_exposicion_se_suma_por_empresa(self):
         uno = self.llega(L["inicio"])["vigente"]["costo_uf"]["total"]["max"]
         dos = self.llega(llegadas("bodega-mirador")["inicio"], "bodega-mirador")["vigente"]["costo_uf"]["total"]["max"]
