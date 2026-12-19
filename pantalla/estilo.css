@@ -31,7 +31,7 @@ fieldset{border:0;padding:0;display:grid;gap:6px}legend{font-weight:600;padding:
 textarea{width:100%;font:17px/1.4 B,Arial;padding:10px;border:1px solid #7b8a83;min-height:150px}
 .borrador{white-space:pre-line;border-left:3px solid var(--ln);padding-left:12px;font-size:16.5px}
 button:disabled{background:#e2e8e0;border-color:var(--ln);color:var(--mut);cursor:not-allowed}
-#guardar{grid-column:2;background:#fff;border:2px solid var(--dk);padding:18px 20px;display:grid;gap:8px}#guardar label{min-height:0;font-weight:600}#guardar input{font:18px B,Arial;min-height:46px;padding:8px 10px;border:1px solid #7b8a83;width:100%}#guardar button{justify-self:start}
+#guardar{grid-column:2;background:#fff;border:2px solid var(--dk);padding:18px 20px;display:grid;gap:8px}#firma{display:contents}#guardar label{min-height:0;font-weight:600}#guardar input{font:18px B,Arial;min-height:46px;padding:8px 10px;border:1px solid #7b8a83;width:100%}#guardar button{justify-self:start}
 #luz{margin-top:10px}.luz{padding:8px 12px 8px 40px;position:relative;background:#fff;border:1px solid var(--ln);max-width:75ch}
 .luz::before{content:"";position:absolute;left:13px;top:13px;width:15px;height:15px;border-radius:50%;background:#1b8a4c}.luz.rojo::before{background:#d02b20}.luz.amarillo::before{background:#f2b705;border:1px solid #7a5c00}
 #cerrado{display:grid;gap:14px;align-content:start}#escenarios{margin-top:14px;display:grid;gap:8px}

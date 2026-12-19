@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="es-CL"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><title>Bunker: entrar</title><link rel="stylesheet" href="entrar.css"></head><body>
+<main>
+  <section class="obra"><p class="marca">Bunker</p><h1>La caja de cada obra, antes de que falte.</h1></section>
+  <section class="entrada">
+    <form id="entrar" method="post" novalidate>
+      <h2>Entra a tu empresa</h2>
+      <p id="nota" role="status" hidden></p>
+      <label for="correo">Correo</label><input id="correo" name="correo" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="200" required autofocus>
+      <label for="clave">Clave</label>
+      <div class="clave"><input id="clave" name="clave" type="password" autocomplete="current-password" maxlength="200" required><button type="button" id="ver" aria-pressed="false">Mostrar</button></div>
+      <p id="error" role="alert" hidden></p>
+      <button class="pri">Entrar</button>
+      <p class="pie">Verás solo las obras de tu empresa.</p>
+    </form>
+  </section>
+</main>
+<noscript>Bunker necesita JavaScript para entrar.</noscript>
+<script type="module" src="entrar.js"></script></body></html>
