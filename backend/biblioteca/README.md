@@ -98,7 +98,7 @@ Para el gerente, un tema de una obra más sus contratos completos, en `GET /v1/g
 
 - **Las propias se usaron para ajustar las reglas; las ajenas, no.** Para saber cómo andará con preguntas nuevas pesan más las ajenas, y son solo 10.
 - **Con el modelo contesta más y también se equivoca más.** Las dos citas equivocadas son frases reales, de Bodegas Sur, sobre algo parecido a lo preguntado. Por eso, cuando la eligió el modelo, Alba lo dice y pide revisarla. `BUNKER_LLM_RESPALDO=0` deja solo las reglas.
-- **Aquí se le pide un documento.** Si el gerente escribe la misma pregunta sin decirlo, Alba puede contestar con sus avisos o su cálculo: pasó en 12 de 26 propias y 5 de 6 ajenas, de las obras que ve en la demo (`--conversar`). Para ver el papel conviene preguntar «¿qué dice el contrato sobre…?» o «¿de dónde salió ese dato?».
+- **Aquí se le pide un documento.** Si el gerente escribe la misma pregunta sin decirlo, Alba puede contestar con sus avisos o su cálculo: pasó en 11 de 26 propias y 5 de 6 ajenas, de las obras que ve en la demo (`--conversar`). Para ver el papel conviene preguntar «¿qué dice el contrato sobre…?» o «¿de dónde salió ese dato?».
 - **Después de la comparación de más abajo se corrigieron documentos** para que calcen con los datos: totales recibidos en dos guías, avance de pisos y sellos en el libro de obra, y la multa y las terminaciones del Edificio Norte. Al repetirla, los aciertos de cada forma no cambian.
 
 ## Cómo cuida los documentos

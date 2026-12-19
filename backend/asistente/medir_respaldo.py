@@ -2,7 +2,7 @@
 
   python backend/asistente/medir_respaldo.py propias.txt            solo reglas, y con el modelo si está BUNKER_LLM_URL
   python backend/asistente/medir_respaldo.py ajenas.txt --detalle   además, cada respuesta
-  python backend/asistente/medir_respaldo.py propias.txt --conversar   la misma pregunta escrita a Alba, sin decirle que busque un documento. Solo las obras que ella ve
+  python backend/asistente/medir_respaldo.py propias.txt --conversar   la misma pregunta escrita a Alba, con la obra y sin decirle que busque un documento. Solo las obras que ella ve
 
 Cuenta qué documento cita, no si la respuesta le sirve a una persona: eso lo tiene que corregir alguien.
 """
@@ -48,7 +48,7 @@ def medir(b, archivo, detalle, conversar):
         if conversar:
             if empresa != b.empresa or obra == "bodegas-sur":
                 continue
-            m = b.decir(f"En el {NOMBRES[obra]}, {texto[0].lower()}{texto[1:]}" if obra != "edificio" else texto)
+            m = b.decir(f"En el {NOMBRES[obra]}, {texto[0].lower()}{texto[1:]}")
             dicho, tarjeta = m["texto"], m["tarjeta"]
         else:
             v = Vecinos(b.llave(empresa), empresa)
