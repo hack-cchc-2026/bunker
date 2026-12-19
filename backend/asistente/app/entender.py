@@ -6,6 +6,7 @@ import json
 import os
 import re
 import unicodedata
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -219,6 +220,16 @@ def por_reglas(texto):
 
 def tema_de(texto):
     return por_reglas(texto) or _con_modelo(texto)
+
+
+def como(texto, tema):
+    """Quién eligió el tema, para mostrarlo: las reglas, el modelo o nadie."""
+    if por_reglas(texto):
+        return "reglas"
+    url = os.environ.get("BUNKER_LLM_URL")
+    if not url:
+        return "nadie"
+    return ("ia_local" if urlsplit(url).hostname in ("127.0.0.1", "localhost", "::1") else "ia") if tema else "nadie_ni_ia"
 
 
 def temas_fuera(texto, tema):

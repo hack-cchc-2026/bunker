@@ -16,12 +16,14 @@ class Asistente:
         self.m, self.tenant, self.v, self.informe = memoria, tenant, vecinos, informe
         self.e = memoria.estado(tenant)
         self.fija, self.otras, self.cosa = None, [], None  # solo de este mensaje
+        self.dijo, self.paso = None, {"como": "reglas", "tema": "seguimiento"}  # para el registro: lo que dijo y cómo entendió
 
     def _decir(self, texto, tarjeta=None):
         m = self.m.anotar(self.tenant, "asistente", texto, tarjeta)
         if self.e["pendiente"]:
             self.e["pendiente"]["mensaje"] = m["id"]  # el «sí» vale solo para esta pregunta
         self.m.guardar(self.tenant, self.e)
+        self.dijo = m
         return m
 
     def ponerse_al_dia(self):
@@ -35,7 +37,8 @@ class Asistente:
             return
         self.e["sin_conexion"] = False
         finanzas = {}
-        for o in {a["obra_id"] for a in dominio.abiertos(avisos)}:
+        callar = dominio.saludo(avisos, set(self.e["contadas"]), {}) is None  # la pantalla pregunta seguido: sin novedad no se recalcula nada
+        for o in () if callar else {a["obra_id"] for a in dominio.abiertos(avisos)}:
             if any(dominio.firma(a) not in self.e["contadas"] and a["severidad"] == "critica" for a in avisos if a["obra_id"] == o):
                 try:
                     finanzas[o] = self.v.financiamiento(o, {})
@@ -75,6 +78,7 @@ class Asistente:
                 return "Esa pregunta ya no está vigente: la conversación siguió en otra parte. No registré nada.", None
         if self.e["pendiente"]:
             if (r := self._seguir_decision(texto)) is not None:
+                self.paso["tema"] = "decision"
                 return r
         elif ofrece and entender.acepta(texto):
             return self._financiamiento(ofrece[1], sigue=True) if isinstance(ofrece, list) else self._tema(ofrece, texto, sigue=True)
@@ -83,14 +87,17 @@ class Asistente:
         elif entender.es_si(texto) and not entender.es_orden(texto):
             return "No hay nada esperando tu confirmación.", None
         tema = entender.tema_de(texto)
+        self.paso = {"como": entender.como(texto, tema), "tema": tema}
         if tema in ("aprobar", "rechazar", "esperar", "saludo", "borradores"):
             return self._tema(tema, texto)
         if tema in ("obra", "detalle", "macro") and entender.supone(entender.normal(texto)):
             return f"Ese cambio todavía no lo sé calcular. {entender.NO_APLICO.split('. ')[1]}", None
         if tema is None and (nueva := self._misma_pregunta(texto)):
+            self.paso = {"como": "reglas", "tema": "seguimiento"}
             return nueva
         if tema in (None, "obra", "explicar") or (tema == "financiamiento" and not re.search("factoring|banco", entender.normal(texto))):
             if cosas := entender.cosas_de(texto, self.v.avisos()):
+                self.paso = {"como": "reglas" if tema is None else self.paso["como"], "tema": "cosa"}
                 tema, self.cosa = "cosa", cosas[0]
         respuesta, tarjeta = self._tema(tema, texto)
         self.e["previa"] = [tema, texto]

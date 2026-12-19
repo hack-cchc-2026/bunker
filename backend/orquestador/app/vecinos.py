@@ -1,6 +1,7 @@
 """Adaptador: cómo habla el orquestador con los demás servicios. Cada llamada a un agente abre y cierra su propio permiso."""
 import json
 import os
+import time
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -19,6 +20,15 @@ def variable(agente, que):
 class Vecinos:
     def __init__(self, tenant, obra):
         self.tenant, self.obra, self.tipo_obra = tenant, obra, None
+        self.tiempos = {}  # quién -> [(inicio, fin)], para el registro
+
+    @contextmanager
+    def _medir(self, quien):
+        inicio = time.time()
+        try:
+            yield
+        finally:
+            self.tiempos.setdefault(quien, []).append((inicio, time.time()))
 
     @staticmethod
     def conectados():
@@ -65,7 +75,8 @@ class Vecinos:
 
     def correr(self, nombre, disparador):
         """Una salida que no cumple el contrato se rechaza entera: no se corrige sola."""
-        run_id, r = self._agente(nombre, "/run", disparador=disparador)
+        with self._medir(nombre):
+            run_id, r = self._agente(nombre, "/run", disparador=disparador)
         try:
             s = Salida.model_validate(r)
         except ValidationError:
@@ -75,13 +86,14 @@ class Vecinos:
         return s
 
     def proyectar(self, costo_clp=0, dias_atraso=0):
-        return self._agente("caja", "/v1/proyectar", costo_clp=costo_clp, dias_atraso=dias_atraso)[1]
+        with self._medir("meta"):
+            return self._agente("caja", "/v1/proyectar", costo_clp=costo_clp, dias_atraso=dias_atraso)[1]
 
     def financiamiento(self, **cambios):
         return self._agente("financiamiento", "/v1/comparar", **cambios)[1]
 
     def contrastar(self, hallazgo):
-        with self._permiso("supervisor") as (run_id, permiso):
+        with self._medir("supervisor"), self._permiso("supervisor") as (run_id, permiso):
             r = llamar("POST", os.environ["BUNKER_SUPERVISOR_URL"] + "/v1/contrastar", "supervisor", permiso=permiso,
                        llave=os.environ["BUNKER_SUPERVISOR_LLAVE"],
                        cuerpo={"run_id": run_id, "hallazgo_id": hallazgo.id, "evidencia": [e.model_dump(mode="json") for e in hallazgo.evidencia]})
@@ -113,5 +125,6 @@ class Vecinos:
                       cuerpo={"tenant_id": self.tenant, "obra_id": self.obra, "ahora": ahora.isoformat()})["escalados"]
 
     def avisar(self, aviso):
-        return llamar("POST", os.environ["BUNKER_NOTIFICACIONES_URL"] + "/v1/avisos", "notificaciones",
-                      reintentos=2, cuerpo=aviso.model_dump(mode="json"), llave=os.environ["BUNKER_NOTIFICACIONES_LLAVE"])
+        with self._medir("notificaciones"):
+            return llamar("POST", os.environ["BUNKER_NOTIFICACIONES_URL"] + "/v1/avisos", "notificaciones",
+                          reintentos=2, cuerpo=aviso.model_dump(mode="json"), llave=os.environ["BUNKER_NOTIFICACIONES_LLAVE"])
