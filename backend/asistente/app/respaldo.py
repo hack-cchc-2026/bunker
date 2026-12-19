@@ -288,6 +288,8 @@ class Respaldo:
         return self.cerrar(r, obra)
 
     def cerrar(self, r, obra):
+        if self.citas and obra["nombre"] not in r:  # una cita siempre dice de qué obra es
+            r = f"En {obra['nombre']}: {r}"
         partes = [r, *dict.fromkeys(self.notas)]
         if self.citas and not self.a.e.get("inventados"):
             self.a.e["inventados"] = True

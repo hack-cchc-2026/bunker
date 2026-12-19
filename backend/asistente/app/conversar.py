@@ -87,6 +87,11 @@ class Asistente:
             return r
         elif entender.es_si(texto) and not entender.es_orden(texto):
             return "No hay nada esperando tu confirmación.", None
+        if entender.obras_dichas(texto) or len(texto.split()) <= 8:
+            suyas, _ = entender.obras_de(texto, self.v.semaforo())
+            if len(suyas) == 1 and entender.solo_nombra(texto, suyas[0]["nombre"]):
+                self.paso["tema"], self.e["previa"], self.e["ajeno"], self.e["cambios"] = "obra", ["obra", texto], None, {}
+                return self._tema("obra", texto)
         r = respaldo.contestar(self, texto)
         busco = modelo.usado.get()  # si el modelo ayudó a buscar en los documentos, aunque no haya encontrado nada
         if r:
