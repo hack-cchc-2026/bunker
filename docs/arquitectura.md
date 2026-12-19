@@ -18,6 +18,9 @@ flowchart LR
   P -->|aprueba o rechaza| G[Gerente de finanzas]
   G -->|envía el mensaje y anota la respuesta| K
   K -->|aceptaron| B[(Postgres<br/>proyección nueva)]
+  H[Persona que habla] -->|micrófono| A[Alba, avatar de voz<br/>reconoce una lista cerrada de señales]
+  A -->|muestra, elige opciones y pide calcular| P
+  P -->|cifras ya calculadas| A
 ```
 
 ## Las cinco preguntas del desafío
@@ -41,6 +44,15 @@ flowchart LR
 | Modelo abierto en servidor propio | Las finanzas de la obra no salen a un tercero, y no hay costo por consulta | Un modelo externo. Se puede cambiar con tres variables |
 | Aprobar no cambia la caja | La proyección cambia solo cuando la contraparte acepta | Dar por hecho lo que aún no se acuerda |
 
+## Alba, el avatar que mueve la pantalla
+Alba es una capa sobre la pantalla, no un tercer agente de caja. Mientras la persona habla, la pantalla cambia:
+
+1. El navegador pasa la voz a texto.
+2. El código busca señales conocidas. «Pagará a 75 días» pide el cálculo; «pagar más tarde a los contratistas» elige esa opción y redibuja las dos cajas.
+3. Si la nombran («Alba, ¿qué me recomiendas?»), contesta en voz alta. Si las reglas no entienden la pregunta, la IA local elige una acción de una lista cerrada.
+
+Las cifras que dice salen de la API. Alba no aprueba, no rechaza y no anota respuestas: eso lo hace una persona. Si falla, la pantalla funciona igual sin ella. Más detalle en [alba/](../alba/README.md).
+
 ## Cómo se elige la recomendación
 1. Se descarta lo que deja sin caja a la constructora o al contratista.
 2. De lo que queda, gana la opción de menor costo.
@@ -58,6 +70,7 @@ El modelo no participa en esa elección. Por eso se puede explicar paso a paso, 
 | Dos personas deciden a la vez | Vale la primera; la segunda recibe un error claro |
 
 ## Límites de hoy
+- Alba reconoce las frases del guion y otras parecidas. En Chrome, el audio del micrófono se procesa en Google; la voz de ElevenLabs es opcional y también es externa.
 - El correo se pega o llega por la API. Falta conectar una casilla, el banco o el ERP.
 - El edificio de la demo es ficticio. La tasa de la línea de crédito y el alza de los materiales son supuestos.
 - El control del texto de la IA es una lista de palabras: reduce el riesgo, no lo elimina. Por eso lo lee una persona.
