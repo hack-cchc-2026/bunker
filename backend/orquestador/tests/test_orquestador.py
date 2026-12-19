@@ -98,13 +98,31 @@ class Orquestador(unittest.TestCase):
     def test_avisa_cuando_lo_confirmado_rompe_la_meta(self):
         v = Falsos({"a": [hallazgo("a", impacto=40, costo=40)], "b": [hallazgo("b", impacto=20, costo=20)]})
         self.assertFalse(revisar_obra(v)["meta"]["cumple"])
+        self.assertTrue(v.avisos["meta/caja"].requiere_decision)  # el agente de caja no avisó: es la única alerta
+        v = Falsos({"a": [hallazgo("a", costo=60)], "caja": [hallazgo("caja")]})
+        revisar_obra(v)
         self.assertFalse(v.avisos["meta/caja"].requiere_decision)  # informa: se decide en cada aviso
         self.assertEqual(v.avisos["meta/caja"].severidad, "critica")
 
-    def test_lo_contradicho_no_entra_a_la_caja(self):
-        v = Falsos({"a": [hallazgo("a", impacto=90, costo=90)]}, {"a/1": "contradicha"})
-        self.assertTrue(revisar_obra(v)["meta"]["cumple"])
-        self.assertIn("a/1", v.avisos)
+    def test_lo_que_esta_en_duda_cuenta_y_se_dice(self):
+        for duda in ("contradicha", "sin_contraste"):
+            v = Falsos({"a": [hallazgo("a", impacto=90, costo=90)]}, {"a/1": duda})
+            m = revisar_obra(v)["meta"]
+            self.assertEqual((m["cumple"], m["peor_saldo_clp"], m["confirmado_clp"], m["en_duda"]), (False, -40, 50, ["a/1"]))
+            self.assertIn("Solo con lo confirmado quedaría en $50", v.avisos["meta/caja"].texto)
+
+    def test_sin_supervisor_la_caja_no_mejora_ni_se_cierra_el_aviso(self):
+        v = Falsos({"a": [hallazgo("a", impacto=90, costo=90)]}, {"a/1": FallaVecino("supervisor", "cayó")})
+        r = revisar_obra(v)
+        self.assertEqual((r["meta"]["cumple"], set(r["sin_revisar"]), v.revisados), (False, {"supervisor"}, ["a"]))
+
+    def test_un_respaldo_muy_largo_no_bota_los_avisos(self):
+        class Largo(Falsos):
+            def contrastar(self, h):
+                return Veredicto(hallazgo_id=h.id, resultado="confirmada", detalle="x" * 5000)
+        v = Largo({"a": [hallazgo("a")]})
+        revisar_obra(v)
+        self.assertEqual(len(v.avisos["a/1"].respaldo), 1000)
 
     def test_si_uno_falla_los_demas_siguen_y_se_dice_cual(self):
         v = Falsos({"a": FallaVecino("agente a", "no respondió a tiempo"), "b": [hallazgo("b", severidad="media")], "c": "sin_datos", "d": "sin_cambios"})

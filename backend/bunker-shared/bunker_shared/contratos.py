@@ -5,7 +5,7 @@ Quitar o cambiar un campo exige otra VERSION. Los campos nuevos son opcionales.
 from datetime import date, datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
 VERSION = "1.0"
 Agente = Annotated[str, Field(pattern=r"^[a-z][a-z_]{0,39}$")]  # la lista vive en orquestador/agentes.json: sumar uno no cambia el contrato
@@ -84,7 +84,7 @@ class Salida(Base):
     agente: Agente
     run_id: str
     estado: Literal["ok", "sin_cambios", "sin_datos", "error"]
-    datos_al: datetime | None = None  # con qué versión de los datos se calculó
+    datos_al: AwareDatetime | None = None  # con qué versión de los datos se calculó. Siempre con zona horaria
     hallazgos: list[Hallazgo] = Field(default_factory=list)
     mensaje: str | None = None
 
@@ -129,7 +129,7 @@ class Aviso(Base):
     motivo: str = Field(default="", max_length=400)  # por qué llega a esta persona
     respaldo: str = Field(default="", max_length=1000)  # qué encontró el supervisor
     requiere_decision: bool
-    datos_al: datetime | None = None  # de cuándo son los datos con que se calculó
+    datos_al: AwareDatetime | None = None  # de cuándo son los datos con que se calculó
 
 
 def severidad_por_monto(clp):

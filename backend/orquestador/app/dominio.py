@@ -69,24 +69,29 @@ def revisar_obra(vecinos, disparador="diario"):
         hallazgos += r.hallazgos
         datos_al[nombre] = r.datos_al
 
-    filas, confirmados = [], []
+    filas, confirmados, dudosos = [], [], []
     for h, v in _a_la_vez(vecinos.contrastar, hallazgos):
         v = v if isinstance(v, Veredicto) else None
         decision, motivo = decidir(h, v, vecinos.deriva_siempre())
         if v and v.resultado == "confirmada":
             confirmados.append(h)
+        else:
+            dudosos.append(h)
+            if v is None:
+                sin_revisar["supervisor"] = "No alcanzó a contrastar todos los avisos"
         filas.append({"hallazgo": h, "veredicto": v, "decision": decision, "motivo": motivo})
 
-    efecto, meta = juntar(confirmados), None
+    # La meta se mide con todo, también con lo que está en duda: si se dejara fuera en silencio, la caja se vería mejor de lo que está.
+    efecto, con_dudas, meta = juntar(confirmados), juntar(confirmados + dudosos), None
     try:
-        sola, mejor, meta = vecinos.proyectar(), vecinos.proyectar(**efecto["mejor"]), vecinos.proyectar(**efecto["peor"])
-        meta["empeora_clp"] = sola["peor_saldo_clp"] - meta["peor_saldo_clp"]
-        meta["mejor_caso_clp"] = mejor["peor_saldo_clp"]
+        sola, mejor, seguro, meta = (vecinos.proyectar(**e) for e in ({}, efecto["mejor"], efecto["peor"], con_dudas["peor"]))
+        meta |= {"empeora_clp": sola["peor_saldo_clp"] - meta["peor_saldo_clp"], "mejor_caso_clp": mejor["peor_saldo_clp"],
+                 "confirmado_clp": seguro["peor_saldo_clp"], "en_duda": [h.id for h in dudosos]}
     except (FallaVecino, KeyError):
         meta = None
         sin_revisar.setdefault("caja", "No se pudo proyectar la caja")
 
-    avisos = armar_avisos(vecinos.tenant, vecinos.obra, filas, meta, sin_revisar, len(efecto["sin_cuantificar"]), datos_al)
+    avisos = armar_avisos(vecinos.tenant, vecinos.obra, filas, meta, sin_revisar, len(con_dudas["sin_cuantificar"]), datos_al)
     entregas = [{"clave": a.clave, "estado": "no_entregado" if isinstance(r, FallaVecino) else r["estado"]}
                 for a, r in _a_la_vez(vecinos.avisar, avisos)]
     # Un problema que ya no aparece se cierra solo, pero únicamente si su agente alcanzó a revisar.
@@ -96,7 +101,7 @@ def revisar_obra(vecinos, disparador="diario"):
     except FallaVecino:
         cerrados = []
     return {"obra_id": vecinos.obra, "cerrados": cerrados, "agentes": estados, "sin_conectar": vecinos.sin_conectar(), "sin_revisar": sin_revisar,
-            "hallazgos": filas, "efecto_conjunto": efecto, "meta": meta, "avisos": entregas}
+            "hallazgos": filas, "efecto_conjunto": efecto, "efecto_con_dudas": con_dudas, "meta": meta, "avisos": entregas}
 
 
 def armar_avisos(tenant, obra, filas, meta, sin_revisar, sin_cifra, datos_al):
@@ -106,17 +111,20 @@ def armar_avisos(tenant, obra, filas, meta, sin_revisar, sin_cifra, datos_al):
         h, v = f["hallazgo"], f["veredicto"]
         avisos.append(nuevo(h.id, severidad="media" if v and v.resultado == "contradicha" and h.severidad == "baja" else h.severidad,
                             para=h.decide, titulo=h.titulo, texto=h.accion_recomendada, motivo=f["motivo"],
-                            respaldo=v.detalle if v else "Sin revisar por el supervisor", requiere_decision=f["decision"] == "escalar", datos_al=datos_al.get(h.causa)))
+                            respaldo=v.detalle[:1000] if v else "Sin revisar por el supervisor", requiere_decision=f["decision"] == "escalar", datos_al=datos_al.get(h.causa)))
     if meta and not meta["cumple"] and meta["empeora_clp"] > 0:
-        extra = ""
-        if meta["mejor_caso_clp"] != meta["peor_saldo_clp"]:
+        dudas = meta["confirmado_clp"] != meta["peor_saldo_clp"]
+        extra = f" Cuenta también lo que está en duda. Solo con lo confirmado quedaría en {pesos(meta['confirmado_clp'])}." if dudas else ""
+        if not dudas and meta["mejor_caso_clp"] != meta["peor_saldo_clp"]:
             extra += f" Si algunos son el mismo problema o corren a la vez, quedaría en {pesos(meta['mejor_caso_clp'])}."
         if sin_cifra:
             extra += f" No incluye {sin_cifra} {'aviso' if sin_cifra == 1 else 'avisos'} sin cifra completa: podría ser peor."
-        avisos.append(nuevo("meta/caja", severidad="critica", para="Gerente de finanzas", requiere_decision=False, datos_al=min(filter(None, datos_al.values()), default=None),
-                            titulo="Los problemas de la obra empeoran la falta de caja",
-                            texto=f"Si todo lo confirmado se suma, la caja cruza la línea roja en {mes(meta['cruza_en'])} y el peor mes queda en "
-                                  f"{pesos(meta['peor_saldo_clp'])}, {pesos(meta['empeora_clp'])} menos que sin estos problemas.{extra} Este aviso informa: se resuelve decidiendo los demás avisos de la obra."))
+        ya_avisada = any(f["hallazgo"].causa == "caja" for f in filas)  # si el agente de caja no avisó, esta es la única alerta: pide decisión
+        extra += " Este aviso informa: se resuelve decidiendo los demás avisos de la obra." if ya_avisada else " Conviene revisar hoy el plan de caja con gerencia."
+        avisos.append(nuevo("meta/caja", severidad="critica", para="Gerente de finanzas", requiere_decision=not ya_avisada, datos_al=min(filter(None, datos_al.values()), default=None),
+                            titulo="Los problemas de la obra empeoran la falta de caja" if ya_avisada else "Los problemas de la obra dejan sin caja",
+                            texto=f"Con los problemas encontrados, la caja cruza la línea roja en {mes(meta['cruza_en'])} y el peor mes queda en "
+                                  f"{pesos(meta['peor_saldo_clp'])}, {pesos(meta['empeora_clp'])} menos que sin estos problemas.{extra}"))
     if sin_revisar:
         avisos.append(nuevo("meta/sin_revisar", severidad="critica" if "caja" in sin_revisar else "media", para="Administrador de obra",
                             requiere_decision=False, titulo="Quedó una parte sin revisar: " + ", ".join(sorted(sin_revisar)),

@@ -48,7 +48,7 @@ class Backend:
         return self._empresa[empresa]
 
     def _entorno(self, nombre):
-        """Cada proceso recibe solo las llaves y direcciones que usa. Un agente no conoce a los otros agentes."""
+        """De Bunker, cada proceso recibe solo las llaves y direcciones que usa. Un agente no conoce a los otros agentes."""
         e = {k: v for k, v in os.environ.items() if not k.startswith("BUNKER_")}
         e["PYTHONPATH"] = str(AQUI / "bunker-shared")
         e["PYTHONDONTWRITEBYTECODE"] = "1"

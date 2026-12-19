@@ -68,7 +68,7 @@
     "severidad": "critica",
     "para": "Gerente de finanzas",
     "titulo": "Los problemas de la obra empeoran la falta de caja",
-    "texto": "Si todo lo confirmado se suma, la caja cruza la línea roja en enero de 2027 y el peor mes queda en −$350.400.000, $35.500.000 menos que sin estos problemas. Si algunos son el mismo problema o corren a la vez, quedaría en −$337.100.000. No incluye 2 avisos sin cifra completa: podría ser peor. Este aviso informa: se resuelve decidiendo los demás avisos de la obra.",
+    "texto": "Con los problemas encontrados, la caja cruza la línea roja en enero de 2027 y el peor mes queda en −$350.400.000, $35.500.000 menos que sin estos problemas. Si algunos son el mismo problema o corren a la vez, quedaría en −$337.100.000. No incluye 3 avisos sin cifra completa: podría ser peor. Este aviso informa: se resuelve decidiendo los demás avisos de la obra.",
     "motivo": "",
     "respaldo": "",
     "requiere_decision": false,
@@ -371,7 +371,7 @@
      "requiere_decision": false,
      "respaldo": "",
      "severidad": "critica",
-     "texto": "Si todo lo confirmado se suma, la caja cruza la línea roja en enero de 2027 y el peor mes queda en −$350.400.000, $35.500.000 menos que sin estos problemas. Si algunos son el mismo problema o corren a la vez, quedaría en −$337.100.000. No incluye 2 avisos sin cifra completa: podría ser peor. Este aviso informa: se resuelve decidiendo los demás avisos de la obra.",
+     "texto": "Con los problemas encontrados, la caja cruza la línea roja en enero de 2027 y el peor mes queda en −$350.400.000, $35.500.000 menos que sin estos problemas. Si algunos son el mismo problema o corren a la vez, quedaría en −$337.100.000. No incluye 3 avisos sin cifra completa: podría ser peor. Este aviso informa: se resuelve decidiendo los demás avisos de la obra.",
      "titulo": "Los problemas de la obra empeoran la falta de caja"
     }
    },

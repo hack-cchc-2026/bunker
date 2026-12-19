@@ -30,8 +30,9 @@ def revisar(datos):
     if m["cumple"]:
         return []
     falta = m["linea_roja_clp"] - m["peor_saldo_clp"]
-    accion = "Ninguna salida alcanza por sí sola: revisar el caso con gerencia"
+    accion = "El pago no viene atrasado: la falta tiene otra causa. Revisar el plan de caja con gerencia"
     if pago["dias_avisados"] > pago["dias_pactados"]:
+        accion = "Ninguna salida alcanza por sí sola: revisar el caso con gerencia"
         contratista = datos.get("contratista")
         salida = motor.recomendar(motor.preparar(datos["proyecto"]), contratista and motor.preparar(contratista),
                                   pago["dias_pactados"], pago["dias_avisados"])

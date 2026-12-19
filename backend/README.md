@@ -38,7 +38,7 @@ Usa las dependencias de `requirements.txt`. No usa Postgres.
 ## Cómo se relaciona con la demo
 - **Vigía y Consejero** son los agentes de la demo: siguen un solo problema, el atraso del pago, de principio a fin.
 - **Los cuatro de aquí** miran más causas, cada uno la suya. `agente-caja` usa el mismo cálculo y la misma comparación de salidas que la demo.
-- **Por qué hay dos cifras:** por el atraso del pago faltan $314,9 millones, los 315 de la demo. Si se suman el material sin explicar y hasta 13 días de atraso, faltarían $350,4 millones. Podría ser más: dos avisos todavía no tienen cifra completa.
+- **Por qué hay dos cifras:** por el atraso del pago faltan $314,9 millones, los 315 de la demo. Si se suman el material sin explicar y hasta 13 días de atraso, faltarían $350,4 millones. Podría ser más: tres avisos todavía no tienen cifra completa.
 
 ## Reglas
 1. **El código calcula y decide.** Hoy ningún servicio de esta carpeta llama a un modelo. Si un agente usa IA para leer un documento, el código comprueba lo leído y los montos salen del código.
@@ -68,6 +68,11 @@ Si no está en `orquestador/agentes.json`, se agrega ahí. `levantar.py` lo cone
 ## Límites conocidos
 - Los datos son inventados y están en JSON. Falta el adaptador a Postgres con separación por empresa en la propia base.
 - Los permisos viven en memoria: si `datos` se reinicia, la corrida se repite.
+- **El supervisor contrasta solo lo que un agente avisó.** Si el dato viene mal y el agente no ve un problema, nadie lo compara con la segunda fuente.
+- El plazo pactado que usa `agente-caja` no se compara todavía con el que leyó `agente-contratos`.
+- Los avisos muestran de cuándo son los datos, pero un archivo viejo no se rechaza.
+- La salida recomendada se compara contra quedarse sin caja, no contra una línea roja más alta.
+- Un aviso aprobado vuelve a pedir decisión si cambia, aunque sea solo un día más de atraso.
 - No hay reloj: alguien tiene que llamar a `POST /v1/revisar`.
 - Quien aprueba escribe su cargo. Falta unirlo con las cuentas de la API.
 - Las reglas de severidad y de 2 % de tolerancia son supuestos del equipo.

@@ -98,6 +98,10 @@ class Borde(unittest.TestCase):
         self.tema["datos"] = None
         self.assertEqual(self.run_().json()["estado"], "sin_datos")
 
+    def test_una_fecha_sin_zona_horaria_es_error_y_no_bota_a_los_demas(self):
+        self.tema["actualizado"] = "2026-12-19T09:00:00"
+        self.assertEqual(self.run_().json()["estado"], "error")
+
     def test_falla_sin_mostrar_el_dato(self):
         def rota(_):
             raise ValueError("dato secreto")
