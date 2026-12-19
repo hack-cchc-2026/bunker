@@ -18,7 +18,7 @@ const enCifras = t => t.replace(EN_LETRAS, (todo, cien, decena, y, numero, unida
 
 // Cifras que no son un plazo de pago: «estado de pago 10», «14 de febrero», «50%», «1.500 millones», «la obra dura 18 meses».
 const NO_ES_PLAZO = [
-  /\b(estados? de pago|ep|mes|lunes|martes|miercoles|jueves|viernes|sabado|domingo)( numero| n)? \d+\b/g, /\$ ?\d+/g, /\bel \d+\b(?! dias)/g,
+  /\b(ep|mes|lunes|martes|miercoles|jueves|viernes|sabado|domingo)( numero| n)? \d+\b/g, /\$ ?\d+/g, /\bel \d+\b(?! dias)/g,
   /\b\d+ ?(%|(por ciento|de (enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)|mil|millon(es)?|pesos|uf|estados|departamentos|semanas|horas|anos|cuotas|opciones|personas|trabajadores|empresas|obras)\b)/g,
   /\b((plazo|duracion) (de la|del|de) (obra|edificio|proyecto|construccion)|(obra|edificio|proyecto|construccion) (se )?(dura|durara|demora|termina)) ((?!pag)\w+ ){0,3}?\d+ (dias|mes(es)?)\b/g,
 ];
@@ -29,14 +29,15 @@ const ANTERIOR = [
   /\bde <(\w+)> (?:(?:paso|pasan|pasaron|pasamos|subio|subieron) )?a (?=(?:los )?<)/g,
   /\b(?:hace|proximos|siguientes|ultimos|faltan?|quedan?|llev\w+) <(\w+)>/g,
 ];
-// «15 días más tarde» es cuánto se atrasan, no el plazo: el total lo dice la persona.
-const RELATIVO = [/<(\w+)> (?:mas tarde|despues|de (?:retraso|atraso|demora))\b/g, /\b(?:retraso|atraso|demora) de <(\w+)>/g, /\b(?:atras|retras|demor)\w+ (?:\w+ )?<(\w+)> mas\b/g];
+// «15 días más tarde» es cuánto se atrasan, no el plazo: el total lo dice la persona. «75 días después de la factura» sí es el plazo.
+const RELATIVO = [/<(\w+)> (?:mas tarde|despues(?! del? (?:la |el |cada |emitir |presentar )*(?:factura|estado|aprob|entrega))|de (?:retraso|atraso|demora))\b/g, /\b(?:retraso|atraso|demora) de <(\w+)>/g, /\b(?:atras|retras|demor)\w+ (?:\w+ )?<(\w+)> mas\b/g];
 // «A 75 días, perdón, 60»: la cifra de antes se corrige solo si después viene otra.
 const CORREGIDO = [/<(\w+)>[ ,.;]*(?:perdon|digo|mentira|corrijo|mejor dicho|me equivoque|no ?[,.;]|no mejor)(?=.*<)/g, /\bdij(?:e|o|eron) (?:que )?(?:a |son )?<(\w+)>(?=.* pero .*<)/g];
 
 /** Los plazos de pago que quedan en la frase, sin repetir; si nombró alguno, y si dijo cuánto se atrasan. Más de uno: hay que preguntar. */
 function leerPlazos(texto) {
   let t = enCifras(plano(texto).replace(/(\d)\.(?=\d{3}\b)/g, '$1').replace(/[¿?¡!«»"():]/g, ' ').replace(/ +/g, ' '));
+  t = t.replace(/\b(estados? de pago)( numero| n)? \d+\b/g, '$1');
   for (const r of NO_ES_PLAZO) t = t.replace(r, ' ');
   t = t.replace(/\b(?:(\d{1,2}|un) )?mes(?:es)?( y medio)?(?: y (\d{1,2}) dias)?\b/g, (m, n, medio, d) => !n && !medio ? m : `<${(n && n !== 'un' ? Number(n) : 1) * 30 + (medio ? 15 : 0) + Number(d ?? 0)}m>`)
     .replace(/(?<![\w<.,])(\d{1,3}) dias?\b/g, '<$1>').replace(/(?<![\w<.,])(\d{2,3})(?![\w>%]|[.,]\d)/g, '<$1s>').replace(/ +/g, ' ');

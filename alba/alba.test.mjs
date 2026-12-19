@@ -140,6 +140,8 @@ test('si dicen cuánto se atrasan, pregunta el plazo total', () => {
   for (const f of ['pagan 15 días más tarde', 'pagan con 20 días de retraso', 'un atraso de 45 días', 'se atrasan 15 días más', 'pagan con dos meses de atraso']) assert.deepEqual(G.entender(f), {accion: 'dudar', plazos: []}, f);
   assert.match(G.FRASES.dudar([]), /¿A cuántos días te van a pagar, en total\?/);
   assert.deepEqual(G.entender('pagan 45 días más tarde, o sea a 75 días'), {accion: 'atraso', dias: 75});
+  for (const [f, n] of [['pagan a 75 días después del estado de pago', 75], ['pagan a 75 días después del estado de pago 10', 75], ['pagan 75 días después de la factura', 75], ['pagan a 60 días después de facturar', 60]]) assert.deepEqual(G.entender(f), {accion: 'atraso', dias: n}, f);
+  assert.deepEqual(G.entender('pagan 15 días después'), {accion: 'dudar', plazos: []});
   for (const f of ['faltan 5 días para que paguen', 'llevo 20 días esperando el pago']) assert.notEqual(G.entender(f)?.accion, 'atraso', f);
 });
 test('entiende en letras todos los plazos hasta 199 días', () => {
