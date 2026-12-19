@@ -1,9 +1,9 @@
 // Centro de mando: dibuja a Alba y cuenta lo que hizo. Cada paso sale de lo que guardaron las API; no hay pasos de adorno.
-const BASE = `http://${location.hostname}`, OBRA = encodeURIComponent(new URLSearchParams(location.search).get('obra') || 'edificio-t3-constructora');
+import {API, AGENTES, OBRA as ID, pedir as leer} from './sesion.js';
+const OBRA = encodeURIComponent(ID);
 const $ = s => document.querySelector(s), quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
 const plata = n => `$${Math.abs(Math.round(n)).toLocaleString('es-CL')} millones`;
-const leer = u => fetch(u).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
 const DESTINO = {calendario: 'la inmobiliaria', traspaso: 'los contratistas', compra: 'el proveedor', linea: 'el banco'};
 
 // --- Lo que hizo ---
@@ -37,7 +37,7 @@ new ResizeObserver(() => { const h = $('#hizo'); h.scrollTop = h.scrollHeight; }
 let visto = '', turno = 0;
 async function contar() {
   const n = ++turno;
-  const [avisos, caja, cobros] = await Promise.all([leer(`${BASE}:19007/avisos?proyecto=${OBRA}`), leer(`${BASE}:19005/proyectos/${OBRA}/caja`), leer(`${BASE}:19007/proyectos/${OBRA}/cobros`).catch(() => [])]);
+  const [avisos, caja, cobros] = await Promise.all([leer(`${AGENTES}/avisos?proyecto=${OBRA}`), leer(`${API}/proyectos/${OBRA}/caja`), leer(`${AGENTES}/proyectos/${OBRA}/cobros`).catch(() => [])]);
   if (n !== turno) return;
   const a = avisos.find(x => x.propuesta?.agente === 'consejero'), l = pasos(a, caja, cobros.find(x => !x.pagado)), clave = JSON.stringify(l);
   if (clave === visto) return quitarAhora();
@@ -91,5 +91,4 @@ function dibujar(ms) {
 if (quieto) { dibujar(0); for (const s of ['#alba', '#consejo']) new MutationObserver(() => dibujar(performance.now())).observe($(s), {childList: true, attributes: true}); addEventListener('resize', () => dibujar(performance.now())); }
 else requestAnimationFrame(dibujar);
 contar().catch(() => {}); estado();
-// Al pasar de una pantalla a la otra se sigue en la misma obra
-document.querySelectorAll('nav a[href="planilla.html"]').forEach(a => { a.href += location.search; });
+

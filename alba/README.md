@@ -28,6 +28,20 @@ El navegador habla solo con este servidor (`reenvio.py`): `/api/caja/*` va a la 
 - Con `BUNKER_LOGIN=1`, la voz y `/api/entender` también piden sesión. Si la API no responde, no pasa nadie.
 - `BUNKER_CAJA_URL` y `BUNKER_AGENTES_URL` dicen dónde están los servicios (por defecto, 127.0.0.1:19005 y 19007).
 
+## Conversar por voz (T106)
+Botón «Conversar con Alba», solo con login. Un agente de ElevenLabs escucha y habla; las cifras las pide el navegador a Bunker con la sesión de la persona.
+
+1. `POST /api/voz/sesion` (`conversacion.py`) revisa la sesión y devuelve una conexión firmada que vence a los 15 minutos. La llave no sale del servidor. Máximo 20 por persona cada 10 minutos.
+2. El navegador se conecta directo a ElevenLabs (`pantalla/alba-llamada.js`).
+3. Cuando Alba necesita un dato, llama a una de cinco herramientas (`pantalla/alba-herramientas.js`): `ver_obras`, `ver_caja`, `simular_atraso`, `ver_opciones` y `mostrar`. Ninguna aprueba, envía ni paga.
+
+- **El permiso lo pone el servidor,** no las instrucciones de Alba: una obra ajena responde 403 y ella dice «no tienes acceso a esa obra».
+- `simular_atraso` primero calcula sin guardar. Solo si falta caja deja una propuesta, igual que el botón, y lo dice. No toca una salida ya aprobada.
+- **Quién es Alba** está en `agente-voz.json`: instrucciones, primera frase, voz y límites. Para publicar un cambio: `python alba/agente_voz.py`. Se puede repetir. Los identificadores quedan en `~/.config/hack/bunker-voz-agente.json`.
+- **Privacidad:** no se graba el audio y el texto se borra a los 2 días. ElevenLabs recibe lo que se habla, el nombre de la obra y los montos que Alba dice: por ahora, solo obras inventadas.
+- Cada llamada dura 5 minutos como máximo y se corta tras 2 minutos de silencio. Sin micrófono o sin HTTPS, la misma conversación sigue por escrito. Si ElevenLabs falla, queda la Alba de siempre.
+- Probar con el agente real, por escrito: `BUNKER_SESION=<cookie> node alba/conversar.mjs <dirección> <obra> "¿Cómo está mi obra?"`. Gasta cuota.
+
 ## Cómo funciona
 - **Entender** (`pantalla/alba-guion.js`): primero reglas. Si no calzan, el modelo local elige una acción de una lista cerrada; no escribe lo que Alba dice.
 - **Decir:** frases con las cifras que entregan las API. Las marcas `[[contratista]]` indican en qué palabra cambia la pantalla.
@@ -48,7 +62,7 @@ ssh -N -L 19008:SERVIDOR:19008 -L 19005:SERVIDOR:19005 -L 19007:SERVIDOR:19007 U
 Siempre se puede escribir en vez de hablar.
 
 ## Pruebas y límites
-`node --test alba.test.mjs` · `python -m unittest`. No escriben en la base.
+`node --test *.test.mjs` · `python -m unittest`. No escriben en la base.
 - En vivo reconoce las frases del guion y otras parecidas, no cualquier forma de decirlo. El reconocimiento con micrófono real está por probar.
 - Preguntar por un plazo nuevo crea una propuesta en esa obra, igual que el botón. Para ensayar usa `?obra=<copia>`.
 - Si ya escribiste tu nombre o un motivo, o corregiste el mensaje, hablar no cambia la opción marcada ni el plazo.

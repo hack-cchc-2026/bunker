@@ -2,14 +2,14 @@
 // Nunca aprieta Aprobar, Rechazar, Aceptaron ni No aceptaron: eso lo decide una persona.
 import {Voz} from './alba-voz.js';
 import * as G from './alba-guion.js';
+import {API, AGENTES, OBRA, sesion, pedir as leer} from './sesion.js';
 
-const BASE = `http://${location.hostname}`, OBRA = new URLSearchParams(location.search).get('obra') || 'edificio-t3-constructora';
-const $ = s => document.querySelector(s), leer = u => fetch(u).then(r => { if (!r.ok) throw new Error(`error ${r.status}`); return r.json(); });
+const $ = s => document.querySelector(s);
 let activa = false, visto = null, escuchando = null, turno = 0, enVivo = false, ultima = null, calculando = false;
 
-async function caso() {
+export async function caso() {
   const id = encodeURIComponent(OBRA);
-  const [o, caja, avisos] = await Promise.all([leer(`${BASE}:19005/proyectos/${id}`), leer(`${BASE}:19005/proyectos/${id}/caja`), leer(`${BASE}:19007/avisos?proyecto=${id}`)]);
+  const [o, caja, avisos] = await Promise.all([leer(`${API}/proyectos/${id}`), leer(`${API}/proyectos/${id}/caja`), leer(`${AGENTES}/avisos?proyecto=${id}`)]);
   const a = avisos.find(x => x.propuesta?.agente === 'consejero');
   const vivo = a && !['cerrado', 'reemplazado'].includes(a.propuesta.seguimiento);
   const sigue = a?.propuesta.seguimiento === 'cerrado' && a.vigente !== false && a.propuesta.sin_actuar?.sin_caja ? a.propuesta : null;   // rechazar no quita el atraso
@@ -35,7 +35,7 @@ function enfocar(el) {
 let corrigio = false;
 $('#consejo').addEventListener('input', ev => { if (ev.target.id === 'mensaje') corrigio = true; });
 const firmando = () => corrigio || ['#persona', '#motivo'].some(q => $(q)?.value.trim());
-function senalar(marca) {
+export function senalar(marca) {
   const [que, id] = marca.split('_');
   if (que === 'elegir') { const i = $(`input[name=opcion][value="${id}"]`); if (i && !i.disabled && !i.checked && !firmando()) i.click(); return; }
   enfocar(que === 'opcion' ? $(`input[name=opcion][value="${id}"]`)?.closest('label') : DONDE[que]?.());
@@ -78,7 +78,7 @@ async function atender(texto) {
     if (accion === 'estado') return decir(G.estado(c.obra, c.p, c.quien));
     if (accion === 'atraso') return calcular(dias, c);
     if (!c.p) return decir(G.FRASES.sinCaso);
-    if (accion === 'decidir') return decir(G.FRASES.decidir);
+    if (accion === 'decidir') return decir(sesion ? G.FRASES.decidir.replace('Escribe tu nombre y usa el botón', 'Usa el botón: queda a tu nombre') : G.FRASES.decidir);
     if (accion === 'comparar') return decir(G.comparar(c.p));
     if (accion === 'contratista') return decir(G.contratista(c.p));
     if (accion === 'mensaje') return decir(G.mensaje(c.p));
@@ -90,6 +90,7 @@ async function atender(texto) {
 // Solo si las reglas no bastan. El modelo elige una acción de la lista; no escribe lo que Alba dice.
 async function preguntarModelo(texto) {
   const r = await fetch('/api/entender', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({texto})}).catch(() => null);
+  if (r?.status === 401) return dispatchEvent(new Event('bunker:vencida')), null;
   if (!r?.ok) return null;
   const {accion} = await r.json(), dias = G.diasEn(texto);
   return !G.ACCIONES.includes(accion) || (accion === 'atraso' && !dias) ? null : {accion, dias};
@@ -204,3 +205,9 @@ let abre = 0, px = 0, py = 0, pestaneo = 2000;
   requestAnimationFrame(dibujar);
 })();
 fetch('/api/entender', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({texto: 'hola'})}).catch(() => {});   // deja cargado el modelo local
+
+// --- Para la conversación por voz (alba-llamada.js), además de caso() y senalar() ---
+// Vuelve a leer el caso en la pantalla, por si la conversación lo cambió.
+export async function actualizar() {
+  let lectura; dispatchEvent(new CustomEvent('bunker:actualizar', {detail: {hecho: p => { lectura = p; }}})); await lectura;
+}

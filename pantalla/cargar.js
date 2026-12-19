@@ -1,17 +1,19 @@
 // Cargar una obra desde Excel. La API lee y revisa la planilla; aquí solo se muestra lo que entendió.
-const API = `http://${location.hostname}:19005`, $ = s => document.querySelector(s);
+import {API, OBRA, sesion, subir, campoNombre} from './sesion.js';
+const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
 const plata = n => `${n < 0 ? '−' : ''}$${Math.abs(n).toLocaleString('es-CL', {maximumFractionDigits: Math.abs(n) < 10 ? 1 : 0})} millones`;
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const mes = (inicio, n = 1) => { const [a, m] = inicio.split('-').map(Number), t = a * 12 + m - 1 + n - 1; return `${MESES[t % 12]} de ${Math.floor(t / 12)}`; };
 $('#plantilla').href = `${API}/planillas/plantilla`;
-$('#ejemplo').href = `${API}/proyectos/edificio-t3-constructora/planilla`;
+$('#ejemplo').hidden = !OBRA;
+$('#ejemplo').href = `${API}/proyectos/${encodeURIComponent(OBRA ?? '')}/planilla`;
 
 let archivo = null, turno = 0;   // turno: si se elige otro archivo, la respuesta anterior ya no vale
 function falla(texto) { $('#error').textContent = texto; $('#error').hidden = !texto; }
 async function enviar(ruta) {
   let r;
-  try { r = await fetch(API + ruta, {method: 'POST', body: archivo}); }
+  try { r = await subir(API + ruta, archivo); }
   catch { throw new Error('No hay conexión con Bunker, o el archivo cambió después de elegirlo. Elígelo otra vez.'); }
   const d = await r.json().catch(() => ({}));
   if (r.ok) return d;
@@ -34,16 +36,16 @@ function entendido(r) {
     ${r.avisos.map(a => `<p class="ojo">${esc(a)}</p>`).join('')}
     <details open><summary>${r.partidas.length} partidas</summary><table><thead><tr><th>Partida</th><th>Ingreso o egreso</th><th>Total</th></tr></thead><tbody>${r.partidas.map(p =>
       `<tr><td>${esc(p.nombre)}</td><td>${esc(p.sentido)}</td><td>${plata(p.total)}</td></tr>`).join('')}</tbody></table></details>
-    <form><label for="persona">Tu nombre</label><input id="persona" required maxlength="80" autocomplete="name"><p><button class="pri">Crear la obra</button></p></form>`);
+    <form>${campoNombre}<p><button class="pri">Crear la obra</button></p></form>`);
   $('#resultado form').onsubmit = crear;
 }
 async function crear(e) {
   e.preventDefault();
-  const boton = e.target.querySelector('button'), persona = $('#persona').value.trim();
-  if (!persona) return falla('Escribe tu nombre.');
+  const boton = e.target.querySelector('button'), persona = $('#persona')?.value.trim();
+  if (!sesion && !persona) return falla('Escribe tu nombre.');
   boton.disabled = $('#archivo').disabled = true; falla('');   // sin otro archivo hasta saber si se creó
   try {
-    const o = await enviar(`/planillas?persona=${encodeURIComponent(persona)}`);
+    const o = await enviar(sesion ? '/planillas' : `/planillas?persona=${encodeURIComponent(persona)}`);
     $('#archivo').value = '';
     mostrar(`<h2>Obra creada</h2><p><b>${esc(o.nombre)}</b> ya está en Bunker.</p>${o.rol === 'constructora'
       ? `<p><a class="boton pri" href="mando.html?obra=${encodeURIComponent(o.id)}">Abrir la obra</a></p>` : '<p>La revisión diaria ya la incluye. El centro de mando, por ahora, es solo para constructoras.</p>'}`);

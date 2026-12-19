@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es-CL"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="data:,"><title>Bunker: la caja de la obra</title><link rel="stylesheet" href="planilla.css"><link rel="stylesheet" href="marca.css"></head><body>
+<link rel="icon" href="data:,"><title>Bunker: la caja de la obra</title><link rel="stylesheet" href="planilla.css"><link rel="stylesheet" href="marca.css"><link rel="stylesheet" href="sesion.css"></head><body>
 <header><b>Bunker</b><nav aria-label="Vistas"><a href="mando.html">Atraso de pago</a><a href="planilla.html" aria-current="page">Planilla</a><a href="index.html">Cierre de mes</a><a href="cargar.html">Cargar obra</a><a href="flujo.html">Cómo funciona</a></nav></header>
 <p id="error" role="alert" hidden></p>
 <div class="sala">
@@ -26,10 +26,11 @@
       </g></g>
   </svg>
   <div id="alba-voz"><p id="alba-linea"><span id="alba-dicho"></span><span id="alba-resto"></span></p><p id="alba-pie"><span id="alba-oido" role="status"></span><span id="alba-fuente"></span></p></div>
+  <div id="alba-llamada"></div>
   <div id="alba-inicio"><p>Te explica la caja en voz alta y mueve la planilla. No decide.</p><button id="alba-partir" class="pri">Hablar con Alba</button><button id="alba-sigueme">Sígueme mientras hablo</button></div>
   <form id="alba-form"><input id="alba-texto" aria-label="Escríbele a Alba" placeholder="¿Y si nos pagan a 75 días?" maxlength="300" autocomplete="off"><button id="alba-mic" type="button" aria-pressed="false" title="Hazle una pregunta">Hablar</button><button>Preguntar</button><button id="alba-vivo" type="button" aria-pressed="false" title="Cuenta el caso y la pantalla te sigue">En vivo</button><button id="alba-callar" type="button">Callar</button></form>
 </section>
 <section id="hizo"><h2>Registro del caso</h2><ol></ol></section>
 </aside></div>
 <footer>Edificio ficticio, en millones de pesos. Supuestos sin validar. Bunker no envía mensajes: los envía una persona.</footer>
-<script type="module" src="planilla.js"></script><script type="module" src="alba.js"></script><script type="module" src="medidor.js"></script><script type="module" src="avatar.js"></script></body></html>
+<script type="module" src="planilla.js"></script><script type="module" src="alba.js"></script><script type="module" src="alba-llamada.js"></script><script type="module" src="medidor.js"></script><script type="module" src="avatar.js"></script></body></html>
