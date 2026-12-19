@@ -1,4 +1,4 @@
-# Riesgos y caja (T4)
+# Riesgos y caja (T4 y T9)
 
 Cinco riesgos y cómo cada uno mueve la caja, con reglas que se pueden revisar. No usa IA.
 
@@ -6,10 +6,12 @@ Sirve para tres roles: constructora, contratista e inmobiliaria. Cada riesgo es 
 
 - `riesgos.json`: los 5 riesgos, con dato, señal temprana, probabilidad y tres niveles, y qué mueve cada uno según el rol. **Todo es supuesto, sin validar con mentores.**
 - `riesgos.py`: `evaluar_variables(proyecto, variables)` aplica los riesgos a los movimientos y entrega el efecto por mes, la primera semana sin caja, el peor saldo y el saldo final.
-- `test_riesgos.py`: pruebas, con resultados calculados a mano.
+- `falta_caja.py`: `diagnostico(proyecto, variables)` une los riesgos con el motor de `api/cierre.py` y responde cuándo falta caja, cuánto y por qué. Recibe el proyecto en el formato de la API y no lo modifica.
+- `test_*.py`: pruebas, varias con resultados calculados a mano.
 
 ```
 python3 motor/riesgos.py
+python3 motor/falta_caja.py
 python3 -m unittest discover -s motor
 ```
 
@@ -20,9 +22,14 @@ python3 -m unittest discover -s motor
 - Si una variable va mejor que lo supuesto, el riesgo es 0: no se cuenta como ganancia.
 - Que la venta lenta atrase el pago a la constructora es una hipótesis del equipo.
 
+- `falta_caja.py` trabaja por mes, como las partidas. Un atraso corto no se redondea a cero: 3 semanas mueven 3/4 del monto al mes siguiente.
+- El aporte de cada causa se mide por separado. No suman el total, porque los riesgos se potencian o se tapan.
+
 ## Límites
+- Los valores actuales de las variables se entregan a mano: ninguna fuente los lee todavía.
 - No calcula TIR ni ROI, ni varía precio de venta o tasa.
-- El crédito no se mueve. Por eso, a la inmobiliaria un atraso de obra le sale mejor de lo real: recibe la multa y no paga más intereses.
+- Si la obra se atrasa, el crédito de la inmobiliaria se corre con ella, sin intereses extra. Si vende lento, el pago del crédito no se corre: es el caso duro, sin renegociar con el banco.
+- A la inmobiliaria no le sube la construcción, porque el contrato es a suma alzada.
 - Un mes son 4 semanas.
 - No incluye IVA, intereses ni mano de obra improductiva durante un atraso.
 - Los proyectos de prueba son inventados. El de la constructora ya queda sin caja en la semana 42 en su caso base.

@@ -158,7 +158,8 @@
       ],
       "avance": [
         "ventas",
-        "pago_constructora"
+        "construccion",
+        "credito"
       ],
       "precio": [
         "costos_directos"

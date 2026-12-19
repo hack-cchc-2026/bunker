@@ -5,6 +5,7 @@ Un proyecto es un dict:
   contrato        monto total del contrato de obra
   caja_inicial    saldo al partir
   semana_actual   lo anterior ya ocurrió y ningún riesgo lo cambia
+  semana_inicio   partida de la obra (0 si no viene)
   semana_termino  término contractual de la obra
   movimientos     lista de {semana, tipo, monto}; monto > 0 entra, < 0 sale
 Qué tipos mueve cada riesgo según el rol está en riesgos.json, en "roles".
@@ -36,7 +37,7 @@ def choques_desde(obra, variables):
             x = (act / sup - 1) * 100
         elif k == "atraso_obra":
             # Puntos de avance que faltan, al ritmo semanal programado hasta hoy
-            x = math.ceil((sup - act) / (sup / obra["semana_actual"]))
+            x = math.ceil(round((sup - act) / (sup / (obra["semana_actual"] - obra.get("semana_inicio", 0))), 6))
         elif k == "garantia_cobrada":
             x = act - sup
         else:
@@ -85,10 +86,15 @@ def aplicar(obra, choques):
         salida.append(m)
 
     if atraso_obra:
-        gg = [m["monto"] for m in obra["movimientos"] if m["tipo"] == "gastos_generales"]
-        semanal = sum(gg) / fin
-        salida += [{"semana": fin + i, "tipo": "gastos_generales", "monto": semanal}
-                   for i in range(1, atraso_obra + 1)]
+        # Los gastos generales siguen corriendo, a su promedio semanal, después del último previsto
+        gg = {}
+        for m in obra["movimientos"]:
+            if m["tipo"] == "gastos_generales":
+                gg[m["semana"]] = gg.get(m["semana"], 0) + m["monto"]
+        if gg:
+            semanal = sum(gg.values()) / (max(gg) - min(gg) + SEMANAS_MES)
+            salida += [{"semana": max(gg) + i, "tipo": "gastos_generales", "monto": semanal}
+                       for i in range(1, atraso_obra + 1)]
         pct = min(atraso_obra * 7 * SUP["multa_por_dia_pct_contrato"], SUP["tope_multa_pct_contrato"])
         salida.append({"semana": fin + atraso_obra, "tipo": "multa", "monto": rol["multa"] * contrato * pct / 100})
     if garantia:
@@ -186,7 +192,7 @@ def proyecto_prueba(rol):
     if rol != "inmobiliaria":
         raise ValueError(f"Rol desconocido: {rol}")
     for mes in range(1, 13):
-        movs += [{"semana": mes * 4, "tipo": "pago_constructora", "monto": -300},
+        movs += [{"semana": mes * 4, "tipo": "construccion", "monto": -300},
                  {"semana": mes * 4, "tipo": "costos_directos", "monto": -40},
                  {"semana": mes * 4, "tipo": "gastos_generales", "monto": -20},
                  {"semana": mes * 4, "tipo": "ventas", "monto": 75}]  # pies y cuotas de promesas
