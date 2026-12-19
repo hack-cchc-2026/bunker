@@ -62,7 +62,7 @@ class Oficina(unittest.TestCase):
         """Espera a que se reproduzca entera esa historia, sin la animación larga."""
         expect(self.pg.locator("#titulo")).to_have_text(titulo, timeout=15000)
         self.pg.get_by_role("button", name="Ir al final").click()
-        expect(self.pg.get_by_role("button", name="Repetir lo último")).to_be_enabled(timeout=20000)
+        expect(self.pg.get_by_role("button", name="Ver de nuevo")).to_be_enabled(timeout=20000)
 
     def estados(self, quienes=CINCO):
         return {q: self.pg.locator(f"[data-quien={q}]").get_attribute("data-estado") for q in quienes}
@@ -74,7 +74,7 @@ class Oficina(unittest.TestCase):
                 self.abrir(ancho, alto)
                 self.assertEqual(self.pg.get_attribute("body", "data-lista"), "si")  # todos llegan caminando a donde tienen que ir
                 expect(self.pg.locator("#relato")).to_contain_text("Todavía no ha pasado nada")
-                expect(self.pg.get_by_role("button", name="Repetir lo último")).to_be_disabled()
+                expect(self.pg.get_by_role("button", name="Ver de nuevo")).to_be_disabled()
                 self.assertEqual(set(self.estados().values()), {"quieto"})
 
                 self.b.correo("Pagaremos a 75 días.")
@@ -118,7 +118,7 @@ class Oficina(unittest.TestCase):
         expect(self.pg.locator("#relato")).to_contain_text("Puedes repetirlo")  # al recargar no se anima sola una historia vieja
         gerente = self.pg.locator("[data-quien=gerente] span")
         expect(gerente).to_have_text("Espera el aviso de Alba")  # es una persona que decide: no descansa como un agente
-        self.pg.get_by_role("button", name="Repetir lo último").click()
+        self.pg.get_by_role("button", name="Ver de nuevo").click()
         self.contado("Llegó un correo")
         for frase in ("¿Hago factoring o pongo caja propia?", "apruébalo"):
             self.b.decir(frase)
@@ -150,7 +150,7 @@ class Oficina(unittest.TestCase):
         expect(self.pg.locator("[data-quien=gerente] span")).to_have_text("Decide")
         print(f"\nCorreo y aviso de Alba: {tardo:.1f} s")
         self.assertLess(tardo, 20)
-        self.pg.get_by_role("button", name="Repetir lo último").click()
+        self.pg.get_by_role("button", name="Ver de nuevo").click()
         self.b.decir("¿Hago factoring o pongo caja propia?")
         expect(self.pg.locator("#titulo")).to_have_text("Una pregunta a Alba", timeout=5000)
 
@@ -219,7 +219,7 @@ class Oficina(unittest.TestCase):
                 expect(vuelta).to_be_focused()
                 self.pg.keyboard.press("Enter")
                 self.sala("obra")
-                self.pg.get_by_role("button", name="Economía", exact=True).click()
+                self.pg.go_back()
                 self.sala("economia")
                 self.pg.go_back()
                 self.sala("obra")
@@ -228,7 +228,6 @@ class Oficina(unittest.TestCase):
                 self.pg.reload()
                 expect(self.pg.locator("body[data-lista=si]")).to_have_count(1, timeout=15000)
                 self.sala("economia")
-                expect(self.pg.get_by_role("button", name="Economía", exact=True)).to_have_attribute("aria-pressed", "true")
                 expect(self.pg.locator("#seguir")).to_be_hidden()  # sin trabajo en curso no hay nada que seguir
                 for quien in ("mundo", "chile", "comuna", "normas"):
                     self.pg.locator(f"[data-quien={quien}]").click()
@@ -291,11 +290,11 @@ class Oficina(unittest.TestCase):
         boton, relato, seguir = self.pg.get_by_role("button", name="¿Cómo me afecta el alza de la TPM?"), self.pg.locator("#relato"), self.pg.locator("#seguir")
         boton.click()
         self.sala("economia")
-        self.pg.get_by_role("button", name="Tu obra", exact=True).click()
+        self.pg.locator("#sala-economia .puerta").click()
         self.sala("obra")
         expect(seguir).to_be_visible()
         expect(relato).to_contain_text("Chile mostró la TPM", timeout=8000)  # la historia sigue aunque se mire la otra sala
-        self.pg.get_by_role("button", name="Economía", exact=True).click()
+        self.pg.locator("#sala-obra .puerta").click()
         expect(relato).to_contain_text("recalculó", timeout=10000)
         self.sala("economia")  # Alba ya volvió, la cámara no
         seguir.click()
@@ -304,6 +303,58 @@ class Oficina(unittest.TestCase):
         expect(boton).not_to_have_attribute("aria-disabled", "true", timeout=40000)
         self.assertEqual(self.estados(), {q: "hecho" if q == "financiamiento" else "quieto" for q in CINCO})
         self.assertEqual(self.fallas, [])
+
+    def test_ver_de_nuevo_cruza_la_puerta_sin_consultar_a_nadie(self):
+        self.levantar()
+        self.b.correo("Pagaremos a 75 días.")
+        self.b.decir("¿Cómo me afecta el alza de la TPM?")
+        self.abrir()
+        self.pg.locator("#sala-obra .puerta").click()
+        self.sala("economia")
+        pedidos = []
+        self.pg.on("request", lambda r: pedidos.append(r.url.rsplit("/v1/", 1)[-1]))
+        otra = self.pg.get_by_role("button", name="Ver de nuevo")  # también está en la sala de Economía
+        otra.click()
+        self.sala("obra")
+        self.sala("economia")
+        expect(self.pg.locator("#relato")).to_contain_text("Chile mostró la TPM", timeout=8000)
+        self.sala("obra")
+        expect(otra).to_be_enabled(timeout=20000)
+        self.assertEqual(set(pedidos), {"eventos"})
+        self.assertEqual(self.fallas, [])
+
+    def test_de_alba_a_la_oficina_y_a_la_simulacion(self):
+        self.levantar()
+        for ancho, alto in ((1920, 1080), (1366, 768), (390, 844)):
+            with self.subTest(ancho=ancho):
+                self.abrir(ancho, alto)
+                sim = self.pg.locator("#simulacion")
+                if ancho == 1920:
+                    self.assertEqual((sim.inner_text(), sim.get_attribute("href")), ("Simulación 3D", "obra3d.html?proyecto=t3"))
+                    self.b.decir("simula un edificio de 10 pisos")
+                expect(sim).to_have_text("Simulación lista", timeout=10000)
+                destino = sim.get_attribute("href")
+                self.assertTrue(destino.startswith("obra3d.html?describe=simula%20un%20edificio"), destino)
+                self.assertLess(sim.evaluate("e => parseFloat(getComputedStyle(e).animationIterationCount)"), 4)  # un pulso breve
+                lugar = sim.bounding_box()
+                if ancho == 390:  # al bajar, el encabezado sigue a la vista
+                    self.pg.evaluate("scrollTo(0, 900)")
+                    expect(self.pg.locator(".ejemplo")).to_be_in_viewport()
+                self.pg.locator(".entrada").click()
+                expect(self.pg.locator("#hilo .alba").first).to_be_visible(timeout=15000)
+                expect(sim).to_have_text("Simulación lista")
+                self.assertEqual(sim.get_attribute("href"), destino)
+                self.assertEqual([round(lugar[k]) for k in "xy"], [round(sim.bounding_box()[k]) for k in "xy"])  # siempre en el mismo lugar
+                self.assertLessEqual(self.pg.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
+                self.pg.get_by_role("link", name="Ver a los agentes en vivo").click()
+                expect(self.pg.locator("#titulo")).to_have_text("Una pregunta a Alba", timeout=15000)  # se ve lo último sin pedirlo
+                self.assertNotIn("ver=", self.pg.url)
+                self.pg.locator("#sala-obra .puerta").click()
+                self.sala("economia")
+                sim.click()
+                self.pg.wait_for_url("**/obra3d.html?describe=*")
+                self.assertEqual(self.pg.evaluate("sessionStorage.getItem('bunker-desde')"), "agentes.html#economia")
+                self.assertEqual(self.fallas, [])
 
     def test_sin_datos_de_ejemplo_no_se_ofrece_el_correo(self):
         self.levantar(demo=False)

@@ -1,4 +1,5 @@
 // La vista del gerente general: cómo está cada obra y una conversación con Alba, que habla primero cuando hay algo grave.
+import {alIr3d, mostrarSimulacion, ultimaSimulacion} from './simulacion.js';
 import {obras, mensajes, decir, correos, ofreceCorreo, hacerLlegar, enVivo} from './gerente-datos.js';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
@@ -170,7 +171,7 @@ function cabecera3d() {
     else if (t?.tipo === 'financiamiento' && suya && vistos[i - 1]?.de !== 'gerente') aprobado = null;
     aviso = t?.tipo === 'aviso' && suya && t.datos.confirmar === 'aprobado' ? t.datos : null;
   });
-  $('body>header a').href = aprobado && ruta3d(DECIDIDO, calculoDe(aprobado)?.f.dias_avisados) || 'obra3d.html?proyecto=t3';
+  mostrarSimulacion($('#simulacion'), ultimaSimulacion(vistos), aprobado && ruta3d(DECIDIDO, calculoDe(aprobado)?.f.dias_avisados) || undefined);
 }
 const tasas = f => (f.supuestos ?? []).filter(s => s.includes('%')).join('|');
 // Un enlace por mensaje, y solo en el último. Obra y plazo salen de las tarjetas, nunca del texto.
@@ -365,10 +366,11 @@ new ResizeObserver(() => { if (propio() && destino !== null && (desliza || Math.
 const CADA = 4000;   // por si llega un correo o Alba tiene algo nuevo que decir
 async function vigilar() { if (!document.hidden && !ocupada && !llegando) await alDia(); setTimeout(vigilar, CADA); }
 ofreceCorreo().then(si => { ofrece = si; if (llegados) verCorreo(); }, () => {});
-// Al ir al 3D se anota dónde estaba la persona; al volver, la conversación sigue ahí.
+// Al ir al 3D o a la oficina se anota dónde estaba la persona; al volver, la conversación sigue ahí.
+alIr3d(() => 'gerente.html');
 const VOLVER = 'bunker-volver', detalles = () => [...document.querySelectorAll('#hilo details')];
 document.addEventListener('click', e => {
-  if (!e.target.closest('a[href^="obra3d"]') || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (!e.target.closest('a[href^="obra3d"],.entrada') || e.ctrlKey || e.metaKey || e.shiftKey) return;
   const hilo = $('#hilo');
   try { sessionStorage.setItem(VOLVER, JSON.stringify({ultimo: vistos.at(-1)?.id, alto: propio() ? hilo.scrollTop : scrollY, sigue: Math.abs(hilo.scrollTop - destino) < 8, abierto, cambios, escrito: $('#texto').value, detalles: detalles().map(d => d.open)})); } catch { /* sin memoria del navegador, vuelve a lo último */ }
 });

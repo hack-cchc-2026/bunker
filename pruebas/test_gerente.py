@@ -313,7 +313,7 @@ class Vista(unittest.TestCase):
                 self.puerta_fija(hilo)
                 self.ir()
                 expect(self.pg.locator("#hilo .alba")).to_have_count(sum(m["de"] == "asistente" for m in hilo))
-                enlace = self.pg.locator("body>header a")
+                enlace = self.pg.locator("#simulacion")
                 expect(enlace).to_have_attribute("href", destino)
                 mide = enlace.evaluate("e => [getComputedStyle(e).color, Math.round(e.getBoundingClientRect().left), Math.round(e.getBoundingClientRect().top)]")
                 self.assertEqual(mide, aspecto := aspecto or mide)  # cambia adónde lleva, no cómo se ve
@@ -409,7 +409,7 @@ class Vista(unittest.TestCase):
         self.puerta_fija([*mensajes, *mas[:2], *simula, *mas[2:]], GRABADO["borradores"]["obras"])
         self.ir()
         expect(self.pg.locator("#hilo .ver3d")).to_have_text("Ver cómo sigue la obra")
-        expect(self.pg.locator("body>header a")).to_have_attribute("href", "obra3d.html?momento=rescate&decidido=1")
+        expect(self.pg.locator("#simulacion")).to_have_attribute("href", "obra3d.html?momento=rescate&decidido=1")
 
     def test_al_volver_del_3d_la_conversacion_sigue_donde_estaba(self):
         for ancho, alto in ((1366, 768), (390, 844)):

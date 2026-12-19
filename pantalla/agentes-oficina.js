@@ -195,8 +195,7 @@ export async function oficina(canvas, etiquetas, {quieto = false, ritmo = 1, sal
   let z = 1, ox = 0, oy = 0, dpr = 1, ancho = 0, alto = 0, ciudad = null;
   function medir() {
     dpr = window.devicePixelRatio || 1;
-    const r = canvas.parentElement.getBoundingClientRect();
-    ancho = r.width; alto = r.height;
+    ancho = canvas.parentElement.clientWidth; alto = canvas.parentElement.clientHeight;   // sin contar el acercamiento de la cámara
     canvas.width = Math.round(ancho * dpr); canvas.height = Math.round(alto * dpr);
     const cabe = Math.min(ancho / sala.ancho, alto / sala.alto);
     z = cabe >= 1.25 ? Math.floor(cabe * 4) / 4 : cabe;
@@ -319,6 +318,7 @@ export async function oficina(canvas, etiquetas, {quieto = false, ritmo = 1, sal
   function ponerRotulo() {
     if (!rotulo) return;
     const x = ox + puerta.x * z, y = oy + (Math.min(Math.abs(puerta.x), Math.abs(puerta.x + 27)) / 2 - 36) * z, a = Math.max(27 * z, rotulo.offsetWidth);
+    const marco = canvas.parentElement.style; marco.setProperty('--px', `${Math.round(x + 13.5 * z)}px`); marco.setProperty('--py', `${Math.round(y + 28 * z)}px`);   // hacia dónde se acerca la cámara
     rotulo.style.setProperty('--alto', `${Math.round(51 * z)}px`); rotulo.style.transform = `translate(${Math.round(Math.max(4, Math.min(ancho - a - 4, x + 13.5 * z - a / 2)))}px,${Math.round(y)}px)`;
   }
   let antes = performance.now(), rapido = false;

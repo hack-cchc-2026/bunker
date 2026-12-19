@@ -103,6 +103,11 @@ class Conversa(unittest.TestCase):
         self.assertIn("¿Cuál?", self.hablar("¿Cómo van mis obras?", "¿cómo afecta la TPM a las ventas?", "apruébalo"))
         self.assertEqual(self.decidido(), [])
 
+    def test_simular_y_preguntar_por_la_tpm_no_se_mezclan(self):
+        self.assertIn("simulación con datos inventados", self.hablar("¿Cómo me afecta el alza de la TPM?", "simula un edificio de 10 pisos"))
+        self.assertIn("en Edificio T3", self.hablar("simula un edificio de 10 pisos", "¿Cómo me afecta el alza de la TPM?"))
+        self.assertIn("unos 4 puntos menos al año", self.hablar("sí"))
+
     def test_otra_tasa_o_una_baja_no_se_calculan(self):
         for f in ("¿y si la TPM baja?", "¿y si la TPM sube a 6 %?", "¿cómo me afecta la TPM si me pagan a 60 días?"):
             self.assertTrue(self.hablar(f).startswith("Solo puedo calcular el cambio que tengo cargado."), f)

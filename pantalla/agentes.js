@@ -1,6 +1,7 @@
 // Qué hicieron los agentes, contado con los eventos que anotaron los servicios (GET /v1/eventos). No decide nada.
 // Solo pide dos cosas, y con un clic: las preguntas rápidas. Usan las mismas rutas que la vista del gerente.
 // Regla: cada movimiento sale de un evento. Si un evento no está, ese paso no se muestra.
+import {alIr3d, mostrarSimulacion, ultimaSimulacion} from './simulacion.js';
 import {DESPIERTOS, ECONOMIA, OBRA, oficina} from './agentes-oficina.js';
 const $ = s => document.querySelector(s);
 const junto = t => String(t ?? '').replace(/−\$/g, '−\u2060$').replace(/(\d) (millones|días|s)\b/g, '$1\u00a0$2');   // una cifra no se corta entre dos líneas
@@ -10,7 +11,7 @@ const NOMBRE = {caja: 'Caja', financiamiento: 'Financiamiento', contratos: 'Cont
   orquestador: 'Orquestador', supervisor: 'Supervisor', notificaciones: 'Notificaciones', alba: 'Alba', gerente: 'Gerente general', economia: 'Economía'};
 const CINCO = ['caja', 'financiamiento', 'contratos', 'materiales', 'planificacion'];
 const TEMA = {financiamiento: 'cómo financiarse', obra: 'cómo van las obras', detalle: 'un problema de la obra', cosa: 'un problema de la obra', explicar: 'por qué pasa', macro: 'el informe de la Cámara', borradores: 'los borradores',
-  esperar: 'dejarlo para después', aprobar: 'aprobar', rechazar: 'rechazar', saludo: 'un saludo', sin_dato: 'un dato que Bunker no tiene', seguimiento: 'sigue lo anterior', decision: 'responde a lo que Alba preguntó', respaldo: 'de qué documento sale', tpm: 'el alza de la TPM', simulacion: 'una simulación en 3D'};
+  esperar: 'dejarlo para después', aprobar: 'aprobar', rechazar: 'rechazar', saludo: 'un saludo', sin_dato: 'un dato que Bunker no tiene', seguimiento: 'sigue lo anterior', decision: 'responde a lo que Alba preguntó', respaldo: 'de qué documento sale', tpm: 'el alza de la TPM', tpm_ventas: 'las ventas si sube la tasa', simulacion: 'una simulación en 3D'};
 const REPOSO = id => ({gerente: 'Espera el aviso de Alba', economia: 'Información pública', mundo: 'Dólar y cobre', chile: 'TPM y construcción', comuna: 'Casas nuevas', normas: 'Jornada laboral', visita: ''})[id] ?? 'Descansando';
 const COLOR = {trabaja: '#ffd24a', hecho: '#5fe3bf', duda: '#ffd24a', falla: '#ff4d2e'};
 const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -228,7 +229,7 @@ async function pregunta(h) {
   poner('alba', 'trabaja', 'Responde'); await escena.ir('alba', 'gerente'); etiquetas.alba.classList.remove('anda');
   terminar('gerente', confirma ? 'duda' : 'hecho', borradores ? `${cuantos(borradores, 'borrador', 'borradores')} para revisar` : confirma ? 'Decide' : 'Tiene la respuesta');
   poner('alba', 'hecho', borradores ? `Dejó ${cuantos(borradores, 'borrador', 'borradores')}` : confirma ? 'Pide confirmar' : 'Respondió');
-  paso(borradores ? `Alba dejó ${cuantos(borradores, 'borrador', 'borradores')} para copiar. Nada se envía.` : confirma ? 'Alba pidió confirmar antes de registrar. Todavía no se decide nada.' : h.fin.datos.tarjeta === 'respaldo' ? 'Alba le respondió al gerente y citó el documento.' : h.fin.datos.tarjeta === 'simulacion' ? 'Alba le dejó al gerente una simulación con datos inventados. Se abre desde su vista.' : 'Alba le respondió al gerente.');
+  paso(borradores ? `Alba dejó ${cuantos(borradores, 'borrador', 'borradores')} para copiar. Nada se envía.` : confirma ? 'Alba pidió confirmar antes de registrar. Todavía no se decide nada.' : h.fin.datos.tarjeta === 'respaldo' ? 'Alba le respondió al gerente y citó el documento.' : h.fin.datos.tarjeta === 'simulacion' ? 'Alba le dejó al gerente una simulación con datos inventados. Se abre con «Simulación lista».' : 'Alba le respondió al gerente.');
   if (!consultados.length) paso('No consultó a ninguno de los cinco agentes.', {tono: 'nota'});
   await espera(1600); await escena.volver('alba');
 }
@@ -236,13 +237,16 @@ const CUENTA = {correo, pregunta, saludo, revision: revisar};
 const TITULO = {correo: 'Llegó un correo', pregunta: 'Una pregunta a Alba', saludo: 'Alba habla primero', revision: 'Revisión de una obra'};
 const titulo = h => de(h, 'decidio') ? 'El gerente decidió' : TITULO[h.tipo];
 
+const boton = toca => { const b = $('#repetir'); b.lastElementChild.textContent = toca ? 'Ir al final' : 'Ver de nuevo'; if (toca) b.dataset.tocando = ''; else delete b.dataset.tocando; };
+alIr3d(() => `agentes.html${donde === 'economia' ? '#economia' : ''}`);
+
 // ---- Dos salas y una puerta. La cámara acompaña el trabajo hasta que la persona navega a mano; «Seguir» la retoma.
 let donde = location.hash === '#economia' ? 'economia' : 'obra', foco = 'obra', siguiendo = true, cambio = 0;
 const VECINA = {obra: 'economia', economia: 'obra'}, PASA = quieto ? 0 : 550;
 const verSeguir = () => { $('#seguir').hidden = !tocando || siguiendo; };
 function ubicar() {
   $('#oficina').dataset.sala = donde;
-  for (const s in VECINA) { $(`#sala-${s}`).inert = s !== donde; $(`[data-ir=${s}]`).setAttribute('aria-pressed', s === donde); }
+  for (const s in VECINA) $(`#sala-${s}`).inert = s !== donde;
   if (donde !== 'economia') cerrarFicha();
 }
 async function mostrar(nueva) {
@@ -260,10 +264,9 @@ function navegar(s, {atras = false} = {}) {
   siguiendo = false; verSeguir(); if (!atras) history.pushState(null, '', direccion(s)); mostrar(s);
 }
 for (const s in VECINA) {
-  $(`[data-ir=${s}]`).onclick = () => navegar(s);
   $(`#sala-${s} .puerta`).onclick = () => { for (const x of Object.values(salas)) { x.abrir(true); setTimeout(() => x.abrir(false), 800); } setTimeout(() => navegar(VECINA[s]), quieto ? 0 : 180); };
 }
-$('#seguir').onclick = () => { siguiendo = true; verSeguir(); camara(foco); $(`[data-ir=${foco}]`).focus(); };
+$('#seguir').onclick = () => { siguiendo = true; verSeguir(); camara(foco); $('#repetir').focus(); };
 addEventListener('popstate', () => navegar(location.hash === '#economia' ? 'economia' : 'obra', {atras: true}));
 
 // ---- La ficha de cada personaje de Economía: valor, fecha y fuente.
@@ -297,12 +300,12 @@ async function tocar() {
     const h = cola.shift(), misma = sigue(h, ultima.at(-1));
     if (!misma) { limpiar(); if (donde === 'obra') siguiendo = true; camara('obra'); $('#titulo').textContent = titulo(h); $('#cuando').textContent = h.repite ? [`Así trabajaron a las ${hora(h.ev[0].momento)}`, obras[h.obra]].filter(Boolean).join(' · ') : [obras[h.obra], hora(h.ev[0].momento)].filter(Boolean).join(' · '); $('#duracion').hidden = false; $('#duracion').replaceChildren('Reproducido más lento. Duración real: ', nodo('b', segundos(h.fin.ms ?? 0)));
       ultima = [h]; } else if (!ultima.includes(h)) ultima = [...ultima, h];
-    document.body.dataset.reproduce = h.id; $('#repetir').textContent = 'Ir al final'; $('#repetir').disabled = false; ahora(); apurarSiHayOtra();
+    document.body.dataset.reproduce = h.id; boton(true); $('#repetir').disabled = false; ahora(); apurarSiHayOtra();
     try { await CUENTA[h.tipo](h); } catch (e) { console.error(e); paso('No pudimos mostrar este paso.', {tono: 'falla'}); }
     for (const id in NOMBRE) if (etiquetas[id].dataset.estado === 'trabaja') terminar(id, 'hecho', etiquetas[id].children[1].textContent);
     apurado = false; apurarSalas(false); apurar.length = 0;
   }
-  tocando = false; delete document.body.dataset.reproduce; verSeguir(); $('#repetir').textContent = 'Repetir lo último'; ahora();
+  tocando = false; delete document.body.dataset.reproduce; verSeguir(); boton(false); ahora();
   siTermino();
 }
 function repetir(otra) { ultima = []; cola.unshift(...otra.map(h => ({...h, repite: true}))); if (tocando) alFinal(); else tocar(); }
@@ -357,7 +360,8 @@ for (const b of botones) b.onclick = async () => {
 const ofrecer = () => pedir('ejemplo/correo').then(() => { $('[data-rapida=correo]').hidden = false; }, e => { if (e.estado !== 404) setTimeout(ofrecer, 4000); });
 
 // ---- Mirar: una lectura por segundo.
-let conexion = 'Conectando…', tono = '';
+const PIDE_VER = new URLSearchParams(location.search).get('ver') === 'ultima';
+let conexion = 'Conectando…', tono = '', simulada = null;
 function ahora() {
   const a = $('#ahora'), abierta = [...abiertas.values()].find(x => Date.now() - x.desde < 100_000);
   [a.textContent, a.dataset.tono] = conexion ? [conexion, tono] : tocando ? ['Mostrando lo que pasó', 'trabaja'] : abierta ? [abierta.tipo === 'pregunta' ? 'Alba está respondiendo ahora' : 'Los agentes están trabajando ahora', 'trabaja'] : ['En vivo: esperando', 'vivo'];
@@ -375,6 +379,8 @@ async function mirar() {
     historias = armar(eventos);
     if (historias.some(h => h.obra && !obras[h.obra])) try { obras = Object.fromEntries((await pedir('semaforo')).map(o => [o.obra_id, o.nombre])); } catch { /* sin el nombre, el relato se entiende igual */ }
     const listas = historias.filter(h => h.fin);
+    const s = listas.findLast(h => h.fin.datos?.tarjeta === 'simulacion');
+    if (s && s.id !== simulada) pedir('conversacion', {espera: 45_000}).then(({mensajes}) => { simulada = s.id; mostrarSimulacion($('#simulacion'), ultimaSimulacion(mensajes)); }, () => {});   // el registro no trae la frase: se lee de la conversación
     // El último correo de 75 días y, si Alba habló justo después, su aviso.
     const c = listas.findLastIndex(h => h.tipo === 'correo' && /\b75 días/.test(de(h, 'leyo')?.resumen));
     if (c >= 0) delCorreo = listas.slice(c, c + 2).filter((h, n) => !n || sigue(h, listas[c]));
@@ -387,6 +393,10 @@ async function mirar() {
       paso('Elige una pregunta rápida o escríbele a Alba en la vista del gerente. Aquí verás quién trabaja.', {tono: 'nota'});
       if (base.length) paso(`Lo último fue a las ${hora(base[0].ev[0].momento)}: ${minuscula(titulo(base[0]))}${obras[base[0].obra] ? `, ${obras[base[0].obra]}` : ''}. Puedes repetirlo.`, {tono: 'nota'});
       else paso('Todavía no ha pasado nada.', {tono: 'nota'});
+      if (PIDE_VER) {   // se llega desde Alba: se ve de inmediato lo que hicieron con la última pregunta
+        history.replaceState(null, '', location.pathname + location.hash);
+        const p = listas.findLast(h => h.tipo === 'pregunta'); if (p ?? base.length) repetir(p ? [p] : base);
+      }
     }
     for (const h of historias) {
       if (vistas.has(h.id)) continue;

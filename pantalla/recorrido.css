@@ -1,0 +1,12 @@
+/* Lo que se repite en la vista de Alba y en la oficina: el botón de la simulación y la puerta. Siempre en el mismo lugar. */
+.mando>header>a:is(#simulacion,.entrada){display:inline-flex;align-items:center;gap:10px;min-height:44px;margin:0;padding:4px 16px;border-radius:4px;border:1px solid #47695f;background:#10231e;color:#fff;font:600 17px/1.2 B,Arial;text-decoration:none;white-space:nowrap}
+.mando>header>a:is(#simulacion,.entrada):hover{background:#17322b}.mando>header>a:is(#simulacion,.entrada):focus-visible{outline:3px solid #fff;outline-offset:2px}
+.mando>header>a#simulacion{min-width:152px;justify-content:center}.mando>header>a#simulacion.lista{background:#ffd24a;border-color:#ffd24a;color:#1d0c02;animation:lista 1.1s ease-out 2}
+@keyframes lista{from{box-shadow:0 0 0 0 #ffd24a}to{box-shadow:0 0 0 16px transparent}}
+.mando>header>.ejemplo{margin-left:auto;margin-right:0}
+/* La puerta de los agentes: dintel naranjo, hoja de madera y una luz que se asoma al pasar el mouse. */
+.entrada .hoja{position:relative;width:24px;height:34px;flex:none;border:3px solid #4a525c;border-top-color:#ff6f1f;border-bottom:0;background:#ffe9b0;overflow:hidden}.entrada .hoja::before{content:"";position:absolute;inset:0;background:#a8693a;box-shadow:inset 0 0 0 2px #8a5229;transform-origin:left;transition:transform .25s}.entrada .hoja::after{content:"";position:absolute;right:4px;top:15px;width:3px;height:3px;background:#ffd24a;transition:opacity .1s}
+.entrada:is(:hover,:focus-visible) .hoja::before{transform:scaleX(.3)}.entrada:is(:hover,:focus-visible) .hoja::after{opacity:0}
+@media(max-width:980px){.mando>header>a:is(#simulacion,.entrada){font-size:14px;padding:4px 8px;gap:6px}.mando>header>a#simulacion{min-width:116px}.mando>header .largo{display:none}.mando>header>.ejemplo{font-size:13px;padding:3px 6px;white-space:nowrap}}
+@media(max-width:420px){.mando>header>b{font-size:20px}.entrada .hoja{width:20px;height:28px}.entrada .hoja::after{top:12px}}
+@media(prefers-reduced-motion:reduce){.mando>header>a#simulacion.lista{animation:none}.entrada .hoja::before{transition:none}}
