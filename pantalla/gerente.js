@@ -24,6 +24,18 @@ const luz = c => LUZ[c] ?? c;
 const fila = o => `<li data-luz="${esc(o.color)}" data-obra="${esc(o.obra_id)}"><i aria-hidden="true"></i><b>${esc(o.nombre)}</b><em>${esc(luz(o.color))}</em>
   <p>${enMillones(punto(o.razon))}</p>${o.escalados ? `<small>${o.escalados === 1 ? 'Un aviso subió' : `${o.escalados} avisos subieron`} a ti porque nadie decidió a tiempo.</small>` : ''}
   ${cambios[o.obra_id] ? `<small class="antes">${cambios[o.obra_id]}</small>` : ''}</li>`;
+const contadas = {};   // obra → la decisión que ya se mostró: un cambio posterior se cuenta como cambio
+// obra → cuándo quedó registrada la aprobación: es la hora del mensaje con los borradores que sigue a la confirmación.
+function decisiones() {
+  const r = {};
+  let obra = null;
+  for (const m of vistos) {
+    if (m.de !== 'asistente') continue;
+    if (m.tarjeta?.tipo === 'borradores' && obra) r[obra] = m.cuando;
+    obra = m.tarjeta?.tipo === 'aviso' && m.tarjeta.datos.confirmar === 'aprobado' ? m.tarjeta.datos.obra_id : null;
+  }
+  return r;
+}
 let vistas = {};   // obra → cómo estaba en la vuelta anterior
 const quieto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 async function verObras(pedido, t) {
@@ -31,10 +43,13 @@ async function verObras(pedido, t) {
   try {
     const xs = await pedido;
     if (t !== turno) return;   // ya se pidió algo más nuevo
+    for (const [obra, cuando] of Object.entries(decisiones())) if (!vistas[obra]) contadas[obra] = cuando;   // al recargar, ya estaba contada
     nuevas = xs.filter(o => { const v = vistas[o.obra_id]; return v && (v.color !== o.color || v.razon !== o.razon); });
     for (const o of nuevas) {   // puede seguir en rojo y estar peor: si cambia la razón, también se avisa
       const antes = vistas[o.obra_id].color;
-      cambios[o.obra_id] = `${antes === o.color ? '' : `Antes: ${esc(luz(antes).toLowerCase())}. `}Cambió a las ${hora(Date.now())}.`;
+      const decidio = decisiones()[o.obra_id];
+      if (decidio && decidio !== contadas[o.obra_id]) { contadas[o.obra_id] = decidio; cambios[o.obra_id] = `Lo decidiste a las ${hora(decidio)}.`; }
+      else cambios[o.obra_id] = `${antes === o.color ? '' : `Antes: ${esc(luz(antes).toLowerCase())}. `}Cambió a las ${hora(Date.now())}.`;
     }
     if (nuevas.length) anunciar(nuevas.map(o => `${o.nombre} cambió. ${luz(o.color)}: ${punto(o.razon)}`).join(' '));
     for (const o of xs) vistas[o.obra_id] = o;
@@ -73,7 +88,7 @@ function verCorreo() {
     const foco = s.contains(document.activeElement), nuevo = c && s.dataset.correo !== String(c.id);
     s.innerHTML = html; s.dataset.html = html; s.hidden = !html; s.classList.toggle('hay', Boolean(c));
     if (nuevo) {
-      abierto = !vistos.some(m => m.de === 'gerente' && new Date(m.cuando) > new Date(c.recibido));
+      abierto = !vistos.some(m => (m.de === 'gerente' || !propio()) && new Date(m.cuando) > new Date(c.recibido));   // en el celular basta con que Alba ya haya hablado
       if (s.dataset.partio) anunciar(`Llegó un correo de ${c.de}. ${c.leido ? `Bunker leyó: pagarán ${aDias(c.dias_avisados)}.` : 'Bunker no lo entendió.'}`);
       s.dataset.correo = c.id;
     }
@@ -110,14 +125,28 @@ function aguante(f) {
   return `<figure class="aguante" role="img" aria-label="Tu caja aguanta hasta el día ${e}. El pago viene el día ${d}."><div><span class="bien" style="width:${en(e)}">Tu caja aguanta</span><span class="falta" style="left:${en(e)};width:${en(d - e)}"></span>
     <i style="left:${en(e)}">Día ${e}</i><i class="pago" style="left:${en(d)}">Pago, día ${d}</i></div></figure>`;
 }
-function financiamiento(f) {
+const faltan = f => Math.max(0, -(f.opciones.find(o => o.id === 'caja_propia')?.caja_minima_clp ?? 0));
+// Cuando Alba habla primero: solo cuánto falta y hasta qué día aguanta. Las salidas quedan a un toque, y enteras cuando el gerente pregunta.
+const primerAviso = f => `${aguante(f)}<details class="salidas"><summary>Ver las salidas</summary>${salidas(f)}</details>`;
+const financiamiento = f => aguante(f) + salidas(f);
+function salidas(f) {
   const orden = [...f.opciones].sort((a, b) => (b.id === f.recomendada) - (a.id === f.recomendada) || b.alcanza - a.alcanza || a.costo_clp - b.costo_clp);
-  return `${aguante(f)}<table><thead><tr><th scope="col">Salida</th><th scope="col">Cuesta en ${f.horizonte_meses} meses</th><th scope="col">Tu caja en el peor mes</th></tr></thead><tbody>${orden.map(o =>
+  return `<table><thead><tr><th scope="col">Salida</th><th scope="col">Cuesta en ${f.horizonte_meses} meses</th><th scope="col">Tu caja en el peor mes</th></tr></thead><tbody>${orden.map(o =>
     `<tr class="${o.id === f.recomendada ? 'elegida' : o.alcanza ? '' : 'no'}"><th scope="row">${esc(o.nombre)}${o.id === f.recomendada ? '<small>Recomendada</small>' : ''}</th><td>${o.costo_clp ? millones(o.costo_clp) : 'Nada'}</td>
       <td>${o.alcanza ? `${caja(o.caja_minima_clp)}<small>${o.deuda_final_clp ? `Alcanza. Al mes ${f.horizonte_meses} aún debes ${millones(o.deuda_final_clp)}` : o.deuda_final_clp === 0 ? `Alcanza. En ${f.horizonte_meses} meses queda pagado el banco` : 'Alcanza'}</small>` : `${o.caja_minima_clp < 0 ? millones(o.caja_minima_clp) : ''}<small>${o.por_que_no ? enMillones(punto(o.por_que_no)) : 'No alcanza'}</small>`}</td></tr>`).join('')}</tbody></table>
     ${f.supuestos?.length ? `<details class="letra" open><summary>Supuestos usados</summary><ul>${f.supuestos.map(s => `<li>${junto(punto(s))}</li>`).join('')}</ul></details>` : ''}`;
 }
-const aviso = (a, ultima) => `<div class="decision" data-nivel="${esc(a.severidad)}"><h3>${junto(a.titulo)}</h3>${a.confirmar ? '' : `<p>${junto(punto(a.texto))}</p>`}<small>${esc(a.obra)}. ${junto(punto(a.respaldo))}</small>
+// Lo que se aprueba, con su costo. Sale del cálculo que calza con el aviso: una prueba con otros días no sirve.
+function seAprueba(a) {
+  if (a.confirmar !== 'aprobado') return '';
+  const texto = String(a.texto ?? ''), pesos = n => `$${String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '.')}`;
+  for (const m of [...vistos].reverse()) {
+    const f = m.tarjeta?.tipo === 'financiamiento' && m.tarjeta.datos.obra_id === a.obra_id ? m.tarjeta.datos : null, o = f?.opciones.find(x => x.id === f.recomendada);
+    if (o && texto.toLowerCase().includes(o.nombre.toLowerCase()) && (!o.costo_clp || texto.includes(pesos(o.costo_clp)))) return `${esc(o.nombre)}${o.costo_clp ? ` por ${millones(o.costo_clp)}` : ''}`;
+  }
+  return '';
+}
+const aviso = (a, ultima) => `<div class="decision" data-nivel="${esc(a.severidad)}"><h3>${seAprueba(a) || junto(a.titulo)}</h3>${a.confirmar ? '' : `<p>${junto(punto(a.texto))}</p>`}<small>${esc(a.obra)}. ${junto(punto(a.respaldo))}</small>
   ${a.confirmar && ultima ? '<div class="botones"><button type="button" class="pri" data-decir="Sí">Sí, registrar</button><button type="button" data-decir="No">No</button></div>' : ''}</div>`;
 const enlace = u => /^https:\/\//.test(u ?? '') ? u : '';
 function macro({cifras, informes, nota}) {
@@ -152,8 +181,9 @@ async function copiar(boton) {
   clearTimeout(boton.espera); boton.espera = setTimeout(() => { dice.textContent = ''; }, 6000);
 }
 const DIBUJO = {financiamiento, aviso, macro, borradores};   // el semáforo no se repite: está siempre a la vista
-function tarjeta(t, ultima) {
+function tarjeta(t, ultima, sola) {
   if (!t || !DIBUJO[t.tipo]) return '';
+  if (sola && ultima && t.tipo === 'financiamiento') return `<div class="tarjeta t-financiamiento">${primerAviso(t.datos)}</div>`;
   const cuerpo = DIBUJO[t.tipo](t.datos, ultima);
   return ultima ? `<div class="tarjeta t-${t.tipo}">${cuerpo}</div>` : `<details class="tarjeta t-${t.tipo}"><summary>${t.tipo === 'borradores' ? 'Ver los borradores. No se han enviado' : 'Ver el detalle'}</summary>${cuerpo}</details>`;
 }
@@ -162,8 +192,15 @@ function frases(texto) {
   const [, uno, resto] = texto.match(/^(.+?[.!?])(?:\s+(.*))?$/s) ?? [null, texto, ''];
   return `<p class="dice">${junto(uno)}</p>${resto ? `<p>${junto(resto)}</p>` : ''}`;
 }
-const burbuja = (m, ultima) => m.de === 'gerente' ? `<article class="yo"><p>${esc(m.texto)}</p></article>`
-  : `<article class="alba"><header><b>Alba</b><time datetime="${esc(m.cuando)}">${hora(m.cuando)}</time></header>${frases(m.texto)}${tarjeta(m.tarjeta, ultima)}</article>`;
+// `sola`: Alba habló sin que le preguntaran. Si además falta plata, la cifra va en grande, desde su frase o desde los datos.
+function cabeza(m, sola) {
+  const falta = sola && m.tarjeta?.tipo === 'financiamiento' ? faltan(m.tarjeta.datos) : 0;
+  if (!falta) return frases(m.texto);
+  const primera = m.texto.match(/^.+?[.!?](?=\s|$)/s)?.[0] ?? m.texto;
+  return `<div class="urgente">${/\$\d/.test(primera) ? '' : `<p class="cifra-grande">Faltan ${millones(falta)}</p>`}${frases(m.texto)}</div>`;
+}
+const burbuja = (m, ultima, sola) => m.de === 'gerente' ? `<article class="yo"><p>${esc(m.texto)}</p></article>`
+  : `<article class="alba"><header><b>Alba</b><time datetime="${esc(m.cuando)}">${hora(m.cuando)}</time></header>${cabeza(m, sola)}${tarjeta(m.tarjeta, ultima, sola)}</article>`;
 
 let vistos = [], ocupada = false, turno = 0;
 const suave = () => quieto() ? 'auto' : 'smooth';
@@ -199,10 +236,11 @@ function pintar(xs, pendiente) {
   const hilo = $('#hilo'), primera = !('firma' in hilo.dataset), pregunto = Boolean(pendiente) || 'pendiente' in hilo.dataset;
   const sigue = propio() && (hilo.scrollHeight - hilo.scrollTop - hilo.clientHeight < 80 || Math.abs(hilo.scrollTop - destino) < 8);
   const ultima = xs.findLastIndex(m => m.de === 'asistente');
-  poner(hilo, [...(xs.length || pendiente ? [] : ['<div class="vacio"><h2>Nada urgente por ahora</h2><p>Alba está atenta a tus obras. Si algo se pone grave, te escribe aquí.</p></div>']), ...xs.map((m, i) => burbuja(m, i === ultima && !pendiente)),
+  poner(hilo, [...(xs.length || pendiente ? [] : ['<div class="vacio"><h2>Nada urgente por ahora</h2><p>Alba está atenta a tus obras. Si algo se pone grave, te escribe aquí.</p></div>']), ...xs.map((m, i) => burbuja(m, i === ultima && !pendiente, xs[i - 1]?.de !== 'gerente')),
     ...(pendiente ? [`<article class="yo"><p>${esc(pendiente)}</p></article>`, '<article class="alba pensando"><header><b>Alba</b></header><p role="status">Revisando<i></i><i></i><i></i></p></article>'] : [])]);
   hilo.dataset.firma = firma;
   if (pendiente) hilo.dataset.pendiente = 1; else delete hilo.dataset.pendiente;
+  if (!primera && !pregunto && !propio()) plegar(false);   // en el celular, el correo le deja el lugar a Alba
   if (primera || pregunto || sigue) mostrarUltimo(primera);
   else if (xs.at(-1)?.de === 'asistente' && !aLaVista()) $('#nuevo').hidden = false;   // no se mueve a quien está leyendo: se le avisa
 }
@@ -223,7 +261,9 @@ async function enviar(texto) {
   let fallo = false;
   try { await decir(texto, vistos.findLast(m => m.de === 'asistente')?.id ?? null); } catch { fallo = true; }
   ocupada = false;
-  await Promise.all([verObras(obras(), turno), ponerseAlDia(mensajes(), turno)]);   // la respuesta no espera la vuelta que iba a medias
+  const o = obras(), m = mensajes(), t = turno;   // la respuesta no espera la vuelta que iba a medias
+  await Promise.allSettled([o, m]);
+  await Promise.all([ponerseAlDia(m, t), verObras(o, t)]);
   verCorreo();
   $('#escribir .pri').disabled = false;
   if (fallo) {
@@ -258,10 +298,11 @@ async function refrescar(primera) {
   const t = turno, o = obras(), m = mensajes(), listo = Promise.allSettled([o, m]);
   // El semáforo y Alba cambian a la vez. Si Alba se demora, el semáforo no la espera más de 3 segundos.
   if (!primera) await Promise.race([listo, new Promise(r => setTimeout(r, 3000))]);
-  await Promise.all([verObras(o, t), ponerseAlDia(m, t), primera && revisarCorreo()]);
+  await Promise.all([ponerseAlDia(m, t), verObras(o, t), primera && revisarCorreo()]);   // primero los mensajes: dicen si el cambio viene de una decisión
   verCorreo();
 }
 const alDia = primera => vuelta = vuelta.then(() => refrescar(primera));
+new ResizeObserver(() => document.body.style.setProperty('--caja', `${$('#escribir').offsetHeight}px`)).observe($('#escribir'));   // en el celular la caja va fija: el hilo termina más arriba
 const CADA = 4000;   // por si llega un correo o Alba tiene algo nuevo que decir
 async function vigilar() { if (!document.hidden && !ocupada && !llegando) await alDia(); setTimeout(vigilar, CADA); }
 ofreceCorreo().then(si => { ofrece = si; if (llegados) verCorreo(); }, () => {});

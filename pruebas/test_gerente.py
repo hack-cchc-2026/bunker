@@ -49,23 +49,34 @@ class Vista(unittest.TestCase):
         for t in textos:
             expect(self.pg.locator("#hilo .alba:not(.pensando)").last).to_contain_text(t)
 
+    def tarjeta(self, dentro):
+        """Lo último que dijo Alba trae esto a la vista. Sus frases cambian; lo que muestra, no."""
+        expect(self.pg.locator("#hilo .alba:not(.pensando)").last.locator(dentro).first).to_be_visible()
+
     def test_alba_habla_primero_compara_y_registra_solo_con_un_si(self):
         self.abrir()
         self.ir()
         expect(self.pg.locator(".obras h1")).to_have_text("Una obra está en rojo")
         self.assertEqual([x.get_attribute("data-luz") for x in self.pg.locator(".obras li").all()], ["rojo", "sin_revisar", "verde"])
-        self.ultimo("Revisé Edificio T3 y la plata no va a alcanzar", "Día 56", "Pago, día 75")
+        self.ultimo("Edificio T3", "Día 56", "Pago, día 75")
+        expect(self.pg.locator(".urgente .monto-aviso").first).to_contain_text("$314,9")
+        tabla = self.pg.locator("#hilo .salidas table")
+        expect(tabla).to_be_hidden()  # primero, cuánto falta; las salidas aparecen al abrirlas o al preguntar
+        self.pg.get_by_text("Ver las salidas").click()
+        expect(tabla).to_be_visible()
         self.decir("¿Hago factoring o pongo caja propia?")
-        self.ultimo("lo más barato que alcanza es combinar la línea del banco y factoring", "$39,4 millones", "$56,9 millones", "No alcanza")
+        self.tarjeta(".t-financiamiento>table .elegida")
+        self.ultimo("Combinar la línea del banco y factoring", "$39,4 millones", "$56,9 millones", "No alcanza")
         expect(self.pg.locator(".t-financiamiento .elegida").last).to_contain_text("Recomendada")
         self.decir("¿Y si me pagan a 60 días?")
-        self.ultimo("Cambia la recomendación")
+        self.ultimo("60 días")
         self.decir("apruébalo")
-        self.ultimo("Lo que probamos con el pago a 60 días no cambia el aviso", "¿Confirmas?")
+        self.tarjeta("[data-decir=Sí]")
+        expect(self.pg.locator(".decision h3")).to_have_text(re.compile(r"^Combinar la línea del banco y factoring por \$39,4\smillones$"))  # lo del aviso, no lo que se probó a 60 días
         pendiente = lambda: next(a for a in self.b.avisos() if a["clave"].startswith("financiamiento/") and a["obra_id"] == OBRA)
         self.assertEqual(pendiente()["estado"], "por_decidir")
         self.pg.get_by_role("button", name="Sí, registrar").click()
-        self.ultimo("Quedó aprobado y registrado", "No envié nada", "borradores listos para revisar")
+        self.tarjeta(".t-borradores")
         self.assertEqual((pendiente()["estado"], pendiente()["enviado"]), ("aprobado", False))
         expect(self.pg.get_by_role("button", name="Sí, registrar")).to_have_count(0)  # no se puede confirmar dos veces
         self.pg.reload()
@@ -76,7 +87,7 @@ class Vista(unittest.TestCase):
         a = self.abrir()
         self.ir()
         self.decir("¿Hago factoring o pongo caja propia?")
-        self.ultimo("lo más barato")
+        self.tarjeta(".t-financiamiento>table")
         self.decir("apruébalo")
         si = a.get_by_role("button", name="Sí, registrar")
         expect(si).to_be_visible()
@@ -91,7 +102,7 @@ class Vista(unittest.TestCase):
         vistos = []
         self.pg.on("response", lambda r: vistos.append(str(r.request.headers) + str(r.headers)))
         self.ir()
-        self.ultimo("Revisé")
+        self.ultimo("Edificio T3")
         self.assertNotIn(self.b.llave("constructora-demo"), "".join(vistos) + self.pg.content())
 
     def test_si_se_cae_no_parece_que_todo_esta_bien(self):
@@ -157,11 +168,22 @@ class Vista(unittest.TestCase):
                 expect(self.pg.locator(".obras li.cambio")).to_contain_text(re.compile(r"Edificio T3.*Cambió a las", re.S))
                 expect(self.pg.locator(".cambio")).to_have_count(1)
                 expect(self.pg.locator("#anuncio")).to_contain_text("Edificio T3 cambió")
-                self.ultimo("Revisé Edificio T3")
+                self.tarjeta(".aguante")
                 expect(boton).to_have_count(0)
-                (expect(self.pg.locator("#nuevo")).to_be_visible if ancho == 390 else expect(self.pg.locator("#hilo .alba .dice").last).to_be_in_viewport)()
+                if ancho == 390:  # el correo se pliega solo y la caja de escribir queda fija abajo
+                    expect(self.pg.locator("#carta")).to_be_hidden()
+                    self.assertEqual(self.pg.evaluate("Math.round(innerHeight - document.querySelector('#escribir').getBoundingClientRect().bottom)"), 0)
+                    self.pg.evaluate("scrollTo(0, 1e6)")
+                    fin, caja = (self.pg.evaluate(f"document.querySelector('{q}').getBoundingClientRect().{d}") for q, d in (("#hilo", "bottom"), ("#escribir", "top")))
+                    self.assertLessEqual(fin, caja + 1)  # la caja no tapa el final del hilo
+                else:
+                    expect(self.pg.locator("#hilo .alba .dice").last).to_be_in_viewport()
+                    self.assertGreaterEqual(self.pg.evaluate("parseFloat(getComputedStyle(document.querySelector('.urgente .monto-aviso')).fontSize)"), 60)
                 self.assertEqual(self.pg.input_value("#texto"), "estaba escribiendo")
                 self.assertLessEqual(self.pg.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
+                if ancho == 390:
+                    self.pg.get_by_role("button", name="Ver el correo").click()
+                    expect(self.pg.locator("#carta")).to_be_visible()
                 plegar = self.pg.get_by_role("button", name="Ocultar el correo")
                 plegar.press("Enter")
                 expect(self.pg.locator("#carta")).to_be_hidden()
@@ -171,6 +193,33 @@ class Vista(unittest.TestCase):
         self.ir()
         expect(self.pg.locator(".obras li")).to_have_count(3)
         expect(self.pg.locator("#correo")).to_be_hidden()
+
+    def test_al_decidir_la_obra_se_enciende_con_su_razon_nueva(self):
+        fin = GRABADO["borradores"]
+        previos = [*GRABADO["todos"]["mensajes"], *fin["mas"]]
+        listo = next(m for m in previos if (m["tarjeta"] or {}).get("tipo") == "borradores")
+        d = {"obras": GRABADO["todos"]["obras"], "mensajes": previos[:previos.index(listo) - 1]}
+        nueva = [{**o, "razon": "Razón nueva del servidor"} if o["obra_id"] == OBRA else o for o in d["obras"]]
+
+        def puerta(r):
+            ruta = r.request.url.split("/v1/")[1]
+            if ruta == "mensajes":
+                d.update(obras=nueva, mensajes=previos)
+                return r.fulfill(json=listo)
+            return r.fulfill(status=404) if "ejemplo" in ruta else r.fulfill(json={"semaforo": d["obras"], "conversacion": {"mensajes": d["mensajes"]}, "correos": fin["correos"]}[ruta])
+
+        self.abrir()
+        self.pg.route("**/v1/**", puerta)
+        self.ir()
+        self.pg.get_by_role("button", name="Sí, registrar").click()
+        obra = self.pg.locator(".obras li.cambio")
+        expect(obra).to_have_count(1)
+        expect(obra).to_contain_text("Razón nueva del servidor")
+        expect(obra.locator(".antes")).to_have_text(re.compile(r"^Lo decidiste a las \d\d:\d\d\.$"))
+        self.pg.reload()
+        expect(self.pg.locator(".obras li").first).to_contain_text("Razón nueva del servidor")
+        expect(self.pg.locator(".cambio")).to_have_count(0)
+        self.assertEqual(self.fallas, [])
 
     def test_lo_nuevo_no_mueve_a_quien_lee_ni_borra_lo_abierto(self):
         base = GRABADO["todos"]
@@ -228,16 +277,16 @@ class Vista(unittest.TestCase):
             with self.subTest(ancho=ancho):
                 self.abrir(ancho, alto)
                 self.ir()
-                expect(self.pg.locator("#hilo .alba").first).to_contain_text("Revisé")  # la conversación es una sola y sigue entre pantallas
+                expect(self.pg.locator("#hilo .alba").first).to_contain_text("Edificio T3")  # la conversación es una sola y sigue entre pantallas
                 self.pg.get_by_role("button", name="¿Hago factoring o pongo caja propia?").click()
-                self.ultimo("lo más barato")
+                self.tarjeta(".t-financiamiento>table")
                 self.assertLessEqual(self.pg.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
                 expect(self.pg.locator("#hilo .alba .dice").last).to_be_in_viewport()
                 expect(self.pg.locator(".t-financiamiento").last).to_contain_text(re.compile(r"Se necesitan \$[\d.,]+\smillones y el cupo es de \$[\d.,]+\smillones"))
                 if ancho == 1920:  # en el proyector se ven todas las salidas sin bajar
                     expect(self.pg.locator(".t-financiamiento tbody tr").last).to_be_in_viewport(ratio=1)
                 self.decir("apruébalo")  # «Sí» y «No» van lado a lado: el «No» nunca queda escondido
-                self.ultimo("¿Confirmas?")
+                self.tarjeta("[data-decir=Sí]")
                 self.pg.wait_for_timeout(900)  # termina de deslizarse
                 self.assertEqual(self.pg.evaluate("new Set([...document.querySelectorAll('.decision button')].map(b => b.getBoundingClientRect().top)).size"), 1)
                 expect(self.pg.get_by_role("button", name="Sí, registrar")).to_be_in_viewport(ratio=1)
