@@ -153,6 +153,16 @@ class Voz(UnOrigen):
         firmas = [m for m, u, *_ in self.pedidos if u.endswith("/api/voz/sesion")]
         self.assertEqual(firmas, ["POST"])  # una conversación, un permiso
 
+    @unittest.skipUnless(LOGIN, "El servidor no tiene login")
+    def test_el_permiso_de_voz_revisa_la_sesion_en_esta_api(self):
+        pg = self.contexto().new_page()
+        self.api(pg, "/api/voz/sesion", {}, espera=401)
+        self.entrar(pg)
+        # Aquí no hay llave de ElevenLabs: 503 quiere decir que reconoció a Ana. Si mirara otra API, sería 401.
+        self.assertIn("por texto", self.api(pg, "/api/voz/sesion", {}, espera=503)["detail"])
+        self.api(pg, "/api/caja/sesion/salir", {})
+        self.api(pg, "/api/voz/sesion", {}, espera=401)
+
     def test_una_sola_conversacion_y_al_terminar_suelta_el_microfono(self):
         pg = self.abrir([("ver_caja", {})])
         self.hasta(pg, lambda: self.agente.resultados, "Alba consulta la caja")
