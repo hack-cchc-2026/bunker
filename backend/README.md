@@ -16,8 +16,8 @@ flowchart LR
   O --> N[notificaciones<br/>borradores]
   N --> H[Una persona decide]
   N -->|si nadie decide a tiempo| G[Gerente general]
-  G <-->|navegador| P[puerta]
-  P <-->|una conversación| A[asistente<br/>Alba]
+  G <-->|navegador| W[puerta]
+  W <-->|una conversación| A[asistente<br/>Alba]
   A --> O & N
 ```
 
