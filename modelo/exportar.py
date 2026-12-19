@@ -82,9 +82,9 @@ def tipo(c, rol, entra):
         return "materiales"
     if rol == "inmobiliaria":
         return "construccion"
-    if not entra:
-        return "subcontratos"
-    return "retencion" if "retención" in c else "estado_pago"
+    if "retención" in c:
+        return "retencion"  # al devolverla es una deuda ya fijada: no sube con los costos
+    return "estado_pago" if entra else "subcontratos"
 
 
 api = []

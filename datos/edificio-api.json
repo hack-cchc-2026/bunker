@@ -1848,7 +1848,7 @@
     "id": "devolución_de_retención_out",
     "nombre": "Devolución de retención",
     "sentido": "egreso",
-    "tipo": "subcontratos",
+    "tipo": "retencion",
     "flujo": [
      {
       "mes": 21,
