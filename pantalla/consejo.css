@@ -10,4 +10,4 @@
 .opcion .mal{color:var(--red)}.sello{display:inline-block;background:var(--ok);color:#fff;font-size:14px;font-weight:600;padding:1px 8px;margin-bottom:4px}
 .porque{grid-column:2/-1;font-size:16px;color:var(--red)}
 .leyenda{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:15px}.leyenda i{display:inline-block;width:24px;border-top:3px solid;margin-right:6px;vertical-align:middle}
-@media(max-width:820px){.dos{grid-template-columns:1fr}.opcion{grid-template-columns:24px 1fr 1fr}.opcion>span:nth-of-type(1),.opcion>span:nth-of-type(4),.porque{grid-column:2/-1}nav a{padding:6px 8px;font-size:16px}}
+@media(max-width:820px){.dos{grid-template-columns:1fr}.opcion{grid-template-columns:24px 1fr 1fr}.opcion>span:nth-of-type(1),.opcion>span:nth-of-type(4),.porque{grid-column:2/-1}.opcion>span:nth-of-type(2){grid-column:2}nav a{padding:6px 8px;font-size:16px}}
