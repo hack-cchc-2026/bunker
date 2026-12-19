@@ -1,6 +1,8 @@
 # biblioteca
 
-Único dueño de los documentos de cada obra: correos, actas, informes, anexos, guías y contratos. Los agentes no guardan copia ni memoria común: cada uno pide lo suyo, sección por sección, con cita. **No está conectada a la demo y todos sus documentos son inventados.**
+Único dueño de los documentos de cada obra: correos, actas, informes, anexos, guías y contratos. Los agentes no guardan copia ni memoria común: cada uno pide lo suyo, sección por sección, con cita. **Todos sus documentos son inventados.**
+
+**Qué está conectado:** Alba, la asistente del gerente, la lee para contestar «¿de dónde salió ese dato?». **Qué no:** los agentes. Siguen trabajando con `datos`, y ninguna cifra ni aviso sale de aquí. Lo que se mide más abajo es la entrega de documentos a los agentes; lo de Alba se mide [aparte](#qué-lee-alba).
 
 ```bash
 python backend/biblioteca/mostrar.py     # ¿en qué documento dice que pagarán a 75 días?
@@ -73,6 +75,32 @@ El tema se pone **por sección**, no por documento. Una sección de dos temas se
 
 La lista de contratos completos es fija. Existe por un caso concreto: la cláusula «si cede facturas, el banco podrá suspender los giros» estaba rotulada solo como contratos y financiamiento no la habría visto.
 
+## Qué lee Alba
+Para el gerente, un tema de una obra más sus contratos completos, en `GET /v1/gerente/lectura`. No hay índice común.
+
+- **Su llave es aparte, una por empresa.** Solo lee y solo sirve en esa ruta: no abre avisos, decisiones, `datos` ni las rutas de los agentes. Así Alba no usa el permiso de ningún agente, y la biblioteca no recibe la llave de la empresa, que sí aprueba. La empresa sale de la llave; nombrar otra en el pedido no cambia nada.
+- **Ve los cinco temas,** porque el gerente los ve. Por eso se le nombra el documento que reemplazó a otro, aunque sea de otro tema. Lo que no tiene tema confirmado no se le entrega.
+- **`respalda` une cada dato con su sección.** `## pago | p. 2 | … | respalda contratos/condiciones/dias_pago`. [`test_respaldo.py`](../tests/test_respaldo.py) falla si un documento de la empresa de la demo deja de decir lo mismo que sus datos.
+- **`llega: buzon`** marca el correo de ejemplo de la demo: no se le entrega desde aquí. Alba cita el que de verdad recibió el buzón.
+
+### ¿Cita el documento correcto?
+`python backend/asistente/medir_respaldo.py propias.txt` (o `ajenas.txt`). Mide **qué documento cita**, no si la respuesta le sirve a una persona. Con Gemma 3 de 27B, el 19 de diciembre:
+
+| | Propias, solo reglas | Propias, con modelo | Ajenas, solo reglas | Ajenas, con modelo |
+|---|---|---|---|---|
+| Citó el correcto | 12 | 28 | 1 | 3 |
+| Citó uno equivocado, sin avisar | 0 | 0 | 0 | 2 |
+| Citó uno equivocado, pero dice que no lo puede confirmar | 1 | 1 | 0 | 1 |
+| Dijo que no lo encontró o no lo pudo confirmar, y sí estaba | 17 | 1 | 7 | 3 |
+| Dijo que no está, y no está | 4 | 4 | 2 | 1 |
+| Citó solo lo que avisa de la duda | 1 | 1 | 0 | 0 |
+| Total | 35 | 35 | 10 | 10 |
+
+- **Las propias se usaron para ajustar las reglas; las ajenas, no.** Para saber cómo andará con preguntas nuevas pesan más las ajenas, y son solo 10.
+- **Alba viene solo con reglas.** Con el modelo contesta más, pero en las ajenas citó 2 veces algo equivocado sin advertirlo: frases reales, de Bodegas Sur, sobre algo parecido a lo preguntado. Con reglas, ninguna. Para un gerente vale más «no lo pude confirmar». La elección con modelo queda probada y apagada; se enciende con `BUNKER_LLM_RESPALDO=1`.
+- **Aquí se le pide un documento.** Si el gerente escribe la misma pregunta sin decirlo, Alba puede contestar con sus avisos o su cálculo: con reglas pasó en 19 de 26 propias y en las 6 ajenas, de las obras que ve en la demo (`--conversar`). Para ver el papel conviene preguntar «¿qué dice el contrato sobre…?» o «¿de dónde salió ese dato?».
+- **Después de la comparación de más abajo se corrigieron documentos** para que calcen con los datos: totales recibidos en dos guías, avance de pisos y sellos en el libro de obra, y la multa y las terminaciones del Edificio Norte. Al repetirla, los aciertos de cada forma no cambian.
+
 ## Cómo cuida los documentos
 - **Dos pruebas en cada pedido:** la llave dice qué agente llama y `datos` dice de quién es el permiso. Si no son el mismo, no atiende. Para eso `datos` tiene una ruta nueva, `GET /v1/corrida`, que solo usa la biblioteca y no entrega ningún dato. Con su llave, la biblioteca no puede leer los temas de `datos`.
 - **La empresa y la obra salen de la carpeta y del permiso.** Si el pedido las trae, se rechaza. Lo ajeno y lo que no existe responden igual.
@@ -88,6 +116,7 @@ La lista de contratos completos es fija. Existe por un caso concreto: la cláusu
 | `POST /v1/abrir` | un agente | una sección completa |
 | `GET /v1/lectura-completa` | un agente | sus contratos completos y qué falta |
 | `POST /v1/cita` | el supervisor | una sección ya citada |
+| `GET /v1/gerente/lectura` | Alba, con la llave de lectura de la empresa | un tema de una obra, los contratos completos y lo que reemplazó a cada sección |
 
 El catálogo se arma al partir, leyendo `documentos/`. No guarda nada propio: se borra y se rehace.
 
@@ -101,7 +130,9 @@ El catálogo se arma al partir, leyendo `documentos/`. No guarda nada propio: se
 - Las 35 preguntas propias y los documentos los escribió la misma IA que hizo el buscador. Pesan más las 10 ajenas, y son solo 10.
 - Los rótulos vienen puestos a mano. Falta quién los pone y los confirma en una empresa real: es el punto más débil.
 - Una cotización vencida aparece en la lista con su estado, pero la comparación cuenta solo lo vigente. Por eso leer también falla en «¿Todavía puedo tomar el factoring de 1,2%?».
-- Bodegas Sur existe solo aquí, no en `datos`: `mostrar.py` no puede preguntar por ella.
+- Bodegas Sur existe solo aquí, no en `datos`: ni `mostrar.py` ni Alba pueden preguntar por ella.
+- El Mall Poniente no tiene documentos cargados. Alba lo dice.
+- Nadie confirmó los `respalda`: los puso quien hizo el servicio.
 - Una línea del banco es de la empresa, no de una obra. Hoy habría que archivarla en cada obra.
 - Los anexos se siguen solo para el contrato de la obra. Si el contrato del banco o el de factoring cita un anexo, queda «incompleto».
 - Preferimos avisar de más: una frase suelta como «ver los anexos» basta para decir «incompleto».
@@ -110,7 +141,7 @@ El catálogo se arma al partir, leyendo `documentos/`. No guarda nada propio: se
 ### Antes de cargar documentos reales
 - **El texto puede crear secciones.** Una línea «## nombre | p. 1 | temas» dentro de un documento se lee como una sección nueva, con el tema que ella diga. Hay que separar los rótulos del texto.
 - **Un archivo malo impide partir el servicio,** por ejemplo uno sin fecha o con un «##» suelto. Debería quedar fuera ese archivo, con aviso, y atender el resto.
-- **Al conectarla, cada agente necesita una llave hacia `biblioteca` distinta de la que usa con `datos`.** Si fuera la misma, la biblioteca podría pedir datos haciéndose pasar por él.
+- **Al conectar a los agentes, cada uno necesita una llave hacia `biblioteca` distinta de la que usa con `datos`.** Si fuera la misma, la biblioteca podría pedir datos haciéndose pasar por él.
 
 ## Para repetir la prueba por significado
 En un entorno aparte, con `onnxruntime` 1.32.0, `tokenizers` 0.23.3 y `numpy`: baja `onnx/` y `tokenizer.json` de `huggingface.co/intfloat/multilingual-e5-small` (MIT, revisión `614241f6`) y corre `BUNKER_VECTORES=<carpeta> python backend/biblioteca/evaluar.py`. El servicio no lo necesita.

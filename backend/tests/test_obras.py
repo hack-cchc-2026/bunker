@@ -64,6 +64,9 @@ class Obras(unittest.TestCase):
             self.assertIsNone(m["tarjeta"], frase)
         self.assertIn("No tengo Torre Inventada", self.decir("¿cómo está la obra Torre Inventada?")["texto"])
         self.decir("¿cómo van mis obras?")
+        self.decir("¿qué dice el contrato de Bodegas Sur sobre el pago?")
+        self.assertIn("¿Cuál?", self.decir("apruébalo")["texto"])
+        self.decir("¿cómo van mis obras?")
         self.decir("¿cómo va Bodegas Sur?")
         self.assertIn("¿Cuál?", self.decir("apruébalo")["texto"])  # no es el aviso que se mostró antes
         for frase in ("¿cómo van los materiales de la obra?", "¿y si la tasa del banco sube a 2 %?", "¿cuánto me retuvieron de más en la obra?", "¿qué dice la Cámara del alza de los materiales?", "¿cómo va la obra gruesa del edificio?",
@@ -84,6 +87,10 @@ class Obras(unittest.TestCase):
                 self.assertEqual("$314,9 millones" in suya, obra == "edificio")
                 self.assertEqual(aparte.startswith("Edificio T3: "), obra != "edificio")
                 self.assertEqual((m["tarjeta"]["datos"]["obra_id"], m["tarjeta"]["datos"]["dias_avisados"]), (obra, dias))
+                m = self.decir("¿qué dice el contrato sobre el plazo de pago?")
+                self.assertNotIn(otra[1], m["texto"])
+                self.assertEqual(obras_de_la_tarjeta(m["tarjeta"]), {obra})
+                self.assertEqual("no te lo puedo confirmar" in m["texto"].lower(), obra != "edificio")  # solo a Norte le falta un anexo
                 m = self.decir("¿y si me pagan a 60 días?")
                 self.assertIn(f"en {nombre}", m["texto"])
                 self.assertNotIn(otra[1], m["texto"])

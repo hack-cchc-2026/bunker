@@ -1,6 +1,7 @@
-"""Lo único que ve el navegador: entrega la pantalla y deja pasar cuatro pedidos. La llave de la empresa se queda aquí."""
+"""Lo único que ve el navegador: entrega la pantalla y deja pasar cinco pedidos. La llave de la empresa se queda aquí."""
 import json
 import os
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from bunker_shared.agente import crear
@@ -19,6 +20,7 @@ CORREO = Path(__file__).resolve().parent.parent / "correo-ejemplo.json"
 ARCHIVOS = {"gerente.html", "gerente.js", "gerente-datos.js", "gerente-ejemplo.json", "gerente.css", "estilo.css", "mando.css", "avisos.css",
             "barlow-400.woff2", "barlow-600.woff2", "barlow-condensed-700.woff2",
             "obra3d.html", "obra3d.css", "obra3d.js", "obra3d-escena.js", "obra3d-datos.json", "obra3d-datos-60.json", "obra3d-datos-90.json",
+            "agentes.html", "agentes.css", "agentes.js", "agentes-oficina.js", "oficina/LICENSE", *(f"oficina/{x.name}" for x in (PANTALLA / "oficina").glob("*.png")),
             "obra3d/three.module.min.js", "obra3d/three.core.min.js", "obra3d/LICENSE"}
 REGLAS = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
 
@@ -69,6 +71,23 @@ def mensaje(m: Mensaje):
 @app.get("/v1/correos", dependencies=[Depends(misma_pagina)])
 def correos():
     return pasar("GET", "BUZON", "/v1/correos", "buzon", reintentos=1)
+
+
+@app.get("/v1/eventos", dependencies=[Depends(misma_pagina)])
+def eventos():
+    """Lo último que anotó cada servicio, junto y en orden. Si uno no responde, se dice cuál y se muestra el resto."""
+    def leer(vecino):
+        try:
+            return pasar("GET", vecino, "/v1/eventos", vecino.lower(), espera=4)
+        except (HTTPException, KeyError):
+            return None
+    vecinos = ("BUZON", "ORQUESTADOR", "ASISTENTE")
+    with ThreadPoolExecutor(len(vecinos)) as grupo:
+        listas = dict(zip(vecinos, grupo.map(leer, vecinos)))
+    if all(x is None for x in listas.values()):
+        raise HTTPException(502, "No pudimos preguntarle a Bunker. Intenta de nuevo")
+    return {"eventos": sorted((e for x in listas.values() for e in x or ()), key=lambda e: e["numero"]),
+            "sin_respuesta": [v.lower() for v, x in listas.items() if x is None]}
 
 
 def solo_demo():
