@@ -194,6 +194,20 @@ class TestConsejero(unittest.TestCase):
         self.assertEqual((r["resultado"], r["aviso_nuevo"]), ("sin_problema", None))
         p = self.aviso(a["aviso"])["propuesta"]
         self.assertEqual((p["seguimiento"], p["respuesta"]["acepta"]), ("reemplazado", False))
+        with datos.conectar() as con:  # como si se hubiera cortado justo antes de cerrarlo: repetir el «no» lo termina
+            con.execute("update bunker.avisos set propuesta = propuesta || '{\"seguimiento\": \"no_aceptado\"}' where id = %s", (a["aviso"],))
+        consejero.responder(self.grafo, a["aviso"], False, "Ana")
+        self.assertEqual(self.aviso(a["aviso"])["propuesta"]["seguimiento"], "reemplazado")
+
+    def test_una_pantalla_vieja_no_anula_lo_aprobado(self):
+        pedir = lambda visto: consejero.aconsejar(self.grafo, C, 60, contratista=K, visto=visto)
+        a = pedir("")["aviso"]
+        consejero.decidir(self.grafo, a, "aprobado", "Ana")
+        for viejo in ("", f"{a} espera_decision"):
+            with self.assertRaises(consejero.Conflicto):
+                pedir(viejo)
+        self.assertEqual(self.aviso(a)["propuesta"]["seguimiento"], "espera_respuesta")
+        self.assertNotEqual(pedir(f"{a} espera_respuesta")["aviso"], a)
 
     def test_editar_con_otra_opcion_y_con_otro_mensaje(self):
         a = self.pedir()
