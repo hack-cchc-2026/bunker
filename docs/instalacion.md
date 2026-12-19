@@ -54,21 +54,26 @@ export BUNKER_DB="dbname=bunker"
 cd agentes && uvicorn servidor:app --port 19007
 ```
 
-**Terminal 3, la pantalla:**
+**Terminal 3, la pantalla con Alba:**
 ```bash
-python3 -m http.server 19006 --bind 127.0.0.1 --directory pantalla
+source .venv/bin/activate
+cd alba && uvicorn servidor:app --port 19006
 ```
 
 Es normal que las dos primeras avisen «Modo demostración: no se piden llaves». Se apagan con Ctrl+C.
 
 ## 6. Ver la demo
-Abre **http://127.0.0.1:19006/consejo.html**
+Abre **http://127.0.0.1:19006/mando.html**. Es el centro de mando: a la izquierda está Alba, la agente, con lo que hizo; a la derecha, el caso y la decisión.
 
 1. La caja alcanza: en el peor mes queda en $419 millones.
 2. Abre «Prefiero escribir los días», deja 75 y aprieta «Ver qué pasa». Con un modelo conectado también puedes usar el correo de ejemplo.
 3. Bunker responde: falta caja desde enero de 2027 y en marzo faltan **$315 millones**. Recomienda un calendario a 45 días.
 4. Escribe un nombre y aprueba. Queda un mensaje listo. Nada se envía y la caja no cambia.
 5. Aprieta «Aceptaron». Recién ahí cambia la proyección: la caja no baja de $190 millones.
+
+**Alba funciona sin claves.** Sin un servicio de voz usa la del navegador y, si no hay, muestra subtítulos. Sin 3D, muestra una esfera. También puedes escribirle en vez de hablar. Para darle otra voz, mira [alba/](../alba/README.md#voz).
+
+Si Alba falla, http://127.0.0.1:19006/consejo.html muestra el mismo caso sin ella.
 
 La otra pantalla, el cierre de mes, está en http://127.0.0.1:19006/ y usa otra obra inventada. Los montos reales de ese mes vienen fijos: la pantalla todavía no deja escribirlos. **Guardar el cierre hace avanzar la obra un mes**, y así queda hasta que la recargues.
 
@@ -150,4 +155,4 @@ Necesita Chrome y los programas `initdb` y `pg_ctl` de PostgreSQL. Si falta algo
 | «No pude leer el correo en este momento» | No hay modelo conectado. Escribe los días a mano |
 | Al cerrar un mes: «el Vigía no confirmó la revisión» | El cierre quedó guardado. Revisa la terminal 2 y `BUNKER_AGENTES_URL` |
 
-**Para usarlo desde otro computador de tu red**, agrega `--host` con la IP del equipo en las terminales 1 y 2, y ponla en `--bind` en la 3 y en `BUNKER_AGENTES_URL`. La página y los programas deben estar en la misma dirección. Va sin cifrar: no lo publiques en internet.
+**Para usarlo desde otro computador de tu red**, agrega `--host` con la IP del equipo en las tres terminales y ponla en `BUNKER_AGENTES_URL`. La página y los programas deben estar en la misma dirección. Va sin cifrar: no lo publiques en internet.
