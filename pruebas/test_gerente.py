@@ -1,5 +1,6 @@
 """La vista del gerente general: el semáforo y la conversación con Alba, con todos los servicios de verdad andando y datos inventados."""
 import json
+import re
 import sys
 import unittest
 from datetime import datetime, timedelta, timezone
@@ -135,6 +136,14 @@ class Vista(unittest.TestCase):
                 self.ultimo("lo más barato")
                 self.assertLessEqual(self.pg.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
                 expect(self.pg.locator("#hilo .alba .dice").last).to_be_in_viewport()
+                expect(self.pg.locator(".t-financiamiento").last).to_contain_text(re.compile(r"Se necesitan \$[\d.,]+\smillones y el cupo es de \$[\d.,]+\smillones"))
+                if ancho == 1920:  # en el proyector se ven todas las salidas sin bajar
+                    expect(self.pg.locator(".t-financiamiento tbody tr").last).to_be_in_viewport(ratio=1)
+                self.decir("apruébalo")  # «Sí» y «No» van lado a lado: el «No» nunca queda escondido
+                self.ultimo("¿Confirmas?")
+                self.assertEqual(self.pg.evaluate("new Set([...document.querySelectorAll('.decision button')].map(b => b.getBoundingClientRect().top)).size"), 1)
+                self.decir("no")
+                self.ultimo("no decidí nada")
 
 
 if __name__ == "__main__":

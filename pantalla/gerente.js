@@ -4,6 +4,8 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
 const junto = t => esc(t).replace(/\$[\d.,]*\d(?: millones)?/g, m => `<span class="monto-aviso">${m.replace(' ', '&nbsp;')}</span>`);   // un monto no se corta entre dos líneas
 const millones = n => `<span class="monto-aviso">${n < 0 ? '−' : ''}$${(Math.abs(n) / 1e6).toLocaleString('es-CL', {minimumFractionDigits: 1, maximumFractionDigits: 1})}&nbsp;millones</span>`;
+// Dentro de la vista, los montos grandes se leen todos en millones.
+const enMillones = t => junto(String(t ?? '').replace(/\$(\d{1,3}(?:\.\d{3}){2,})/g, (_, n) => `$${(Number(n.replaceAll('.', '')) / 1e6).toLocaleString('es-CL', {maximumFractionDigits: 1})} millones`));
 const caja = n => n === 0 ? 'Justo en cero' : millones(n);
 const punto = s => !s || /[.!?]$/.test(s) ? s : `${s}.`;
 const hora = t => new Date(t).toLocaleTimeString('es-CL', {hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Santiago'});
@@ -18,7 +20,7 @@ function titular(xs) {
   return xs.length === 1 ? 'Tu obra está en orden' : 'Tus obras están en orden';
 }
 const fila = o => `<li data-luz="${esc(o.color)}"><i aria-hidden="true"></i><b>${esc(o.nombre)}</b><em>${LUZ[o.color] ?? esc(o.color)}</em>
-  <p>${junto(punto(o.razon))}</p>${o.escalados ? `<small>${o.escalados === 1 ? 'Un aviso subió' : `${o.escalados} avisos subieron`} a ti porque nadie decidió a tiempo.</small>` : ''}</li>`;
+  <p>${enMillones(punto(o.razon))}</p>${o.escalados ? `<small>${o.escalados === 1 ? 'Un aviso subió' : `${o.escalados} avisos subieron`} a ti porque nadie decidió a tiempo.</small>` : ''}</li>`;
 async function verObras() {
   let html;
   try {
@@ -41,7 +43,7 @@ function financiamiento(f) {
   const orden = [...f.opciones].sort((a, b) => (b.id === f.recomendada) - (a.id === f.recomendada) || b.alcanza - a.alcanza || a.costo_clp - b.costo_clp);
   return `${aguante(f)}<table><thead><tr><th scope="col">Salida</th><th scope="col">Cuesta en ${f.horizonte_meses} meses</th><th scope="col">Tu caja en el peor mes</th></tr></thead><tbody>${orden.map(o =>
     `<tr class="${o.id === f.recomendada ? 'elegida' : o.alcanza ? '' : 'no'}"><th scope="row">${esc(o.nombre)}${o.id === f.recomendada ? '<small>Recomendada</small>' : ''}</th><td>${o.costo_clp ? millones(o.costo_clp) : 'Nada'}</td>
-      <td>${o.alcanza ? `${caja(o.caja_minima_clp)}<small>${o.deuda_final_clp ? `Alcanza. Al mes ${f.horizonte_meses} aún debes ${millones(o.deuda_final_clp)}` : 'Alcanza'}</small>` : `${o.caja_minima_clp < 0 ? millones(o.caja_minima_clp) : ''}<small>${o.por_que_no ? junto(punto(o.por_que_no)) : 'No alcanza'}</small>`}</td></tr>`).join('')}</tbody></table>
+      <td>${o.alcanza ? `${caja(o.caja_minima_clp)}<small>${o.deuda_final_clp ? `Alcanza. Al mes ${f.horizonte_meses} aún debes ${millones(o.deuda_final_clp)}` : 'Alcanza'}</small>` : `${o.caja_minima_clp < 0 ? millones(o.caja_minima_clp) : ''}<small>${o.por_que_no ? enMillones(punto(o.por_que_no)) : 'No alcanza'}</small>`}</td></tr>`).join('')}</tbody></table>
     ${f.supuestos?.length ? `<details class="letra"><summary>Supuestos usados</summary><ul>${f.supuestos.map(s => `<li>${junto(punto(s))}</li>`).join('')}</ul></details>` : ''}`;
 }
 const aviso = (a, ultima) => `<div class="decision" data-nivel="${esc(a.severidad)}"><h3>${junto(a.titulo)}</h3>${a.confirmar ? '' : `<p>${junto(punto(a.texto))}</p>`}<small>${esc(a.obra)}. ${junto(punto(a.respaldo))}</small>
@@ -50,8 +52,9 @@ const enlace = u => /^https:\/\//.test(u ?? '') ? u : '';
 function macro({cifras, informes, nota}) {
   return `<ul class="cifras">${cifras.map(c => {
     const i = informes[c.hoy.informe], u = enlace(i?.url);
-    return `<li><b>${esc(String(c.hoy.valor).replace('.', ','))}<small>${esc(c.unidad)}</small></b><h3>${esc(c.nombre)}</h3><p>${esc(punto(c.efecto_en_caja))}</p>
-      <small>${esc(c.hoy.periodo[0].toUpperCase() + c.hoy.periodo.slice(1))}${c.promedio ? `. Promedio ${esc(c.promedio.periodo)}: ${esc(String(c.promedio.valor).replace('.', ','))}` : ''}. ${u ? `<a href="${esc(u)}#page=${Number(c.hoy.pagina)}" target="_blank" rel="noopener">` : ''}${esc(i?.titulo)}, página ${Number(c.hoy.pagina)}${u ? '</a>' : ''}</small></li>`;
+    const pct = /^%\s*/.test(c.unidad), valor = v => `${esc(String(v).replace('.', ','))}${pct ? '&nbsp;%' : ''}`;
+    return `<li><b>${valor(c.hoy.valor)}<small>${esc(c.unidad.replace(/^%\s*/, ''))}</small></b><h3>${esc(c.nombre)}</h3><p>${esc(punto(c.efecto_en_caja))}</p>
+      <small>${esc(c.hoy.periodo[0].toUpperCase() + c.hoy.periodo.slice(1))}${c.promedio ? `. Promedio ${esc(c.promedio.periodo)}: ${valor(c.promedio.valor)}` : ''}. ${u ? `<a href="${esc(u)}#page=${Number(c.hoy.pagina)}" target="_blank" rel="noopener">` : ''}${esc(i?.titulo)}, página ${Number(c.hoy.pagina)}${u ? '</a>' : ''}</small></li>`;
   }).join('')}</ul>${nota ? `<p class="letra">${esc(nota)}</p>` : ''}`;
 }
 const DIBUJO = {financiamiento, aviso, macro};   // el semáforo no se repite: está siempre a la vista
