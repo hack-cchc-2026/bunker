@@ -187,11 +187,12 @@ class Obra(unittest.TestCase):
 
     def test_si_ya_aprobo_parte_con_lo_que_evito(self):
         self.abrir("?momento=rescate&decidido=1&segundo=1")
-        self.assertEqual((self.texto("#frase"), self.estado()["t"]), ("Esto es lo que evitaste", self.estado()["parada"]))
+        self.assertEqual((self.texto("#frase"), self.estado()["t"]), ("Esto es lo que puedes evitar", self.estado()["parada"]))
         self.assertFalse(self.pg.locator("#rescatar").is_visible())
         self.assertNotIn(SIN_DECIDIR, self.texto("main"))
         self.abrir("?momento=rescate&decidido=1&segundo=4.5")
-        self.assertEqual(self.texto("#frase"), VUELTA)
+        self.assertEqual(self.texto("#frase"), "Volvamos al 19 de diciembre: así sigue la obra con tu decisión")
+        self.assertEqual(self.revisar(1366), ([], []))
         self.abrir("?momento=rescate&decidido=1")  # sigue solo
         self.assertTrue(self.estado()["seq"])
         self.pg.keyboard.press("f")
@@ -224,6 +225,10 @@ class Obra(unittest.TestCase):
                     self.assertEqual(self.texto(".con em"), f"{cuesta} de financiamiento y {multa} de multas")
                     self.assertEqual("llega al tope" in self.texto(".sin span"), dias == 90)
                     self.assertEqual(self.revisar(ancho), ([], []))
+                    queda = next(x["rescate"]["linea_disponible_clp"] for x in d["dias"] if x["fecha"] == d["fechas"]["entrega_rescate"])
+                    self.assertEqual(self.texto("#linea"), f"Quedan ${round(queda / 1e6)} millones de línea sin usar")
+                    letra = self.pg.locator("#letra").bounding_box()
+                    self.assertLessEqual(letra["y"] + letra["height"], alto)  # la línea de las UF se ve entera sin bajar
                     self.foto(f"{dias}-rescate-{ancho}")
                     self.assertEqual(self.fallas, [])
 
@@ -243,6 +248,77 @@ class Obra(unittest.TestCase):
             self.assertEqual(self.texto("#pago"), f'Pagará a {DATOS["pago"]["avisado_dias"]} días')
         self.abrir("?momento=sin-actuar")
         self.assertFalse(self.pg.locator("#pregunta").is_visible())
+
+    def test_cada_proyecto_y_plazo_se_elige_y_muestra_lo_suyo(self):
+        for clave, nombre in (("t3", "Edificio T3"), ("seis-pisos", "Edificio de 6 pisos"), ("casas", "Conjunto de 24 casas")):
+            for dias in (60, 75, 90):
+                medio = ("" if dias == 75 else f"-{dias}") if clave == "t3" else f"-{clave}-{dias}"
+                d = json.loads((RAIZ / f"pantalla/obra3d-datos{medio}.json").read_text(encoding="utf-8"))
+                r, enlace = d["rescate"], f"?proyecto={clave}&dias={dias}"
+                for ancho, alto in ((1920, 1080), (390, 844)):
+                    with self.subTest(proyecto=clave, dias=dias, ancho=ancho):
+                        self.abrir(f"{enlace}&momento=sin-actuar", ancho, alto)
+                        self.assertEqual(self.pg.evaluate("[document.querySelector('#proyecto').selectedOptions[0].text, document.querySelector('#plazo').selectedOptions[0].text]"), [nombre, f"{dias} días"])
+                        self.assertEqual(self.texto("#rotulo"), "Proyecto inventado, simulación aproximada")
+                        expect(self.pg.locator("#rotulo")).to_be_in_viewport()
+                        self.assertEqual(self.revisar(ancho), ([], []))
+                        self.foto(f"{clave}-{dias}-sin-{ancho}")
+                        if d.get("alcanza"):
+                            self.assertEqual(self.texto("#frase"), "La caja alcanza: la obra no se frena")
+                            self.assertFalse(self.pg.locator("#rescatar").is_visible())
+                            self.assertFalse(self.pg.locator("#linea").is_visible())
+                            self.pg.keyboard.press("d")  # no hay nada que rescatar
+                            self.assertFalse(self.estado()["seq"])
+                            self.abrir(f"{enlace}&momento=rescate", ancho, alto)
+                            self.assertEqual((self.estado()["r"], self.estado()["cuentas"]), (0, 0))
+                        else:
+                            self.assertEqual(self.texto("#frase"), SIN_DECIDIR)
+                            self.abrir(f"{enlace}&momento=rescate", ancho, alto)
+                            sin, con = (round(n * d["uf_clp"] / 1e6) for n in (max(x["sin_actuar"]["multa_uf"] for x in d["dias"]), r["multa_sin_uf"]))
+                            self.assertEqual([self.texto(f".{x} b") for x in ("sin", "con")], [f"${sin}", f'${round(r["costo_clp"] / 1e6) + con}'])
+                            self.assertEqual(self.revisar(ancho), ([], []))
+                            self.foto(f"{clave}-{dias}-con-{ancho}")
+                        self.assertEqual(self.fallas, [])
+
+    def test_elegir_abre_el_enlace_y_sin_proyecto_no_hay_selector(self):
+        self.abrir("?momento=sin-actuar")
+        self.assertFalse(self.pg.locator("#elegir").is_visible())
+        self.abrir("?proyecto=t3&dias=75")
+        self.pg.select_option("#proyecto", "casas")
+        self.pg.wait_for_url("**/obra3d.html?proyecto=casas&dias=75")
+        self.pg.wait_for_selector("body[data-listo]", timeout=60000)
+        self.pg.select_option("#plazo", "90")
+        self.pg.wait_for_url("**/obra3d.html?proyecto=casas&dias=90")
+        for malo in ("?proyecto=torre", "?proyecto=constructor", "?proyecto=casas&dias=105"):
+            self.abrir(malo)
+            self.assertEqual(self.texto("#elegir span"), "Eso no está. Elige un proyecto")
+
+    def test_la_obra_no_queda_bajo_las_cifras(self):
+        """El borde de la obra, proyectado con todos los giros de la cámara, contra la columna de la derecha."""
+        for proyecto, giros in (("casas", (.22, .24, .3, .38)), ("seis-pisos", (.22, .24, .42, .5, .62))):
+            for ancho, alto in ((1920, 1080), (1920, 1200), (1366, 768), (390, 844)):
+                for momento in ("segundo=1", "segundo=6", "momento=sin-actuar", "momento=rescate&segundo=2.2", "momento=rescate&segundo=5", "momento=rescate"):
+                    with self.subTest(proyecto=proyecto, ancho=ancho, momento=momento):
+                        self.abrir(f"?proyecto={proyecto}&dias=75&{momento}", ancho, alto, "3d")
+                        self.asentar()
+                        lado, frase = (self.pg.locator(s).bounding_box() for s in ("#lado", "#frase"))
+                        for g in (*giros, None):  # None: el giro de ese momento
+                            b = self.pg.evaluate("g => window.obra3d.escena().bordes(g ?? undefined)", g)
+                            self.assertGreater(b["izquierda"], 0)
+                            self.assertLessEqual(b["derecha"], (lado["x"] if ancho > 900 else ancho) - 8)
+                            self.assertLess(b["abajo"], frase["y"])
+                        self.pg.close()
+
+    def test_las_casas_son_casas_y_avanzan_por_etapas(self):
+        self.abrir("?proyecto=casas&dias=75&momento=sin-actuar", 1920, 1080, "3d")
+        self.asentar()
+        piezas = self.pg.evaluate("window.obra3d.escena().piezas()")
+        self.assertEqual((piezas["silueta"], piezas["techo"], piezas["sombraTecho"]), (24, 24, 24))
+        self.assertEqual(self.pg.evaluate("window.obra3d.escena().colores()"), self.pg.evaluate("window.obra3d.vista().nivel"))
+        self.assertLess(self.pg.evaluate("window.obra3d.escena().info.render.calls"), 40)
+        self.assertEqual(self.fallas, [])
+        self.abrir("?proyecto=t3&momento=sin-actuar", listo="3d")
+        self.assertNotIn("techo", {k for k, n in self.pg.evaluate("window.obra3d.escena().piezas()").items() if n})
 
     def test_la_apertura_para_donde_mas_se_separan_el_plan_y_lo_real(self):
         self.abrir("?momento=sin-actuar")
@@ -392,6 +468,17 @@ class Obra(unittest.TestCase):
         expect(self.pg.locator("#plano")).to_be_visible()
         self.assertGreater(self.pg.locator("#plano rect").count(), DATOS["pisos"] * 3)
         self.foto("sin-3d-1920")
+
+    def test_si_no_se_usa_la_linea_no_se_nombra(self):
+        d = json.loads(json.dumps(DATOS))
+        for x in d["dias"]:
+            x["rescate"]["linea_disponible_clp"] = min(x["rescate"]["linea_disponible_clp"], 1) * 200_000_000
+        pg = self.navegador.new_page()
+        self.addCleanup(pg.close)
+        pg.route("**/obra3d-datos.json", lambda r: r.fulfill(json=d))
+        pg.goto(self.url + "?momento=rescate&3d=no")
+        expect(pg.locator("#frase")).to_have_text(DECIDIO)
+        expect(pg.locator("#linea")).to_be_hidden()
 
     def test_todo_texto_ajeno_se_muestra_como_texto(self):
         malo = "<img src=x onerror=alert(1)>"

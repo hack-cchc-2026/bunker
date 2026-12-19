@@ -229,6 +229,12 @@ class Frases(unittest.TestCase):
         for frase in ("¿Qué dice la Cámara?", "¿Cómo está la economía?", "¿Cuánto han subido los sueldos?", "¿Cómo va la venta de viviendas?"):
             self.assertIn("%" if "venta" not in frase else "viviendas", self.hablar(frase), frase)
 
+    def test_la_tasa_del_banco_central_lleva_a_la_de_su_banco(self):
+        for frase in ("subió la tasa del Banco Central, ¿cómo me afecta?", "¿A cuánto está la tasa del Banco Central?"):
+            self.assertEqual(self.hablar(frase), "No tengo la tasa del Banco Central, y no es la que te cobra tu banco. Dime cuánto te cotizaron al mes y lo recalculo, por ejemplo «el banco al 1,5 %».")
+        self.assertIn("Con el banco al 1,5 % mensual", self.hablar("el banco al 1,5 %"))
+        self.assertEqual(self.hablar("cuánto le debo al banco"), "No tengo tu saldo ni tu deuda en el banco.")
+
     def test_lo_que_nombra_tiene_su_aviso(self):
         for frase, dice in (("¿qué hago con la silicona?", "alcanza hasta"), ("cuánta silicona queda", "alcanza hasta"), ("la multa por atraso de obra, ¿cuánto es?", "0,05 %"), ("cuanto me retubieron", "$21,5 millones")):
             r = self.hablar(frase)
@@ -237,7 +243,7 @@ class Frases(unittest.TestCase):
 
     def test_dos_cosas_en_una_frase(self):
         for frase, responde, falta in (("¿cuánto subieron los materiales y cómo va el Edificio Norte?", "5 %", "cómo van las obras"), ("¿cómo va el Edificio Norte y el Edificio T3?", "en verde", "Edificio T3"),
-                                       ("¿cuánto me retuvieron y hago factoring?", "combina la línea", "retenciones"), ("¿me conviene factoring en el Edificio Norte o en el T3?", "no conviene", "Edificio T3")):
+                                       ("¿cuánto me retuvieron y hago factoring en el T3?", "combina la línea", "retenciones"), ("¿me conviene factoring en el Edificio Norte o en el T3?", "no conviene", "Edificio T3")):
             r = self.hablar(frase)
             self.assertIn(f"me falta contestarte sobre {falta}.", r, frase)
             self.assertIn(responde, r, frase)
@@ -246,6 +252,36 @@ class Frases(unittest.TestCase):
         self.assertIn("5 %", r)
         self.assertNotIn("me falta", self.hablar("cuánto llevo en la obra de la silicona"))
         self.assertNotIn("me falta", self.hablar("¿Cuánto se demoran en pagar las inmobiliarias, según la Cámara?"))
+
+    def test_una_obra_que_no_existe_se_dice_aunque_no_digan_edificio(self):
+        for frase in ("¿Factoring o caja propia en el T5?", "¿cómo va el T5?", "y en el t5?"):
+            r = self.hablar(frase)
+            self.assertIn("No tengo T5 entre tus obras", r, frase)
+            self.assertNotIn("$", r, frase)
+        self.assertNotIn("No tengo", self.hablar("¿Factoring o caja propia en el T3?"))
+
+    def test_nombrar_una_obra_cambia_de_obra(self):
+        for frase in ("Volvamos al Edificio T3", "vuelve al T3", "Edificio T3", "ahora hablemos del T3"):
+            self.hablar("¿Cómo va el Edificio Norte?")
+            self.assertTrue(self.hablar(frase).startswith("Edificio T3 está en rojo"), frase)
+            self.assertIn("Edificio T3", self.hablar("¿cuánto me falta?"), frase)
+        for frase in ("¿Qué pasa con la multa del Edificio T3?", "apruebo lo del Edificio T3", "¿factoring en el T3?"):
+            self.assertFalse(self.hablar(frase).startswith("Edificio T3 está en rojo"), frase)
+
+    def test_cambiar_de_obra_suelta_lo_que_esperaba_un_si(self):
+        for frases in (("¿Cómo va el Edificio T3?", "apruebo el factoring"), ("rechazo el factoring",)):
+            self.empezar()
+            self.hablar(*frases)
+            r = self.hablar("volvamos al Edificio Norte")
+            self.assertTrue(r.startswith("No registré nada de lo anterior. Edificio Norte está en verde"), r)
+            self.hablar("sí")
+            self.assertEqual(self.decidido(), [], frases)
+
+    def test_la_misma_pregunta_diciendo_en_que_obra(self):
+        for frase in ("¿cuánto me falta en el Edificio T3?", "¿cuánto me falta en el T3?", "¿cuánta plata falta en el Edificio T3?"):
+            self.assertIn("En Edificio T3 la plata no alcanza", self.hablar(frase), frase)
+        self.assertIn("Edificio Norte", self.hablar("¿cuánto me falta en el Edificio Norte?"))
+        self.assertIn("No tengo Edificio T5", self.hablar("¿cuánto me falta en el Edificio T5?"))
 
 
 if __name__ == "__main__":

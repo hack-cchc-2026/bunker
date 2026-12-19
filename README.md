@@ -9,7 +9,26 @@ Una constructora paga sueldos y materiales cada mes, pero cobra después. Si qui
 
 En 2024 quebraron 101 constructoras en Chile y otras 11 pidieron reorganizarse, según [Meganoticias](https://www.meganoticias.cl/nacional/472756-crisis-en-la-construccion-2024-inmobiliarias-en-quiebra-reorganizacion-pdp-14-01-2025.html). La nota no dice cuántas fueron por pagos atrasados.
 
-## La demo: faltan $315 millones
+## La demo: el gerente pregunta, los agentes revisan
+El gerente general de una constructora **inventada** tiene tres obras. A una le van a pagar más tarde.
+
+1. **Llega un correo.** La inmobiliaria avisa que pagará a 75 días, no a 30. Bunker lee el plazo.
+2. **Cinco agentes revisan la obra a la vez:** caja, financiamiento, contratos, materiales y planificación. Cada uno ve solo su tema. Un supervisor compara lo que encuentran con una segunda fuente.
+3. **Alba avisa primero.** La caja aguanta un pago hasta a 56 días. A 75, en el peor mes faltan **$314,9 millones**.
+4. **La obra en 3D muestra qué pasa si nadie decide:** la obra se frena, se atrasa unos 3 meses y arriesga $290 millones en multas.
+5. **El gerente pregunta «¿factoring o caja propia?».** Alba compara las salidas. De lo que comparó, combinar la línea del banco con factoring es lo que menos cuesta: $39,4 millones en 10 meses, con tasas supuestas. También recalcula si el banco cobra otra tasa.
+6. **El gerente aprueba y confirma.** Quedan tres borradores para revisar. Nada se envía, se paga ni se firma.
+7. **La obra en 3D muestra cómo sigue:** cerca de $95 millones entre multas y financiamiento.
+
+La obra en 3D es una simulación con una regla simple: se avanza lo que se puede pagar. No es un pronóstico.
+
+**Para verla,** con las [bibliotecas instaladas](docs/instalacion.md):
+```
+python backend/levantar.py --demo
+```
+Muestra en la terminal la dirección para abrirla. No tiene ingreso con clave y sus datos viven en memoria: al reiniciar, vuelve al comienzo. Cómo está hecha: [`backend/`](backend/README.md).
+
+## Segunda demo, de respaldo: un caso hasta la respuesta
 Un edificio **inventado** de 80 departamentos, visto por la constructora que lo construye.
 
 1. **Todo en calma.** La inmobiliaria paga a 30 días y la caja nunca baja de $419 millones.
@@ -35,46 +54,45 @@ La idea de fondo: una constructora puede salvar su caja quebrando a su contratis
 
 ![Caja de la constructora con y sin el acuerdo](docs/img/caja-con-y-sin-bunker.png)
 
-**Qué funciona y qué sigue.** La demo usa dos agentes, Vigía y Consejero, que siguen un problema completo: el atraso de un pago. El siguiente paso ya tiene código y pruebas, pero no está conectado: cinco agentes que revisan caja, financiamiento, materiales, contratos y planificación ([`backend/`](backend/README.md)).
+**En qué se diferencian.** Esta usa dos agentes, Vigía y Consejero, que siguen el atraso de un pago hasta que responde la contraparte. Guarda todo en PostgreSQL y tiene ingreso con clave. La demo principal separa el trabajo en cinco agentes y le habla al gerente general. Son dos programas distintos: no comparten datos.
 
 ## Quién hace qué
 - **El código calcula.** Las cifras salen de reglas que se pueden revisar y repetir, nunca de la IA.
-- **La IA lee el correo y redacta.** Es un modelo abierto que corre en un servidor propio. Es opcional: sin él, los textos salen de plantillas y los días se escriben a mano.
-- **Alba conversa por voz.** Consulta la obra con el permiso de la persona que entró y responde con las cifras del motor. Si dice mal una, vale la de la pantalla. Es opcional y usa un servicio externo, ElevenLabs: [qué sale del servidor](docs/arquitectura.md#qué-sale-del-servidor).
+- **La IA ayuda a entender.** Es un modelo abierto que corre en un servidor propio. En la demo principal, solo elige el tema de una pregunta que las reglas de Alba no reconocieron; los cinco agentes son reglas, sin IA. En la segunda lee el correo y redacta. En las dos es opcional.
+- **Alba conversa.** En la demo principal, por escrito. En la segunda, por voz. Consulta la obra con el permiso de la persona que entró y responde con las cifras del motor. Si dice mal una, vale la de la pantalla. Es opcional y usa un servicio externo, ElevenLabs: [qué sale del servidor](docs/arquitectura.md#qué-sale-del-servidor).
 - **La persona decide.** Bunker no envía, no paga y no firma.
 
 ## Las cinco preguntas del desafío
 | Pregunta | Respuesta |
 |---|---|
-| **¿Quién es su dueño?** | El gerente de finanzas de la constructora |
-| **¿Cuándo actúa?** | Al recibir el correo que anuncia un atraso, al aprobar un cierre de mes y cada día a las 7:00, si se programa al instalar |
+| **¿Quién es su dueño?** | El gerente general. Cada aviso dice además qué cargo decide |
+| **¿Cuándo actúa?** | Cuando llega un correo que cambia el plazo de pago o cuando se le pide revisar una obra. Todavía no tiene un reloj propio; la segunda demo sí puede revisar cada día a las 7:00 |
 | **¿Hasta dónde llega solo?** | Detecta, calcula, compara, recomienda y redacta. No aprueba, no envía, no paga y no firma |
-| **¿Cómo se corrige?** | La persona elige otra opción, edita el mensaje o rechaza. Queda registrado quién y cuándo |
-| **¿Qué necesita en una empresa real?** | La caja de la obra por mes, los estados de pago con sus fechas y alguien que decida. Además, conexión cifrada, respaldos y validar los supuestos |
+| **¿Cómo se corrige?** | La persona cambia el plazo o la tasa y Alba recalcula, o rechaza y explica por qué. La decisión queda registrada mientras la demo está encendida |
+| **¿Qué necesita en una empresa real?** | La caja de la obra por mes, los estados de pago, los contratos, el programa y los materiales, más alguien que decida. Además, ingreso con clave, base de datos, conexión a su correo y validar los supuestos |
 
-El detalle está en [arquitectura y decisiones](docs/arquitectura.md#las-cinco-preguntas-del-desafío).
+Las respuestas de la segunda demo están en [arquitectura y decisiones](docs/arquitectura.md#las-cinco-preguntas-del-desafío).
 
-## Qué funciona en la demo y qué es solo código
+## Qué funciona y qué es solo código
 | Dónde se usa | Qué |
 |---|---|
-| **En la pantalla** | Leer el correo, detectar el atraso, comparar las cuatro salidas, decidir, anotar la respuesta y pasar al plan B. También el cierre de mes, la carga de una obra desde Excel, el ingreso con clave y Alba |
-| **Solo por la API** | Los avisos del Vigía, actualizar el dólar, el cobre y la tasa, y simular las ventas |
-| **Solo desde la terminal, sin conectar** | El cobrador de promesas de pago, el lector de contratos escaneados, la proyección económica a 11 meses, el gestor de riesgo, la combinación de medidas y el cálculo del retorno de un piloto. También [`backend/`](backend/README.md): cinco agentes separados, con supervisor y orquestador |
-| **Vista aparte, con datos inventados** | El gerente general ve el semáforo de sus obras y conversa con Alba por escrito: `python backend/levantar.py --pantalla`. No es parte de la demo y todavía no tiene ingreso con clave |
-| **Simulación aparte, con datos inventados** | La obra en 3D con su carta Gantt: qué pasa con la caja, el plazo y las multas si nadie decide o si se financia a tiempo. Regla simple: se avanza lo que se puede pagar; no es un pronóstico. Con la misma orden, en `/obra3d.html` |
-| **Segunda demo, aparte** | [`avance-obra/`](avance-obra/README.md): el mismo edificio en 3D, que se construye mes a mes al lado de su caja. Se simulan lluvia, ventas, tasas y precios. Compara fotos con un plano, por ahora solo simuladas. No tiene ingreso con clave |
+| **Demo principal, en la pantalla** | Llegada del correo de ejemplo, revisión de los cinco agentes, semáforo de obras, conversación con Alba, comparación de salidas, aprobación con confirmación, borradores y obra en 3D con su carta Gantt, a 60, 75 y 90 días |
+| **Segunda demo, en la pantalla** | Leer el correo, detectar el atraso, comparar las cuatro salidas, decidir, anotar la respuesta y pasar al plan B. También el cierre de mes, la carga de una obra desde Excel, el ingreso con clave y Alba |
+| **Segunda demo, solo por la API** | Los avisos del Vigía, actualizar el dólar, el cobre y la tasa, y simular las ventas |
+| **Solo desde la terminal, sin conectar** | El cobrador de promesas de pago, el lector de contratos escaneados, la proyección económica a 11 meses, el gestor de riesgo, la combinación de medidas y el cálculo del retorno de un piloto |
+| **Otra vista, aparte** | [`avance-obra/`](avance-obra/README.md): el mismo edificio en 3D, que se construye mes a mes al lado de su caja. Se simulan lluvia, ventas, tasas y precios. Compara fotos con un plano, por ahora solo simuladas. No tiene ingreso con clave |
 
-Lo de las cuatro últimas filas tiene pruebas y se puede [correr por separado](docs/instalacion.md#opcional-probar-lo-que-todavía-no-está-conectado). No participa en ninguna cifra ni decisión de la demo.
+Lo de las dos últimas filas tiene pruebas y se puede [correr por separado](docs/instalacion.md#opcional-probar-lo-que-todavía-no-está-conectado). No participa en ninguna cifra ni decisión de las demos.
 
 ## Cómo correrlo
-Necesitas Python 3.12 o más nuevo y PostgreSQL. La guía paso a paso, desde cero, está en **[docs/instalacion.md](docs/instalacion.md)**.
+Necesitas Python 3.12 o más nuevo. La segunda demo necesita además PostgreSQL. La guía paso a paso, desde cero, está en **[docs/instalacion.md](docs/instalacion.md)**.
 
 Si solo quieres ver el cálculo, basta Python, sin instalar nada más:
 ```
 python3 modelo/edificio.py
 ```
 
-Parte en modo demostración, sin clave. Para entrar con correo y clave, y que cada empresa vea solo sus obras, sigue [estos pasos](docs/instalacion.md#opcional-entrar-con-correo-y-clave).
+La segunda demo parte en modo demostración, sin clave. Para entrar con correo y clave, y que cada empresa vea solo sus obras, sigue [estos pasos](docs/instalacion.md#opcional-entrar-con-correo-y-clave).
 
 ## Mapa de carpetas
 | Carpeta | Qué hay |
@@ -82,7 +100,7 @@ Parte en modo demostración, sin clave. Para entrar con correo y clave, y que ca
 | [`api/`](api/README.md) | Cálculo de la caja, cierre de mes, ingreso con clave, empresas, permisos, registro de acciones y tablas |
 | [`motor/`](motor/README.md) | Riesgos que mueven la caja: cuándo falta, cuánto y por qué |
 | [`agentes/`](agentes/README.md) | **Vigía** avisa si faltará caja. **Consejero** compara opciones y sigue el caso hasta la respuesta. Sin conectar: el cobrador y el lector de contratos |
-| [`backend/`](backend/README.md) | **El siguiente paso, aparte de la demo:** un servicio por agente (caja, financiamiento, materiales, contratos y planificación), un supervisor que busca una segunda fuente y un orquestador que junta todo y deja avisos por aprobar. Encima, el semáforo y la asistente del gerente general |
+| [`backend/`](backend/README.md) | **La demo principal:** un servicio por agente (caja, financiamiento, materiales, contratos y planificación), un supervisor que busca una segunda fuente y un orquestador que junta todo y deja avisos por aprobar. Encima, el semáforo y la asistente del gerente general |
 | [`pantalla/`](pantalla/README.md) | Lo que ve y decide la persona |
 | [`alba/`](alba/README.md) | Entrega la pantalla, reenvía los pedidos a la API y a los agentes, y da la voz a **Alba**, que conversa sobre la obra y mueve la pantalla. No aprueba ni rechaza |
 | [`modelo/`](modelo/README.md) | El edificio inventado: sus parámetros y la caja de cada empresa |

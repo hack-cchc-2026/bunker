@@ -1,6 +1,7 @@
 """Catálogo de documentos por sección. La empresa y la obra salen de la carpeta, nunca del texto.
 
-documentos/<empresa>/<obra>/<documento>.md: cabecera «clave: valor» y secciones «## nombre | p. 2 | temas | reemplaza doc#sección».
+documentos/<empresa>/<obra>/<documento>.md: cabecera «clave: valor» y secciones «## nombre | p. 2 | temas | reemplaza doc#sección | respalda dato».
+`respalda` nombra el dato de la obra que sale de esa sección; `llega: buzon` marca un correo que recién existe cuando lo recibe el buzón.
 Se arma leyendo los archivos: no guarda nada propio.
 """
 import hashlib
@@ -60,6 +61,8 @@ class Seccion:
     temas: frozenset
     reemplaza: tuple
     texto: str
+    respalda: tuple = ()
+    por_buzon: bool = False
 
     @property
     def ref(self):
@@ -83,7 +86,8 @@ def leer(archivo, empresa, obra):
             temas = frozenset()  # tema desconocido: en cuarentena
         yield Seccion(empresa, obra, archivo.stem, nombre, c["titulo"], c["tipo"], date.fromisoformat(c["fecha"]),
                       date.fromisoformat(c["vence"]) if "vence" in c else None, int(c["anexo"]) if "anexo" in c else None, int(pagina.removeprefix("p.")),
-                      temas, tuple(r.strip() for m in mas for r in m.removeprefix("reemplaza ").split(",")), texto.strip())
+                      temas, tuple(r.strip() for m in mas if not m.startswith("respalda ") for r in m.removeprefix("reemplaza ").split(",")), texto.strip(),
+                      tuple(r.strip() for m in mas if m.startswith("respalda ") for r in m.removeprefix("respalda ").split(",")), c.get("llega") == "buzon")
 
 
 def anexos_citados(texto, es_anexo=False):
@@ -207,3 +211,24 @@ class Catalogo:
         faltan += self.faltan_anexos(a) if "contrato" in pedidos else []
         dueno = Ambito(a.empresa, a.obra, "contratos")  # estos contratos se ven enteros: también su cadena de reemplazos
         return {"estado": "incompleto" if faltan else "completo", "faltan": faltan, "secciones": [self.ficha(s, hoy, dueno) for s in secciones]}
+
+    def para_el_gerente(self, empresa, obra, tema, hoy):
+        """Lo de un tema más los contratos completos, con lo que reemplazó a cada sección. El gerente ve todos los temas de su empresa, así que el reemplazo se nombra.
+
+        No entrega lo que no tiene tema, lo que todavía no rige ni el correo que se muestra cuando lo recibe el buzón."""
+        a = Ambito(empresa, obra, tema)
+        if not self.de_la_obra(a):
+            raise NoExiste("No hay documentos de esa obra")
+        completa = self.lectura_completa(a, hoy)
+        contratos = {(f["documento"], f["seccion"]) for f in completa["secciones"]}
+        leidas = [s for s in self.de_la_obra(a) if s in self.mias(a) or (s.documento, s.nombre) in contratos]
+        for s in leidas:  # la lista crece: un reemplazo también puede estar reemplazado
+            if (nueva := self.reemplazo(s, hoy)) and nueva not in leidas:
+                leidas.append(nueva)
+        fichas = []
+        for s in leidas:
+            if s.por_buzon or s.fecha > hoy:
+                continue
+            nueva = self.reemplazo(s, hoy)
+            fichas.append(self.ficha(s, hoy, a) | {"reemplazada_por": nueva and nueva.ref, "vence": s.vence and s.vence.isoformat(), "respalda": list(s.respalda)})
+        return {"faltan": list(dict.fromkeys(completa["faltan"] + self.faltan_anexos(a))), "secciones": fichas}

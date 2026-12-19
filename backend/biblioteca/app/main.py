@@ -1,7 +1,8 @@
-"""Único dueño de los documentos. Cada agente ve lo de su tema, en su obra, con el permiso de su corrida y su propia llave."""
+"""Único dueño de los documentos. Cada agente ve lo de su tema, en su obra, con el permiso de su corrida y su propia llave. Alba lee para el gerente, con una llave aparte."""
 import os
 from datetime import date, datetime
 from pathlib import Path
+from typing import Literal
 from zoneinfo import ZoneInfo
 
 from bunker_shared.agente import crear
@@ -47,6 +48,20 @@ def agente(a: Ambito = Depends(corrida)) -> Ambito:
     if a.agente not in TEMAS:
         raise HTTPException(403, "Solo los agentes usan esta ruta")
     return a
+
+
+def lectora(x_bunker_llave: str | None = Header(default=None)) -> str:
+    """La empresa de la llave de lectura. Esa llave es solo de Alba y solo sirve aquí: no abre avisos, decisiones, `datos` ni las rutas de los agentes."""
+    return quien_llama(x_bunker_llave, "BUNKER_LLAVES_LECTURA")
+
+
+@app.get("/v1/gerente/lectura")
+def para_el_gerente(obra_id: str, tema: Literal["caja", "financiamiento", "contratos", "materiales", "planificacion"], empresa: str = Depends(lectora), dia: date = Depends(hoy)):
+    """Un tema de una obra, más los contratos completos. Solo lee. La obra de otra empresa responde igual que la que no existe."""
+    try:
+        return catalogo.para_el_gerente(empresa, obra_id, tema, dia)
+    except NoExiste as e:
+        raise HTTPException(404, str(e)) from None
 
 
 @app.get("/v1/secciones")

@@ -3,6 +3,8 @@ import time
 
 import httpx
 
+from . import registro
+
 
 class FallaVecino(Exception):
     def __init__(self, servicio, motivo, codigo=None):
@@ -29,6 +31,8 @@ def _llamar(metodo, url, servicio, *, cuerpo=None, llave=None, permiso=None, esp
         cabeceras["X-Bunker-Llave"] = llave
     if permiso:
         cabeceras["Authorization"] = f"Bearer {permiso}"
+    if registro.vuelta.get():
+        cabeceras[registro.CABECERA] = registro.vuelta.get()
     try:
         r = httpx.request(metodo, url, json=cuerpo, headers=cabeceras, timeout=espera, params=params, trust_env=False)
     except httpx.TimeoutException as e:

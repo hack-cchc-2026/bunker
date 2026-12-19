@@ -180,7 +180,7 @@ Avisa que un cliente prometió pagar ese día y faltan $22 millones, y recomiend
 ```bash
 python backend/levantar.py
 ```
-Encuentran diez avisos y no envían ninguno. Más en [`backend/`](../backend/README.md).
+Encuentran diez avisos y no envían ninguno. Con `--demo` queda encendida la demo principal, y la terminal muestra la dirección para abrirla. Más en [`backend/`](../backend/README.md).
 
 **La proyección económica** lee el Banco Central, así que necesita internet. No guarda nada:
 ```bash

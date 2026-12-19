@@ -1,6 +1,8 @@
 # puerta
 
-Lo único que ve el navegador. Entrega los archivos de la vista del gerente, ninguno más, y deja pasar cuatro pedidos: `GET /v1/semaforo`, `GET /v1/conversacion`, `GET /v1/correos` y `POST /v1/mensajes`.
+Lo único que ve el navegador. Entrega los archivos de la vista del gerente, ninguno más, y deja pasar cinco pedidos: `GET /v1/semaforo`, `GET /v1/conversacion`, `GET /v1/correos`, `GET /v1/eventos` y `POST /v1/mensajes`.
+
+`GET /v1/eventos` junta lo último que anotaron el buzón, el orquestador y Alba, para `agentes.html`. Si uno no responde, lo nombra en `sin_respuesta` y entrega el resto.
 
 Con `levantar.py --demo` hay dos más. `GET /v1/ejemplo/correo` dice que el ejemplo existe. `POST`, sin cuerpo, hace llegar el correo inventado de `correo-ejemplo.json`. Sin `--demo` responden 404.
 
