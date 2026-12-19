@@ -213,6 +213,7 @@ Es una lectura nuestra de la ley, no asesoría legal. Supone que la factura se e
 - La conversación por voz usa un servicio externo: ver [qué sale del servidor](#qué-sale-del-servidor). El límite de conversaciones por persona se cuenta en la memoria de un solo proceso.
 - Para que la constructora vea el efecto en su contratista, las dos obras deben estar en la misma empresa de Bunker. Compartir una obra entre dos empresas todavía no existe.
 - El correo se pega o llega por la API. Falta conectar una casilla, el banco o el ERP. En una obra propia, el estado de pago se anota en «Cargar obra».
+- Bunker no comprueba quién mandó el correo. Uno falso con una fecha mejor puede cerrar una alerta que esperaba decisión. No puede pagar, enviar ni aprobar. Para uso real hay que leer solo la casilla de la empresa y validar al remitente.
 - El edificio de la demo es ficticio. La tasa de la línea de crédito y el alza de los materiales son supuestos sin validar con mentores.
 - El control del texto de la IA es una lista de palabras: reduce el riesgo, no lo elimina. Por eso lo lee una persona.
 - El Consejero mira una constructora y un contratista a la vez, y no combina opciones.
