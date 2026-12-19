@@ -1,0 +1,84 @@
+"""Detecta los cobros atrasados y, sin que nadie lo pida, hace trabajar al Consejero.
+
+Un cobro es un estado de pago presentado. Hay dos señales, y ninguna usa IA:
+  - la inmobiliaria anunció una fecha de pago más tardía que el plazo vigente;
+  - el plazo vigente venció y el cobro sigue sin pagarse.
+Se revisa al anotar un cobro y todos los días, después del Vigía.
+"""
+from datetime import date
+
+import acciones
+import consejero
+import datos
+
+VIVOS = ("espera_decision", "espera_respuesta")
+
+
+def dias_de(cobro, hoy):
+    """Días que tardará el pago, hacia arriba de 15 en 15. Sin anuncio, los que ya pasaron: es un mínimo."""
+    dias = max(((c - cobro["presentado"]).days for c in (cobro["pago_anunciado"], hoy) if c))
+    return -(-dias // acciones.PASO_DIAS) * acciones.PASO_DIAS
+
+
+def _origen(c, hoy, dias, vigente):
+    f = lambda d: d.strftime("%d-%m-%Y")
+    if c["pago_anunciado"] and c["pago_anunciado"] >= hoy:
+        senal = f"La inmobiliaria anunció que lo pagará el {f(c['pago_anunciado'])}"
+    else:
+        senal = f"Al {f(hoy)} sigue sin pagarse"
+    return {"cobro": c["id"], "dias": dias, "detectado": hoy.isoformat(),
+            "texto": f"{c['id']}, presentado el {f(c['presentado'])} a {vigente} días. {senal}."}
+
+
+def anotar(proyecto, id, monto, presentado, pago_anunciado=None, pagado=None, contratista=None, compra_partida=None):
+    """Guarda o corrige un cobro. No cambia la caja: eso lo hace el cierre de mes."""
+    for d in (pago_anunciado, pagado):
+        if d and d < presentado:
+            raise ValueError("El pago no puede ser anterior a la presentación")
+    with datos.conectar() as con:
+        p = datos.leer(con, proyecto)
+        if not p:
+            raise LookupError(f"No existe el proyecto {proyecto}")
+        if p["rol"] != "constructora":
+            raise ValueError("Los cobros se siguen solo para la constructora")
+        if contratista and not datos.leer(con, contratista):
+            raise LookupError(f"No existe el proyecto {contratista}")
+        con.execute("insert into bunker.cobros (proyecto, id, monto, presentado, pago_anunciado, pagado, contratista, compra_partida) "
+                    "values (%s, %s, %s, %s, %s, %s, %s, %s) on conflict (proyecto, id) do update set monto = excluded.monto, "
+                    "presentado = excluded.presentado, pago_anunciado = excluded.pago_anunciado, pagado = excluded.pagado, "
+                    "contratista = excluded.contratista, compra_partida = excluded.compra_partida",
+                    (proyecto, id, monto, presentado, pago_anunciado, pagado, contratista, compra_partida))
+
+
+def revisar(grafo, proyecto, hoy=None):
+    """Busca el peor atraso nuevo de la obra y pide un consejo. Un atraso ya consultado no se repite."""
+    hoy = hoy or date.today()
+    with datos.conectar() as con:
+        # Una revisión a la vez: el reloj y la API no pueden pedir el mismo consejo dos veces.
+        con.execute("select pg_advisory_xact_lock(hashtext(%s))", (f"{proyecto}:cobros",))
+        p = datos.leer(con, proyecto)
+        if not p:
+            raise LookupError(f"No existe el proyecto {proyecto}")
+        vigente = int(next((s["valor"] for s in p["supuestos"] if s["id"] == "dias_pago"), 30))
+        nuevos = []
+        for c in con.execute("select * from bunker.cobros where proyecto = %s and pagado is null order by id", (proyecto,)):
+            dias = dias_de(c, hoy)
+            if dias > max(vigente, c["dias_consultados"] or 0):
+                nuevos.append((dias, c))
+        if not nuevos:
+            return {"proyecto": proyecto, "resultado": "sin_novedad"}
+        dias, c = max(nuevos, key=lambda n: n[0])
+        vivo = con.execute("select id from bunker.avisos where proyecto = %s and propuesta->>'agente' = 'consejero' "
+                           "and propuesta->>'seguimiento' = any(%s) and (propuesta->'evento'->>'dias_pago')::int >= %s "
+                           "order by id desc limit 1", (proyecto, list(VIVOS), dias)).fetchone()
+        if vivo:
+            r = {"proyecto": proyecto, "resultado": "ya_consultado", "aviso": vivo["id"]}
+        else:
+            r = consejero.aconsejar(grafo, proyecto, min(dias, 365), contratista=c["contratista"],
+                                    parametros={"compra_partida": c["compra_partida"]} if c["compra_partida"] else {},
+                                    origen=_origen(c, hoy, dias, vigente))
+        # Se anota al final: si algo falla, mañana se vuelve a intentar.
+        for d, otro in nuevos:
+            con.execute("update bunker.cobros set dias_consultados = %s where proyecto = %s and id = %s",
+                        (d, proyecto, otro["id"]))
+    return {**r, "cobro": c["id"], "dias_pago": dias}
