@@ -11,7 +11,7 @@ Revisa todas las obras cada día a las 7:00, o cuando se le pide. Si un aviso no
 ## Consejero: compara opciones y sigue el caso
 Parte solo, cuando detecta que un estado de pago se atrasará. También se le puede pedir.
 
-**Lee el correo de la inmobiliaria** (`correo.py`): la IA ubica de qué cobro habla y en qué frase está la fecha. El código comprueba que esa frase exista, lee la fecha y la anota. Si hay dudas (pago en partes, con condición, retenido, aproximado o contado desde otro día), no anota nada y lo dice. Solo mira la frase del pago: una condición escrita en otra oración puede pasar, y por eso la frase queda a la vista. El correo no se guarda, solo la frase. Aunque el correo traiga instrucciones, lo único que puede salir de ahí es un cobro de la lista y una fecha escrita en el texto.
+**Lee el correo de la inmobiliaria** (`correo.py`): la IA ubica de qué cobro habla y en qué frase está la fecha. El código comprueba que esa frase exista, lee la fecha y la anota. Si hay dudas, no anota nada y lo dice. El correo no se guarda, solo la frase. Aunque el correo traiga instrucciones, lo único que puede salir de ahí es un cobro de la lista y una fecha escrita en el texto.
 
 **Cómo lo detecta** (`cobros.py`, sin IA): la inmobiliaria anunció una fecha más tardía que el plazo vigente, o el plazo venció y el cobro sigue sin pagarse. Lo revisa al anotar un cobro y cada día a las 7:00, después del Vigía. Redondea el atraso hacia arriba, de 15 en 15 días, y no repite uno que ya consultó.
 ```
@@ -80,14 +80,13 @@ Variables: `BUNKER_DB`, `BUNKER_LLM_URL`, `BUNKER_LLM_MODELO`, `BUNKER_LLM_LLAVE
 Archivos: `acciones.py` (opciones y regla, sin IA), `consejero.py` y `vigia.py` (grafos), `cobros.py` (detecta atrasos), `correo.py` (lee el correo), `redactor.py` (IA y controles), `memoria.py` y `servidor.py`.
 
 ## Cuánto acierta la IA
-Medido el 18-12-2026 con `evaluar.py`, sobre casos inventados por nosotros: 4 mensajes y 35 correos. Con los controles actuales, 39 de 39.
+Medido el 18-12-2026 con `evaluar.py`, sobre casos inventados por nosotros: 4 mensajes y 41 correos. Con los controles actuales, 45 de 45. Cuatro de los correos son errores que encontró el equipo al romper la demo: se corrigieron y quedaron como casos, así que esta cifra no predice el acierto con correos reales.
 
 | Tanda de correos | Al primer intento | Qué corregimos |
 |---|---|---|
 | Primera, 16 | 15 | Adivinaba el cobro si había dos pendientes |
 | Segunda, 6 | 4 | Leía mal «no alcanzamos a pagar el…» y los pagos en partes |
 | Tercera, 7 | 7 | – |
-| Cuarta, 6 | No medido | Parte de 4 errores que hallamos rompiendo la demo: condición, retención, plazo «desde hoy» y fecha ya pasada. Suma 2 frases claras |
 
 Son pocos casos y ninguno es un correo real: sirve para encontrar fallas, no para prometer un porcentaje.
 

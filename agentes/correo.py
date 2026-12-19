@@ -24,20 +24,15 @@ INSTRUCCION = (
     "Si paga en partes, o solo dice cuándo NO pagará, todo es null. No cuentan la fecha de una reunión, de una factura, de un pago ya hecho ni la fecha antigua que se reemplaza.")
 
 
-# Pago en partes, negado, retenido, aproximado o con condición: hay una fecha, pero no es un compromiso claro. Lo lee una persona.
-DUDOSO = (r"\b(?:mitad|parcial\w*|cuotas?|abono\w*|saldo|no|tampoco|ni|quizas?|tal vez|podria\w*|"
-          r"reten\w*|siempre que|siempre y cuando|sujet[oa]s?|depend\w*|condicion\w*|en caso de|salvo|"
-          r"cerca|alrededor|aproximad\w*|estimamos|probable\w*)\b")
-CONDICION = r"\bsi\b"  # con las tildes puestas: «sí» afirma y «si» condiciona
-# El plazo del contrato corre desde la presentación. Si el correo cuenta desde otro día, el código no adivina.
-OTRO_INICIO = r"\b(?:en|dentro de|de aqui a) \d{1,3} dias\b|\bdias\b.*\b(?:desde|a contar de|a partir de|contados)\b|\b(?:desde|a contar de|a partir de) (?:hoy|esta fecha|la factura)\b"
-MAXIMO_SIN_ANO = 183  # una fecha sin año más lejana suele ser una que ya pasó
-
-
-def dudosa(frase, trozo):
-    t = _normal(frase)
-    return bool(re.search(DUDOSO, t) or re.search(CONDICION, unicodedata.normalize("NFC", frase).lower())
-                or "dias" in _normal(trozo) and re.search(OTRO_INICIO, t))
+# La fecha existe, pero no dice con seguridad cuándo llega toda la plata. Lo lee una persona.
+DUDOSO = (r"\b(?:mitad|parcial\w*|cuotas?|abono\w*|saldo|no|tampoco|ni|"  # en partes, o negativa
+          r"quizas?|tal vez|podria\w*|cerca|alrededor|aproximad\w*|estimamos|probable\w*|tentativ\w*|despues del?|a partir del?|"  # aproximada
+          r"ret(?:en|ien|uv)\w*|suspend\w*|congel\w*|bloque\w*|"  # retenida
+          # Plazo contado desde otro día: el del contrato corre desde la presentación, y el código no adivina.
+          r"desde hoy|dentro de \d+|en \d+ dias|de aqui a \d+ dias|desde (?:esta fecha|la factura)|"
+          r"dias\b.{0,40}\b(?:desde|contados|a contar|a partir|despues)|dias mas)\b")
+CONDICION = r"\b(?:si|siempre que|siempre y cuando|sujet[oa]s? a|condicionad\w*|depend\w*|salvo|en cuanto|apenas|cuando|en caso de)\b"
+SIN_ANO_MAX = 183  # una fecha sin año a más de seis meses suele ser un error o una fecha pasada
 
 
 def _normal(t):
@@ -63,7 +58,7 @@ def leer_fecha(texto, presentado, hoy):
             return date(int(a) + (2000 if len(a) == 2 else 0), m, d)
         f = date(hoy.year, m, d)
         f = f if f >= hoy else date(hoy.year + 1, m, d)
-        return f if (f - hoy).days <= MAXIMO_SIN_ANO else None
+        return f if (f - hoy).days <= SIN_ANO_MAX else None
     except ValueError:
         return None
 
@@ -99,8 +94,10 @@ def interpretar(texto, pendientes, hoy):
         raise ValueError("No queda claro a qué estado de pago se refiere el correo")
     if _normal(frase) not in _normal(texto) or _normal(trozo) not in _normal(frase):
         raise ValueError("No pude comprobar la fecha en el texto del correo")
-    if dudosa(frase, trozo):
-        raise ValueError("El correo no deja clara la fecha del pago. Léelo y anota el cobro a mano")
+    # La condición se busca con tildes («si» no es «sí»). Las más claras valen aunque estén en otra oración.
+    if (re.search(DUDOSO, _normal(frase)) or re.search(CONDICION, unicodedata.normalize("NFC", frase).lower())
+            or re.search(r"\b(?:siempre que|siempre y cuando|sujet[oa]s? a|condicionad\w*|depend\w*|en caso de)\b", _normal(texto))):
+        raise ValueError("El correo no deja clara la fecha del pago completo. Léelo y anota el cobro a mano")
     fecha = leer_fecha(trozo, pendientes[cobro], hoy)
     if not fecha or not pendientes[cobro] <= fecha <= hoy + timedelta(days=365):
         raise ValueError("No pude leer una fecha de pago válida en el correo")
