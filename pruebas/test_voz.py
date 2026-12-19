@@ -214,6 +214,36 @@ class Voz(UnOrigen):
         expect(pg.locator("#alba-texto")).to_be_visible()
         return dicho()
 
+    def test_en_un_notebook_el_campo_para_escribir_queda_a_la_vista(self):
+        """Es la salida si falla el micrófono: cede la figura de Alba, no el campo. 650 es lo que deja la barra del navegador."""
+        campo = lambda: expect(pg.locator("#alba-form")).to_be_in_viewport(ratio=1)
+        for alto in (768, 650):
+            with self.subTest(alto=alto, como="conversando"):
+                pg = self.abrir()
+                pg.set_viewport_size({"width": 1366, "height": alto})
+                expect(pg.locator(".llamada-texto li")).to_have_count(2)
+                for _ in range(4):
+                    self.agente.decir("Si la inmobiliaria paga a 75 días, en marzo de 2027 te faltan $315 millones.")
+                expect(pg.locator(".llamada-texto li")).to_have_count(6)
+                campo()
+            with self.subTest(alto=alto, como="por escrito"):
+                pg = self.abrir(microfono=False)
+                pg.set_viewport_size({"width": 1366, "height": alto})
+                self.salida(pg)
+                campo()
+            with self.subTest(alto=alto, como="sin ElevenLabs"):
+                self.sesion = (503, {"detail": "La voz no está disponible"})
+                pg = self.abrir()
+                pg.set_viewport_size({"width": 1366, "height": alto})
+                self.salida(pg)
+                self.sesion = (200, None)
+                campo()
+                pg.fill("#alba-texto", "¿Y si me pagan a 75 días?")
+                pg.press("#alba-texto", "Enter")
+                expect(pg.locator("#alba-linea")).to_contain_text("75 días", timeout=20000)
+                pg.evaluate("scrollTo(0, 0)")
+                campo()
+
     def test_sin_permiso_de_microfono_lo_dice(self):
         pg = self.abrir(microfono=False)
         self.assertRegex(self.salida(pg).lower(), "micr[oó]fono")
