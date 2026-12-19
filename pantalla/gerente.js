@@ -153,15 +153,34 @@ function seAprueba(a) {
   return o ? `${esc(o.nombre)}${o.costo_clp ? ` por ${millones(o.costo_clp)}` : ''}` : '';
 }
 // La obra en 3D: solo hay simulación de esta obra y con estos plazos. Cada plazo nuevo necesita su archivo en pantalla/ y en la puerta.
-const EN_3D = {obra_id: 'edificio', base: 75, plazos: [75]};
-const ver3d = (texto, momento, dias) => EN_3D.plazos.includes(dias) ? `<a class="boton ver3d" href="obra3d.html?${dias === EN_3D.base ? '' : `dias=${dias}&amp;`}momento=${momento}">${texto}</a>` : '';
+const EN_3D = {obra_id: 'edificio', base: 75, plazos: [60, 75, 90]};
+const ruta3d = (momento, dias) => EN_3D.plazos.includes(dias) ? `obra3d.html?${dias === EN_3D.base ? '' : `dias=${dias}&`}momento=${momento}` : '';
+const ver3d = (texto, momento, dias) => { const a = ruta3d(momento, dias); return a && `<a class="boton ver3d" href="${esc(a)}">${texto}</a>`; };
+const DECIDIDO = 'rescate&decidido=1';
+// El enlace fijo de la cabecera: si ya se aprobó cómo cubrir la caja, abre la obra rescatada. Un aviso nuevo de Alba lo vuelve a dejar por decidir.
+function cabecera3d() {
+  let aviso = null, aprobado = null;
+  vistos.forEach((m, i) => {
+    if (m.de !== 'asistente') return;
+    const t = m.tarjeta, suya = t?.datos?.obra_id === EN_3D.obra_id;
+    if (t?.tipo === 'borradores' && aviso) aprobado = aviso;
+    else if (t?.tipo === 'financiamiento' && suya && vistos[i - 1]?.de !== 'gerente') aprobado = null;
+    aviso = t?.tipo === 'aviso' && suya && t.datos.confirmar === 'aprobado' ? t.datos : null;
+  });
+  $('body>header a').href = aprobado && ruta3d(DECIDIDO, calculoDe(aprobado)?.f.dias_avisados) || 'obra3d.html';
+}
+const tasas = f => (f.supuestos ?? []).filter(s => s.includes('%')).join('|');
 // Un enlace por mensaje, y solo en el último. Obra y plazo salen de las tarjetas, nunca del texto.
 function al3d(xs, i, sola) {
   const t = xs[i].tarjeta, f = t?.datos;
-  if (t?.tipo === 'financiamiento' && f.obra_id === EN_3D.obra_id && sola && faltan(f)) return ver3d('Ver qué pasa si no decido', 'sin-actuar', f.dias_avisados);
+  if (t?.tipo === 'financiamiento' && f.obra_id === EN_3D.obra_id && faltan(f)) {
+    // El 3D usa las tasas con que avisó Alba: si el gerente probó otras, o no hay aviso con qué comparar, no se ofrece.
+    const aviso = sola ? f : xs.slice(0, i).findLast((m, n) => m.tarjeta?.tipo === 'financiamiento' && m.tarjeta.datos.obra_id === f.obra_id && xs[n - 1]?.de !== 'gerente')?.tarjeta.datos;
+    return aviso && tasas(f) === tasas(aviso) ? ver3d('Ver qué pasa si no decido', 'sin-actuar', f.dias_avisados) : '';
+  }
   if (t?.tipo === 'borradores') {
     const a = xs.slice(0, i).findLast(m => m.de === 'asistente')?.tarjeta;
-    return a?.tipo === 'aviso' && a.datos.obra_id === EN_3D.obra_id ? ver3d('Ver cómo sigue la obra', 'rescate&amp;decidido=1', calculoDe(a.datos)?.f.dias_avisados) : '';
+    return a?.tipo === 'aviso' && a.datos.obra_id === EN_3D.obra_id ? ver3d('Ver cómo sigue la obra', DECIDIDO, calculoDe(a.datos)?.f.dias_avisados) : '';
   }
   return '';
 }
@@ -219,7 +238,7 @@ function cabeza(m, sola) {
   return `<div class="urgente">${/\$\d/.test(primera) ? '' : `<p class="cifra-grande">Faltan ${millones(falta)}</p>`}${frases(m.texto)}</div>`;
 }
 const burbuja = (m, ultima, sola, en3d) => m.de === 'gerente' ? `<article class="yo"><p>${esc(m.texto)}</p></article>`
-  : `<article class="alba"><header><b>Alba</b><time datetime="${esc(m.cuando)}">${hora(m.cuando)}</time></header>${cabeza(m, sola)}${tarjeta(m.tarjeta, ultima, sola, en3d)}</article>`;
+  : `<article class="alba"><header><b>Alba</b><time datetime="${esc(m.cuando)}">${hora(m.cuando)}</time>${!sola && m.tarjeta?.tipo === 'financiamiento' ? en3d : ''}</header>${cabeza(m, sola)}${tarjeta(m.tarjeta, ultima, sola, en3d)}</article>`;
 
 let vistos = [], ocupada = false, turno = 0;
 const suave = () => quieto() ? 'auto' : 'smooth';
@@ -265,7 +284,7 @@ function pintar(xs, pendiente) {
   else if (xs.at(-1)?.de === 'asistente' && !aLaVista()) $('#nuevo').hidden = false;   // no se mueve a quien está leyendo: se le avisa
 }
 async function ponerseAlDia(pedido, t) {
-  try { const xs = await pedido; if (t !== turno || ocupada) return; vistos = xs; pintar(vistos); $('#aviso').textContent = ''; }
+  try { const xs = await pedido; if (t !== turno || ocupada) return; vistos = xs; pintar(vistos); cabecera3d(); $('#aviso').textContent = ''; }
   catch {
     if (t !== turno || ocupada) return;
     if (vistos.length) $('#aviso').textContent = 'Se perdió la conexión. Lo que ves puede estar atrasado.';
@@ -339,7 +358,7 @@ ofreceCorreo().then(si => { ofrece = si; if (llegados) verCorreo(); }, () => {})
 // Al ir al 3D se anota dónde estaba la persona; al volver, la conversación sigue ahí.
 const VOLVER = 'bunker-volver', detalles = () => [...document.querySelectorAll('#hilo details')];
 document.addEventListener('click', e => {
-  if (!e.target.closest('.ver3d') || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (!e.target.closest('a[href^="obra3d"]') || e.ctrlKey || e.metaKey || e.shiftKey) return;
   const hilo = $('#hilo');
   try { sessionStorage.setItem(VOLVER, JSON.stringify({ultimo: vistos.at(-1)?.id, alto: propio() ? hilo.scrollTop : scrollY, sigue: Math.abs(hilo.scrollTop - destino) < 8, abierto, cambios, escrito: $('#texto').value, detalles: detalles().map(d => d.open)})); } catch { /* sin memoria del navegador, vuelve a lo último */ }
 });

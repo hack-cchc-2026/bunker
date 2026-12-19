@@ -251,6 +251,93 @@ class Vista(unittest.TestCase):
                     self.assertEqual(enlace.get_attribute("href"), destino)
         self.assertEqual(self.fallas, [])
 
+    def test_si_compara_otro_plazo_el_3d_se_abre_con_ese_plazo(self):
+        js, puerta = ((RAIZ / r).read_text(encoding="utf-8") for r in ("pantalla/gerente.js", "backend/puerta/app/main.py"))
+        for d in json.loads(re.search(r"plazos: (\[[\d, ]+\])", js)[1]):  # cada plazo ofrecido tiene su simulación, y la puerta la entrega
+            archivo = "obra3d-datos.json" if d == 75 else f"obra3d-datos-{d}.json"
+            self.assertEqual(json.loads((RAIZ / "pantalla" / archivo).read_text(encoding="utf-8"))["pago"]["avisado_dias"], d)
+            self.assertIn(f'"{archivo}"', puerta)
+        base = GRABADO["todos"]["mensajes"]
+        for ancho, alto in ((1920, 1080), (390, 844)):
+            self.abrir(ancho, alto)
+            for dias, tasa, destino in ((60, None, "?dias=60&momento=sin-actuar"), (90, None, "?dias=90&momento=sin-actuar"), (75, None, "?momento=sin-actuar"),
+                                        (80, None, None), (60, "2,5 % mensual", None), (75, "2,5 % mensual", None)):
+                with self.subTest(ancho=ancho, dias=dias, tasa=tasa):
+                    prueba = json.loads(json.dumps(base))
+                    f = prueba[-1]["tarjeta"]["datos"]
+                    f["dias_avisados"] = dias
+                    if tasa:
+                        f["supuestos"] = [re.sub(r"[\d,]+ % mensual", tasa, s) if s.startswith("Línea") else s for s in f["supuestos"]]
+                        self.assertNotEqual(f["supuestos"], base[-1]["tarjeta"]["datos"]["supuestos"])
+                    self.pg.unroute_all()
+                    self.puerta_fija(prueba)
+                    self.ir()
+                    self.tarjeta(".t-financiamiento>table")
+                    enlace = self.pg.locator("#hilo .ver3d")
+                    expect(enlace).to_have_count(1 if destino else 0)
+                    if destino:
+                        expect(enlace).to_have_text("Ver qué pasa si no decido")
+                        self.assertEqual(enlace.get_attribute("href"), f"obra3d.html{destino}")
+                        if ancho == 1920:  # el enlace no empuja la tabla
+                            expect(enlace).to_be_in_viewport(ratio=1)
+                            expect(self.pg.locator(".t-financiamiento tbody tr").last).to_be_in_viewport(ratio=1)
+                    self.assertLessEqual(self.pg.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
+        self.abrir()  # con los servicios de verdad: la tarjeta trae el plazo y las tasas de la pregunta
+        self.ir()
+        self.tarjeta(".aguante")
+        for pregunta, destino in (("¿y si me pagan a 60 días?", "obra3d.html?dias=60&momento=sin-actuar"), ("¿y si el banco me cobra 2,5 % mensual?", None)):
+            with self.subTest(pregunta):
+                antes = self.pg.locator("#hilo .alba:not(.pensando)").count()
+                self.decir(pregunta)
+                expect(self.pg.locator("#hilo .alba:not(.pensando)")).to_have_count(antes + 1, timeout=60000)
+                self.tarjeta(".t-financiamiento>table")
+                enlace = self.pg.locator("#hilo .ver3d")
+                expect(enlace).to_have_count(1 if destino else 0)
+                if destino:
+                    self.assertEqual(enlace.get_attribute("href"), destino)
+
+    def test_la_cabecera_abre_el_3d_rescatado_solo_si_ya_se_aprobo(self):
+        todos, mas = GRABADO["todos"]["mensajes"], GRABADO["borradores"]["mas"]
+        rescate = "obra3d.html?momento=rescate&decidido=1"
+        rechazo = [*mas[:3], {**mas[3], "texto": "Quedó rechazado y registrado. No envié ni pagué nada.", "tarjeta": None}]
+        otra = json.loads(json.dumps(mas))
+        otra[1]["tarjeta"]["datos"]["obra_id"] = "mall-poniente"
+        de_nuevo = {**todos[GRABADO["correo"]["hasta"] - 1], "id": 999}
+        self.assertEqual(de_nuevo["tarjeta"]["tipo"], "financiamiento")
+        aspecto = None
+        self.abrir()
+        for nombre, hilo, destino in (("sin decidir", todos, "obra3d.html"), ("por confirmar", [*todos, *mas[:2]], "obra3d.html"), ("aprobado", [*todos, *mas], rescate),
+                                      ("rechazado", [*todos, *rechazo], "obra3d.html"), ("otra obra", [*todos, *otra], "obra3d.html"), ("llega otro aviso", [*todos, *mas, de_nuevo], "obra3d.html")):
+            with self.subTest(nombre):
+                self.pg.unroute_all()
+                self.puerta_fija(hilo)
+                self.ir()
+                expect(self.pg.locator("#hilo .alba")).to_have_count(sum(m["de"] == "asistente" for m in hilo))
+                enlace = self.pg.locator("body>header a")
+                expect(enlace).to_have_attribute("href", destino)
+                mide = enlace.evaluate("e => [getComputedStyle(e).color, Math.round(e.getBoundingClientRect().left), Math.round(e.getBoundingClientRect().top)]")
+                self.assertEqual(mide, aspecto := aspecto or mide)  # cambia adónde lleva, no cómo se ve
+                self.pg.reload()
+                expect(self.pg.locator("#hilo .alba").first).to_be_visible()
+                expect(enlace).to_have_attribute("href", destino)
+        self.assertEqual(self.fallas, [])
+
+    def test_lo_preguntado_en_otra_pagina_se_aprueba_aqui(self):
+        self.abrir()
+        self.ir()
+        self.tarjeta(".aguante")
+        otra = self.navegador.new_page()  # otra página de Bunker, como la oficina de los agentes, con esta abierta
+        otra.goto(f"{self.b.urls['puerta']}/gerente.html")
+        respuesta = otra.evaluate("""async () => (await fetch('/v1/mensajes', {method: 'POST', headers: {'X-Bunker-Pantalla': '1', 'Content-Type': 'application/json'},
+            body: JSON.stringify({texto: '¿Factoring o caja propia?'})})).json()""")
+        self.assertEqual(respuesta["tarjeta"]["tipo"], "financiamiento")
+        otra.close()
+        self.decir("apruébalo")  # sin esperar a que esta página se ponga al día
+        self.tarjeta("[data-decir=Sí]")
+        self.pg.get_by_role("button", name="Sí, registrar").click()
+        expect(self.pg.locator(".t-borradores [data-copiar]")).to_have_count(3, timeout=60000)
+        self.assertEqual(self.fallas, [])
+
     def test_al_volver_del_3d_la_conversacion_sigue_donde_estaba(self):
         for ancho, alto in ((1366, 768), (390, 844)):
             with self.subTest(ancho=ancho):
