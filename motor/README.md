@@ -80,4 +80,4 @@ Dos ofertas reales por el mismo cuartel de bomberos (licitación pública), sin 
 - Un egreso ya pactado, como devolver una retención, no debe llevar tipo `subcontratos`: subiría con el alza de costos. Usa `retencion` con sentido `egreso`.
 
 ## Lámina del pitch
-`python3 motor/grafico.py` dibuja la caja de la constructora con y sin Bunker en `docs/img/`. Ninguna cifra está escrita a mano: si cambia el motor o el edificio, `test_grafico.py` falla hasta que se vuelve a dibujar. La curva con Bunker supone que la inmobiliaria acepta el acuerdo.
+`python3 motor/grafico.py` dibuja la caja de la constructora con y sin Bunker en `docs/img/`. Ninguna cifra está escrita a mano: si cambia el motor o el edificio, `test_grafico.py` falla hasta que se vuelve a dibujar. En la presentación va el PNG. La curva con Bunker supone que la inmobiliaria acepta el acuerdo. La curva sin actuar solo mueve fechas: no cuenta intereses ni una obra detenida, así que el saldo final no prueba que la obra termine.
