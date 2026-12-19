@@ -48,7 +48,7 @@ Para la demo bastan 2, 3, 4 y 6, más el plazo de pago.
 | Un pago pasó su fecha y no llegó | Amarillo |
 | Un supuesto cambió 3 % o más | Pregunta si lo actualiza |
 
-Hoy funcionan la primera y la última. No repite un aviso si nada cambió.
+Hoy funcionan la primera, la tercera y la última; falta la del peor mes que no cubre un mes de gastos. No repite un aviso si nada cambió.
 
 **Qué redacta:** el aviso al gerente, el cobro o calendario de pago para la inmobiliaria y la solicitud de reajuste, si el contrato lo permite.
 
@@ -59,7 +59,7 @@ Hoy funcionan la primera y la última. No repite un aviso si nada cambió.
 - Las cifras salen del motor. La IA explica, compara y redacta.
 - Toda opción muestra su efecto en la constructora **y** en el contratista.
 - Si falta un dato, lo pide. No lo toma como cero.
-- **Cómo se corrige:** la persona edita o rechaza y escribe el motivo. Queda registrado quién, cuándo y por qué.
+- **Cómo se corrige:** la persona edita o rechaza y escribe el motivo. Queda registrado quién y cuándo, y el motivo si rechaza.
 - **Qué necesita en una empresa real:** planilla de la obra, cartola, facturas y una persona que apruebe.
 
 ## Por resolver
