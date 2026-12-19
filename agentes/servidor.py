@@ -4,7 +4,6 @@ from datetime import date
 from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Path, Query
-from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, StringConstraints
 
 import vigia  # primero: agrega api/ a la ruta
@@ -26,8 +25,7 @@ async def vida(app):
 
 
 app = FastAPI(title="Bunker: agentes", version="0.1", lifespan=vida)
-app.add_middleware(CORSMiddleware, allow_origin_regex=r"http://(100\.65\.253\.46|localhost|127\.0\.0\.1):\d+",
-                   allow_methods=["GET", "POST"], allow_headers=["content-type", permisos.ENCABEZADO])
+app.add_middleware(permisos.MismaMaquina)
 
 
 # Postgres no guarda el carácter nulo: se rechaza en la entrada.

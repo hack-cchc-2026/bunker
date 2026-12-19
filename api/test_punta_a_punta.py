@@ -73,6 +73,11 @@ class TestSinAgentes(Base):
                 self.assertIn(f"/proyectos/{ID}/vigia", r["vigia"]["mensaje"])
                 self.assertEqual(self.mes_actual(), antes + 1)
 
+    def test_busca_a_los_agentes_en_su_misma_direccion(self):
+        with patch.object(main, "AGENTES", None), patch.object(main, "urlopen", side_effect=OSError) as llamada, self.assertLogs(level="WARNING"):
+            self.cerrar({"mo": 100, "ep": 50})
+        self.assertEqual(llamada.call_args.args[0].full_url, f"http://testserver:19007/proyectos/{ID}/vigia")
+
     def test_rechazar_no_llama_al_vigia(self):
         with patch.object(main, "revisar_vigia") as llamada:
             r = self.cerrar({"mo": 100, "ep": 50}, estado="rechazado", motivo="Faltan facturas")
