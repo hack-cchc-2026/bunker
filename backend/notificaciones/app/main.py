@@ -6,7 +6,7 @@ from bunker_shared.agente import crear
 from bunker_shared.contratos import Aviso, Base, Cargo
 from bunker_shared.seguridad import empresa, solo
 from fastapi import Depends, HTTPException
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from .bandeja import Bandeja, Cambio, OtroCargo, YaDecidido
 
@@ -22,6 +22,12 @@ class Decision(Base):
     huella: str = Field(min_length=64, max_length=64)  # la que venía con el aviso que la persona leyó
     cargo: Cargo
     motivo: str = Field(default="", max_length=400)
+
+    @model_validator(mode="after")
+    def _explica(self):
+        if self.decision == "rechazado" and not self.motivo.strip():
+            raise ValueError("Para rechazar hay que decir por qué: así se corrige la regla")
+        return self
 
 
 @app.post("/v1/avisos")

@@ -1,4 +1,6 @@
-"""Llamadas entre servicios. Un vecino caído o una respuesta rara llegan como FallaVecino, con un mensaje sin secretos."""
+"""Llamadas entre servicios. `reintentos` es solo para lo que se puede repetir sin duplicar nada. Un vecino caído o una respuesta rara llegan como FallaVecino, con un mensaje sin secretos."""
+import time
+
 import httpx
 
 
@@ -8,7 +10,20 @@ class FallaVecino(Exception):
         self.servicio, self.motivo, self.codigo = servicio, motivo, codigo
 
 
-def llamar(metodo, url, servicio, *, cuerpo=None, llave=None, permiso=None, espera=15, params=None):
+PASAJEROS = (None, 502, 503, 504)  # sin conexión o vecino ocupado: puede andar al segundo intento
+
+
+def llamar(metodo, url, servicio, *, reintentos=0, **mas):
+    for intento in range(reintentos + 1):
+        try:
+            return _llamar(metodo, url, servicio, **mas)
+        except FallaVecino as e:
+            if intento == reintentos or e.codigo not in PASAJEROS:
+                raise
+            time.sleep(0.2 * 2 ** intento)
+
+
+def _llamar(metodo, url, servicio, *, cuerpo=None, llave=None, permiso=None, espera=15, params=None):
     cabeceras = {}
     if llave:
         cabeceras["X-Bunker-Llave"] = llave

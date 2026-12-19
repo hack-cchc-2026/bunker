@@ -1,14 +1,28 @@
-# agente-contratos (por construir)
+# agente-contratos
 
-Compara lo que pasa con lo que dice el contrato.
+Compara cada estado de pago con lo que dice el contrato. El servicio no usa IA.
 
-**Datos que lee** (`contratos.json`): condiciones ya confirmadas por una persona, con página y frase, y los estados de pago con fecha, monto, retención y pago.
+- **Lee** (`contratos.json`): condiciones del contrato, con página, frase y cargo de quien confirmó; y estados de pago con fecha, monto, retención y pago. Cada dato lleva su fecha.
+- **Entrega:**
+  - `contratos/<estado de pago>/vencido`: pasó el plazo y falta plata por pagar. Impacto: lo que falta. Sin efecto en la caja, porque la proyección ya trae el cobro.
+  - `contratos/<estado de pago>/retencion`: retuvieron más que lo pactado. Impacto: la diferencia. Si ya se pagó, el efecto en la caja es cero: la caja real ya lo trae. Si sigue por pagar, va vacío.
+  - `contratos/<condición>/sin_confirmar`: nadie la ha confirmado. No se usa para calcular y su efecto en la caja va vacío: no se sabe.
+- **Respaldo:** cartola, carátula, factura, liquidación del mandante y acta de adjudicación. Son la segunda fuente del supervisor.
+- **Decide:** administrador de contrato.
 
-**Qué entrega**
-- `contratos/<estado de pago>/vencido`: pasó el plazo del contrato y no está pagado.
-- `contratos/<estado de pago>/retencion`: retuvieron más que lo pactado. Impacto: la diferencia.
-- `contratos/<condición>/sin_confirmar`: la leyó la máquina y nadie la ha confirmado. No se usa para calcular.
+## Leer el PDF
+Es un paso aparte, con `agentes/contrato.py`: la IA local ubica la frase, el código comprueba la cifra y una persona confirma, corrige o descarta. `app/lectura.py` solo pasa ese resultado a la forma de `contratos.json`. Una instrucción escrita en el contrato es un dato: la frase no entra en los avisos.
 
-**Leer el PDF:** usa `agentes/contrato.py`, que ya existe. La IA solo ubica la frase; el código comprueba la cifra y una persona confirma. Una instrucción escrita en el contrato es un dato, no una orden.
-**Efecto en la caja:** cero para los cobros atrasados, porque la proyección ya los trae.
-**Respaldo:** cartola, como segunda fuente de lo pagado. **Decide:** administrador de contrato.
+```bash
+cd backend/agente-contratos
+PYTHONPATH=../bunker-shared python -m app.lectura ../../agentes/ejemplos/contrato-ejemplo.pdf 2026-03-02
+```
+La fecha es la del contrato. Muestra las condiciones sin confirmar. No guarda nada.
+
+## Límites
+- El plazo se cuenta en días corridos desde que se presenta el estado de pago. Si el contrato dice días hábiles o desde la aprobación, el lector lo marca con una duda y la persona ajusta el dato.
+- Falta la pantalla para confirmar y guardar las condiciones: hoy se escriben en `contratos.json`.
+- La retención de más de un cobro pendiente no se suma a la proyección. Baja la caja el día del cobro y `efecto_caja` no lleva fecha: sumarla hoy adelantaría en falso la falta de caja.
+- Todas las condiciones leídas de un PDF quedan con la fecha del contrato. Si una viene de un anexo, la persona corrige esa fecha.
+- No revisa todavía multas ni la devolución del anticipo.
+- Una diferencia de hasta $1.000 se toma como redondeo. Es un supuesto.
