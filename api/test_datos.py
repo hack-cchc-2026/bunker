@@ -43,6 +43,7 @@ class TestReinicio(unittest.TestCase):
         self.assertEqual((c["id"], float(c["monto"]), c["pago_anunciado"], c["pagado"]), ("Estado de pago 10", 438.9, None, None))
 
 
+@unittest.skipUnless(datos.DSN.strip(), "Define BUNKER_DB con una base de pruebas separada")
 class TestRecargaEnUso(unittest.TestCase):
     def test_revisar_las_tablas_no_espera_a_quien_las_usa(self):
         """Reiniciar un servicio o recargar una obra, con un pedido en curso, no puede dejar a todos esperando."""
