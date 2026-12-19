@@ -22,8 +22,8 @@ class Cifras(unittest.TestCase):
             self.assertEqual(cifras.opciones(tasa_linea_mensual_pct=tasa)["recomendada"], "calendario")
 
     def test_la_tasa_maxima_depende_del_monto(self):
-        self.assertAlmostEqual(cifras.maxima_mensual(320), 0.8375)  # unas 7.700 UF
-        self.assertAlmostEqual(cifras.maxima_mensual(200), 2.5025)  # unas 4.800 UF
+        self.assertAlmostEqual(cifras.acciones.tasa_maxima(320), 0.8375)  # unas 7.700 UF
+        self.assertAlmostEqual(cifras.acciones.tasa_maxima(200), 2.5025)  # unas 4.800 UF
 
 
 if __name__ == "__main__":

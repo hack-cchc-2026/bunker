@@ -152,6 +152,8 @@ def resumen(e, obra):
     if e["descartadas"]:
         texto = f"No aceptaron: {', '.join(acciones.NOMBRES[i].lower() for i in e['descartadas'])}. " + texto
     if not c["recomendada"]:
+        if any(o.get("ilegal") and len(o["por_que_no"]) == 1 for o in c["opciones"]):
+            return texto + " La línea de crédito alcanza, pero a esta tasa supera el máximo legal: hay que conseguir una más baja."
         return texto + " Ninguna opción alcanza por sí sola: hay que combinar medidas."
     o = _opcion(e, c["recomendada"])
     plazo = f", a {o['datos']['dias_pago']} días como máximo" if o["id"] == "calendario" else ""
@@ -369,6 +371,10 @@ def _retomar(grafo, aviso, clave, valor, exige_vigente):
             raise ValueError(f"La opción {valor['opcion']!r} no está en esta propuesta")
         if valor.get("estado") in ("aprobado", "editado") and not (valor.get("opcion") or pr["opcion"]):
             raise ValueError("No hay una opción recomendada: elige una o rechaza")
+        # Las demás advertencias son criterio de negocio y la persona puede decidir distinto. Esta es la ley.
+        ilegal = next((o.get("ilegal") for o in pr["opciones"] if o["id"] == (valor.get("opcion") or pr["opcion"])), None)
+        if valor.get("estado") in ("aprobado", "editado") and ilegal:
+            raise ValueError(f"No se puede aprobar: {ilegal}. Pide un consejo con una tasa más baja")
         return _entregar(grafo, pr["hilo"], clave, valor)
 
 

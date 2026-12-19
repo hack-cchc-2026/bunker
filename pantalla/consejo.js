@@ -158,7 +158,7 @@ function formDecision(p) {
   const propia = elegida && elegida === p.opcion;
   return `<section class="panel"><h2>Tu decisión</h2><form id="decidir" class="firma"><div>
     ${propia ? `<label for="mensaje">Mensaje para ${DESTINO[elegida]}. Puedes corregirlo</label><textarea id="mensaje" maxlength="2000" required>${esc(corregido ?? p.mensaje)}</textarea>`
-      : elegida ? `<p>Elegiste otra opción. Al aprobar, el agente redacta el mensaje para ${DESTINO[elegida]} y podrás leerlo antes de enviarlo.</p>` : '<p>Ninguna opción alcanza por sí sola. Elige una o rechaza.</p>'}</div>
+      : elegida ? `<p>Elegiste otra opción. Al aprobar, el agente redacta el mensaje para ${DESTINO[elegida]} y podrás leerlo antes de enviarlo.</p>` : '<p>No hay una opción que recomendar. Revisa el motivo de cada una: elige o rechaza.</p>'}</div>
     <div>${campoNombre}<label for="motivo">Motivo (obligatorio si rechazas)</label><input id="motivo" maxlength="300">
     <div class="botones"><button class="pri" value="aprobar" ${elegida && !cajaCambio(aviso) ? '' : 'disabled'}>Aprobar esta opción</button><button value="rechazar">Rechazar todo</button></div>
     <p>${cajaCambio(aviso) ? `<b>${YA_NO} aprobar.</b> Calcula de nuevo aquí abajo.` : '<small>Aprobar no envía nada ni cambia la proyección. Eso ocurre cuando confirmes la respuesta.</small>'}</p></div></form></section>`;
@@ -200,7 +200,7 @@ const contador = n => `<span class="cifra" data-n="${Math.abs(n)}">${millones(n)
 
 function recomendacion(p) {
   const o = p.opciones.find(x => x.id === p.recomendada);
-  if (!o) return '<aside class="consejo"><h2>Ninguna opción alcanza por sí sola</h2><p>Hay que combinar medidas. Revisa abajo cuánto ayuda cada una.</p></aside>';
+  if (!o) return '<aside class="consejo"><h2>No hay una opción que recomendar</h2><p>Revisa abajo cuánto ayuda cada una y por qué no la recomiendo.</p></aside>';
   return `<aside class="consejo"><p>Te recomiendo</p><h2>${esc(o.nombre)}</h2><p>${detalle(o)}. ${costo(o.costo)}.</p>
     <p class="cambio"><span><small>Si no haces nada</small><b>${plata(p.sin_actuar.saldo_peor)}</b></span><span><small>Con esta opción</small><b>${plata(o.constructora.saldo_peor)}</b></span></p>
     <a class="boton pri" href="#accion">Revisar y decidir</a></aside>`;

@@ -77,7 +77,7 @@ python evaluar.py           # mide a la IA: llama al modelo de verdad
 ```
 Variables: `BUNKER_DB`, `BUNKER_LLM_URL`, `BUNKER_LLM_MODELO`, `BUNKER_LLM_LLAVE`, `BUNKER_LLAVES`. Por defecto usa un modelo local con Ollama.
 
-Archivos: `acciones.py` (opciones y regla, sin IA), `consejero.py` y `vigia.py` (grafos), `cobros.py` (detecta atrasos), `correo.py` (lee el correo), `redactor.py` (IA y controles), `memoria.py` y `servidor.py`.
+Archivos: `acciones.py` (opciones y regla, sin IA), `combinar.py` (combina medidas, sin conectar todavía), `consejero.py` y `vigia.py` (grafos), `cobros.py` (detecta atrasos), `correo.py` (lee el correo), `redactor.py` (IA y controles), `memoria.py` y `servidor.py`.
 
 ## Cuánto acierta la IA
 Medido el 18-12-2026 con `evaluar.py`, sobre casos inventados por nosotros: 4 mensajes y 41 correos. Con los controles actuales, 45 de 45. Cuatro de los correos son errores que encontró el equipo al romper la demo: se corrigieron y quedaron como casos, así que esta cifra no predice el acierto con correos reales.
@@ -95,6 +95,8 @@ Son pocos casos y ninguno es un correo real: sirve para encontrar fallas, no par
 - No entiende pagos en partes ni plazos en días hábiles: pide que los lea una persona.
 - Sin fecha anunciada, el atraso se estima con los días que ya pasaron: es un mínimo y crece con el tiempo.
 - Se supone que los pagos siguientes tardarán lo mismo que el cobro atrasado.
+- **Máximo legal de la tasa:** si la línea lo supera, el Consejero no la recomienda, dice el límite, su fecha y su fuente, y no deja aprobarla. El valor es `TASA_LEGAL` en `acciones.py`, para deudas en pesos a 90 días o más. Cambia cada mes y hay que actualizarlo a mano.
+- **Combinar medidas:** `python combinar.py` muestra las que cierran en el edificio de la demo. Son tres y tienen márgenes chicos. No incluye la compra anticipada. Dependen de que la otra parte acepte, y el contratista debe cobrar dentro de los 30 días que fija la ley, salvo excepciones.
 - La tasa de la línea (0,8 % mensual, bajo el máximo legal para ese monto) y el alza de las compras (7,7 % anual) son supuestos por validar con mentores.
 - El Consejero trabaja solo para la constructora, con un contratista a la vez, y no combina opciones.
 - **Ley de pago a 30 días** ([Ley 19.983](https://www.bcn.cl/leychile/navegar?idNorma=233421), artículos 2 a 2 ter): el plazo legal corre desde que se recibe la factura; el nuestro, desde que se presenta el estado de pago. Por eso 45 días se proponen como 15 para aprobar y 30 desde la factura. Cada opción trae su `nota` legal. Es una lectura nuestra, no asesoría legal, y supone que la factura se emite al aprobarse el estado de pago: falta validarlo con mentores.
