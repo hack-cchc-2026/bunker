@@ -1,0 +1,13 @@
+{
+  "sistema": "SOFTWARE SIMULADO - DATOS INVENTADOS",
+  "cod_obra": "OB-417",
+  "generado": "18/12/2026 18:00",
+  "moneda": "CLP",
+  "documentos": [
+    {"clase": "EDP", "folio": "EDP-0003", "num": 3, "emision": "02/11/2026", "neto": "80.000.000", "total": "95.200.000"},
+    {"clase": "LIQ", "folio": "LIQ-0031", "ref": "EDP-0003", "emision": "16/11/2026", "retencion": "4.000.000"},
+    {"clase": "ABO", "folio": "ABO-0107", "ref": "EDP-0003", "emision": "18/12/2026", "monto": "75.000.000"},
+    {"clase": "EDP", "folio": "EDP-0004", "num": 4, "emision": "10/12/2026", "neto": "60.000.000", "total": "71.400.000"}
+  ],
+  "cuadratura": {"documentos": 4, "total_abonos": "75.000.000"}
+}
