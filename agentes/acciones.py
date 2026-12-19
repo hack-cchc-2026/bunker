@@ -66,6 +66,21 @@ def exceso_de_tasa(tasa_pct, monto, uf=None):
             f"o {coma(maxima)} % mensual ({TASA_LEGAL['fuente']}, {TASA_LEGAL['fecha']})")
 
 
+def solo_un_cobro(p, monto, vence, llega):
+    """La caja si se atrasa este cobro y los que vienen llegan a tiempo. None si el cobro no calza con la proyección."""
+    anio, inicio = map(int, str(p["mes_inicio"])[:7].split("-"))
+    antes, despues = ((d.year - anio) * 12 + d.month - inicio + 1 for d in (vence, llega))
+    nuevo = copy.deepcopy(p)
+    for x in nuevo["partidas"]:
+        c = x["flujo"].get(antes)
+        if x["tipo"] == "estado_pago" and x["sentido"] == "ingreso" and c and antes > p["mes_actual"] and c["proyectado"] >= monto - 0.01:
+            c["proyectado"] -= monto
+            x["flujo"].setdefault(despues, {"proyectado": 0, "real": None})["proyectado"] += monto
+            r = resumen(nuevo)
+            return {k: r[k] for k in ("saldo_peor", "mes_peor", "sin_caja")}
+    return None
+
+
 def correr(p, tipos, semanas):
     """Mueve hacia adelante las partidas futuras de esos tipos, con la misma regla de 4 semanas por mes del motor."""
     nuevo, hoy = copy.deepcopy(p), p["mes_actual"]
