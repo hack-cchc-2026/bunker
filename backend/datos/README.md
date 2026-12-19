@@ -19,3 +19,13 @@
 `ejemplos/<empresa>/<obra>/obra.json` dice el tipo de obra. Solo lo recibe el orquestador, al abrir una corrida.
 
 Para pasar a Postgres se cambia `app/repositorio.py`.
+
+## Obras versionadas
+Si `obra.json` dice `"versionada": true`, los documentos de esa obra no salen de los archivos: viven en un registro donde solo se agrega. Las demás obras siguen igual. El porqué está en [la arquitectura del pronóstico](../../docs/arquitectura-pronostico.md).
+
+- `BUNKER_VERSIONES`: ruta del registro en SQLite. Sin ella, estas rutas responden 503.
+- `GET /v1/tema`: el agente recibe el documento vigente de su tema. `GET /v1/costos`: solo caja, el presupuesto y los costos reales.
+- `GET /v1/vigentes`, `POST /v1/versiones`, `POST /v1/versiones/{id}/decision`: solo el supervisor.
+- `GET /v1/versiones`, `GET` y `POST /v1/historico`: solo el histórico.
+- `app/versiones.py` guarda metadatos, estado y huella. `app/almacen.py` guarda el contenido por huella; hoy en una carpeta local.
+- `constructora-versiones` es la empresa inventada de este caso, con un RUT de mentira.

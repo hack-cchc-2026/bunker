@@ -10,3 +10,6 @@ Dice cuándo faltará caja, cuánto y qué salida conviene. Sin IA.
 - **Límites:** el motor cuenta cuatro semanas por mes, así que 30 días de atraso mueven hasta 7 % de más, del lado prudente. La salida recomendada no mira el atraso que encontraron otros agentes.
 - **Horizonte:** en los ejemplos mira 6 meses y `agente-financiamiento`, 10. Con plazos muy largos la falta sigue creciendo después del sexto mes y los dos montos no coinciden: en el Edificio T3 calzan hasta 180 días, pero a 240 este agente dice $2.444 millones y el otro $2.868 millones. Falta usar un solo horizonte.
 - **Decide:** gerente de finanzas.
+
+## Costos de una obra versionada
+`POST /v1/costos` lee el presupuesto y los costos reales vigentes, en UF, y los suma. Va aparte: no cambia `/run` ni la proyección.

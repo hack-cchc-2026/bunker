@@ -105,8 +105,8 @@
         "nombre": "Estructura",
         "inicio": "2026-11-16",
         "termino": "2027-02-13",
-        "avance_programado_pct": 37,
-        "avance_pct": 30,
+        "avance_programado_pct": 34,
+        "avance_pct": 32,
         "critica": true,
         "depende_de": [
          "fundaciones"
@@ -153,7 +153,7 @@
     "contenido": {
      "respaldos": {
       "planificacion/fundaciones/avance_pct": 100,
-      "planificacion/estructura/avance_pct": 30
+      "planificacion/estructura/avance_pct": 32
      }
     },
     "confianza": 0.95,

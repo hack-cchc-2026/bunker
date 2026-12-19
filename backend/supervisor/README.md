@@ -5,3 +5,16 @@ Revisa el trabajo de otros agentes sin compartir su contexto: recibe solo la evi
 - `confirmada`: todas las citas calzan con una segunda fuente, con 2 % de tolerancia.
 - `sin_contraste`: falta una segunda fuente.
 - `contradicha`: dos fuentes dicen cosas distintas. Va siempre a una persona. La caja lo cuenta como duda y muestra también el resultado sin eso.
+
+## Obras versionadas
+Es el único que publica versiones. Lo hace en tres pasos separados, para no aprobarse a sí mismo:
+
+1. `app/estimar_desvio.py` calcula. Es una función pura: no sabe si sus datos están confirmados.
+2. `contrastar`, la misma de arriba, compara los datos con otro documento. No ve el resultado.
+3. `app/pronostico.py` decide si la versión vale sola o queda `a_revisar`. No cambia ninguna cifra.
+
+- `POST /v1/documentos`: revisa que el documento se pueda calcular y lo publica.
+- `POST /v1/pronostico`: calcula, comprueba y publica. Repetirlo sin novedades no crea versiones.
+- `POST /v1/decision`: una persona aprueba o rechaza. Pide su llave, que solo este servicio sabe comprobar.
+
+[Arquitectura del pronóstico](../../docs/arquitectura-pronostico.md).

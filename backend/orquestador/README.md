@@ -22,3 +22,10 @@ Cuida una meta: que la caja proyectada no cruce la línea roja dentro del horizo
 Siempre revisa todo, aunque nada haya cambiado: así ningún problema sale de la cuenta por no haberse mirado.
 
 `POST /v1/revisar` recibe la obra; la empresa sale de la llave de quien llama.
+
+## Obras versionadas
+`app/pronostico.py` corre el ciclo del pronóstico y deja los avisos. No calcula ni escribe versiones. No toca `POST /v1/revisar`.
+
+`POST /v1/pronostico/documentos` · `POST /v1/pronostico/ciclo` · `GET /v1/pronostico` · `GET /v1/pronostico/historial` · `GET /v1/pronostico/traza` · `GET /v1/pronostico/exposicion` · `POST /v1/pronostico/decision`
+
+[Arquitectura del pronóstico](../../docs/arquitectura-pronostico.md).

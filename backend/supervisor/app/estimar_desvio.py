@@ -149,6 +149,8 @@ def estimar_desvio(gantt, presupuesto, contrato, anexos, configuracion, externos
 
     fechas = {p["id"]: p for p in gantt["partidas"]}
     avance = {f"planificacion/{id}/{k}": fechas[id][k] for id in ruta or partidas for k in ("inicio", "termino", "avance_pct")}
+    hecho, previsto = ({f"planificacion/{id}/{k}": fechas[id][k] for id in partidas if fechas[id].get(k) is not None} for k in ("avance_pct", "avance_programado_pct"))
+    montos = lambda *cuales: {f"costos/{k}": valor[k] for k in cuales}
     pacto = {"contratos/plazo/fecha_termino": plazo["fecha_termino"]} | {f"anexo/{n}/aumento_plazo_dias": d for n, d in aumentos.items()}
     cobro = {"contratos/plazo/precio_uf": precio} | {f"contratos/condiciones/{k}": c["valor"] for k, c in (("multa", multa), ("tope_multa", tope)) if c}
     gasto = {"configuracion/mes_extra_uf": mes_extra}
@@ -159,11 +161,11 @@ def estimar_desvio(gantt, presupuesto, contrato, anexos, configuracion, externos
         {"numero": "fecha_comprometida", "valor": comprometida.isoformat(), "como": "fecha del contrato más los aumentos de plazo firmados", "usa": usa(pacto)},
         {"numero": "dias_con_multa", "valor": con_multa, "como": "término estimado menos fecha comprometida", "usa": usa(avance, pacto)},
         {"numero": "multa_uf", "valor": multas, "como": "días con multa × precio × multa diaria, con el tope del contrato", "usa": usa(pacto, cobro)},
-        {"numero": "mes_extra_uf", "valor": extra, "como": "días de desvío ÷ 30 × costo de un mes más de obra", "usa": usa(gasto)},
-        {"numero": "materiales_uf", "valor": materiales, "como": "por comprar × alza sobre la UF × medio plazo restante × peso", "usa": usa(compra)},
+        {"numero": "mes_extra_uf", "valor": extra, "como": "días de desvío ÷ 30 × costo de un mes más de obra", "usa": usa(avance, gasto)},
+        {"numero": "materiales_uf", "valor": materiales, "como": "por comprar × alza sobre la UF × la mitad de lo que falta de plazo × peso", "usa": usa(compra, avance)},
         {"numero": "costo_uf", "valor": total, "como": "multa + mes extra + materiales", "usa": []},
-        {"numero": "spi", "valor": valor["spi"], "como": "EV ÷ PV", "usa": [{"ref": "costos/ev_uf", "valor": valor["ev_uf"]}, {"ref": "costos/pv_uf", "valor": valor["pv_uf"]}]},
-        {"numero": "cpi", "valor": valor["cpi"], "como": "EV ÷ AC", "usa": [{"ref": "costos/ev_uf", "valor": valor["ev_uf"]}, {"ref": "costos/ac_uf", "valor": valor["ac_uf"]}]},
+        {"numero": "spi", "valor": valor["spi"], "como": "EV ÷ PV: presupuesto × avance real, sobre presupuesto × avance programado", "usa": usa(montos("ev_uf", "pv_uf"), hecho, previsto)},
+        {"numero": "cpi", "valor": valor["cpi"], "como": "EV ÷ AC: presupuesto × avance real, sobre costo real", "usa": usa(montos("ev_uf", "ac_uf"), hecho)},
     ]
     rango = lambda par: dict(zip(("min", "max"), par))
     return {
