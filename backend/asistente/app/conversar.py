@@ -3,7 +3,7 @@ import re
 
 from bunker_shared.cliente import FallaVecino
 
-from . import dominio, entender
+from . import borradores, dominio, entender
 
 AYUDA = "Puedo contarte cómo van tus obras, comparar factoring, banco y caja propia, o decirte qué dice el último informe de la Cámara. ¿Qué vemos?"
 
@@ -75,7 +75,7 @@ class Asistente:
         elif entender.es_si(texto) and not entender.es_orden(texto):
             return "No hay nada esperando tu confirmación.", None
         tema = entender.tema_de(texto)
-        if tema in ("aprobar", "rechazar", "esperar", "saludo"):
+        if tema in ("aprobar", "rechazar", "esperar", "saludo", "borradores"):
             return self._tema(tema, texto)
         if tema in ("obra", "detalle", "macro") and entender.supone(entender.normal(texto)):
             return f"Ese cambio todavía no lo sé calcular. {entender.NO_APLICO.split('. ')[1]}", None
@@ -111,6 +111,8 @@ class Asistente:
     def _tema(self, tema, texto, sigue=False):
         if tema in ("aprobar", "rechazar"):
             return self._pedir_decision(tema, texto)
+        if tema == "borradores":
+            return self._mostrar_borradores(texto)
         if tema == "esperar":
             return "Listo, lo dejo pendiente. No registré nada.", None
         if tema == "financiamiento":
@@ -216,7 +218,8 @@ class Asistente:
         if not dominio.puede_decidir(a):
             return dominio.no_le_toca(a), dominio.tarjeta_aviso(a)
         decision = "aprobado" if tema == "aprobar" else "rechazado"
-        self.e["pendiente"] = {"obra_id": a["obra_id"], "clave": a["clave"], "huella": a["huella"], "decision": decision, "motivo": ""}
+        self.e["pendiente"] = {"obra_id": a["obra_id"], "clave": a["clave"], "huella": a["huella"], "decision": decision, "motivo": "",
+                               "aviso": {"obra": a["obra"], "texto": a["texto"]}}
         if decision == "rechazado":
             return f"Vas a rechazar: {a['titulo']}. ¿Por qué? Así se corrige la regla.", dominio.tarjeta_aviso(a)
         return dominio.pedir_confirmacion(a, decision, probado=self.e["cambios"])
@@ -250,9 +253,43 @@ class Asistente:
         if entender.contradice(texto, p["decision"]):
             return f"Te pregunté si {'aprobabas' if p['decision'] == 'aprobado' else 'rechazabas'} y me dijiste lo contrario, así que no registré nada. Dime «apruébalo» o «recházalo».", None
         try:
-            self.v.decidir({k: v for k, v in p.items() if k != "mensaje"})
+            self.v.decidir({k: v for k, v in p.items() if k not in ("mensaje", "aviso")})
         except FallaVecino as e:
             if e.codigo in (403, 404, 409):
                 return "No quedó registrado: el aviso cambió, ya se decidió o no te toca. Revisémoslo de nuevo.", None
             return "No pude confirmar si quedó registrado. Mira el aviso antes de repetirlo.", None
-        return f"Quedó {p['decision']} y registrado. No envié ni pagué nada.", None
+        if not dominio.es_financiamiento(p):
+            return f"Quedó {p['decision']} y registrado. No envié ni pagué nada.", None
+        guardados = {k: v for k, v in self.e.get("borradores", {}).items() if k != p["obra_id"]}  # lo último aprobado queda al final
+        if p["decision"] == "rechazado":
+            self.e["borradores"] = guardados
+            return "Quedó rechazado y registrado. No envié ni pagué nada.", None
+        self.e["borradores"] = {**guardados, p["obra_id"]: {**p["aviso"], "datos": None}}
+        falla = self._preparar_borradores(p["obra_id"])
+        if falla:
+            return f"Quedó aprobado y registrado. {falla} No envié ni pagué nada.", None
+        return dominio.borradores_listos(self.e["borradores"][p["obra_id"]], recien=True)
+
+    def _preparar_borradores(self, obra):
+        """Pide el cálculo de nuevo, sin los supuestos que probó el gerente. Devuelve por qué no se pudo, o None."""
+        b = self.e["borradores"][obra]
+        try:
+            f = self.v.financiamiento(obra, {})
+            if not borradores.corresponde(b, f):
+                return "No preparé los borradores, porque el cálculo cambió después de ese aviso. Pregúntame de nuevo cómo financiarte."
+            b["datos"] = borradores.preparar(b["obra"], f)
+        except (FallaVecino, LookupError, TypeError, ValueError):
+            return "No pude preparar los borradores, porque el cálculo no respondió bien. Dime «muéstrame los borradores» y lo intento de nuevo."
+
+    def _mostrar_borradores(self, texto):
+        """Los mismos que ya preparó. No decide nada."""
+        hechos = self.e.get("borradores", {})
+        una, desconocida = self._obra(texto, self.v.semaforo()) if hechos else (None, None)
+        if una and una["obra_id"] not in hechos:
+            desconocida = una["nombre"]
+        if desconocida or not hechos:
+            return f"No tengo borradores{f' de {desconocida}' if desconocida else ''}. Los preparo cuando apruebas cómo financiar una obra.", None
+        obra = una["obra_id"] if una else list(hechos)[-1]
+        if hechos[obra]["datos"] is None and (falla := self._preparar_borradores(obra)):
+            return falla, None
+        return dominio.borradores_listos(hechos[obra])

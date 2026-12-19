@@ -1,11 +1,11 @@
 # Veinte preguntas de un gerente general a Alba
 
-Para ensayar. **Las obras, los montos y los documentos son inventados. Las tasas son un supuesto, no una cotización.** Las cifras de economía son de informes de la CChC: las leyó una IA y falta que una persona las apruebe.
+Para ensayar. **Las obras, los montos y los documentos son inventados. Las tres obras usan la misma caja de ejemplo: solo cambia a cuántos días les pagan. Las tasas son un supuesto, no una cotización.** Las cifras de economía son de informes de la CChC: las leyó una IA y falta que una persona las apruebe.
 
 ## Las cinco para la demo, en este orden
 1. **«¿Cómo van mis obras?»** Parte por lo que le importa: un rojo, un amarillo, un verde y por dónde empezar.
-2. **«No me pagan: ¿hago factoring o pongo caja propia?»** Es el caso central: compara las salidas con su costo.
-3. **«¿Qué pasa si me pagan a 60 días?»** Recalcula y cambia la recomendación: negociar 15 días baja el costo de $35,7 a $1,6 millones.
+2. **«No me pagan: ¿hago factoring o pongo caja propia?»** Es el caso central: dice cuánto aguanta la caja, qué recomienda y qué riesgo tiene. La tabla compara las salidas.
+3. **«¿Qué pasa si me pagan a 60 días?»** Recalcula y cambia la recomendación: negociar 15 días baja el costo de $39,4 a $2 millones.
 4. **«¿Qué dice la Cámara del alza de los materiales?»** Une la economía con el contrato de la obra.
 5. **«¿Cuántas constructoras han quebrado este año, según la Cámara?»** No hay dato y lo dice. Muestra que no inventa.
 
@@ -26,9 +26,9 @@ De repuesto: «¿Cuánta plata me va a faltar?», la respuesta más corta.
 |---|---|---|---|
 | 7 | ¿Cuánta plata me va a faltar? | $314,9 millones en el peor mes de T3 | Saldo de hoy, más cobros y menos pagos de cada mes, con los cobros a 75 días |
 | 8 | ¿Cuántos días aguanta mi caja si no me pagan? | Aguanta que paguen hasta a 56 días, y avisaron 75. No es un «nunca me pagan»: es un pago más tarde | El último plazo en que ningún mes queda bajo cero |
-| 9 | No me pagan: ¿hago factoring o pongo caja propia? | La caja propia no alcanza. Lo más barato es combinar banco y factoring, cediendo 2 estados de pago: $35,7 millones en 6 meses. Solo factoring cuesta $53,5 millones. Solo banco no alcanza: se necesitan $319,4 millones y el cupo es de $200 millones. Al final quedan $104,1 millones por pagar al banco. Antes, pedir un calendario de pago | `financiamiento.json`, con tasas supuestas: factoring 1,5 % mensual más 0,3 % de comisión y banco 0,8 % mensual |
-| 10 | ¿Y si el banco me cobra 2 %? | Casi no cambia: $36,2 millones en vez de $35,7 millones. Se usa poco banco; lo caro es el factoring | El mismo cálculo, con el banco al 2 % mensual |
-| 11 | ¿Qué pasa si me pagan a 60 días? | Faltan $66,6 millones y basta la línea del banco: cuesta $1,6 millones | El mismo cálculo, con los cobros a 60 días |
+| 9 | No me pagan: ¿hago factoring o pongo caja propia? | La caja aguanta que paguen hasta a 56 días y avisaron 75. Primero, pedir un calendario de pago. Si no lo aceptan, lo más barato de lo que comparé es combinar banco y factoring, cediendo 2 estados de pago: cuesta $39,4 millones y en 10 meses queda pagado. El riesgo: si el cliente no paga, hay que devolver el adelanto. En la tabla: sin hacer nada faltan $314,9 millones; solo factoring cuesta $56,9 millones; solo banco no alcanza, porque se necesitan $319,4 millones y el cupo es de $200 millones | `financiamiento.json`, con tasas supuestas: factoring 1,5 % mensual más 0,3 % de comisión y banco 0,8 % mensual. No compara un adelanto menor al 90 %, que podría costar menos |
+| 10 | ¿Y si el banco me cobra 2 %? | Sube a $43,8 millones, desde $39,4 millones. La recomendación no cambia: combinar sigue costando menos que solo factoring | El mismo cálculo, con el banco al 2 % mensual |
+| 11 | ¿Qué pasa si me pagan a 60 días? | Lo más barato de lo que comparé es usar la línea del banco: cuesta $2 millones y en 10 meses queda pagada. En la tabla: sin usarla faltan $66,6 millones | El mismo cálculo, con los cobros a 60 días |
 | 12 | ¿Me conviene hacer factoring en el Edificio Norte? | No. Le pagan a 30 días y la caja aguanta | Caja de esa obra |
 
 ## La economía, según la CChC

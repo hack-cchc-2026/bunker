@@ -7,7 +7,7 @@ from bunker_shared.cliente import FallaVecino
 from fastapi.testclient import TestClient
 
 LLAVE = "e" * 32
-ENTORNO = {"BUNKER_LLAVE_EMPRESA": LLAVE, "BUNKER_ASISTENTE_URL": "http://asistente", "BUNKER_NOTIFICACIONES_URL": "http://avisos"}
+ENTORNO = {"BUNKER_LLAVE_EMPRESA": LLAVE, "BUNKER_ASISTENTE_URL": "http://asistente", "BUNKER_NOTIFICACIONES_URL": "http://avisos", "BUNKER_BUZON_URL": "http://buzon"}
 PROPIA = {"X-Bunker-Pantalla": "1"}
 
 
@@ -27,7 +27,7 @@ class Puerta(unittest.TestCase):
         self.assertEqual(r.headers["cache-control"], "no-store")
 
     def test_otra_pagina_no_puede_hablar_por_el_gerente(self):
-        for r in (self.web.post("/v1/mensajes", json={"texto": "sí"}), self.web.get("/v1/conversacion"), self.web.get("/v1/semaforo")):
+        for r in (self.web.post("/v1/mensajes", json={"texto": "sí"}), self.web.get("/v1/conversacion"), self.web.get("/v1/semaforo"), self.web.get("/v1/correos")):
             self.assertEqual(r.status_code, 403)
         permiso = self.web.options("/v1/mensajes", headers={"Origin": "http://otra", "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "x-bunker-pantalla"})
         self.assertNotIn("access-control-allow-origin", permiso.headers)
@@ -37,12 +37,23 @@ class Puerta(unittest.TestCase):
         self.assertEqual(self.web.get("/v1/conversacion", headers={**PROPIA, "Host": "malo.cl"}).status_code, 400)
         self.vecino.assert_not_called()
 
-    def test_solo_pasan_tres_pedidos(self):
-        for metodo, ruta in (("POST", "/v1/avisos/decision"), ("POST", "/v1/revisar"), ("GET", "/v1/avisos")):
+    def test_no_pasa_ningun_otro_pedido(self):
+        for metodo, ruta in (("POST", "/v1/avisos/decision"), ("POST", "/v1/revisar"), ("GET", "/v1/avisos"), ("POST", "/v1/correos"), ("POST", "/v1/ejemplo/correo"), ("GET", "/v1/ejemplo/correo")):
             self.assertIn(self.web.request(metodo, ruta, headers=PROPIA).status_code, (404, 405))
         self.assertEqual(self.web.post("/v1/mensajes", headers=PROPIA, json={"texto": "hola", "empresa": "otra"}).status_code, 422)
         self.assertEqual(self.web.post("/v1/mensajes", headers=PROPIA, json={"texto": "  "}).status_code, 422)
         self.vecino.assert_not_called()
+
+    def test_el_correo_de_ejemplo_existe_solo_en_la_demo_y_su_texto_es_fijo(self):
+        with mock.patch.dict(os.environ, {"BUNKER_DEMO": "1"}):
+            self.assertEqual(self.web.post("/v1/ejemplo/correo").status_code, 403)
+            self.assertEqual(self.web.get("/v1/ejemplo/correo").status_code, 403)
+            self.assertEqual(self.web.get("/v1/ejemplo/correo", headers=PROPIA).json(), {"ofrece": True})
+            self.vecino.assert_not_called()
+            self.assertEqual(self.web.post("/v1/ejemplo/correo", headers=PROPIA, json={"texto": "otro"}).status_code, 201)
+        self.assertEqual(self.vecino.call_args.args[:2], ("POST", "http://buzon/v1/correos"))
+        self.assertEqual(self.vecino.call_args.kwargs["llave"], LLAVE)
+        self.assertIn("inventado", self.vecino.call_args.kwargs["cuerpo"]["de"])
 
     def test_un_vecino_caido_no_cuenta_detalles(self):
         self.vecino.side_effect = FallaVecino("asistente", "respondió 500")

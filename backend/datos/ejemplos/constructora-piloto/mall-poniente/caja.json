@@ -1,0 +1,25 @@
+{
+  "actualizado": "2026-12-19T09:00:00-03:00",
+  "datos": {
+    "fecha": "2026-12-19",
+    "proyecto": {
+      "proyecto_del_edificio": "constructora"
+    },
+    "contratista": {
+      "proyecto_del_edificio": "contratista"
+    },
+    "pago": {
+      "fecha_aviso": "2026-12-18",
+      "dias_pactados": 30,
+      "dias_avisados": 30
+    },
+    "linea_roja_clp": 0,
+    "horizonte_meses": 6
+  },
+  "respaldos": {
+    "caja/pago/dias_avisados": {
+      "valor": 30,
+      "documento": "Correo de la inmobiliaria del 18-12-2026 (inventado)"
+    }
+  }
+}

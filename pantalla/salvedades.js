@@ -14,6 +14,8 @@ function siLlegaEntero(e) {
 /** El límite de la cuenta mensual y la nota legal que manda la API con la opción elegida. */
 export function salvedades(o) {
   const fechas = o?.id === 'calendario' && !o.constructora.sin_caja ? AVISO_MENSUAL + siLlegaEntero(o.entero) : '';
+  const cupo = o?.id === 'linea' ? 'Supone que el banco presta todo el monto. Con un cupo menor no alcanza.' : '';
   return (fechas ? `<p class="salvedad"><b>Ojo con las fechas.</b> ${fechas}</p>` : '')
+    + (cupo ? `<p class="salvedad"><b>Ojo con el cupo.</b> ${cupo}</p>` : '')
     + (o?.nota ? `<p class="salvedad"><b>Qué dice la ley.</b> ${esc(o.nota)} <span class="junto">No es asesoría legal.</span></p>` : '');
 }
