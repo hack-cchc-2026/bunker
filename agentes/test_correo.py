@@ -5,6 +5,7 @@ from unittest.mock import patch
 
 import test_consejero
 import cobros
+import consejero
 import correo
 import datos
 import redactor
@@ -167,6 +168,82 @@ class TestRecibir(unittest.TestCase):
         a = self.aviso(r["aviso"])
         self.assertIn("Su correo dice: «Pagaremos el 30 de enero».", a["mensaje"])
         self.assertEqual(a["propuesta"]["contratista"], test_consejero.K)
+
+    def test_una_fecha_mejor_quita_la_alerta_rechazada(self):
+        C = test_consejero.C
+        cobros.anotar(C, "EP 2", 120, P, contratista=test_consejero.K)
+        a = self.recibir("Pagaremos el 30 de enero.", "30 de enero")["aviso"]
+        consejero.decidir(self.grafo, a, "rechazado", "Ana", "No sirve")
+        # Preguntar «¿y si…?» no quita un atraso que sigue anunciado.
+        self.assertTrue(consejero.aconsejar(self.grafo, C, 31)["sigue_anunciado"])
+        self.assertEqual(self.aviso(a)["propuesta"]["seguimiento"], "cerrado")
+        self.assertEqual(self.recibir("Pagaremos el 30 de enero.", "30 de enero")["resultado"], "sin_novedad")
+        # La fecha nueva de la inmobiliaria sí la quita, y si vuelve a atrasarse, avisa otra vez.
+        self.assertEqual(self.recibir("Pagaremos el 5 de enero.", "5 de enero")["resultado"], "sin_problema")
+        self.assertEqual(self.aviso(a)["propuesta"]["seguimiento"], "reemplazado")
+        self.assertEqual(self.recibir("Pagaremos el 30 de enero.", "30 de enero")["resultado"], "pendiente")
+
+    def test_una_fecha_mejor_que_aun_no_alcanza_da_otra_propuesta(self):
+        C = test_consejero.C
+        cobros.anotar(C, "EP 2", 120, P, contratista=test_consejero.K)
+        a = self.recibir("Pagaremos el 1 de marzo.", "1 de marzo")["aviso"]
+        with patch.object(correo, "pedir", return_value={"cobro": "EP 2", "frase": "Pagaremos el 30 de enero.", "fecha": "30 de enero"}):
+            r = correo.recibir(self.grafo, C, "Pagaremos el 30 de enero.", HOY, pedido_por="Ana")
+        self.assertEqual((r["resultado"], r["dias_pago"]), ("pendiente", 60))
+        self.assertEqual(self.aviso(a)["propuesta"]["seguimiento"], "reemplazado")
+        self.assertEqual(self.aviso(r["aviso"])["propuesta"]["pedido_por"], "Ana")  # Ana no podrá aprobarla si la empresa lo exige
+
+    def test_si_avisan_que_pagan_a_tiempo_la_alerta_se_va(self):
+        C = test_consejero.C
+        cobros.anotar(C, "EP 2", 120, P, contratista=test_consejero.K)
+        for rechazar in (True, False):
+            a = self.recibir("Pagaremos el 30 de enero.", "30 de enero")["aviso"]
+            if rechazar:
+                consejero.decidir(self.grafo, a, "rechazado", "Ana", "No sirve")
+            self.assertEqual(self.recibir("Pagaremos el 24 de diciembre.", "24 de diciembre")["resultado"], "sin_problema")
+            self.assertEqual(self.aviso(a)["propuesta"]["seguimiento"], "reemplazado")
+
+    def test_una_pregunta_no_cierra_la_propuesta_de_un_atraso_anunciado(self):
+        C = test_consejero.C
+        cobros.anotar(C, "EP 2", 120, P, contratista=test_consejero.K)
+        a = self.recibir("Pagaremos el 30 de enero.", "30 de enero")["aviso"]
+        consejero.decidir(self.grafo, a, "rechazado", "Ana", "No sirve")
+        b = consejero.aconsejar(self.grafo, C, 60)["aviso"]
+        self.assertTrue(consejero.aconsejar(self.grafo, C, 31)["sigue_anunciado"])
+        self.assertEqual(self.aviso(b)["propuesta"]["seguimiento"], "espera_decision")
+
+    def test_despues_de_un_acuerdo_aplicado_un_atraso_nuevo_avisa(self):
+        C = test_consejero.C
+        cobros.anotar(C, "EP 2", 120, P, contratista=test_consejero.K)
+        a = self.recibir("Pagaremos el 30 de enero.", "30 de enero")["aviso"]
+        consejero.decidir(self.grafo, a, "aprobado", "Ana")
+        self.assertEqual(consejero.responder(self.grafo, a, True, "Ana")["resultado"], "aplicado")
+        self.assertEqual(self.recibir("Pagaremos el 5 de enero.", "5 de enero")["resultado"], "sin_novedad")
+        self.assertEqual(self.recibir("Pagaremos el 30 de enero.", "30 de enero")["resultado"], "pendiente")
+
+    def test_con_dos_cobros_la_prueba_es_del_que_mas_tarda(self):
+        C = test_consejero.C
+        cobros.anotar(C, "EP 1", 120, P, date(2027, 1, 30))
+        cobros.anotar(C, "EP 2", 120, P)
+        a = self.recibir("El EP 2 se pagará el 1 de marzo.", "1 de marzo")["aviso"]
+        consejero.decidir(self.grafo, a, "rechazado", "Ana", "No sirve")
+        r = self.recibir("El EP 2 se pagará el 5 de enero.", "5 de enero")
+        self.assertEqual(r["dias_pago"], 60)
+        self.assertEqual(self.aviso(r["aviso"])["propuesta"]["origen"]["cobro"], "EP 1")
+
+    def test_una_fecha_mejor_no_tapa_otro_cobro_ni_un_acuerdo(self):
+        C = test_consejero.C
+        cobros.anotar(C, "EP 1", 120, P, date(2027, 1, 30))
+        cobros.anotar(C, "EP 2", 120, P)
+        a = self.recibir("El EP 2 se pagará el 30 de enero.", "30 de enero")["aviso"]
+        consejero.decidir(self.grafo, a, "rechazado", "Ana", "No sirve")
+        self.assertEqual(self.recibir("El EP 2 se pagará el 5 de enero.", "5 de enero")["resultado"], "sin_novedad")
+        self.assertEqual(self.aviso(a)["propuesta"]["seguimiento"], "cerrado")
+        cobros.anotar(C, "EP 1", 120, P, pagado=date(2026, 12, 15))
+        a = self.recibir("El EP 2 se pagará el 1 de marzo.", "1 de marzo")["aviso"]
+        consejero.decidir(self.grafo, a, "aprobado", "Ana")
+        self.assertEqual(self.recibir("El EP 2 se pagará el 5 de enero.", "5 de enero")["resultado"], "sin_novedad")
+        self.assertEqual(self.aviso(a)["propuesta"]["seguimiento"], "espera_respuesta")
 
     def test_si_no_es_claro_no_anota(self):
         cobros.anotar(test_consejero.C, "EP 2", 120, P)

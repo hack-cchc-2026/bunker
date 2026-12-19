@@ -88,3 +88,33 @@ def revisar(grafo, proyecto, hoy=None, pedido_por=None):
             con.execute("update bunker.cobros set dias_consultados = %s where proyecto = %s and id = %s",
                         (d, proyecto, otro["id"]))
     return {**r, "cobro": c["id"], "dias_pago": dias}
+
+
+def mejorar(grafo, proyecto, cobro, hoy, pedido_por=None):
+    """La inmobiliaria anunció una fecha mejor. Si el último caso espera decisión o se rechazó, se calcula con ella."""
+    with datos.conectar() as con:
+        con.execute("select pg_advisory_xact_lock(hashtext(%s))", (f"{proyecto}:cobros",))
+        p = datos.leer(con, proyecto)
+        vigente = int(next((s["valor"] for s in p["supuestos"] if s["id"] == "dias_pago"), 30))
+        a = con.execute("select propuesta->>'seguimiento' as paso, (propuesta->'evento'->>'dias_pago')::int as dias from bunker.avisos "
+                        "where proyecto = %s and propuesta->>'agente' = 'consejero' order by id desc limit 1", (proyecto,)).fetchone()
+        filas = {c["id"]: c for c in con.execute("select * from bunker.cobros where proyecto = %s and pagado is null", (proyecto,))}
+        if cobro not in filas:
+            return {"proyecto": proyecto, "resultado": "sin_novedad"}
+        # Manda el cobro que más tarda: si otro sigue igual de atrasado, la alerta no cambia.
+        c = max(filas.values(), key=lambda x: dias_de(x, hoy))
+        dias = max(vigente, dias_de(c, hoy))
+        if not a or a["paso"] not in ("espera_decision", "cerrado") or dias >= a["dias"]:
+            r = {"proyecto": proyecto, "resultado": "sin_novedad"}
+        elif dias <= vigente:  # pagan a tiempo: no hay atraso que comparar
+            consejero.bloquear(con, proyecto)
+            consejero.cerrar_todo(con, proyecto)
+            r = {"proyecto": proyecto, "resultado": "sin_problema", "aviso": None, "recomendada": None, "dias_pago": dias}
+        else:
+            r = {**consejero.aconsejar(grafo, proyecto, min(dias, 365), contratista=c["contratista"],
+                                       parametros={"compra_partida": c["compra_partida"]} if c["compra_partida"] else {},
+                                       origen=_origen(c, hoy, dias, vigente), pedido_por=pedido_por), "dias_pago": dias}
+        # Desde la fecha nueva se cuenta otra vez: si después vuelve a atrasarse, avisa.
+        con.execute("update bunker.cobros set dias_consultados = %s where proyecto = %s and id = %s and dias_consultados > %s",
+                    (dias_de(filas[cobro], hoy), proyecto, cobro, dias_de(filas[cobro], hoy)))
+    return r
