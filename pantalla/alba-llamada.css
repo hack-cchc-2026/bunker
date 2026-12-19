@@ -1,0 +1,16 @@
+/* La conversación por voz, dentro del panel de Alba */
+.llamada{display:grid;gap:10px}.llamada-barra{display:flex;align-items:center;gap:10px;min-height:44px}
+.llamada button{min-height:44px;padding:0 18px}.llamada-partir{flex:1}.llamada [hidden]{display:none!important}
+#alba .llamada-cortar,#alba .llamada-cortar:hover{background:#fff;border-color:#fff;color:#b32b00;font-weight:600}
+.llamada-estado{font-size:15px;color:inherit}.llamada-luz{width:10px;height:10px;border-radius:50%;flex:none;background:#8fd0ff;display:none}
+.llamada:not([data-estado=quieta],[data-estado=error]) .llamada-luz{display:block}
+[data-estado=hablando]>.llamada-barra .llamada-luz{background:#5fe3bf}[data-estado=conectando]>.llamada-barra .llamada-luz,[data-estado=pensando]>.llamada-barra .llamada-luz{background:#ffb27a}
+[data-estado=escuchando]>.llamada-barra .llamada-luz,[data-estado=pensando]>.llamada-barra .llamada-luz{animation:llamada 1.4s ease-in-out infinite}
+@keyframes llamada{50%{opacity:.35;transform:scale(.75)}}
+.llamada-error{margin:0;padding:10px 12px;border-radius:10px;background:#fff1ec;color:#8f2400;font-size:15px;line-height:1.4}
+.llamada-texto{list-style:none;margin:0;padding:0 4px 0 0;display:grid;gap:8px;max-height:min(30vh,260px);overflow-y:auto;font-size:16px;line-height:1.4;overscroll-behavior:contain}
+.llamada-texto li{padding:9px 12px;border-radius:12px;overflow-wrap:anywhere}.llamada-texto b{display:block;font-size:13px;font-weight:600;opacity:.85}
+.llamada-texto .alba{background:#15315a;color:#fff;margin-right:14px}.llamada-texto .tu{background:#e8f2ff;color:#0b1f3a;margin-left:14px}
+/* Mientras conversa hay una sola Alba: se guardan los otros botones de voz, y escribir sigue disponible */
+.en-llamada :is(#alba-inicio,#alba-vivo,#alba-mic,#alba-callar,#alba-voz){display:none!important}
+@media(prefers-reduced-motion:reduce){.llamada-luz{animation:none!important}}
