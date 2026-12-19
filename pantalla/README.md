@@ -35,6 +35,16 @@ Cómo vería cada cargo los avisos del backend por agentes (`backend/`): urgenci
 - **Para conectarla** se cambia solo `avisos-datos.js`. La llave de la empresa no puede llegar al navegador: la agrega el servidor, igual que el cargo, según la sesión.
 - **Límites:** el cargo se elige en la lista; debe salir de la sesión. Al recargar, se pierden las decisiones del ejemplo.
 
+## Gerente general: `gerente.html` (T196 y T202)
+A la izquierda, cómo está cada obra. Al centro, una conversación con Alba: habla primero si hay algo grave, compara factoring, banco y caja propia, y registra una decisión solo después de un «sí».
+
+Ver: `python backend/levantar.py --pantalla` y abrir la dirección que muestra. **Los datos son inventados** y la demo anterior no la enlaza.
+
+- Habla solo con `backend/puerta`, que guarda la llave de la empresa. Todavía no tiene ingreso con clave.
+- El texto sale del asistente. Aquí se dibuja el detalle: la línea de días, la tabla de salidas, el aviso y las cifras de la Cámara con su página.
+- Cada 15 segundos mira si hay algo nuevo. Si un servicio se cae, lo dice; nunca muestra un ejemplo en su lugar.
+- `?ejemplo=` muestra una conversación grabada y los otros estados: `todos`, `tranquilo`, `vacio` y `error`.
+
 ## Cierre de mes: `index.html` (T6 y T16)
 
 El aviso que recibe el gerente y la pantalla donde aprueba, edita o rechaza.

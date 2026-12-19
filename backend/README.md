@@ -6,14 +6,19 @@ Un servicio por agente, cada uno en su carpeta, con su código, sus datos y sus 
 flowchart LR
   R[Reloj o documento nuevo] --> O[orquestador<br/>cuida la meta de caja]
   O -->|permiso corto| C[agente-caja]
+  O -->|permiso corto| F[agente-financiamiento]
   O -->|permiso corto| M[agente-materiales]
   O -->|permiso corto| K[agente-contratos]
   O -->|permiso corto| P[agente-planificacion]
-  C & M & K & P -->|solo su tema| D[(datos)]
+  C & F & M & K & P -->|solo su tema| D[(datos)]
   O -->|solo la evidencia| S[supervisor]
   S -->|segunda fuente| D
   O --> N[notificaciones<br/>borradores]
   N --> H[Una persona decide]
+  N -->|si nadie decide a tiempo| G[Gerente general]
+  G <-->|navegador| W[puerta]
+  W <-->|una conversación| A[asistente<br/>Alba]
+  A --> O & N
 ```
 
 | Carpeta | Qué hace | Estado |
@@ -21,12 +26,15 @@ flowchart LR
 | `bunker-shared` | Contrato común, llaves entre servicios y borde igual para todos | Listo |
 | `datos` | Único dueño de los datos. Abre permisos de cinco minutos: una empresa, una obra, un agente | Listo, con casos inventados en JSON |
 | `agente-caja` | Cuándo falta caja, cuánto y qué salida conviene, con el motor de Bunker | Listo |
+| `agente-financiamiento` | «No me pagan»: caja propia, línea del banco o factoring, con su costo y hasta qué día aguanta la caja | Listo |
 | `agente-materiales` | Material de más y material por acabarse | Listo |
 | `agente-contratos` | Pagos, retenciones y plazos contra lo que dice el contrato | Listo |
 | `agente-planificacion` | Días de atraso de cada partida, como rango, contra el programa de la obra | Listo |
 | `supervisor` | Compara cada dato citado con una segunda fuente, sin ver lo que concluyó el agente | Listo |
-| `orquestador` | Corre a los agentes a la vez, junta sus efectos, recalcula la meta y decide si vigilar, notificar o escalar | Listo |
-| `notificaciones` | Deja borradores por cargo y urgencia, y guarda la decisión | Listo. No envía nada |
+| `orquestador` | Corre a los agentes a la vez, junta sus efectos, recalcula la meta, ordena por prioridad y decide si vigilar, notificar o escalar | Listo |
+| `notificaciones` | Deja borradores por cargo y urgencia, guarda la decisión y sube al gerente general lo que nadie decidió a tiempo | Listo. No envía nada |
+| `asistente` | Alba conversa con el gerente: habla primero, explica, compara con otro supuesto y pide confirmar | Listo. Se ve en `pantalla/gerente.html` |
+| `puerta` | Lo único que ve el navegador: entrega la pantalla y deja pasar tres pedidos. Guarda la llave de la empresa | Listo, sin ingreso con clave |
 
 ## Probarlo
 ```bash
@@ -37,11 +45,11 @@ Usa las dependencias de `requirements.txt`. No usa Postgres.
 
 ## Cómo se relaciona con la demo
 - **Vigía y Consejero** son los agentes de la demo: siguen un solo problema, el atraso del pago, de principio a fin.
-- **Los cuatro de aquí** miran más causas, cada uno la suya. `agente-caja` usa el mismo cálculo y la misma comparación de salidas que la demo.
+- **Los cinco de aquí** miran más causas, cada uno la suya. `agente-caja` usa el mismo cálculo y la misma comparación de salidas que la demo.
 - **Por qué hay dos cifras:** por el atraso del pago faltan $314,9 millones, los 315 de la demo. Si se suman el material sin explicar y hasta 13 días de atraso, faltarían $350,4 millones. Podría ser más: tres avisos todavía no tienen cifra completa.
 
 ## Reglas
-1. **El código calcula y decide.** Hoy ningún servicio de esta carpeta llama a un modelo. Si un agente usa IA para leer un documento, el código comprueba lo leído y los montos salen del código.
+1. **El código calcula y decide.** Solo `asistente` puede usar un modelo, y solo para elegir el tema de una pregunta que sus reglas no entendieron. Si un agente usa IA para leer un documento, el código comprueba lo leído y los montos salen del código.
 2. **Sin evidencia no hay aviso.** Cada hallazgo cita un dato que se puede volver a pedir.
 3. **La empresa sale del permiso o de la llave,** nunca del texto del pedido.
 4. **Los agentes no se hablan entre sí** ni entran a los datos de otro tema.
@@ -73,9 +81,10 @@ Si no está en `orquestador/agentes.json`, se agrega ahí. `levantar.py` lo cone
 - Los avisos muestran de cuándo son los datos, pero un archivo viejo no se rechaza.
 - La salida recomendada se compara contra quedarse sin caja, no contra una línea roja más alta.
 - Un aviso aprobado vuelve a pedir decisión si cambia, aunque sea solo un día más de atraso.
-- No hay reloj: alguien tiene que llamar a `POST /v1/revisar`.
+- No hay reloj: alguien tiene que llamar a `POST /v1/revisar`. El escalamiento al gerente general se revisa en esa misma llamada.
+- Los plazos para decidir corren de noche y en feriados.
 - Quien aprueba escribe su cargo. Falta unirlo con las cuentas de la API.
-- Las reglas de severidad y de 2 % de tolerancia son supuestos del equipo.
+- Las reglas de severidad, los plazos para decidir, los pesos por tipo de obra y el 2 % de tolerancia son supuestos del equipo.
 
 ## De dónde viene la idea
 La separación en servicios, el contrato común y el evaluador aparte siguen el patrón que Bastian Landskron, mentor del evento, usa en sus repositorios públicos KronLearn, KronFlow y KronDocs. Leímos parte de ese código como referencia. **No copiamos código.**

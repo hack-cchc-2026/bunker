@@ -1,18 +1,27 @@
 """Deja borradores para una persona. No hay ninguna salida conectada: ni correo ni WhatsApp. Aprobar tampoco envía."""
+import json
 import os
-from typing import Literal
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Annotated, Literal
 
 from bunker_shared.agente import crear
 from bunker_shared.contratos import Aviso, Base, Cargo
 from bunker_shared.seguridad import empresa, solo
 from fastapi import Depends, HTTPException
-from pydantic import Field, model_validator
+from pydantic import AwareDatetime, Field, TypeAdapter, model_validator
 
 from .bandeja import Bandeja, Cambio, OtroCargo, YaDecidido
 
 app = crear("notificaciones")
 bandeja = Bandeja(os.environ.get("BUNKER_BANDEJA", ":memory:"))
 CANAL = {"critica": ("WhatsApp", "actuar a la brevedad"), "media": ("correo", "durante el día"), "baja": ("resumen semanal", "durante la semana")}
+
+
+HORAS = TypeAdapter(dict[Literal["critica", "media", "baja"], Annotated[float, Field(gt=0, le=720)]]).validate_python(
+    json.loads((Path(__file__).resolve().parent.parent / "plazos.json").read_text(encoding="utf-8"))["horas"])
+if len(HORAS) != 3:
+    raise ValueError("plazos.json: falta el plazo de una severidad")
 
 
 class Decision(Base):
@@ -35,21 +44,51 @@ def guardar(aviso: Aviso, _=Depends(solo("orquestador"))):
     return {"estado": bandeja.guardar(aviso)}
 
 
+class Obra(Base):
+    obra_id: str
+    nombre: str = Field(min_length=1, max_length=80)
+
+
 class Cierre(Base):
     tenant_id: str
     obra_id: str
     vigentes: list[str]
     revisados: list[str]
+    falto: list[str]  # obligatorio: si no se sabe qué faltó, no se puede decir que se revisó completa
+    datos_al: AwareDatetime | None = None
+    obras: list[Obra] = []  # todas las de la empresa
 
 
 @app.post("/v1/avisos/cerrar")
 def cerrar(c: Cierre, _=Depends(solo("orquestador"))):
-    return {"cerrados": bandeja.cerrar(c.tenant_id, c.obra_id, c.vigentes, c.revisados)}
+    return {"cerrados": bandeja.cerrar(c.tenant_id, c.obra_id, c.vigentes, c.revisados, c.falto, c.datos_al, [o.model_dump() for o in c.obras])}
+
+
+class Escalar(Base):
+    tenant_id: str
+    obra_id: str | None = None  # sin obra, toda la empresa
+    ahora: AwareDatetime
+
+
+@app.post("/v1/avisos/escalar")
+def escalar(e: Escalar, _=Depends(solo("orquestador"))):
+    """Sube al gerente general lo que nadie decidió a tiempo. No envía nada: cambia quién puede decidir y lo anota."""
+    return {"escalados": bandeja.escalar(e.tenant_id, e.ahora, HORAS, e.obra_id), "enviado": False}
+
+
+def _vence(a):
+    return (datetime.fromisoformat(a["pendiente_desde"]) + timedelta(hours=HORAS[a["severidad"]])).isoformat() if a["estado"] == "por_decidir" else None
 
 
 @app.get("/v1/avisos")
 def listar(tenant: str = Depends(empresa)):
-    return [{**a, "canal_previsto": CANAL[a["severidad"]][0], "plazo": CANAL[a["severidad"]][1], "enviado": False} for a in bandeja.listar(tenant)]
+    return [{**a, "canal_previsto": CANAL[a["severidad"]][0], "plazo": CANAL[a["severidad"]][1], "decidir_antes_de": _vence(a), "enviado": False} for a in bandeja.listar(tenant)]
+
+
+@app.get("/v1/semaforo")
+def semaforo(tenant: str = Depends(empresa)):
+    """Una fila por obra, para el gerente general. La regla está en el README."""
+    return bandeja.semaforo(tenant, datetime.now(timezone.utc))
 
 
 @app.get("/v1/registro")

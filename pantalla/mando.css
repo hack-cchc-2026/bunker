@@ -52,7 +52,7 @@
 /* Gráficos: los colores vienen escritos desde consejo.js para fondo claro */
 .mando svg text{fill:var(--ink)}.mando .guia{stroke:#17302b}.mando .cero{stroke:#7d968f}
 .mando svg .eje{fill:var(--mut)}.mando [stroke="#008066"]{stroke:#5fe3bf}.mando [stroke="#c2410c"]{stroke:#ff8a4c}.mando [stroke="#6b7a75"]{stroke:#7d968f}
-.mando .falta{fill:#ff6f1f;opacity:.2}.mando .marca [fill="#c2410c"]{fill:#ff8a4c}.mando .marca [fill="#008066"]{fill:#5fe3bf}
+.mando svg .falta{fill:#ff6f1f;opacity:.2}.mando .marca [fill="#c2410c"]{fill:#ff8a4c}.mando .marca [fill="#008066"]{fill:#5fe3bf}
 .mando .marca text[style*="#c2410c"],.mando .marca text[style*="194, 65, 12"]{fill:#ff9a62!important}.mando .marca text[style*="0, 128, 102"]{fill:#5fe3bf!important}
 .mando .leyenda i[style*="#008066"]{border-color:#5fe3bf!important}.mando .leyenda i[style*="#c2410c"]{border-color:#ff8a4c!important}.mando .leyenda i[style*="#6b7a75"]{border-color:#7d968f!important}
 .mando .dato{background:#17332d;border-radius:3px}

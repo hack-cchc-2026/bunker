@@ -11,7 +11,7 @@ VERSION = "1.0"
 Agente = Annotated[str, Field(pattern=r"^[a-z][a-z_]{0,39}$")]  # la lista vive en orquestador/agentes.json: sumar uno no cambia el contrato
 Severidad = Literal["critica", "media", "baja"]
 # Cargos que pueden recibir un aviso. Lista cerrada: un agente no puede dirigirlo a otra parte. Después la fija cada empresa.
-Cargo = Literal["Gerente de finanzas", "Jefe de finanzas", "Administrador de obra", "Administrador de contrato", "Jefe de obra", "Jefe de bodega",
+Cargo = Literal["Gerente general", "Gerente de finanzas", "Jefe de finanzas", "Administrador de obra", "Administrador de contrato", "Jefe de obra", "Jefe de bodega",
                 "Encargado de compras", "Encargado de cobranza", "Encargado de pagos", "Jefe de oficina técnica", "Prevencionista"]
 # Lo que siempre decide una persona, aunque parezca menor
 Deriva = Literal["pago", "contrato", "contratista", "trabajador", "seguridad", "externo"]
@@ -130,6 +130,8 @@ class Aviso(Base):
     respaldo: str = Field(default="", max_length=1000)  # qué encontró el supervisor
     requiere_decision: bool
     datos_al: AwareDatetime | None = None  # de cuándo son los datos con que se calculó
+    prioridad: int = Field(default=0, ge=0)  # solo ordena: no es un monto en juego
+    orden_por: str = Field(default="", max_length=400)  # cómo se calculó la prioridad
 
 
 def severidad_por_monto(clp):
@@ -139,6 +141,13 @@ def severidad_por_monto(clp):
 
 def pesos(clp):
     return f"{'−' if clp < 0 else ''}${abs(clp):,.0f}".replace(",", ".")
+
+
+def en_palabras(clp):
+    """Para conversar o leer en voz alta: $314,9 millones. Bajo un millón, el monto completo."""
+    if abs(clp) < 1_000_000:
+        return pesos(clp)
+    return f"{'−' if clp < 0 else ''}${abs(clp) / 1_000_000:,.1f} millones".replace(",", "x").replace(".", ",").replace("x", ".").replace(",0 ", " ")
 
 
 MESES = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split()

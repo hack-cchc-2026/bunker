@@ -1,0 +1,4 @@
+{
+  "nota": "Horas corridas para decidir antes de que el aviso suba al gerente general. Son supuestos del equipo, por validar con cada empresa.",
+  "horas": {"critica": 4, "media": 24, "baja": 168}
+}

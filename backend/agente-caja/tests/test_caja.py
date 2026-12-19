@@ -3,7 +3,8 @@ import json
 import unittest
 from pathlib import Path
 
-from app import dominio, motor
+from app import dominio
+from bunker_shared import motor
 
 RAIZ = Path(__file__).resolve().parents[3]
 OBRAS = {o["rol"]: o for o in json.loads((RAIZ / "datos" / "edificio-api.json").read_text(encoding="utf-8"))}

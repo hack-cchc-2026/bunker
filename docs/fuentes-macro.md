@@ -42,6 +42,13 @@ El rango bajo y alto deja afuera el 10 % de los errores más grandes hacia cada 
 | Meses para vender el stock | Informes de la CChC | Se publica en informes |
 | Cobros, avance, ventas y cotizaciones | La empresa | Son datos internos |
 
+## Cifras de la CChC, como contexto
+`datos/macro-cchc.json` tiene siete cifras de los últimos informes de la CChC: materiales, sueldos, stock, ventas, viviendas terminadas sin vender e inversión. Cada una trae página, cita y la variable de Bunker que toca. El valor del año anterior o el promedio van solo si el informe los escribe.
+
+Excepción a la regla de arriba: estos informes los leyó una IA durante el evento. Por eso un programa comprueba que cada cita esté en su página (`python3 scripts/test_macro_cchc.py --con-informes`) y **falta que una persona las apruebe**. No están conectadas al cálculo de la caja.
+
+El archivo también anota lo que no se pudo comprobar. Lo principal: ningún informe dice cuántos días demoran en pagarle a una constructora.
+
 ## Qué falta
 1. **Usar la API oficial del Banco Central.** Es gratis, pero pide una cuenta y una clave que dura un año. Hoy leemos sus páginas públicas: si cambian, la lectura falla, se usa el respaldo o el último dato válido, y se avisa. [Cómo pedirla](https://si3.bcentral.cl/estadisticas/Principal1/Web_Services/acceso_api.html).
 2. **Precio real de materiales.** Es lo que más pesa en una obra y hoy depende de cotizaciones. Los pesos de cada dato en el costo son supuestos por validar.

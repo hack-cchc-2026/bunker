@@ -40,6 +40,18 @@ class CasosJson:
         obras = json.loads((RAIZ / "datos" / "edificio-api.json").read_text(encoding="utf-8"))
         return next(o for o in obras if o["rol"] == d["proyecto_del_edificio"])
 
+    def ficha(self, tenant, obra):
+        """Nombre y tipo de obra. Sin ficha, el nombre es su id y el tipo no se sabe."""
+        archivo = self._obra(tenant, obra) / "obra.json"
+        f = json.loads(archivo.read_text(encoding="utf-8")) if archivo.is_file() else {}
+        return {"obra_id": obra, "nombre": f.get("nombre", obra), "tipo": f.get("tipo")}
+
+    def obras(self, tenant):
+        carpeta = self._carpeta / tenant
+        if not NOMBRE.fullmatch(tenant) or not carpeta.is_dir():
+            return []
+        return [self.ficha(tenant, o.name) for o in sorted(carpeta.iterdir()) if o.is_dir() and NOMBRE.fullmatch(o.name)]
+
     def tema(self, tenant, obra, tema):
         t = self._leer(tenant, obra, tema)
         return t["actualizado"], t["datos"]

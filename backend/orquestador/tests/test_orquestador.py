@@ -13,7 +13,7 @@ def hallazgo(agente, id="1", severidad="baja", impacto=None, costo=0, dias=0, pa
 
 class Falsos:
     """Vecinos de prueba: salidas[agente] es una lista de hallazgos, un estado o una falla."""
-    tenant, obra = "t", "o"
+    tenant, obra, tipo_obra = "t", "o", None
 
     def __init__(self, salidas, veredictos=None, caja=True):
         self.salidas, self.veredictos, self.caja, self.avisos = salidas, veredictos or {}, caja, {}
@@ -47,8 +47,11 @@ class Falsos:
         saldo = 50 - costo_clp
         return {"cumple": saldo >= 0, "peor_saldo_clp": saldo, "cruza_en": None if saldo >= 0 else "2027-01-01"}
 
-    def cerrar(self, vigentes, revisados):
-        self.revisados = revisados
+    def cerrar(self, vigentes, revisados, falto, datos_al):
+        self.revisados, self.falto = revisados, falto
+        return []
+
+    def escalar(self, ahora):
         return []
 
     def avisar(self, a):
@@ -137,6 +140,20 @@ class Orquestador(unittest.TestCase):
 
     def test_sin_cambios_no_se_da_por_revisado(self):
         self.assertIn("a", revisar_obra(Falsos({"a": "sin_cambios", "b": []}))["sin_revisar"])
+
+    def test_dice_que_falto_para_que_el_semaforo_no_mienta(self):
+        class SinEntrega(Falsos):
+            def sin_conectar(self):
+                return ["planificacion"]
+
+            def avisar(self, a):
+                raise FallaVecino("notificaciones", "no respondió a tiempo")
+        v = SinEntrega({"a": "sin_datos", "b": [hallazgo("b")]})
+        revisar_obra(v)
+        self.assertEqual(v.falto, ["a", "entrega de avisos", "planificacion"])
+        v = Falsos({"a": []})
+        revisar_obra(v)
+        self.assertEqual(v.falto, [])
 
     def test_cierra_solo_lo_que_se_alcanzo_a_revisar(self):
         v = Falsos({"a": FallaVecino("agente a", "cayó"), "b": []})

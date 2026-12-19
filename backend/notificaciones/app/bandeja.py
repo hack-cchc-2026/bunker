@@ -1,11 +1,20 @@
-"""Bandeja de borradores en SQLite. Un aviso repetido se actualiza; si cambia después de decidido, vuelve a quedar pendiente."""
+"""Bandeja de borradores en SQLite. Un aviso repetido se actualiza; si cambia después de decidido, vuelve a quedar pendiente.
+
+Si el cargo no decide a tiempo, el aviso sube al gerente general. El plazo corre desde que pide decisión y no se reinicia si cambia el texto.
+"""
 import hashlib
 import json
+import os
 import sqlite3
 import threading
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 CAMPOS = ("severidad", "para", "titulo", "texto", "motivo", "respaldo", "requiere_decision")
+GERENTE = "Gerente general"
+VIGENTE = timedelta(hours=26)  # un día y un margen: la revisión es diaria
+DATOS_VIGENTES = timedelta(days=float(os.environ.get("BUNKER_DATOS_VIGENTES_DIAS", 7)))
+ORDEN = ("rojo", "amarillo", "sin_revisar", "verde")
+NUEVAS = {"pendiente_desde": "text", "escalado": "text", "prioridad": "integer not null default 0", "orden_por": "text not null default ''"}
 TABLAS = """
 create table if not exists avisos (
   tenant_id text not null, obra_id text not null, clave text not null, severidad text not null, para text not null, titulo text not null,
@@ -14,6 +23,9 @@ create table if not exists avisos (
 create table if not exists registro (
   tenant_id text not null, obra_id text not null, clave text not null, cuando text not null, que text not null, cargo text, motivo text,
   huella text, contenido text);
+create table if not exists obras (
+  tenant_id text not null, obra_id text not null, nombre text not null, revisada_al text, falto text not null default '[]', datos_al text,
+  primary key (tenant_id, obra_id));
 """
 
 
@@ -38,11 +50,47 @@ def huella(fila):
     return hashlib.sha256(contenido(fila).encode()).hexdigest()
 
 
+def cuantos(n, uno, varios):
+    return f"{n} {uno if n == 1 else varios}"
+
+
+def color(obra, abiertos, ahora):
+    """(color, razón). Verde exige una revisión completa y reciente y nada abierto: ante la duda, no es verde."""
+    por_decidir = [a for a in abiertos if a["estado"] == "por_decidir"]
+    criticos = [a for a in por_decidir if a["severidad"] == "critica"]
+    nunca = obra["revisada_al"] is None
+    vieja = nunca or ahora - datetime.fromisoformat(obra["revisada_al"]) >= VIGENTE
+    if criticos:  # lo grave que ya se sabe no se tapa porque falte revisar
+        return "rojo", f"{cuantos(len(criticos), 'aviso crítico', 'avisos críticos')} por decidir. Primero: {criticos[0]['titulo']}" + (". Además, falta la revisión de hoy" if vieja else "")
+    if nunca:
+        return "sin_revisar", "Nunca se ha revisado"
+    if vieja:
+        return "sin_revisar", "La última revisión tiene más de un día" + (f" y quedan {cuantos(len(abiertos), 'aviso abierto', 'avisos abiertos')}" if abiertos else "")
+    decididos = sum(a["estado"] in ("aprobado", "rechazado") for a in abiertos)
+    informan = len(abiertos) - len(por_decidir) - decididos
+    partes = [cuantos(len(por_decidir), "aviso por decidir", "avisos por decidir")] if por_decidir else []
+    partes += ["faltó revisar: " + ", ".join(json.loads(obra["falto"]))] if json.loads(obra["falto"]) else []
+    partes += [cuantos(decididos, "aviso decidido que sigue sin resolverse", "avisos decididos que siguen sin resolverse")] if decididos else []
+    partes += [cuantos(informan, "aviso para saber", "avisos para saber")] if informan else []
+    datos_al = obra["datos_al"] and datetime.fromisoformat(obra["datos_al"])
+    if datos_al and ahora - datos_al > DATOS_VIGENTES:  # revisar hoy datos viejos no dice cómo está la obra hoy
+        partes.append(f"los datos son del {datos_al:%d-%m-%Y}")
+    if partes:
+        texto = "; ".join(partes)
+        return "amarillo", texto[0].upper() + texto[1:]
+    return "verde", "Se revisó completa y no hay nada abierto"
+
+
 class Bandeja:
     def __init__(self, ruta=":memory:"):
         self._con = sqlite3.connect(ruta, check_same_thread=False)
         self._con.row_factory = sqlite3.Row
         self._con.executescript(TABLAS)
+        hay = {c["name"] for c in self._con.execute("pragma table_info(avisos)")}
+        for c in NUEVAS.keys() - hay:  # una bandeja guardada antes de este cambio
+            self._con.execute(f"alter table avisos add column {c} {NUEVAS[c]}")
+        self._con.execute("update avisos set pendiente_desde = actualizado where pendiente_desde is null and estado = 'por_decidir'")
+        self._con.commit()
         self._candado = threading.Lock()
 
     def _anotar(self, donde, que, cargo=None, motivo=None):
@@ -57,17 +105,29 @@ class Bandeja:
         with self._candado, self._con:
             fila = self._con.execute("select * from avisos where (tenant_id, obra_id, clave) = (?,?,?)", donde).fetchone()
             if fila and fila["estado"] != "resuelto" and tuple(fila[c] for c in CAMPOS) == nuevo:
-                self._con.execute("update avisos set datos_al = ? where (tenant_id, obra_id, clave) = (?,?,?)", (al, *donde))
+                self._con.execute("update avisos set datos_al = ?, prioridad = ?, orden_por = ? where (tenant_id, obra_id, clave) = (?,?,?)",
+                                  (al, a.prioridad, a.orden_por, *donde))
                 return "sin_cambios"
             estado = "por_decidir" if a.requiere_decision else "borrador"
-            self._con.execute("insert or replace into avisos values (?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                              (*donde, *nuevo, estado, datetime.now(timezone.utc).isoformat(), al))
+            ahora = datetime.now(timezone.utc).isoformat()
+            desde, escalado = (ahora if a.requiere_decision else None), None
+            if fila and a.requiere_decision and fila["estado"] == "por_decidir":  # sigue pendiente: cambiar el texto no regala plazo
+                desde, escalado = fila["pendiente_desde"], fila["escalado"]
+            columnas = ("tenant_id", "obra_id", "clave", *CAMPOS, "estado", "actualizado", "datos_al", *NUEVAS)
+            self._con.execute(f"insert or replace into avisos ({', '.join(columnas)}) values ({', '.join('?' * len(columnas))})",
+                              (*donde, *nuevo, estado, ahora, al, desde, escalado, a.prioridad, a.orden_por))
             self._anotar(donde, "actualizado" if fila else "creado")
             return "actualizado" if fila else "creado"
 
-    def cerrar(self, tenant, obra, vigentes, revisados):
-        """Marca resuelto lo que ya no aparece, solo de los agentes que sí revisaron. La clave parte con el agente."""
+    def cerrar(self, tenant, obra, vigentes, revisados, falto=(), datos_al=None, obras=()):
+        """Deja anotada la revisión, también si no encontró nada: sin eso, «sin avisos» y «sin revisar» se verían igual.
+
+        Marca resuelto lo que ya no aparece, solo de los agentes que sí revisaron. La clave parte con el agente."""
         with self._candado, self._con:
+            for o in ({"obra_id": obra, "nombre": obra}, *obras):  # las demás obras de la empresa aparecen aunque nadie las haya revisado
+                self._con.execute("insert into obras (tenant_id, obra_id, nombre) values (?,?,?) on conflict do update set nombre = excluded.nombre", (tenant, o["obra_id"], o["nombre"]))
+            self._con.execute("update obras set revisada_al = ?, falto = ?, datos_al = ? where (tenant_id, obra_id) = (?,?)",
+                              (datetime.now(timezone.utc).isoformat(), json.dumps(sorted(falto), ensure_ascii=False), datos_al and datos_al.isoformat(), tenant, obra))
             filas = self._con.execute("select clave from avisos where (tenant_id, obra_id) = (?,?) and estado <> 'resuelto'", (tenant, obra)).fetchall()
             fuera = [f["clave"] for f in filas if f["clave"] not in vigentes and f["clave"].split("/")[0] in revisados]
             for clave in fuera:
@@ -75,14 +135,44 @@ class Bandeja:
                 self._anotar((tenant, obra, clave), "resuelto")
         return fuera
 
+    def escalar(self, tenant, ahora, horas, obra=None):
+        """Marca lo que nadie decidió a tiempo. `ahora` llega de afuera para poder mostrarlo; el registro guarda además la hora real."""
+        subieron = []
+        with self._candado, self._con:
+            filas = self._con.execute("select * from avisos where tenant_id = ? and obra_id = coalesce(?, obra_id) and estado = 'por_decidir' "
+                                      "and escalado is null and para <> ? order by obra_id, clave", (tenant, obra, GERENTE)).fetchall()
+            for f in filas:
+                if ahora < datetime.fromisoformat(f["pendiente_desde"]) + timedelta(hours=horas[f["severidad"]]):
+                    continue
+                donde = (tenant, f["obra_id"], f["clave"])
+                self._con.execute("update avisos set escalado = ? where (tenant_id, obra_id, clave) = (?,?,?)", (ahora.isoformat(), *donde))
+                self._anotar(donde, "escalado", GERENTE, f"{f['para']} no decidió en {horas[f['severidad']]:g} horas. Hora usada: {ahora.isoformat(timespec='minutes')}")
+                subieron.append({"obra_id": f["obra_id"], "clave": f["clave"]})
+        return subieron
+
     def listar(self, tenant):
         with self._candado:
-            filas = self._con.execute("select * from avisos where tenant_id = ? order by case severidad when 'critica' then 0 when 'media' then 1 "
-                                      "else 2 end, obra_id, clave", (tenant,)).fetchall()
+            filas = self._con.execute("select * from avisos where tenant_id = ? order by severidad <> 'critica', prioridad desc, "
+                                      "case severidad when 'media' then 0 else 1 end, obra_id, clave", (tenant,)).fetchall()
             decidido = {(r["obra_id"], r["clave"]): {"decidio": r["cargo"], "motivo": r["motivo"], "cuando": r["cuando"]} for r in self._con.execute(
                 "select * from registro where tenant_id = ? and que in ('aprobado', 'rechazado') order by rowid", (tenant,))}
         ver = lambda f: decidido[f["obra_id"], f["clave"]] if f["estado"] in ("aprobado", "rechazado") else None
-        return [{**dict(f), "decision": ver(f), "requiere_decision": bool(f["requiere_decision"]), "huella": huella(f)} for f in filas]
+        return [{**dict(f), "decision": ver(f), "escalado_a": GERENTE if f["escalado"] else None, "requiere_decision": bool(f["requiere_decision"]), "huella": huella(f)} for f in filas]
+
+    def semaforo(self, tenant, ahora):
+        avisos = [a for a in self.listar(tenant) if a["estado"] != "resuelto"]
+        with self._candado:
+            obras = {o["obra_id"]: dict(o) for o in self._con.execute("select * from obras where tenant_id = ?", (tenant,))}
+        for a in avisos:  # una bandeja guardada antes de que se anotaran las revisiones
+            obras.setdefault(a["obra_id"], {"obra_id": a["obra_id"], "nombre": a["obra_id"], "revisada_al": None, "falto": "[]", "datos_al": None})
+        filas = []
+        for o in obras.values():
+            suyos = [a for a in avisos if a["obra_id"] == o["obra_id"]]
+            c, razon = color(o, suyos, ahora)
+            pendientes = [a for a in suyos if a["estado"] == "por_decidir"]
+            filas.append({"obra_id": o["obra_id"], "nombre": o["nombre"], "color": c, "razon": razon, "revisada_al": o["revisada_al"], "datos_al": o["datos_al"],
+                          "por_decidir": len(pendientes), "escalados": sum(a["escalado_a"] is not None for a in pendientes)})
+        return sorted(filas, key=lambda f: (ORDEN.index(f["color"]), -f["escalados"], -f["por_decidir"], f["obra_id"]))
 
     def registro(self, tenant):
         with self._candado:
@@ -99,7 +189,8 @@ class Bandeja:
                 raise YaDecidido("Ese aviso ya se decidió o no pide una decisión")
             if huella(fila) != leida:
                 raise Cambio("El aviso cambió después de que lo leíste. Revísalo de nuevo")
-            if fila["para"] != cargo:
-                raise OtroCargo(f"Esta decisión le toca a: {fila['para']}")
+            pueden = [fila["para"]] + ([GERENTE] if fila["escalado"] else [])
+            if cargo not in pueden:
+                raise OtroCargo(f"Esta decisión le toca a: {' o '.join(pueden)}")
             self._con.execute("update avisos set estado = ? where (tenant_id, obra_id, clave) = (?,?,?)", (decision, *donde))
             self._anotar(donde, decision, cargo, motivo)

@@ -1,0 +1,198 @@
+{
+ "todos": {
+  "obras": [
+   {
+    "obra_id": "edificio",
+    "nombre": "Edificio T3",
+    "color": "rojo",
+    "razon": "3 avisos críticos por decidir. Primero: Faltará caja: en el peor mes faltan $314.900.000",
+    "revisada_al": "2026-12-19T16:58:20.883984+00:00",
+    "datos_al": "2026-12-19T09:00:00-03:00",
+    "por_decidir": 8,
+    "escalados": 3
+   },
+   {
+    "obra_id": "mall-poniente",
+    "nombre": "Mall Poniente",
+    "color": "amarillo",
+    "razon": "1 aviso por decidir; 1 aviso para saber",
+    "revisada_al": "2026-12-19T16:58:21.173256+00:00",
+    "datos_al": "2026-12-19T09:00:00-03:00",
+    "por_decidir": 1,
+    "escalados": 0
+   },
+   {
+    "obra_id": "edificio-norte",
+    "nombre": "Edificio Norte",
+    "color": "verde",
+    "razon": "Se revisó completa y no hay nada abierto",
+    "revisada_al": "2026-12-19T16:58:21.014847+00:00",
+    "datos_al": "2026-12-19T09:00:00-03:00",
+    "por_decidir": 0,
+    "escalados": 0
+   }
+  ],
+  "mensajes": [
+   {
+    "id": 1,
+    "de": "asistente",
+    "texto": "Revisé Edificio T3 y la plata no va a alcanzar. Tu caja aguanta que te paguen hasta a 56 días, y el pago viene a 75. En el peor mes faltarían $314,9 millones. Hay 8 avisos más sin decidir. En total, 4 esperan tu decisión. ¿Vemos las salidas?",
+    "cuando": "2026-12-19T16:58:21.306275+00:00",
+    "tarjeta": {
+     "tipo": "financiamiento",
+     "datos": {
+      "obra_id": "edificio",
+      "dias_pactados": 30,
+      "dias_avisados": 75,
+      "equilibrio_dias": 56,
+      "horizonte_meses": 6,
+      "opciones": [
+       {
+        "id": "caja_propia",
+        "nombre": "Poner caja propia",
+        "costo_clp": 0,
+        "recibe_clp": 0,
+        "caja_minima_clp": -314900000,
+        "alcanza": false
+       },
+       {
+        "id": "linea",
+        "nombre": "Usar la línea del banco",
+        "costo_clp": 9434804,
+        "recibe_clp": 319428110,
+        "deuda_final_clp": 289944804,
+        "caja_minima_clp": 0,
+        "alcanza": false,
+        "por_que_no": "Se necesitan $319.428.110 y el cupo es de $200.000.000"
+       },
+       {
+        "id": "factoring",
+        "nombre": "Hacer factoring",
+        "caja_minima_clp": 97200000,
+        "alcanza": true,
+        "costo_clp": 53462797,
+        "recibe_clp": 1309293000,
+        "facturas": 3
+       },
+       {
+        "id": "mixta",
+        "nombre": "Combinar la línea del banco y factoring",
+        "deuda_clp": 108025728,
+        "deuda_final_clp": 104125648,
+        "caja_minima_clp": 0,
+        "alcanza": true,
+        "costo_clp": 35736649,
+        "recibe_clp": 962044728,
+        "facturas": 2
+       }
+      ],
+      "recomendada": "mixta",
+      "tasa_equilibrio_pct": 4.31,
+      "por_que": "La caja propia aguanta hasta 56 días y avisan 75. Combinar la línea del banco y factoring cuesta $35.736.649 y alcanza; usar la línea del banco no alcanza: se necesitan $319.428.110 y el cupo es de $200.000.000; hacer factoring cuesta $53.462.797.",
+      "con_responsabilidad": true,
+      "supuestos": [
+       "Factoring: adelanta 90 % de cada factura, cobra 1,5 % mensual y 0,3 % de comisión",
+       "Factoring con responsabilidad: si el cliente no paga, hay que devolver el adelanto",
+       "Línea del banco: 0,8 % mensual, con cupo de $200.000.000",
+       "Todos los estados de pago llegan a 75 días. Se comparan 6 meses",
+       "Poner caja propia no incluye lo que esa plata rendiría en otra parte"
+      ]
+     }
+    }
+   },
+   {
+    "id": 2,
+    "de": "gerente",
+    "texto": "¿Hago factoring o pongo caja propia?",
+    "cuando": "2026-12-19T16:58:21.311014+00:00",
+    "tarjeta": null
+   },
+   {
+    "id": 3,
+    "de": "asistente",
+    "texto": "En Edificio T3, lo más barato que alcanza es combinar la línea del banco y factoring, cediendo 2 estados de pago: cuesta $35,7 millones en 6 meses. Tu caja aguanta que te paguen hasta a 56 días, y el pago viene a 75. En el peor mes faltarían $314,9 millones. Al cerrar esos 6 meses todavía le deberías $104,1 millones al banco. Usar la línea del banco no alcanza: se necesitan $319,4 millones y el cupo es de $200 millones. Hacer factoring costaría $53,5 millones. Ojo: si el cliente no paga, hay que devolver el adelanto. Antes intenta acordar un calendario de pago, que no cuesta. Las tasas son un supuesto, no una cotización.",
+    "cuando": "2026-12-19T16:58:21.416080+00:00",
+    "tarjeta": {
+     "tipo": "financiamiento",
+     "datos": {
+      "obra_id": "edificio",
+      "dias_pactados": 30,
+      "dias_avisados": 75,
+      "equilibrio_dias": 56,
+      "horizonte_meses": 6,
+      "opciones": [
+       {
+        "id": "caja_propia",
+        "nombre": "Poner caja propia",
+        "costo_clp": 0,
+        "recibe_clp": 0,
+        "caja_minima_clp": -314900000,
+        "alcanza": false
+       },
+       {
+        "id": "linea",
+        "nombre": "Usar la línea del banco",
+        "costo_clp": 9434804,
+        "recibe_clp": 319428110,
+        "deuda_final_clp": 289944804,
+        "caja_minima_clp": 0,
+        "alcanza": false,
+        "por_que_no": "Se necesitan $319.428.110 y el cupo es de $200.000.000"
+       },
+       {
+        "id": "factoring",
+        "nombre": "Hacer factoring",
+        "caja_minima_clp": 97200000,
+        "alcanza": true,
+        "costo_clp": 53462797,
+        "recibe_clp": 1309293000,
+        "facturas": 3
+       },
+       {
+        "id": "mixta",
+        "nombre": "Combinar la línea del banco y factoring",
+        "deuda_clp": 108025728,
+        "deuda_final_clp": 104125648,
+        "caja_minima_clp": 0,
+        "alcanza": true,
+        "costo_clp": 35736649,
+        "recibe_clp": 962044728,
+        "facturas": 2
+       }
+      ],
+      "recomendada": "mixta",
+      "tasa_equilibrio_pct": 4.31,
+      "por_que": "La caja propia aguanta hasta 56 días y avisan 75. Combinar la línea del banco y factoring cuesta $35.736.649 y alcanza; usar la línea del banco no alcanza: se necesitan $319.428.110 y el cupo es de $200.000.000; hacer factoring cuesta $53.462.797.",
+      "con_responsabilidad": true,
+      "supuestos": [
+       "Factoring: adelanta 90 % de cada factura, cobra 1,5 % mensual y 0,3 % de comisión",
+       "Factoring con responsabilidad: si el cliente no paga, hay que devolver el adelanto",
+       "Línea del banco: 0,8 % mensual, con cupo de $200.000.000",
+       "Todos los estados de pago llegan a 75 días. Se comparan 6 meses",
+       "Poner caja propia no incluye lo que esa plata rendiría en otra parte"
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "tranquilo": {
+  "obras": [
+   {
+    "obra_id": "edificio-norte",
+    "nombre": "Edificio Norte",
+    "color": "verde",
+    "razon": "Se revisó completa y no hay nada abierto",
+    "revisada_al": "2026-12-19T16:58:21.014847+00:00",
+    "datos_al": "2026-12-19T09:00:00-03:00",
+    "por_decidir": 0,
+    "escalados": 0
+   }
+  ],
+  "mensajes": []
+ },
+ "vacio": {
+  "obras": [],
+  "mensajes": []
+ }
+}

@@ -19,7 +19,7 @@ En la presentación pueden aparecer dos datos de esa investigación: el caso de 
 La investigación orientó el problema que elegimos. No está en este repositorio, porque incluye datos de contacto de terceros. Está disponible para la organización y el jurado si la piden.
 
 ## Qué se construyó durante el evento
-Todo el código de este repositorio: motor de caja, riesgos, modelo del edificio, gestor de riesgo, API, permisos y registro de acciones, los agentes Vigía y Consejero, la lectura del correo, la detección de cobros atrasados, el seguimiento de promesas de pago, la lectura de contratos escaneados, la proyección económica y los cuatro agentes separados de `backend/` (estas cuatro, todavía sin conectar a la pantalla), la pantalla y Alba, la voz que la explica. Las obras, los contratos y las cartolas de ejemplo son inventados.
+Todo el código de este repositorio: motor de caja, riesgos, modelo del edificio, gestor de riesgo, API, permisos y registro de acciones, los agentes Vigía y Consejero, la lectura del correo, la detección de cobros atrasados, el seguimiento de promesas de pago, la lectura de contratos escaneados, la proyección económica y los cinco agentes separados de `backend/`, con la asistente del gerente general y su vista (`pantalla/gerente.html`), que no son parte de la demo principal, la pantalla y Alba, la voz que la explica. Las obras, los contratos y las cartolas de ejemplo son inventados.
 
 El trabajo del viernes partió en el repositorio privado. Al crear este, pasamos esos commits con su autor, fecha y contenido; solo cambiamos los correos personales.
 
@@ -27,6 +27,7 @@ El trabajo del viernes partió en el repositorio privado. Al crear este, pasamos
 - Mercado Público: montos por mes de dos ofertas públicas por un cuartel de bomberos, sin nombres (`motor/cuartel.json`).
 - mindicador.cl: UF, dólar, cobre y tasa.
 - Banco Central de Chile, CChC y USGS: indicadores del gestor de riesgo (`riesgo/indicadores.json`, con enlaces). Del Banco Central usamos también la Encuesta de Expectativas Económicas, para la proyección a 11 meses (`docs/fuentes-macro.md`).
+- CChC: siete cifras de cuatro informes públicos de 2026, bajados el 19 de diciembre, con página y cita (`datos/macro-cchc.json`). Las extrajo una IA. Los PDF no están en el repositorio.
 - Las fuentes de las variables de mercado están enlazadas en `docs/variables-y-actores.md`.
 
 ## Componentes de terceros

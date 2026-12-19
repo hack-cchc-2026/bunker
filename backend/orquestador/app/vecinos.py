@@ -18,7 +18,7 @@ def variable(agente, que):
 
 class Vecinos:
     def __init__(self, tenant, obra):
-        self.tenant, self.obra = tenant, obra
+        self.tenant, self.obra, self.tipo_obra = tenant, obra, None
 
     @staticmethod
     def conectados():
@@ -37,12 +37,14 @@ class Vecinos:
         return llamar(metodo, os.environ["BUNKER_DATOS_URL"] + ruta, "datos", cuerpo=cuerpo, llave=os.environ["BUNKER_DATOS_LLAVE"])
 
     def existe(self):
+        """Falla si la obra no es de esta empresa. De paso deja el tipo de obra."""
         with self._permiso("supervisor"):
             pass
 
     @contextmanager
     def _permiso(self, agente):
         c = self._datos("POST", "/v1/corridas", {"tenant_id": self.tenant, "obra_id": self.obra, "agente": agente})
+        self.tipo_obra = c.get("tipo_obra")
         try:
             yield c["run_id"], c["permiso"]
         finally:
@@ -75,6 +77,9 @@ class Vecinos:
     def proyectar(self, costo_clp=0, dias_atraso=0):
         return self._agente("caja", "/v1/proyectar", costo_clp=costo_clp, dias_atraso=dias_atraso)[1]
 
+    def financiamiento(self, **cambios):
+        return self._agente("financiamiento", "/v1/comparar", **cambios)[1]
+
     def contrastar(self, hallazgo):
         with self._permiso("supervisor") as (run_id, permiso):
             r = llamar("POST", os.environ["BUNKER_SUPERVISOR_URL"] + "/v1/contrastar", "supervisor", permiso=permiso,
@@ -88,10 +93,24 @@ class Vecinos:
             raise FallaVecino("supervisor", "respondió por otro hallazgo")
         return v
 
-    def cerrar(self, vigentes, revisados):
+    def obras(self):
+        return [{"obra_id": o["obra_id"], "nombre": o["nombre"]}
+                for o in llamar("GET", os.environ["BUNKER_DATOS_URL"] + "/v1/obras", "datos", llave=os.environ["BUNKER_DATOS_LLAVE"], params={"tenant_id": self.tenant})]
+
+    def cerrar(self, vigentes, revisados, falto, datos_al):
+        try:
+            obras = self.obras()
+        except FallaVecino:
+            obras = []  # la revisión se anota igual
         return llamar("POST", os.environ["BUNKER_NOTIFICACIONES_URL"] + "/v1/avisos/cerrar", "notificaciones",
                       llave=os.environ["BUNKER_NOTIFICACIONES_LLAVE"],
-                      cuerpo={"tenant_id": self.tenant, "obra_id": self.obra, "vigentes": vigentes, "revisados": revisados})["cerrados"]
+                      cuerpo={"tenant_id": self.tenant, "obra_id": self.obra, "vigentes": vigentes, "revisados": revisados, "falto": falto,
+                              "datos_al": datos_al and datos_al.isoformat(), "obras": obras})["cerrados"]
+
+    def escalar(self, ahora):
+        return llamar("POST", os.environ["BUNKER_NOTIFICACIONES_URL"] + "/v1/avisos/escalar", "notificaciones",
+                      llave=os.environ["BUNKER_NOTIFICACIONES_LLAVE"],
+                      cuerpo={"tenant_id": self.tenant, "obra_id": self.obra, "ahora": ahora.isoformat()})["escalados"]
 
     def avisar(self, aviso):
         return llamar("POST", os.environ["BUNKER_NOTIFICACIONES_URL"] + "/v1/avisos", "notificaciones",

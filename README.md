@@ -35,7 +35,7 @@ La idea de fondo: una constructora puede salvar su caja quebrando a su contratis
 
 ![Caja de la constructora con y sin el acuerdo](docs/img/caja-con-y-sin-bunker.png)
 
-**Qué funciona y qué sigue.** La demo usa dos agentes, Vigía y Consejero, que siguen un problema completo: el atraso de un pago. El siguiente paso ya tiene código y pruebas, pero no está conectado: cuatro agentes que revisan caja, materiales, contratos y planificación ([`backend/`](backend/README.md)).
+**Qué funciona y qué sigue.** La demo usa dos agentes, Vigía y Consejero, que siguen un problema completo: el atraso de un pago. El siguiente paso ya tiene código y pruebas, pero no está conectado: cinco agentes que revisan caja, financiamiento, materiales, contratos y planificación ([`backend/`](backend/README.md)).
 
 ## Quién hace qué
 - **El código calcula.** Las cifras salen de reglas que se pueden revisar y repetir, nunca de la IA.
@@ -59,7 +59,8 @@ El detalle está en [arquitectura y decisiones](docs/arquitectura.md#las-cinco-p
 |---|---|
 | **En la pantalla** | Leer el correo, detectar el atraso, comparar las cuatro salidas, decidir, anotar la respuesta y pasar al plan B. También el cierre de mes, la carga de una obra desde Excel, el ingreso con clave y Alba |
 | **Solo por la API** | Los avisos del Vigía, actualizar el dólar, el cobre y la tasa, y simular las ventas |
-| **Solo desde la terminal, sin conectar** | El cobrador de promesas de pago, el lector de contratos escaneados, la proyección económica a 11 meses, el gestor de riesgo, la combinación de medidas y el cálculo del retorno de un piloto. También [`backend/`](backend/README.md): cuatro agentes separados, con supervisor y orquestador |
+| **Solo desde la terminal, sin conectar** | El cobrador de promesas de pago, el lector de contratos escaneados, la proyección económica a 11 meses, el gestor de riesgo, la combinación de medidas y el cálculo del retorno de un piloto. También [`backend/`](backend/README.md): cinco agentes separados, con supervisor y orquestador |
+| **Vista aparte, con datos inventados** | El gerente general ve el semáforo de sus obras y conversa con Alba por escrito: `python backend/levantar.py --pantalla`. No es parte de la demo y todavía no tiene ingreso con clave |
 
 Lo de la última fila tiene pruebas y se puede [correr por separado](docs/instalacion.md#opcional-probar-lo-que-todavía-no-está-conectado). No participa en ninguna cifra ni decisión de la demo.
 
@@ -79,7 +80,7 @@ Parte en modo demostración, sin clave. Para entrar con correo y clave, y que ca
 | [`api/`](api/README.md) | Cálculo de la caja, cierre de mes, ingreso con clave, empresas, permisos, registro de acciones y tablas |
 | [`motor/`](motor/README.md) | Riesgos que mueven la caja: cuándo falta, cuánto y por qué |
 | [`agentes/`](agentes/README.md) | **Vigía** avisa si faltará caja. **Consejero** compara opciones y sigue el caso hasta la respuesta. Sin conectar: el cobrador y el lector de contratos |
-| [`backend/`](backend/README.md) | **El siguiente paso, todavía sin conectar:** un servicio por agente (caja, materiales, contratos y planificación), un supervisor que busca una segunda fuente y un orquestador que junta todo y deja avisos por aprobar |
+| [`backend/`](backend/README.md) | **El siguiente paso, aparte de la demo:** un servicio por agente (caja, financiamiento, materiales, contratos y planificación), un supervisor que busca una segunda fuente y un orquestador que junta todo y deja avisos por aprobar. Encima, el semáforo y la asistente del gerente general |
 | [`pantalla/`](pantalla/README.md) | Lo que ve y decide la persona |
 | [`alba/`](alba/README.md) | Entrega la pantalla, reenvía los pedidos a la API y a los agentes, y da la voz a **Alba**, que conversa sobre la obra y mueve la pantalla. No aprueba ni rechaza |
 | [`modelo/`](modelo/README.md) | El edificio inventado: sus parámetros y la caja de cada empresa |
@@ -110,7 +111,7 @@ Parte en modo demostración, sin clave. Para entrar con correo y clave, y que ca
 | Una empresa no puede ver ni cambiar lo de otra | `pruebas/test_empresas.py` |
 | Si un cobro vence y por eso falta caja, la revisión diaria avisa sin que nadie pregunte | `pruebas/test_vencido.py` |
 | Dos cálculos hechos por separado llegan a los mismos $315 millones | `scripts/test_cifras.py` |
-| Los cuatro agentes de `backend/` revisan una obra inventada, cada uno con su permiso | `backend/probar.py` |
+| Los cinco agentes de `backend/` revisan una obra inventada, cada uno con su permiso | `backend/probar.py` |
 | La IA lee 41 correos inventados y redacta 4 mensajes. Usa el modelo real y se corre aparte: [resultados y límites](agentes/README.md) | `agentes/evaluar.py` |
 
 **Cómo correrlas.** `python -m unittest` dentro de `api/`, `motor/`, `agentes/`, `modelo/`, `riesgo/`, `alba/`, `scripts/` y `casos/`. Las de `api/` y `agentes/` necesitan PostgreSQL y [una base aparte](docs/instalacion.md#correr-las-pruebas).

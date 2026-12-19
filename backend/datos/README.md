@@ -7,4 +7,6 @@
 - `GET /v1/respaldo?ref=`: solo el supervisor.
 - `DELETE /v1/corridas/{run_id}`: el permiso deja de servir al instante.
 
+`ejemplos/<empresa>/<obra>/obra.json` dice el tipo de obra. Solo lo recibe el orquestador, al abrir una corrida.
+
 Para pasar a Postgres se cambia `app/repositorio.py`.
