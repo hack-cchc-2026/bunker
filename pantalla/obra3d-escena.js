@@ -1,0 +1,155 @@
+// El edificio en 3D: cada bloque es un pedazo de una tarea del programa.
+// Recibe cuánto va del plan y cuánto de verdad, por tarea, y lo dibuja. No sabe de fechas, plata ni botones.
+import * as T from './obra3d/three.module.min.js';
+
+const ANCHO = 11, FONDO = 8, ALTO = 1.16, NX = 5, NZ = 3, DX = ANCHO / NX, DZ = FONDO / NZ;
+const VERDE = '#1fc987', AMBAR = '#ffb000', ROJO = '#f5271b', PLAN = '#cfe4ff';
+const limite = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const suave = x => x * x * (3 - 2 * x);
+
+// El color sale del estado de la tarea, y nunca va solo: ámbar lleva rayas finas y rojo, rayas gruesas.
+function material(rugoso, mezcla, brillo) {
+  const m = new T.MeshStandardMaterial({roughness: rugoso, metalness: 0});
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, {uV: {value: new T.Color(VERDE)}, uA: {value: new T.Color(AMBAR)}, uR: {value: new T.Color(ROJO)}, uMezcla: {value: mezcla}, uBrillo: {value: brillo}});
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aDato; varying vec2 vDato; varying vec3 vLugar;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvDato=aDato; vLugar=(instanceMatrix*vec4(position,1.)).xyz;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vDato; varying vec3 vLugar; uniform vec3 uV,uA,uR; uniform float uMezcla,uBrillo; vec3 tinte;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        float am=clamp(vDato.x,0.,1.), ro=clamp(vDato.x-1.,0.,1.);
+        tinte=mix(mix(uV,uA,am),uR,ro);
+        float d=(vLugar.x+vLugar.y-vLugar.z)*1.25, w=fwidth(d)*1.2, f=abs(fract(d)-.5)*2.;
+        float raya=smoothstep(mix(.74,.5,ro)-w,mix(.74,.5,ro)+w,f)*am;
+        tinte=mix(tinte,tinte*mix(.42,.2,ro),raya);
+        diffuseColor.rgb=mix(tinte,vec3(.33,.36,.36),uMezcla)*(1.+min(vDato.y,0.)*.86);`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=tinte*(uBrillo*(1.+min(vDato.y,0.))+max(vDato.y,0.)*.55);');
+  };
+  return m;
+}
+// El plan: casi transparente, con los bordes dibujados.
+function fantasma() {
+  return new T.ShaderMaterial({transparent: true, depthWrite: false, uniforms: {uC: {value: new T.Color(PLAN)}, uPx: {value: 1}},
+    vertexShader: 'attribute vec2 aDato; varying vec2 vUv,vDato; void main(){vUv=uv;vDato=aDato;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}',
+    fragmentShader: `varying vec2 vUv,vDato; uniform vec3 uC; uniform float uPx;
+      void main(){vec2 e=min(vUv,1.-vUv)/fwidth(vUv); float l=1.-smoothstep(.9*uPx,1.9*uPx,min(e.x,e.y)); float a=max(l*vDato.x,vDato.y); if(a<.004)discard; gl_FragColor=vec4(uC,a);}`});
+}
+
+export function crear(lienzo, datos) {
+  const r = new T.WebGLRenderer({canvas: lienzo, antialias: true, alpha: true, powerPreference: 'high-performance'});
+  r.toneMapping = T.NeutralToneMapping; r.toneMappingExposure = 1.1; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; r.shadowMap.autoUpdate = false;
+  const escena = new T.Scene(), camara = new T.PerspectiveCamera(22, 1, 1, 400), n = datos.pisos, TOPE = n * ALTO;
+  escena.add(new T.HemisphereLight('#d8f0ff', '#0b1d19', 1.15));
+  const sol = new T.DirectionalLight('#fff0dc', 3.1); sol.position.set(-17, 30, 26); sol.target.position.set(0, TOPE / 2, 0); sol.castShadow = true;
+  sol.shadow.mapSize.set(2048, 2048); Object.assign(sol.shadow.camera, {left: -17, right: 17, top: 17, bottom: -17, near: 5, far: 80}); sol.shadow.bias = -.0006; sol.shadow.normalBias = .03;
+  const contra = new T.DirectionalLight('#7fd8ff', 1.7); contra.position.set(18, 14, -16); escena.add(sol, sol.target, contra);
+
+  // Las piezas: a qué tarea pertenecen, en qué orden se construyen y dónde van.
+  const caja = new T.BoxGeometry(1, 1, 1).translate(0, .5, 0), grupos = {concreto: [], redes: [], muro: [], vidrio: []}, sombra = [];
+  const pieza = (g, tarea, parte, total, x, y, z, sx, sy, sz) => grupos[g].push({tarea, parte, total, x, y, z, sx, sy, sz});
+  const borde = []; // el perímetro, partiendo por el frente
+  for (let i = 0; i < NX; i++) borde.push([(i + .5) * DX - ANCHO / 2, FONDO / 2, DX, 0]);
+  for (let i = NZ - 1; i >= 0; i--) borde.push([ANCHO / 2, (i + .5) * DZ - FONDO / 2, DZ, 1]);
+  for (let i = NX - 1; i >= 0; i--) borde.push([(i + .5) * DX - ANCHO / 2, -FONDO / 2, DX, 2]);
+  for (let i = 0; i < NZ; i++) borde.push([-ANCHO / 2, (i + .5) * DZ - FONDO / 2, DZ, 3]);
+  for (const t of datos.tareas) {
+    const [a, b] = t.pisos, pisos = b - a + 1;
+    for (let p = a; p <= b; p++) {
+      const y = (p - 1) * ALTO, va = p - a;
+      if (t.partida === 'obra_gruesa') {
+        const c = NX * NZ; let k = 0;
+        for (let i = 0; i < NX; i++) for (let j = NZ - 1; j >= 0; j--, k++) {
+          const x = (i + .5) * DX - ANCHO / 2, z = (j + .5) * DZ - FONDO / 2, f = [va * c + k, pisos * c];
+          pieza('concreto', t.id, ...f, x, y + ALTO - .2, z, DX + .002, .2, DZ + .002);
+          pieza('concreto', t.id, ...f, x + (i < NX / 2 - .5 ? -1 : i > NX / 2 ? 1 : 0) * (DX / 2 - .16), y, z + (j ? 1 : -1) * (DZ / 2 - .16) * (j === 1 ? 0 : 1), .3, ALTO - .2, .3);
+          if (i === 2 && j === 1) pieza('concreto', t.id, ...f, x, y, z, DX * 1.6, ALTO - .2, DZ);
+          if (j === NZ - 1 || i === NX - 1 || !i) sombra.push({tarea: t.id, parte: f[0], total: f[1], x, y, z, sx: DX, sy: ALTO, sz: DZ, fuerza: 1});
+        }
+      } else if (t.partida === 'instalaciones') {
+        borde.forEach(([x, z, largo, lado], k) => {
+          const h = lado % 2 === 0, q = .78;
+          pieza('redes', t.id, va * borde.length + k, pisos * borde.length, x * (h ? 1 : q), y + .3, z * (h ? q : 1) - (h ? Math.sign(z) * .2 : 0), h ? largo * .72 : .5, .5, h ? .5 : largo * .72);
+        });
+      } else {
+        // Si dos tareas de terminaciones comparten el piso (tabiques y terminaciones), cada una ocupa su franja.
+        const juntas = datos.tareas.filter(o => o.partida === t.partida && o.pisos[0] <= p && o.pisos[1] >= p), lugar = juntas.indexOf(t), alto = (ALTO - .06) / juntas.length;
+        borde.forEach(([x, z, largo, lado], k) => {
+          const h = lado % 2 === 0, f = {x: x + (h ? 0 : Math.sign(x) * .09), y: y + .03 + lugar * alto, z: z + (h ? Math.sign(z) * .09 : 0), sx: h ? largo - .1 : .14, sy: alto - .05, sz: h ? .14 : largo - .1};
+          pieza(lugar || juntas.length === 1 ? 'vidrio' : 'muro', t.id, va * borde.length + k, pisos * borde.length, f.x, f.y, f.z, f.sx, f.sy, f.sz);
+          sombra.push({tarea: t.id, parte: va * borde.length + k, total: pisos * borde.length, ...f, fuerza: .8});
+        });
+      }
+    }
+  }
+  const mallas = {}, nuevo = (clave, piezas, mat) => {
+    const geo = caja.clone(), dato = new T.InstancedBufferAttribute(new Float32Array(piezas.length * 2), 2).setUsage(T.DynamicDrawUsage); geo.setAttribute('aDato', dato);
+    const m = new T.InstancedMesh(geo, mat, Math.max(1, piezas.length)); m.count = piezas.length; m.frustumCulled = false; m.instanceMatrix.setUsage(T.DynamicDrawUsage); escena.add(m);
+    return mallas[clave] = {m, piezas, dato};
+  };
+  nuevo('concreto', grupos.concreto, material(.85, .5, .1)); nuevo('redes', grupos.redes, material(.45, .05, .3)); nuevo('muro', grupos.muro, material(.6, .08, .2)); nuevo('vidrio', grupos.vidrio, material(.28, 0, .26));
+  for (const k of ['concreto', 'redes', 'muro', 'vidrio']) mallas[k].m.castShadow = mallas[k].m.receiveShadow = true;
+  const gris = fantasma(); nuevo('sombra', sombra, gris).m.renderOrder = 2;
+  // La silueta del edificio terminado: se ve siempre, muy tenue.
+  const silueta = nuevo('silueta', Array.from({length: n}, (_, i) => ({i})), gris), M = new T.Matrix4(), Q = new T.Quaternion(), V = new T.Vector3(), E = new T.Vector3();
+  silueta.piezas.forEach(({i}) => { silueta.m.setMatrixAt(i, M.compose(V.set(0, i * ALTO, 0), Q, E.set(ANCHO, ALTO, FONDO))); silueta.dato.setXY(i, .3, .012); });
+
+  // Suelo: un disco de luz que se apaga hacia los bordes, con la grilla del terreno.
+  const c2 = Object.assign(document.createElement('canvas'), {width: 1024, height: 1024}), g2 = c2.getContext('2d');
+  g2.fillStyle = '#1b3832'; g2.fillRect(0, 0, 1024, 1024); g2.strokeStyle = '#3d655b'; g2.lineWidth = 1.5; for (let i = 0; i <= 1024; i += 32) { g2.beginPath(); g2.moveTo(i, 0); g2.lineTo(i, 1024); g2.moveTo(0, i); g2.lineTo(1024, i); g2.stroke(); }
+  g2.globalCompositeOperation = 'destination-in'; const gr = g2.createRadialGradient(512, 512, 90, 512, 512, 500); gr.addColorStop(0, '#000'); gr.addColorStop(1, 'transparent'); g2.fillStyle = gr; g2.fillRect(0, 0, 1024, 1024);
+  const tx = new T.CanvasTexture(c2); tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 8;
+  const suelo = new T.Mesh(new T.PlaneGeometry(62, 62), new T.MeshStandardMaterial({map: tx, transparent: true, roughness: .95})); suelo.rotation.x = -Math.PI / 2; suelo.position.y = -.04; suelo.receiveShadow = true; escena.add(suelo);
+
+  // La grúa: gira mientras la obra avanza y se detiene cuando la obra se frena.
+  const acero = new T.LineBasicMaterial({color: '#8fb3aa', transparent: true, opacity: .75}), puntos = (lista) => new T.LineSegments(new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(lista.flat(), 3)), acero);
+  const reja = (largo, g, eje) => { const l = [], p = (s, a, b) => eje ? [s, a, b] : [a, s, b]; for (let s = 0; s < largo; s += g * 2) { const f = Math.min(largo, s + g * 2); for (const [a, b] of [[-g, -g], [g, -g], [g, g], [-g, g]]) l.push(p(s, a, b), p(f, a, b)); l.push(p(s, -g, g), p(f, g, g), p(f, -g, -g), p(s, g, -g), p(s, -g, -g), p(s, -g, g), p(s, g, -g), p(s, g, g), p(s, g, g), p(f, g, -g), p(s, -g, -g), p(f, -g, g)); } return puntos(l); };
+  const grua = new T.Group(), pluma = new T.Group(), ALTURA = TOPE + 1.9; grua.add(reja(ALTURA, .3, false), pluma); pluma.position.y = ALTURA;
+  const brazo = reja(10, .24, true), contrapeso = reja(3.4, .24, true); contrapeso.rotation.y = Math.PI; pluma.add(brazo, contrapeso, puntos([[0, 1.6, 0], [8, .2, 0], [0, 1.6, 0], [-3.2, .2, 0], [0, 0, 0], [0, 1.6, 0]]));
+  const peso = new T.Mesh(caja, new T.MeshStandardMaterial({color: '#48645d', roughness: .8})); peso.scale.set(1, 1, .8); peso.position.set(-3, -1, 0); const cable = puntos([[0, 0, 0], [0, -1, 0]]), carga = new T.Mesh(caja, peso.material); carga.scale.set(1.1, .3, .7); pluma.add(peso, cable, carga); cable.position.x = carga.position.x = 6.4;
+  grua.position.set(-ANCHO / 2 - 1.9, 0, -2.2); escena.add(grua);
+
+  const tareas = Object.fromEntries(datos.tareas.map(t => [t.id, {color: 0, foco: 0, oculta: 0, partida: t.partida}]));
+  let giro = .5, reloj = 0, vuelta = 0, marcha = 0, rect = null, antes = '', nitidez = Math.min(devicePixelRatio, 2), cuadros = 0, desde = 0;
+  const va = (x, meta, k) => Math.abs(meta - x) < .002 ? meta : x + (meta - x) * k;
+
+  function medir(hueco) {
+    const a = lienzo.getBoundingClientRect(), b = hueco.getBoundingClientRect(); if (!a.width) return; rect = {w: a.width, h: a.height, x: b.left - a.left, y: b.top - a.top, hw: b.width, hh: b.height};
+    r.setPixelRatio(nitidez); r.setSize(a.width, a.height, false); gris.uniforms.uPx.value = nitidez; camara.aspect = a.width / a.height;
+    camara.setViewOffset(a.width, a.height, a.width / 2 - (rect.x + rect.hw / 2), a.height / 2 - (rect.y + rect.hh / 2), a.width, a.height); antes = '';
+  }
+  /** v: {plan, real, nivel} por tarea, foco, frente (0 a 1: la cámara deja de girar y mira de frente), trabaja. Devuelve si hace falta otro cuadro. */
+  function pintar(v, dt, quieto) {
+    if (!rect) return false;
+    const k = quieto ? 1 : 1 - Math.exp(-dt * 5); let mueve = false;
+    for (const [id, t] of Object.entries(tareas)) {
+      const c = va(t.color, v.nivel[id], k), f = va(t.foco, !v.foco ? 0 : v.foco === id ? 1 : -1, k), o = va(t.oculta, v.foco && v.foco !== id && t.partida !== 'obra_gruesa' ? 1 : 0, k);
+      if (c !== t.color || f !== t.foco || o !== t.oculta) mueve = true; Object.assign(t, {color: c, foco: f, oculta: o});
+    }
+    const firma = JSON.stringify([v.plan, v.real]);
+    if (mueve || firma !== antes) {
+      antes = firma; mueve = true;
+      for (const clave of ['concreto', 'redes', 'muro', 'vidrio', 'sombra']) {
+        const {m, piezas, dato} = mallas[clave], espectro = clave === 'sombra';
+        piezas.forEach((p, i) => {
+          const real = limite(v.real[p.tarea] * p.total - p.parte), t = tareas[p.tarea];
+          if (espectro) {
+            const f = limite(v.plan[p.tarea] * p.total - p.parte) * (1 - real) * p.fuerza * (t.foco < 0 ? 1 + t.foco * .85 : 1);
+            const s = f > .01 ? 1 : 0; m.setMatrixAt(i, M.compose(V.set(p.x, p.y, p.z), Q, E.set(p.sx * s, p.sy * s, p.sz * s))); dato.setXY(i, f * .85, f * .13);
+          } else { const s = suave(real) * (1 - t.oculta); m.setMatrixAt(i, M.compose(V.set(p.x, p.y, p.z), Q, E.set(s ? p.sx : 0, p.sy * s, s ? p.sz : 0))); dato.setXY(i, t.color, t.foco); }
+        });
+        m.instanceMatrix.needsUpdate = dato.needsUpdate = true;
+      }
+      r.shadowMap.needsUpdate = true;
+    }
+    const libre = quieto ? 0 : 1 - v.frente; reloj += dt * libre; marcha = quieto ? 0 : va(marcha, v.trabaja ? 1 : 0, 1 - Math.exp(-dt * 2)); vuelta += dt * marcha;
+    const meta = libre ? .42 + Math.sin(reloj * .16) * .2 : .24, g = quieto ? meta : giro + (meta - giro) * (1 - Math.exp(-dt * 1.6)); if (Math.abs(g - giro) > 1e-5 || marcha) mueve = true; giro = g;
+    pluma.rotation.y = .5 + Math.sin(vuelta * .5) * .9; const baja = -1.6 - (1 + Math.sin(vuelta * .9)) * 1.1; cable.scale.y = -baja; carga.position.y = baja - .3;
+    // La distancia sale del espacio libre para el edificio: sirve igual en el proyector y en el teléfono.
+    const tan = Math.tan(camara.fov * Math.PI / 360), alto = (TOPE + 4.4) / (rect.hh / rect.h), ancho = 20 / (rect.hw / rect.h), d = Math.max(alto, ancho) / 2 / tan + FONDO / 2, mira = TOPE / 2 + .9;
+    camara.position.set(Math.sin(giro) * d, mira + d * .13, Math.cos(giro) * d); camara.lookAt(0, mira, 0);
+    if (mueve || quieto) r.render(escena, camara);
+    // Si el equipo no alcanza 40 cuadros por segundo, baja la nitidez.
+    cuadros++; const ya = performance.now(); if (ya - desde > 2500) { if (desde && cuadros / (ya - desde) * 1000 < 40 && nitidez > .8) { nitidez = Math.max(.75, nitidez - .25); r.setPixelRatio(nitidez); gris.uniforms.uPx.value = nitidez; } cuadros = 0; desde = ya; }
+    return mueve;
+  }
+  return {medir, pintar, piezas: () => Object.fromEntries(Object.entries(mallas).map(([k, x]) => [k, x.piezas.length])), info: r.info};
+}
