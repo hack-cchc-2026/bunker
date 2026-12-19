@@ -85,9 +85,9 @@ Parte en modo demostración, sin clave. Para entrar con correo y clave, y que ca
 - No se ha probado en una empresa real.
 
 ## Pruebas
-`python -m unittest` dentro de `api/`, `motor/`, `agentes/`, `modelo/` y `riesgo/`. Las de `api/` y `agentes/` necesitan PostgreSQL y [una base aparte](docs/instalacion.md#correr-las-pruebas).
+`python -m unittest` dentro de `api/`, `motor/`, `agentes/`, `modelo/`, `riesgo/` y `alba/`. Las de `api/` y `agentes/` necesitan PostgreSQL y [una base aparte](docs/instalacion.md#correr-las-pruebas).
 
-`python -m unittest discover -s pruebas`, desde la raíz, recorre la demo completa con su propia base. La corremos antes de cada cambio.
+`python -m unittest discover -s pruebas`, desde la raíz, recorre la demo completa con su propia base. También intenta cruzar de una empresa a otra.
 
 ## Qué existía antes del evento
 Está en [DECLARACION.md](DECLARACION.md).

@@ -165,11 +165,11 @@ Es para usar las consultas directas, sin pantalla. Con `BUNKER_LOGIN=1` no rige.
 Los permisos se explican en [api/README.md](../api/README.md#permisos). Define `BUNKER_LLAVES` igual en las terminales 1 y 2. **La pantalla no envía la llave:** si las activas, deja de funcionar. Para usar la pantalla con personas identificadas, entra con correo y clave.
 
 ## Correr las pruebas
-Usa una base aparte, porque las pruebas escriben en ella.
+Usa una base aparte: las pruebas escriben en ella. **Sin `BUNKER_DB`, escribirían en la base normal de tu usuario.**
 ```bash
 createdb bunker_pruebas
 export BUNKER_DB="dbname=bunker_pruebas"
-for carpeta in api motor agentes modelo riesgo; do (cd $carpeta && python -m unittest); done
+for carpeta in api motor agentes modelo riesgo alba; do (cd $carpeta && python -m unittest); done
 ```
 Cada carpeta termina en `OK`. No llaman a la inteligencia artificial.
 

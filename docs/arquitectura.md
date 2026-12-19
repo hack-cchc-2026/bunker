@@ -70,6 +70,13 @@ Alba es opcional: una capa sobre la pantalla, no un tercer agente de caja. Tiene
 
 **Conversar por voz** (solo con ingreso con clave). Un agente de ElevenLabs oye, entiende y contesta. Para cada cifra llama a una de cinco herramientas: `ver_obras`, `ver_caja`, `simular_atraso`, `ver_opciones` y `mostrar`. Al preguntar por un atraso que deja sin caja, guarda una propuesta pendiente a nombre de la persona, igual que el formulario. No existe una herramienta para aprobar, enviar ni pagar.
 
+| Parte | Qué hace | Qué no puede hacer |
+|---|---|---|
+| ElevenLabs, con el modelo Claude Haiku 5.5 | Oye, entiende, elige la herramienta y contesta | Entrar a la base o a la API. Solo recibe lo que le entrega la herramienta |
+| Herramientas, en el navegador | Piden el dato con la sesión de la persona (`pantalla/alba-herramientas.js`) | Ver otra empresa: la API responde 403 |
+| Motor de caja | Calcula cada cifra y compara las salidas | Conversar |
+| La persona | Aprueba o rechaza con el botón | |
+
 **Seguir a quien habla, o escribirle.** Funciona sin cuenta de ElevenLabs:
 
 1. El navegador pasa la voz a texto.
@@ -147,11 +154,11 @@ La tabla `bunker.acciones` guarda quién, qué, en qué obra, cuándo y si resul
 | Qué | A dónde va | Cómo se evita |
 |---|---|---|
 | Cálculo, lectura del correo y redacción | A ninguna parte, con el modelo local | Es lo que viene configurado |
-| Conversar por voz: el audio, lo que dice la persona y las respuestas con montos, nombres de obras y meses | ElevenLabs y el modelo de lenguaje que usa el agente, también externo | No configurar la cuenta, o no apretar «Conversar con Alba» |
+| Conversar por voz: el audio, lo que dice la persona y las respuestas con montos, nombres de obras y meses | ElevenLabs y el modelo de lenguaje que usa el agente, Claude, también externo | No configurar la cuenta, o no apretar «Conversar con Alba» |
 | Las frases de Alba fuera de la conversación, con montos | ElevenLabs, si hay llave | Usar la voz local |
 | El audio de «Sígueme mientras hablo» y «Hablar» | Google, en Chrome | Escribir en vez de hablar |
 
-La llave de ElevenLabs nunca llega al navegador: el servidor entrega una conexión firmada que vence sola. El agente se configura para no guardar el audio y borrar el texto a los 2 días (`alba/agente-voz.json`). **Hoy solo hay datos inventados.** Con datos reales, cada empresa tendría que aceptarlo antes.
+La llave de ElevenLabs nunca llega al navegador: el servidor entrega una conexión firmada, que hay que usar antes de 15 minutos. El agente se configura para no guardar el audio y borrar el texto a los 2 días (`alba/agente-voz.json`). **Hoy solo hay datos inventados.** Con datos reales, cada empresa tendría que aceptarlo antes.
 
 ## La ley de pago a 30 días
 La [Ley 19.983](https://www.bcn.cl/leychile/navegar?idNorma=233421) cuenta el plazo desde que se recibe la factura. Nuestro plazo parte antes, cuando se presenta el estado de pago. Por eso proponer 45 días significa:
