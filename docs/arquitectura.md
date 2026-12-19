@@ -34,7 +34,7 @@ flowchart LR
 |---|---|---|
 | La caja se calcula con reglas en Python | Una cifra de plata debe poder revisarse y repetirse | Que el modelo calcule o estime |
 | La IA lee y redacta; no calcula ni elige | Al leer un correo, el código comprueba la frase y la fecha. Al redactar, usa casilleros y el código pone los números | Usar la respuesta del modelo sin revisar |
-| Medimos a la IA | `agentes/evaluar.py` corre 33 casos. Así encontramos y corregimos tres fallas de lectura | Confiar en que los ejemplos de la demo bastan |
+| Medimos a la IA | `agentes/evaluar.py` corre 39 casos. Así encontramos y corregimos tres fallas de lectura | Confiar en que los ejemplos de la demo bastan |
 | LangGraph | Un caso queda en pausa días, hasta que alguien responde, y sigue donde quedó | Guardar cada estado a mano |
 | Una sola base, Postgres | Datos, avisos y memoria de los agentes juntos. Un reinicio no pierde casos | Sumar otra base o una cola de mensajes |
 | Dos agentes, Vigía y Consejero | Uno vigila y el otro sigue un caso. Cada uno se prueba por separado | Un agente único con muchas herramientas |

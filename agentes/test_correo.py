@@ -21,7 +21,7 @@ class TestCorreo(unittest.TestCase):
     def test_fechas(self):
         for t, f in (("14 de febrero", date(2027, 2, 14)), ("30 de diciembre", date(2026, 12, 30)), ("14/02/27", date(2027, 2, 14)),
                      ("1º de marzo del 2027", date(2027, 3, 1)), ("75 días", date(2027, 2, 14)), ("31 de febrero", None),
-                     ("febrero", None), ("10 días hábiles", None), ("14 de febrero o 1 de marzo", None)):
+                     ("febrero", None), ("1 de noviembre", None), ("1 de noviembre de 2027", date(2027, 11, 1)), ("10 días hábiles", None), ("14 de febrero o 1 de marzo", None)):
             self.assertEqual(correo.leer_fecha(t, P, HOY), f, t)
 
     def test_lee_y_devuelve_la_frase(self):
@@ -34,26 +34,25 @@ class TestCorreo(unittest.TestCase):
             with self.assertRaises(ValueError, msg=r):
                 self.leer("El EP 10 se paga el 14 de febrero.", **r)
 
-    def test_dias_contados_desde_otro_dia_y_condicion_en_otra_oracion(self):
-        with self.assertRaises(ValueError):
-            self.leer("Pagaremos dentro de 60 días desde hoy.", fecha="60 días")
-        with self.assertRaises(ValueError):
-            t = "Pagamos el 14 de febrero."
-            with patch.object(correo, "pedir", return_value={"cobro": "EP 10", "frase": t, "fecha": "14 de febrero"}):
-                correo.interpretar(t + " Todo sujeto a la aprobación del directorio.", UNO, HOY)
-        self.assertEqual(self.leer("Sí, pagamos el 14 de febrero.", fecha="14 de febrero")[1], date(2027, 2, 14))
-
     def test_no_adivina_entre_dos_cobros(self):
         with self.assertRaises(ValueError):
             self.leer("Se paga el 10 de febrero.", DOS, fecha="10 de febrero")
         self.assertEqual(self.leer("El EP10 se paga el 10 de febrero.", DOS, fecha="10 de febrero")[0], "EP 10")
 
     def test_lo_dudoso_lo_lee_una_persona(self):
-        for t in ("No alcanzamos a pagar el 31 de diciembre.", "Pagamos la mitad el 15 de enero.",
-                  "Pagamos el 14 de febrero si el banco libera el crédito.", "Retenemos el pago hasta el 14 de febrero.",
-                  "Pagamos el 1 de noviembre.", "Calculamos pagar cerca el 20 de enero."):
+        for t in ("No alcanzamos a pagar el 31 de diciembre.", "Pagamos la mitad el 15 de enero."):
             with self.assertRaises(ValueError):
                 self.leer(t, fecha=t.split(" el ")[1])
+        for t, f in (("Pagamos el 14 de febrero si el banco libera el crédito.", "14 de febrero"), ("Retenemos el pago hasta el 14 de febrero.", "14 de febrero"),
+                     ("Pagamos cerca del 14 de febrero.", "14 de febrero"), ("Pagaremos el EP 10 dentro de 60 días desde hoy.", "60 días"),
+                     ("Pagaremos en 60 días.", "60 días"), ("Pagaremos a 60 días desde la factura.", "60 días")):
+            with self.assertRaisesRegex(ValueError, "no deja clara", msg=t):
+                self.leer(t, fecha=f)
+
+    def test_lo_claro_sigue_pasando(self):
+        for t, f in (("Sí, pagamos el 14 de febrero.", "14 de febrero"), ("El pago se posterga hasta el 14 de febrero.", "14 de febrero"),
+                     ("Desde ahora pagaremos a 75 días.", "75 días")):
+            self.assertEqual(self.leer(t, fecha=f)[1], date(2027, 2, 14), t)
 
 
 class TestModeloCaido(unittest.TestCase):

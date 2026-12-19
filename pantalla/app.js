@@ -188,13 +188,15 @@ $('#guardar').onsubmit = async ev => {
   const motivo = [rechazadas.length && `Propuestas rechazadas: ${rechazadas.join(', ')}.`, nota].filter(Boolean).join(' ');
   const editado = Object.keys(distintas).length > 0;
   b.disabled = true; b.textContent = 'Guardando… puede tardar 20 segundos'; $('#tarjetas').inert = true; $('#error').hidden = true;
+  let aviso;
   try {
-    const aviso = await pedir(`${OBRA}/cierre`, {reales: REALES, decisiones: propuestas});
+    aviso = await pedir(`${OBRA}/cierre`, {mes: MES, reales: REALES, decisiones: propuestas});
     await pedir(`/cierres/${aviso.id}/decidir`, {estado: editado ? 'editado' : 'aprobado', persona, motivo: motivo || null, ...(editado && {decisiones: distintas})});
     await cargar();
   } catch (e) {
     // Si la respuesta se perdió, el cierre pudo quedar guardado: se comprueba antes de ofrecer reintentar.
-    await cargar(true).catch(() => {});
+    const cerrado = await cargar(true).catch(() => null);
+    if (cerrado && cerrado.id !== aviso?.id) { $('#error').hidden = false; $('#error').textContent = `${cerrado.decidido_por} ya cerró este mes. Lo que decidiste tú no se guardó.`; scrollTo(0, 0); }
     if (obra.mes_actual < MES) { $('#error').hidden = false; $('#error').textContent = `No se guardó el cierre: ${e.message}. Puedes intentarlo de nuevo.`; scrollTo(0, 0); }
   } finally { b.textContent = 'Guardar el cierre'; $('#tarjetas').inert = false; pintarGuardar(); }
 };
@@ -231,11 +233,12 @@ function ver() {
   scrollTo(0, 0);
 }
 
-// soloEstado: mira si el mes ya se cerró, sin borrar lo que la persona lleva decidido.
+// soloEstado: mira si el mes ya se cerró, sin borrar lo que la persona lleva decidido. Devuelve el cierre guardado, si hay.
 async function cargar(soloEstado) {
+  let c;
   obra = await pedir(OBRA);
   if (obra.mes_actual >= MES) {
-    const c = (await pedir(`${OBRA}/cierres`)).find(x => x.propuesta.mes === MES && x.propuesta.aplicado);
+    c = (await pedir(`${OBRA}/cierres`)).find(x => x.propuesta.mes === MES && x.propuesta.aplicado);
     if (!c) throw new Error('el mes está cerrado, pero no encontré quién lo decidió');
     pintarCerrado(c);
   } else if (!soloEstado) {
@@ -248,6 +251,7 @@ async function cargar(soloEstado) {
     pintarAviso(conCobro); pintarResumen(); pintarGrafico(); pintarTarjetas(); pintarRegistro(); pintarGuardar();
   }
   ver();
+  return c;
 }
 addEventListener('hashchange', () => obra && ver());
 cargar().catch(falla);

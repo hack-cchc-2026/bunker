@@ -15,7 +15,7 @@ Todo se escribió durante el evento. **Los datos de ejemplo son inventados**; la
 | `POST /proyectos/{id}/diagnostico` | Cuándo falta caja, cuánto y por qué, según los riesgos de hoy (`motor/falta_caja.py`). No guarda |
 | `GET /proyectos/{id}/escenarios` | Caja normal, mala y muy mala, y cuánto pesa cada riesgo. Son supuestos |
 | `POST /proyectos/{id}/cierre/simular` | Cierre del mes siguiente: cambios, preguntas, antes y después. **No guarda** |
-| `POST /proyectos/{id}/cierre` | Igual, pero lo deja **pendiente** de aprobación. La proyección no cambia |
+| `POST /proyectos/{id}/cierre` | Igual, pero lo deja **pendiente** de aprobación. La proyección no cambia. Pide `mes`: si otra persona ya lo cerró, responde 409 |
 | `POST /cierres/{aviso}/decidir` | Aprueba, edita o rechaza. Al aprobar o editar, guarda el mes y el Vigía revisa la obra de nuevo |
 | `GET /proyectos/{id}/cierres` | Historial: qué se propuso, quién decidió, cuándo y por qué |
 | `POST /proyectos/{id}/ventas/simular` | Antes y después de cambiar `precio_pct`, `velocidad_pct` y `tasa_puntos` |

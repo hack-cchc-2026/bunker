@@ -37,10 +37,16 @@ def _mensaje(r):
     return f"Cierre del mes {r['mes']}: {len(r['cambios'])} partidas con diferencias, {dudas} por confirmar. {caja}"
 
 
-def proponer(proyecto, reales, decisiones=None, persona=None):
-    """Deja el cierre pendiente de aprobación. Si ya había uno pendiente, lo reemplaza."""
+def proponer(proyecto, reales, decisiones=None, persona=None, mes=None):
+    """Deja el cierre pendiente de aprobación. Si ya había uno pendiente, lo reemplaza.
+
+    mes: el que la persona cree estar cerrando. Si otra ya lo cerró, se rechaza en vez de cerrar el siguiente.
+    """
     with datos.conectar() as con:
         p = _bloquear(con, proyecto)
+        if mes is not None and mes != p["mes_actual"] + 1:
+            raise Conflicto(f"El mes {mes} ya está cerrado. Recarga para ver quién lo cerró" if mes <= p["mes_actual"]
+                            else f"Antes del mes {mes} hay que cerrar el {p['mes_actual'] + 1}")
         r = cierre.cerrar_mes(p, reales, decisiones)
         propuesta = _plano({
             "agente": "cierre", "mes": r["mes"], "reales": reales, "decisiones": decisiones or {},
