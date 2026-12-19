@@ -34,7 +34,8 @@ def revisar(datos):
     return [Hallazgo(
         id="caja/falta", causa="caja", partida="estados_de_pago", fecha=datos["fecha"], fecha_impacto=m["cruza_en"],
         titulo=f"Faltará caja: en el peor mes faltan {pesos(falta)}", impacto_clp=falta, severidad=severidad_por_monto(falta),
-        evidencia=[Evidencia(tipo="documento", ref="caja/pago/dias_avisados", valor=pago["dias_avisados"])],
+        evidencia=[Evidencia(tipo="documento", ref="caja/pago/dias_avisados", valor=pago["dias_avisados"], fecha=pago["fecha_aviso"])],
         accion_recomendada=accion, decide="Gerente de finanzas", confianza=0.9,
-        efecto_caja=EfectoCaja(),  # ya está en la proyección: sumarlo otra vez sería contarlo dos veces
+        deriva_por=["pago"],
+        efecto_caja=EfectoCaja(costo_clp=0, dias_atraso_min=0, dias_atraso_max=0),  # ya está en la proyección: sumarlo otra vez sería contarlo dos veces
     )]

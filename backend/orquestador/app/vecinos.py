@@ -20,6 +20,11 @@ class Vecinos:
         return [a["nombre"] for a in CATALOGO if os.environ.get(a["url"])]
 
     @staticmethod
+    def deriva_siempre():
+        """Temas que siempre decide una persona. Está aquí para no depender de que el agente lo declare."""
+        return {a["nombre"] for a in CATALOGO if a["deriva_siempre"]}
+
+    @staticmethod
     def sin_conectar():
         return [a["nombre"] for a in CATALOGO if not os.environ.get(a["url"])]
 
@@ -46,13 +51,15 @@ class Vecinos:
 
     def _agente(self, nombre, ruta, **mas):
         a = next(x for x in CATALOGO if x["nombre"] == nombre)
+        if a["url"] not in os.environ:
+            raise FallaVecino(f"agente {nombre}", "no está conectado")
         with self._permiso(nombre) as (run_id, permiso):
             return run_id, llamar("POST", os.environ[a["url"]] + ruta, f"agente {nombre}", cuerpo=self._cuerpo(run_id, **mas),
                                   llave=os.environ[a["llave"]], permiso=permiso)
 
-    def correr(self, nombre, desde, disparador):
+    def correr(self, nombre, disparador):
         """Una salida que no cumple el contrato se rechaza entera: no se corrige sola."""
-        run_id, r = self._agente(nombre, "/run", desde=desde, disparador=disparador)
+        run_id, r = self._agente(nombre, "/run", disparador=disparador)
         try:
             s = Salida.model_validate(r)
         except ValidationError:
@@ -61,14 +68,14 @@ class Vecinos:
             raise FallaVecino(f"agente {nombre}", "respondió por otra corrida")
         return s
 
-    def proyectar(self, efecto):
-        return self._agente("caja", "/v1/proyectar", efecto=efecto)[1]
+    def proyectar(self, costo_clp=0, dias_atraso=0):
+        return self._agente("caja", "/v1/proyectar", costo_clp=costo_clp, dias_atraso=dias_atraso)[1]
 
     def contrastar(self, hallazgo):
         with self._permiso("supervisor") as (run_id, permiso):
             r = llamar("POST", os.environ["BUNKER_SUPERVISOR_URL"] + "/v1/contrastar", "supervisor", permiso=permiso,
                        llave=os.environ["BUNKER_SUPERVISOR_LLAVE"],
-                       cuerpo={"run_id": run_id, "hallazgo_id": hallazgo.id, "evidencia": [e.model_dump() for e in hallazgo.evidencia]})
+                       cuerpo={"run_id": run_id, "hallazgo_id": hallazgo.id, "evidencia": [e.model_dump(mode="json") for e in hallazgo.evidencia]})
         try:
             v = Veredicto.model_validate(r)
         except ValidationError:
@@ -76,6 +83,11 @@ class Vecinos:
         if v.hallazgo_id != hallazgo.id:
             raise FallaVecino("supervisor", "respondió por otro hallazgo")
         return v
+
+    def cerrar(self, vigentes, revisados):
+        return llamar("POST", os.environ["BUNKER_NOTIFICACIONES_URL"] + "/v1/avisos/cerrar", "notificaciones",
+                      llave=os.environ["BUNKER_NOTIFICACIONES_LLAVE"],
+                      cuerpo={"tenant_id": self.tenant, "obra_id": self.obra, "vigentes": vigentes, "revisados": revisados})["cerrados"]
 
     def avisar(self, aviso):
         return llamar("POST", os.environ["BUNKER_NOTIFICACIONES_URL"] + "/v1/avisos", "notificaciones",

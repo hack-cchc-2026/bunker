@@ -1,4 +1,3 @@
-from datetime import datetime
 from typing import Literal
 
 from bunker_shared.agente import crear
@@ -16,7 +15,6 @@ app = crear("orquestador")
 class Pedido(Base):
     """No trae la empresa: sale de la llave de quien llama."""
     obra_id: str
-    desde: datetime | None = None
     disparador: Literal["diario", "documento_nuevo"] = "diario"
 
 
@@ -27,4 +25,4 @@ def revisar(pedido: Pedido, tenant: str = Depends(empresa)):
         vecinos.existe()
     except FallaVecino as e:
         raise HTTPException(404 if e.codigo == 404 else 502, "No existe esa obra" if e.codigo == 404 else str(e)) from None
-    return revisar_obra(vecinos, pedido.desde and pedido.desde.isoformat(), pedido.disparador)
+    return revisar_obra(vecinos, pedido.disparador)

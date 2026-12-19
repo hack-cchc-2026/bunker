@@ -1,6 +1,6 @@
 [
-  {"nombre": "caja", "url": "BUNKER_CAJA_URL", "llave": "BUNKER_CAJA_LLAVE"},
-  {"nombre": "materiales", "url": "BUNKER_MATERIALES_URL", "llave": "BUNKER_MATERIALES_LLAVE"},
-  {"nombre": "contratos", "url": "BUNKER_CONTRATOS_URL", "llave": "BUNKER_CONTRATOS_LLAVE"},
-  {"nombre": "planificacion", "url": "BUNKER_PLANIFICACION_URL", "llave": "BUNKER_PLANIFICACION_LLAVE"}
+  {"nombre": "caja", "url": "BUNKER_CAJA_URL", "llave": "BUNKER_CAJA_LLAVE", "deriva_siempre": true},
+  {"nombre": "materiales", "url": "BUNKER_MATERIALES_URL", "llave": "BUNKER_MATERIALES_LLAVE", "deriva_siempre": false},
+  {"nombre": "contratos", "url": "BUNKER_CONTRATOS_URL", "llave": "BUNKER_CONTRATOS_LLAVE", "deriva_siempre": true},
+  {"nombre": "planificacion", "url": "BUNKER_PLANIFICACION_URL", "llave": "BUNKER_PLANIFICACION_LLAVE", "deriva_siempre": false}
 ]

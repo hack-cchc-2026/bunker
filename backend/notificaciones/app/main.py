@@ -28,6 +28,18 @@ def guardar(aviso: Aviso, _=Depends(solo("orquestador"))):
     return {"estado": bandeja.guardar(aviso)}
 
 
+class Cierre(Base):
+    tenant_id: str
+    obra_id: str
+    vigentes: list[str]
+    revisados: list[str]
+
+
+@app.post("/v1/avisos/cerrar")
+def cerrar(c: Cierre, _=Depends(solo("orquestador"))):
+    return {"cerrados": bandeja.cerrar(c.tenant_id, c.obra_id, c.vigentes, c.revisados)}
+
+
 @app.get("/v1/avisos")
 def listar(tenant: str = Depends(empresa)):
     return [{**a, "canal_previsto": CANAL[a["severidad"]][0], "plazo": CANAL[a["severidad"]][1], "enviado": False} for a in bandeja.listar(tenant)]

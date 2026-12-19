@@ -15,8 +15,8 @@ CABECERAS = {"X-Bunker-Llave": SECRETO, "Authorization": "Bearer p"}
 
 
 def hallazgo(**cambios):
-    return Hallazgo(**{"id": "x/1", "causa": "ejemplo", "partida": "p", "fecha": "2026-12-19", "titulo": "t", "severidad": "baja",
-                       "evidencia": [Evidencia(tipo="fila", ref="x/1", valor=1)], "accion_recomendada": "a", "decide": "Jefe", "confianza": 1, **cambios})
+    return Hallazgo(**{"id": "ejemplo/1", "causa": "ejemplo", "partida": "p", "fecha": "2026-12-19", "titulo": "t", "severidad": "baja",
+                       "evidencia": [Evidencia(tipo="fila", ref="ejemplo/1", valor=1, fecha="2026-12-18")], "accion_recomendada": "a", "decide": "Jefe de obra", "confianza": 1, **cambios})
 
 
 class Contrato(unittest.TestCase):
@@ -27,6 +27,17 @@ class Contrato(unittest.TestCase):
     def test_cada_agente_opina_de_su_tema(self):
         with self.assertRaises(ValidationError):
             Salida(agente="otro", run_id="r", estado="ok", hallazgos=[hallazgo()])
+
+    def test_no_saber_no_es_cero(self):
+        self.assertIsNone(hallazgo().efecto_caja.costo_clp)
+
+    def test_solo_cargos_conocidos(self):
+        with self.assertRaises(ValidationError):
+            hallazgo(decide="cualquiera@afuera.cl")
+
+    def test_el_id_lleva_el_agente(self):
+        with self.assertRaises(ValidationError):
+            Salida(agente="ejemplo", run_id="r", estado="ok", hallazgos=[hallazgo(id="otro/1")])
 
     def test_no_se_repite_un_id(self):
         with self.assertRaises(ValidationError):
@@ -42,6 +53,8 @@ class Contrato(unittest.TestCase):
     def test_rango_de_dias_y_numeros_raros(self):
         with self.assertRaises(ValidationError):
             EfectoCaja(dias_atraso_min=5, dias_atraso_max=2)
+        with self.assertRaises(ValidationError):
+            EfectoCaja(dias_atraso_max=2)
         with self.assertRaises(ValidationError):
             hallazgo(confianza=float("nan"))
 

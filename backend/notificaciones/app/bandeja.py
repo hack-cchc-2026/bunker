@@ -32,13 +32,23 @@ class Bandeja:
         donde, nuevo = (a.tenant_id, a.obra_id, a.clave), tuple(getattr(a, c) for c in CAMPOS)
         with self._candado, self._con:
             fila = self._con.execute("select * from avisos where (tenant_id, obra_id, clave) = (?,?,?)", donde).fetchone()
-            if fila and tuple(fila[c] for c in CAMPOS) == nuevo:
+            if fila and fila["estado"] != "resuelto" and tuple(fila[c] for c in CAMPOS) == nuevo:
                 return "sin_cambios"
             estado = "por_decidir" if a.requiere_decision else "borrador"
             self._con.execute("insert or replace into avisos values (?,?,?,?,?,?,?,?,?,?)",
                               (*donde, *nuevo, estado, datetime.now(timezone.utc).isoformat()))
             self._anotar(donde, "actualizado" if fila else "creado")
             return "actualizado" if fila else "creado"
+
+    def cerrar(self, tenant, obra, vigentes, revisados):
+        """Marca resuelto lo que ya no aparece, solo de los agentes que sí revisaron. La clave parte con el agente."""
+        with self._candado, self._con:
+            filas = self._con.execute("select clave from avisos where (tenant_id, obra_id) = (?,?) and estado <> 'resuelto'", (tenant, obra)).fetchall()
+            fuera = [f["clave"] for f in filas if f["clave"] not in vigentes and f["clave"].split("/")[0] in revisados]
+            for clave in fuera:
+                self._con.execute("update avisos set estado = 'resuelto' where (tenant_id, obra_id, clave) = (?,?,?)", (tenant, obra, clave))
+                self._anotar((tenant, obra, clave), "resuelto")
+        return fuera
 
     def listar(self, tenant):
         with self._candado:
