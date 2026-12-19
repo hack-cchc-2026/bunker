@@ -141,6 +141,12 @@ class Obra(unittest.TestCase):
         expect(self.pg.locator("#frase")).to_have_text(f'Pagará a {p["avisado_dias"]} días, no a {p["pactado_dias"]}')
         self.assertEqual(self.pg.evaluate("window.obra3d.vista().flujo"), 0)
 
+    def test_no_ofrece_rescatar_antes_del_aviso(self):
+        self.abrir("?segundo=1")
+        self.assertFalse(self.pg.locator("#rescatar").is_visible())
+        self.abrir("?momento=sin-actuar")
+        self.assertTrue(self.pg.locator("#rescatar").is_visible())
+
     def test_la_apertura_para_donde_mas_se_separan_el_plan_y_lo_real(self):
         self.abrir("?momento=sin-actuar")
         pisos = {t["id"]: t["pisos"][1] - t["pisos"][0] + 1 for t in DATOS["tareas"]}
