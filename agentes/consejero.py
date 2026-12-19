@@ -85,14 +85,14 @@ def _huellas(con, proyecto, contratista):
 
 
 def vigente(con, a):
-    """False si la caja cambió desde la propuesta. None si el aviso no es un consejo abierto."""
+    """False si la caja cambió desde la propuesta. None si no es un consejo abierto o rechazado: rechazar no quita el atraso."""
     pr = a["propuesta"] or {}
-    if pr.get("agente") != "consejero" or pr["seguimiento"] not in ("espera_decision", "espera_respuesta"):
+    if pr.get("agente") != "consejero" or pr["seguimiento"] not in ("espera_decision", "espera_respuesta", "cerrado"):
         return None
-    return _huellas(con, a["proyecto"], pr.get("contratista")) == pr["huella"]
+    return _huellas(con, a["proyecto"], pr.get("contratista")) == pr.get("huella")
 
 
-def _bloquear(con, proyecto):
+def bloquear(con, proyecto):
     """Un solo paso a la vez por obra: pedir, decidir o responder. Dura hasta cerrar la conexión."""
     con.execute("select pg_advisory_xact_lock(hashtext(%s))", (f"{proyecto}:consejero",))
 
@@ -104,6 +104,13 @@ def _cerrar_vigentes(con, proyecto):
                 "where proyecto = %s and estado = 'pendiente' and propuesta->>'agente' = 'consejero'", (proyecto,))
     con.execute("update bunker.avisos set propuesta = propuesta || '{\"seguimiento\": \"reemplazado\"}' where proyecto = %s "
                 "and propuesta->>'agente' = 'consejero' and propuesta->>'seguimiento' = 'espera_respuesta'", (proyecto,))
+
+
+def cerrar_todo(con, proyecto):
+    """La caja alcanza: lo propuesto ya no hace falta. Lo rechazado conserva quién, cuándo y por qué, pero deja de alertar."""
+    _cerrar_vigentes(con, proyecto)
+    con.execute("update bunker.avisos set propuesta = propuesta || '{\"seguimiento\": \"reemplazado\"}' where proyecto = %s "
+                "and propuesta->>'agente' = 'consejero' and propuesta->>'seguimiento' = 'cerrado'", (proyecto,))
 
 
 def _cobros(p):
@@ -307,7 +314,7 @@ def aconsejar(grafo, proyecto, dias_pago, dias_pactados=None, contratista=None, 
     `visto` es el caso que la persona tiene en pantalla: así una pestaña vieja no anula un acuerdo que no muestra.
     """
     with datos.conectar() as con:
-        _bloquear(con, proyecto)
+        bloquear(con, proyecto)
         if visto is not None:
             a = con.execute("select concat(id, ' ', propuesta->>'seguimiento') as caso from bunker.avisos where proyecto = %s "
                             "and propuesta->>'agente' = 'consejero' order by id desc limit 1", (proyecto,)).fetchone()
@@ -326,7 +333,14 @@ def aconsejar(grafo, proyecto, dias_pago, dias_pactados=None, contratista=None, 
                           "origen": origen, "pedido_por": pedido_por, "descartadas": [], "evento": {"dias_pago": dias_pago, "dias_pactados": int(dias_pactados or vigente)}},
                          {"configurable": {"thread_id": hilo}})
         if e["resultado"] == "sin_problema":
-            _cerrar_vigentes(con, proyecto)  # con el plazo nuevo, lo que se había propuesto ya no hace falta
+            # Si un cobro sigue anunciado para más tarde, esto fue solo una pregunta: la alerta se queda.
+            u = con.execute("select propuesta->>'seguimiento' as paso from bunker.avisos where proyecto = %s "
+                            "and propuesta->>'agente' = 'consejero' order by id desc limit 1", (proyecto,)).fetchone()
+            if u and u["paso"] in ("cerrado", "espera_decision") and con.execute(
+                    "select 1 from bunker.cobros where proyecto = %s and pagado is null and pago_anunciado - presentado > %s limit 1",
+                    (proyecto, dias_pago)).fetchone():
+                return {"proyecto": proyecto, "resultado": "sin_problema", "aviso": None, "recomendada": None, "sigue_anunciado": True}
+            cerrar_todo(con, proyecto)
     return {"proyecto": proyecto, "resultado": e["resultado"], "aviso": e.get("aviso"),
             "recomendada": e["opcion"] if e["resultado"] == "pendiente" else None}
 
@@ -352,7 +366,7 @@ def _retomar(grafo, aviso, clave, valor, exige_vigente):
         a = con.execute("select proyecto, propuesta from bunker.avisos where id = %s", (aviso,)).fetchone()
         if not a or (a["propuesta"] or {}).get("agente") != "consejero":
             raise LookupError(f"No existe el consejo {aviso}")
-        _bloquear(con, a["proyecto"])
+        bloquear(con, a["proyecto"])
         a = con.execute("select proyecto, estado, propuesta from bunker.avisos where id = %s", (aviso,)).fetchone()
         pr = a["propuesta"]
         cfg = {"configurable": {"thread_id": pr["hilo"]}}
