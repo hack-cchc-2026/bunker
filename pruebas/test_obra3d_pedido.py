@@ -1,4 +1,5 @@
 """Las reglas que entienden «Describe tu obra», sin navegador. Necesita Node."""
+import importlib.util
 import json
 import shutil
 import subprocess
@@ -105,13 +106,29 @@ class Pedido(unittest.TestCase):
         with tempfile.TemporaryDirectory() as carpeta:
             modulo = Path(carpeta) / "pedido.mjs"
             shutil.copy(MODULO, modulo)
-            guion = f"import {{entender, GRILLA, DE_GRILLA, OTRAS}} from {json.dumps(modulo.as_uri())}; const f = JSON.parse(process.argv[1]); console.log(JSON.stringify({{r: f.map(entender), GRILLA, DE_GRILLA, OTRAS}}))"
+            guion = f"import {{entender, GRILLA, DE_GRILLA, OTRAS, REGLA, USO, NOMBRES, OBRA_DE, EJEMPLOS}} from {json.dumps(modulo.as_uri())}; const f = JSON.parse(process.argv[1]); console.log(JSON.stringify({{r: f.map(entender), GRILLA, DE_GRILLA, OTRAS, tablas: [REGLA, USO, NOMBRES, OBRA_DE, EJEMPLOS]}}))"
             return json.loads(subprocess.run(["node", "--input-type=module", "-e", guion, "--", json.dumps(frases)], capture_output=True, text=True, check=True).stdout)
 
     def test_toda_frase_abre_una_obra_y_dice_que_aproximo(self):
         for (frase, obra, dias, avisa), r in zip(FRASES, self.entender([x[0] for x in FRASES])["r"]):
             with self.subTest(frase=frase[:80]):
                 self.assertEqual((r["proyecto"], r["dias"], " ".join(r["avisos"])), (obra, str(dias), avisa))
+
+    def test_abre_el_ejemplo_propio_solo_si_lo_piden(self):
+        """Las mismas frases que se prueban en Alba: backend/asistente/tests/test_simular.py."""
+        frases = json.loads((RAIZ / "pruebas/frases-obras.json").read_text(encoding="utf-8"))
+        for x, r in zip(frases, self.entender([x["frase"] for x in frases])["r"], strict=True):
+            with self.subTest(frase=x["frase"]):
+                avisa = " ".join(r["avisos"])
+                self.assertEqual(r["proyecto"], x["obra"] or "edificio-10")
+                self.assertEqual(("No simulo es" in avisa and "Te muestro un ejemplo inventado: un " in avisa, NO_HAY in avisa), (x["que"] == "ese", x["que"] == "nada"))
+                self.assertEqual(f"Dejé fuera {x.get('fuera')}." in avisa, "fuera" in x)
+
+    def test_alba_y_el_3d_usan_la_misma_regla(self):
+        spec = importlib.util.spec_from_file_location("propias", RAIZ / "backend/asistente/app/propias.py")
+        propias = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(propias)
+        self.assertEqual(self.entender([])["tablas"], [propias.REGLA, propias.USO, propias.NOMBRES, propias.OBRA_DE, propias.EJEMPLOS])
 
     def test_numeros_en_palabras_hasta_veinte(self):
         for frase in ("edificio de {} pisos a 60 días", "{} casas a 60 días"):

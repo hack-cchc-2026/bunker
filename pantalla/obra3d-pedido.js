@@ -18,9 +18,46 @@ export const OTRAS = {
 };
 /** Las que vienen con los tres plazos en un archivo, con su nombre. */
 export const DE_GRILLA = Object.fromEntries([...Object.entries(GRILLA).flatMap(([tipo, g]) => Object.entries(g.obras).filter(([n, k]) => k === `${tipo}-${n}`).map(([n, k]) => [k, tipo === 'edificio' ? `Edificio de ${n} pisos` : `Conjunto de ${n} casas`])), ...Object.entries(OTRAS).map(([k, x]) => [k, x.nombre])]);
-// Qué palabra abre cada una. Con un segundo valor no es lo mismo: se muestra como lo más parecido y se avisa.
-const CON_MODELO = {puente: ['puente'], puentes: ['puente'], pasarela: ['puente', 'pasarela'], viaducto: ['puente', 'viaducto'], hospital: ['hospital'], hospitales: ['hospital'], clinica: ['hospital'], clinicas: ['hospital'], consultorio: ['hospital', 'consultorio'], cesfam: ['hospital', 'consultorio'],
-  colegio: ['colegio'], colegios: ['colegio'], escuela: ['colegio'], escuelas: ['colegio'], liceo: ['colegio'], liceos: ['colegio'], jardin: ['colegio', 'jardín infantil'], galpon: ['galpon'], galpones: ['galpon'], bodega: ['galpon', 'bodega'], bodegas: ['galpon', 'bodega'], fabrica: ['galpon', 'fábrica'], industria: ['galpon', 'industria']};
+// Las que se parecen a una de esas, pero no son lo mismo: se muestra y se avisa.
+const SE_PARECE = ['pasarela', 'viaducto', 'consultorio', 'cesfam', 'jardin', 'bodega', 'fabrica', 'industria'];
+// Cuándo una frase pide el ejemplo propio de un puente, un hospital, un colegio o un galpón. Lista cerrada: antes y después de la palabra solo cabe lo que está aquí.
+// Es la misma regla de Alba (backend/asistente/app/propias.py): las pruebas comparan las dos tablas y les pasan las mismas frases.
+export const REGLA = {
+  palabra: String.raw`\b(puentes?|hospital(?:es)?|clinicas?|colegios?|escuelas?|liceos?|galpon(?:es)?|pasarelas?|viaductos?|consultorios?|cesfam|jardin(?:es)? infantil(?:es)?|jardin|bodegas?|fabricas?|industrias?)\b`,
+  antes: String.raw`^(?:(?:(?:(?:y|si|que|pero|cuando|con|el|la|me|nos|se|cliente|mandante|inmobiliaria|pag[a-z]*|cobr[a-z]*|demor[a-z]*|atras[a-z]*|tard[a-z]*|plazo|de) )*(?:al contado|de inmediato|(?:(?:a|en|de) )?(?:\d+|cero|un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieci[a-z]+|veint[a-z]+|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|ciento|[a-z]+cientos|quinientos|setecientos|novecientos|mil|millon|millones)(?: (?:y )?(?:\d+|cero|un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieci[a-z]+|veint[a-z]+|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|ciento|[a-z]+cientos|quinientos|setecientos|novecientos|mil|millon|millones))* (?:dias?|semanas?|mes(?:es)?)(?: y medio)?(?: (?:de pago|plazo|en pag[a-z]+))?)|en (?:3|tres) d|por favor|(?:edificio|torre) (?:de|para)|(?:\d+|cero|un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieci[a-z]+|veint[a-z]+|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|ciento|[a-z]+cientos|quinientos|setecientos|novecientos|mil|millon|millones)(?: (?:y )?(?:\d+|cero|un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieci[a-z]+|veint[a-z]+|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|ciento|[a-z]+cientos|quinientos|setecientos|novecientos|mil|millon|millones))*|y|o|ahora|mejor|pero|entonces|alba|oye|hola|bueno|ok|con|para|en|de|a|si|me|nos|se|es|son|sea|fuera|fueran|fuese|como|que|tal|pasa|pasaria|ve|ven|veria|verian|seria|serian|queda|quedaria|quedarian|quiero|quisiera|queremos|necesito|necesitamos|ver|veamos|hacer|hago|hacemos|hiciera|hicieramos|haz|hazme|haznos|tuviera|prob[a-z]+|prueb[a-z]+|simul[a-z]+|muestr[a-z]+|mostr[a-z]+|dibuj[a-z]+|imagin[a-z]+|constru[a-z]+|pued[a-z]+|podemos|podrias|dejame|dejanos|vamos|funciona|sirve|resulta|ejemplo|proyecto|obra|unos|unas|otro|otra|el|la|los|las|nuev[oa]s?|gran|grande|pequen[oa]s?|modern[oa]s?|tambien) )*$`,
+  despues: String.raw`^(?: (?:(?:(?:y|si|que|pero|cuando|con|el|la|me|nos|se|cliente|mandante|inmobiliaria|pag[a-z]*|cobr[a-z]*|demor[a-z]*|atras[a-z]*|tard[a-z]*|plazo|de) )*(?:al contado|de inmediato|(?:(?:a|en|de) )?(?:\d+|cero|un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieci[a-z]+|veint[a-z]+|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|ciento|[a-z]+cientos|quinientos|setecientos|novecientos|mil|millon|millones)(?: (?:y )?(?:\d+|cero|un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieci[a-z]+|veint[a-z]+|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|ciento|[a-z]+cientos|quinientos|setecientos|novecientos|mil|millon|millones))* (?:dias?|semanas?|mes(?:es)?)(?: y medio)?(?: (?:de pago|plazo|en pag[a-z]+))?)|en (?:3|tres) d|a (?:\d+|cero|un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieci[a-z]+|veint[a-z]+|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|ciento|[a-z]+cientos|quinientos|setecientos|novecientos|mil|millon|millones)(?: (?:y )?(?:\d+|cero|un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieci[a-z]+|veint[a-z]+|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|ciento|[a-z]+cientos|quinientos|setecientos|novecientos|mil|millon|millones))*$|(?:(?:de|con|y) )?(?:\d+|cero|un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieci[a-z]+|veint[a-z]+|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|ciento|[a-z]+cientos|quinientos|setecientos|novecientos|mil|millon|millones)(?: (?:y )?(?:\d+|cero|un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieci[a-z]+|veint[a-z]+|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|ciento|[a-z]+cientos|quinientos|setecientos|novecientos|mil|millon|millones))* (?:metros?(?: cuadrados)?|mts?2?|m2?|pisos?|niveles|nivel|plantas?|tramos?|kilometros?|km|salas?|camas?|alumnos|pabellones)(?: (?:de )?(?:largo|ancho|construidos))?|(?:(?:que|y|con|un|por|de|cuesta|vale|costo|presupuesto|valor) )*(?:\d+|cero|un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieci[a-z]+|veint[a-z]+|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|ciento|[a-z]+cientos|quinientos|setecientos|novecientos|mil|millon|millones)(?: (?:y )?(?:\d+|cero|un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieci[a-z]+|veint[a-z]+|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|ciento|[a-z]+cientos|quinientos|setecientos|novecientos|mil|millon|millones))* (?:uf|pesos|dolares|millones)(?: de (?:pesos|dolares))?|por favor|gracias|alba|ahora|tambien|entonces|nuev[oa]s?|pequen[oa]s?|chic[oa]s?|grandes?|modern[oa]s?|como (?:seria|quedaria|se veria)|USO))*$`,
+  nada_antes: String.raw`\b(?:credito|prestamo|linea|financiamiento|feriado|dia|calle|avenida|pasaje|sector|comuna|contrato|correo|factura|boleta)s?(?: (?:de|del|al|a|el|la|las|los|un|una))* $`,
+  nada_despues: String.raw`^ (?:alto|grua|termico|financier[oa]|(?:de )?(?:financiamiento|plata|caja|credito|ingenieros|arquitectos|constructores|abogados|profesores)|(?:con|entre) (?:el|la|mi|un|una) (?:banco|inmobiliaria|cliente|mandante|factoring))\b`,
+  vecino: String.raw`\b(?:frente|al lado|cerca|junto|detras)(?: (?:a|al|de|del))+(?: (?:un|una|el|la|los|las))? [a-z]+`,
+  otra: String.raw`\b(edificio|torre|rascacielos|departamento|depto|oficina|casa|vivienda|condominio|conjunto|villa|loteo|cabana|parcela|barrio|hotel|mall|centro comercial|supermercado|universidad|iglesia|gimnasio|estadio|tunel|camino|carretera|autopista|represa|parque|plaza|cancha|piscina|estacionamiento)(?:s|es)?\b`,
+  suma: String.raw` (?:y|e|mas|con) (?:(?:otro|otra|(?:\d+|cero|un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieci[a-z]+|veint[a-z]+|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|ciento|[a-z]+cientos|quinientos|setecientos|novecientos|mil|millon|millones)(?: (?:y )?(?:\d+|cero|un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieci[a-z]+|veint[a-z]+|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|ciento|[a-z]+cientos|quinientos|setecientos|novecientos|mil|millon|millones))*) )(?:nuev[oa]s? )?(puentes?|hospital(?:es)?|clinicas?|colegios?|escuelas?|liceos?|galpon(?:es)?|pasarelas?|viaductos?|consultorios?|cesfam|jardin(?:es)? infantil(?:es)?|jardin|bodegas?|fabricas?|industrias?|edificios?|torres?|rascacielos|departamento|depto|oficina|casas?|vivienda|condominio|conjunto|villa|loteo|cabana|parcela|barrio|hotel|mall|centro comercial|supermercado|universidad|iglesia|gimnasio|estadio|tunel|camino|carretera|autopista|represa|parque|plaza|cancha|piscina|estacionamiento)(?: (?:de|con) (?:\d+|cero|un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieci[a-z]+|veint[a-z]+|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|ciento|[a-z]+cientos|quinientos|setecientos|novecientos|mil|millon|millones)(?: (?:y )?(?:\d+|cero|un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieci[a-z]+|veint[a-z]+|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|ciento|[a-z]+cientos|quinientos|setecientos|novecientos|mil|millon|millones))* (?:pisos|niveles|casas|viviendas|metros))?(?= |$)`,
+};
+export const USO = {
+  puente: String.raw`privad[oa]s?|(?:(?:de|para) acceso(?: (?:a|al|de|para|en))?|de|para|en)(?: (?:un|el))? (?:nuevo )?(?:loteo|condominio)(?: privado)?(?: (?:de|con) (?:\d+|cero|un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieci[a-z]+|veint[a-z]+|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|ciento|[a-z]+cientos|quinientos|setecientos|novecientos|mil|millon|millones)(?: (?:y )?(?:\d+|cero|un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieci[a-z]+|veint[a-z]+|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|ciento|[a-z]+cientos|quinientos|setecientos|novecientos|mil|millon|millones))* (?:casas|viviendas))?|(?:de|para) acceso`,
+  hospital: String.raw`privad[oa]s?|particular(?:es)?`,
+  colegio: String.raw`privad[oa]s?|particular(?:es)?`,
+  galpon: String.raw`industrial(?:es)?|privad[oa]s?|particular(?:es)?`,
+};
+export const NOMBRES = {puente: 'el puente', hospital: 'el hospital', clinica: 'la clínica', colegio: 'el colegio', escuela: 'la escuela', liceo: 'el liceo', galpon: 'el galpón', pasarela: 'la pasarela', viaducto: 'el viaducto', consultorio: 'el consultorio', cesfam: 'el consultorio', jardin: 'el jardín infantil', bodega: 'la bodega', fabrica: 'la fábrica', industria: 'la industria', edificio: 'el edificio', torre: 'la torre', rascacielos: 'el rascacielos', departamento: 'los departamentos', depto: 'los departamentos', oficina: 'las oficinas', casa: 'las casas', vivienda: 'las viviendas', condominio: 'el condominio', conjunto: 'el conjunto', villa: 'la villa', loteo: 'el loteo', cabana: 'las cabañas', parcela: 'las parcelas', barrio: 'el barrio', hotel: 'el hotel', mall: 'el mall', 'centro comercial': 'el centro comercial', supermercado: 'el supermercado', universidad: 'la universidad', iglesia: 'la iglesia', gimnasio: 'el gimnasio', estadio: 'el estadio', tunel: 'el túnel', camino: 'el camino', carretera: 'la carretera', autopista: 'la autopista', represa: 'la represa', parque: 'el parque', plaza: 'la plaza', cancha: 'la cancha', piscina: 'la piscina', estacionamiento: 'el estacionamiento'};
+export const OBRA_DE = {puente: 'puente', hospital: 'hospital', clinica: 'hospital', colegio: 'colegio', escuela: 'colegio', liceo: 'colegio', galpon: 'galpon', pasarela: 'puente', viaducto: 'puente', consultorio: 'hospital', cesfam: 'hospital', jardin: 'colegio', bodega: 'galpon', fabrica: 'galpon', industria: 'galpon'};
+export const EJEMPLOS = {puente: 'un puente de acceso a un loteo, obra privada', hospital: 'un hospital privado', colegio: 'un colegio particular', galpon: 'un galpón industrial, obra privada'};
+const raiz = palabra => Object.keys(NOMBRES).find(k => palabra.startsWith(k));
+
+/** null si no nombra ninguna. `que`: «propia», se abre el ejemplo; «ese», pide uno con nombre, público o distinto; «otra», manda la obra que nombró antes. */
+export function cual(frase) {
+  let t = String(frase).slice(0, LARGO).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/²/g, '2').replace(/(\d)\.(?=\d{3}(?!\d))/g, '$1').replace(/[^a-z0-9%]+/g, ' ').replace(/(\d)([a-z])/g, '$1 $2').trim();
+  t = t.replace(new RegExp(REGLA.vecino, 'g'), '').trim(); // el vecino no es la obra
+  const halla = x => [...x.matchAll(new RegExp(REGLA.palabra, 'g'))].find(m => !new RegExp(REGLA.nada_antes).test(x.slice(0, m.index)) && !new RegExp(REGLA.nada_despues).test(x.slice(m.index + m[0].length)));
+  let m = halla(t); if (!m) return null;
+  const palabra = raiz(m[1]), obra = OBRA_DE[palabra], base = {palabra, obra, fuera: null}, cabe = (x, y) => new RegExp(REGLA.antes).test(x.slice(0, y.index)) && new RegExp(REGLA.despues.replace('USO', USO[obra])).test(x.slice(y.index + y[0].length));
+  if (cabe(t, m)) return {...base, que: 'propia'};
+  const otra = t.match(new RegExp(REGLA.otra)), suma = new RegExp(REGLA.suma).exec(t);
+  if (otra && otra.index < m.index) return {...base, que: 'otra', fuera: suma && raiz(suma[1]) === palabra ? palabra : null};
+  if (suma && suma.index >= m.index) { const resto = t.slice(0, suma.index) + t.slice(suma.index + suma[0].length); m = halla(resto); if (m && cabe(resto, m)) return {...base, que: 'propia', fuera: raiz(suma[1])}; }
+  return {...base, que: 'ese'};
+}
+export const noSimulo = c => `No simulo ${NOMBRES[c.palabra].replace(/^el/, 'ese').replace(/^la/, 'esa')}. Te muestro un ejemplo inventado: ${EJEMPLOS[c.obra]}.`;
+const dejoFuera = c => c.fuera ? [`Dejé fuera ${NOMBRES[c.fuera]}.`] : [];
 
 const UNIDADES = ['cero', 'un', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez', 'once', 'doce', 'trece', 'catorce', 'quince', 'dieciseis', 'diecisiete', 'dieciocho', 'diecinueve', 'veinte', 'veintiun', 'veintidos', 'veintitres', 'veinticuatro', 'veinticinco', 'veintiseis', 'veintisiete', 'veintiocho', 'veintinueve'];
 const NUMEROS = {...Object.fromEntries(UNIDADES.map((x, i) => [x, i])), uno: 1, una: 1, veintiuno: 21, veintiuna: 21, docena: 12, treinta: 30, cuarenta: 40, cincuenta: 50, sesenta: 60, setenta: 70, ochenta: 80, noventa: 90, cien: 100};
@@ -42,7 +79,7 @@ export function ordenar(frase) {
 
 const cerca = (n, opciones) => opciones.map(Number).reduce((a, b) => Math.abs(b - n) <= Math.abs(a - n) ? b : a); // si empatan, el mayor
 const clave = palabras => new RegExp(`\\b(${Object.keys(palabras).join('|')})\\b`);
-const PARECIDO = clave(COMO_EDIFICIO), CIVIL = clave(OBRA_CIVIL), MODELO = clave(CON_MODELO);
+const PARECIDO = clave(COMO_EDIFICIO), CIVIL = clave(OBRA_CIVIL);
 
 const numeroDe = x => Number(x.replace('.', '').match(/\d+/)[0]);
 
@@ -59,11 +96,7 @@ function plazoDe(t) {
 function obraDe(t) {
   const donde = r => { const i = t.search(r); return i < 0 ? Infinity : i; }, numero = (...rs) => { for (const r of rs) { const m = t.match(r); if (m) return Number(m[1]); } return null; };
   const pisos = numero(CUENTA_PISOS, PISOS_CUENTA), cuantas = numero(CUENTA_CASAS, CASAS_CUENTA);
-  const edificio = donde(EDIFICIO), casas = donde(CASAS), parecido = donde(PARECIDO), civil = donde(CIVIL), modelo = donde(MODELO), para = /\b(edificio|torre)s?( nuevo)?( de| del| para)+( 1| el| la)? ([a-z]+)/.exec(t);
-  if (modelo < Math.min(edificio, casas, parecido, civil) || (para && MODELO.test(para[5]))) {
-    const [tipo, otro] = CON_MODELO[t.match(MODELO)[1]], {nombre, tamano, mide} = OTRAS[tipo], n = numero(mide);
-    return {tipo, n, avisos: otro ? [`No tengo un modelo de ${otro}. Te muestro un ${nombre[0].toLowerCase()}${nombre.slice(1)}.`] : n !== null && n !== numeroDe(tamano) ? [`Te muestro uno de ${tamano}, lo más parecido que tengo calculado.`] : []};
-  }
+  const edificio = donde(EDIFICIO), casas = donde(CASAS), parecido = donde(PARECIDO), civil = donde(CIVIL), para = /\b(edificio|torre)s?( nuevo)?( de| del| para)+( 1| el| la)? ([a-z]+)/.exec(t);
   if (parecido < Math.min(edificio, casas, civil) || (para && PARECIDO.test(para[5]))) {
     const nombre = COMO_EDIFICIO[t.match(PARECIDO)[1]], n = pisos ?? 6;
     return {tipo: 'edificio', n, avisos: [`No tengo un modelo de ${nombre}. Te muestro un edificio de ${cerca(n, Object.keys(GRILLA.edificio.obras))} pisos; la plata y los plazos son de un edificio.`], dicho: true};
@@ -74,10 +107,20 @@ function obraDe(t) {
   return casas < Infinity ? {tipo: 'casas', n: cuantas, avisos: []} : null;
 }
 
+/** El ejemplo propio de un puente, un hospital, un colegio o un galpón, o null si la frase pide otra cosa. */
+function propiaDe(c, t) {
+  if (!c || c.que === 'otra') return null;
+  const {nombre, tamano, mide} = OTRAS[c.obra], n = t.match(mide), avisos = [];
+  if (c.que === 'ese') avisos.push(noSimulo(c));
+  else if (SE_PARECE.includes(c.palabra)) avisos.push(`No tengo un modelo de ${NOMBRES[c.palabra].slice(3)}. Te muestro un ${nombre[0].toLowerCase()}${nombre.slice(1)}.`);
+  else if (n && Number(n[1]) !== numeroDe(tamano)) avisos.push(`Te muestro uno de ${tamano}, lo más parecido que tengo calculado.`);
+  return {tipo: c.obra, avisos: [...avisos, ...dejoFuera(c)]};
+}
+
 /** Siempre devuelve una obra calculada: {proyecto, dias, avisos}. Los avisos dicen qué se aproximó. */
 export function entender(frase) {
   const t = ordenar(frase).replace(/[¿?¡!()"«»]/g, ' ').replace(/\s+/g, ' ').replace(/(?<=[a-z0-9].*)\b(frente|al lado|cerca|junto|detras)( a| al| de| del)+( 1| el| la)? [a-z]+/g, ''); // el vecino no es la obra
-  const obra = obraDe(t), g = GRILLA[obra?.tipo], avisos = obra ? [...obra.avisos] : [`No tengo un modelo de eso. Te muestro un edificio de ${GRILLA.edificio.siFalta} pisos. ${EJEMPLO}`];
+  const c = cual(frase), una = c?.fuera ? t.replace(new RegExp(REGLA.suma), '') : t, propia = propiaDe(c, una), obra = propia ?? obraDe(una), g = GRILLA[obra?.tipo], avisos = obra ? [...obra.avisos] : [`No tengo un modelo de eso. Te muestro un edificio de ${GRILLA.edificio.siFalta} pisos. ${EJEMPLO}`];
   let proyecto = GRILLA.edificio.obras[GRILLA.edificio.siFalta];
   if (obra && Object.hasOwn(OTRAS, obra.tipo)) proyecto = obra.tipo;
   else if (obra) {
@@ -85,6 +128,7 @@ export function entender(frase) {
     if (obra.n === null) avisos.push(`No dijiste ${obra.tipo === 'casas' ? 'cuántas casas' : 'cuántos pisos'}: te muestro ${tamano}.`);
     else if (tamano !== obra.n && !obra.dicho) avisos.push(`Te muestro ${tamano} ${g.unidad}, lo más parecido que tengo calculado.`);
   }
+  if (!propia && c) avisos.push(...dejoFuera(c));
   const pedido = plazoDe(t), dias = pedido === null ? PLAZO_SI_FALTA : cerca(pedido, PLAZOS);
   if (pedido === null) { if (obra) avisos.push(`Sin plazo de pago, uso ${dias} días.`); }
   else if (pedido <= PLAZO_CORTO) avisos.push(`Con ese pago no alcanzo a mostrarte el atraso; te muestro ${dias}.`);

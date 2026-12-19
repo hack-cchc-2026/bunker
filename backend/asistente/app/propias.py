@@ -1,0 +1,68 @@
+"""Cuándo una frase pide el ejemplo propio de un puente, un hospital, un colegio o un galpón. Lista cerrada: antes y después de la palabra solo cabe lo que está aquí.
+
+Es la misma regla de la página del 3D (pantalla/obra3d-pedido.js): las pruebas comparan las dos tablas y les pasan las mismas frases.
+"""
+import re
+import unicodedata
+
+LARGO = 160
+REGLA = {
+    "palabra": r"\b(puentes?|hospital(?:es)?|clinicas?|colegios?|escuelas?|liceos?|galpon(?:es)?|pasarelas?|viaductos?|consultorios?|cesfam|jardin(?:es)? infantil(?:es)?|jardin|bodegas?|fabricas?|industrias?)\b",
+    "antes": r"^(?:(?:(?:(?:y|si|que|pero|cuando|con|el|la|me|nos|se|cliente|mandante|inmobiliaria|pag[a-z]*|cobr[a-z]*|demor[a-z]*|atras[a-z]*|tard[a-z]*|plazo|de) )*(?:al contado|de inmediato|(?:(?:a|en|de) )?(?:\d+|cero|un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieci[a-z]+|veint[a-z]+|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|ciento|[a-z]+cientos|quinientos|setecientos|novecientos|mil|millon|millones)(?: (?:y )?(?:\d+|cero|un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieci[a-z]+|veint[a-z]+|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|ciento|[a-z]+cientos|quinientos|setecientos|novecientos|mil|millon|millones))* (?:dias?|semanas?|mes(?:es)?)(?: y medio)?(?: (?:de pago|plazo|en pag[a-z]+))?)|en (?:3|tres) d|por favor|(?:edificio|torre) (?:de|para)|(?:\d+|cero|un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieci[a-z]+|veint[a-z]+|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|ciento|[a-z]+cientos|quinientos|setecientos|novecientos|mil|millon|millones)(?: (?:y )?(?:\d+|cero|un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieci[a-z]+|veint[a-z]+|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|ciento|[a-z]+cientos|quinientos|setecientos|novecientos|mil|millon|millones))*|y|o|ahora|mejor|pero|entonces|alba|oye|hola|bueno|ok|con|para|en|de|a|si|me|nos|se|es|son|sea|fuera|fueran|fuese|como|que|tal|pasa|pasaria|ve|ven|veria|verian|seria|serian|queda|quedaria|quedarian|quiero|quisiera|queremos|necesito|necesitamos|ver|veamos|hacer|hago|hacemos|hiciera|hicieramos|haz|hazme|haznos|tuviera|prob[a-z]+|prueb[a-z]+|simul[a-z]+|muestr[a-z]+|mostr[a-z]+|dibuj[a-z]+|imagin[a-z]+|constru[a-z]+|pued[a-z]+|podemos|podrias|dejame|dejanos|vamos|funciona|sirve|resulta|ejemplo|proyecto|obra|unos|unas|otro|otra|el|la|los|las|nuev[oa]s?|gran|grande|pequen[oa]s?|modern[oa]s?|tambien) )*$",
+    "despues": r"^(?: (?:(?:(?:y|si|que|pero|cuando|con|el|la|me|nos|se|cliente|mandante|inmobiliaria|pag[a-z]*|cobr[a-z]*|demor[a-z]*|atras[a-z]*|tard[a-z]*|plazo|de) )*(?:al contado|de inmediato|(?:(?:a|en|de) )?(?:\d+|cero|un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieci[a-z]+|veint[a-z]+|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|ciento|[a-z]+cientos|quinientos|setecientos|novecientos|mil|millon|millones)(?: (?:y )?(?:\d+|cero|un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieci[a-z]+|veint[a-z]+|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|ciento|[a-z]+cientos|quinientos|setecientos|novecientos|mil|millon|millones))* (?:dias?|semanas?|mes(?:es)?)(?: y medio)?(?: (?:de pago|plazo|en pag[a-z]+))?)|en (?:3|tres) d|a (?:\d+|cero|un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieci[a-z]+|veint[a-z]+|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|ciento|[a-z]+cientos|quinientos|setecientos|novecientos|mil|millon|millones)(?: (?:y )?(?:\d+|cero|un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieci[a-z]+|veint[a-z]+|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|ciento|[a-z]+cientos|quinientos|setecientos|novecientos|mil|millon|millones))*$|(?:(?:de|con|y) )?(?:\d+|cero|un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieci[a-z]+|veint[a-z]+|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|ciento|[a-z]+cientos|quinientos|setecientos|novecientos|mil|millon|millones)(?: (?:y )?(?:\d+|cero|un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieci[a-z]+|veint[a-z]+|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|ciento|[a-z]+cientos|quinientos|setecientos|novecientos|mil|millon|millones))* (?:metros?(?: cuadrados)?|mts?2?|m2?|pisos?|niveles|nivel|plantas?|tramos?|kilometros?|km|salas?|camas?|alumnos|pabellones)(?: (?:de )?(?:largo|ancho|construidos))?|(?:(?:que|y|con|un|por|de|cuesta|vale|costo|presupuesto|valor) )*(?:\d+|cero|un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieci[a-z]+|veint[a-z]+|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|ciento|[a-z]+cientos|quinientos|setecientos|novecientos|mil|millon|millones)(?: (?:y )?(?:\d+|cero|un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieci[a-z]+|veint[a-z]+|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|ciento|[a-z]+cientos|quinientos|setecientos|novecientos|mil|millon|millones))* (?:uf|pesos|dolares|millones)(?: de (?:pesos|dolares))?|por favor|gracias|alba|ahora|tambien|entonces|nuev[oa]s?|pequen[oa]s?|chic[oa]s?|grandes?|modern[oa]s?|como (?:seria|quedaria|se veria)|USO))*$",
+    "nada_antes": r"\b(?:credito|prestamo|linea|financiamiento|feriado|dia|calle|avenida|pasaje|sector|comuna|contrato|correo|factura|boleta)s?(?: (?:de|del|al|a|el|la|las|los|un|una))* $",
+    "nada_despues": r"^ (?:alto|grua|termico|financier[oa]|(?:de )?(?:financiamiento|plata|caja|credito|ingenieros|arquitectos|constructores|abogados|profesores)|(?:con|entre) (?:el|la|mi|un|una) (?:banco|inmobiliaria|cliente|mandante|factoring))\b",
+    "vecino": r"\b(?:frente|al lado|cerca|junto|detras)(?: (?:a|al|de|del))+(?: (?:un|una|el|la|los|las))? [a-z]+",
+    "otra": r"\b(edificio|torre|rascacielos|departamento|depto|oficina|casa|vivienda|condominio|conjunto|villa|loteo|cabana|parcela|barrio|hotel|mall|centro comercial|supermercado|universidad|iglesia|gimnasio|estadio|tunel|camino|carretera|autopista|represa|parque|plaza|cancha|piscina|estacionamiento)(?:s|es)?\b",
+    "suma": r" (?:y|e|mas|con) (?:(?:otro|otra|(?:\d+|cero|un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieci[a-z]+|veint[a-z]+|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|ciento|[a-z]+cientos|quinientos|setecientos|novecientos|mil|millon|millones)(?: (?:y )?(?:\d+|cero|un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieci[a-z]+|veint[a-z]+|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|ciento|[a-z]+cientos|quinientos|setecientos|novecientos|mil|millon|millones))*) )(?:nuev[oa]s? )?(puentes?|hospital(?:es)?|clinicas?|colegios?|escuelas?|liceos?|galpon(?:es)?|pasarelas?|viaductos?|consultorios?|cesfam|jardin(?:es)? infantil(?:es)?|jardin|bodegas?|fabricas?|industrias?|edificios?|torres?|rascacielos|departamento|depto|oficina|casas?|vivienda|condominio|conjunto|villa|loteo|cabana|parcela|barrio|hotel|mall|centro comercial|supermercado|universidad|iglesia|gimnasio|estadio|tunel|camino|carretera|autopista|represa|parque|plaza|cancha|piscina|estacionamiento)(?: (?:de|con) (?:\d+|cero|un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieci[a-z]+|veint[a-z]+|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|ciento|[a-z]+cientos|quinientos|setecientos|novecientos|mil|millon|millones)(?: (?:y )?(?:\d+|cero|un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieci[a-z]+|veint[a-z]+|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|ciento|[a-z]+cientos|quinientos|setecientos|novecientos|mil|millon|millones))* (?:pisos|niveles|casas|viviendas|metros))?(?= |$)",
+}
+USO = {
+    "puente": r"privad[oa]s?|(?:(?:de|para) acceso(?: (?:a|al|de|para|en))?|de|para|en)(?: (?:un|el))? (?:nuevo )?(?:loteo|condominio)(?: privado)?(?: (?:de|con) (?:\d+|cero|un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieci[a-z]+|veint[a-z]+|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|ciento|[a-z]+cientos|quinientos|setecientos|novecientos|mil|millon|millones)(?: (?:y )?(?:\d+|cero|un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieci[a-z]+|veint[a-z]+|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|ciento|[a-z]+cientos|quinientos|setecientos|novecientos|mil|millon|millones))* (?:casas|viviendas))?|(?:de|para) acceso",
+    "hospital": r"privad[oa]s?|particular(?:es)?",
+    "colegio": r"privad[oa]s?|particular(?:es)?",
+    "galpon": r"industrial(?:es)?|privad[oa]s?|particular(?:es)?",
+}
+NOMBRES = {"puente": "el puente", "hospital": "el hospital", "clinica": "la clínica", "colegio": "el colegio", "escuela": "la escuela", "liceo": "el liceo", "galpon": "el galpón", "pasarela": "la pasarela", "viaducto": "el viaducto", "consultorio": "el consultorio", "cesfam": "el consultorio", "jardin": "el jardín infantil", "bodega": "la bodega", "fabrica": "la fábrica", "industria": "la industria", "edificio": "el edificio", "torre": "la torre", "rascacielos": "el rascacielos", "departamento": "los departamentos", "depto": "los departamentos", "oficina": "las oficinas", "casa": "las casas", "vivienda": "las viviendas", "condominio": "el condominio", "conjunto": "el conjunto", "villa": "la villa", "loteo": "el loteo", "cabana": "las cabañas", "parcela": "las parcelas", "barrio": "el barrio", "hotel": "el hotel", "mall": "el mall", "centro comercial": "el centro comercial", "supermercado": "el supermercado", "universidad": "la universidad", "iglesia": "la iglesia", "gimnasio": "el gimnasio", "estadio": "el estadio", "tunel": "el túnel", "camino": "el camino", "carretera": "la carretera", "autopista": "la autopista", "represa": "la represa", "parque": "el parque", "plaza": "la plaza", "cancha": "la cancha", "piscina": "la piscina", "estacionamiento": "el estacionamiento"}
+OBRA_DE = {"puente": "puente", "hospital": "hospital", "clinica": "hospital", "colegio": "colegio", "escuela": "colegio", "liceo": "colegio", "galpon": "galpon", "pasarela": "puente", "viaducto": "puente", "consultorio": "hospital", "cesfam": "hospital", "jardin": "colegio", "bodega": "galpon", "fabrica": "galpon", "industria": "galpon"}
+EJEMPLOS = {"puente": "un puente de acceso a un loteo, obra privada", "hospital": "un hospital privado", "colegio": "un colegio particular", "galpon": "un galpón industrial, obra privada"}
+
+
+def _raiz(palabra):
+    return next(k for k in NOMBRES if palabra.startswith(k))
+
+
+def cual(frase):
+    """None si no nombra ninguna. `que`: «propia», se abre el ejemplo; «ese», pide uno con nombre, público o distinto; «otra», manda la obra que nombró antes."""
+    t = re.sub(r"[\u0300-\u036f]", "", unicodedata.normalize("NFD", frase[:LARGO].lower())).replace("²", "2")
+    t = re.sub(r"(\d)([a-z])", r"\1 \2", re.sub(r"[^a-z0-9%]+", " ", re.sub(r"(\d)\.(?=\d{3}(?!\d))", r"\1", t))).strip()
+    t = re.sub(REGLA["vecino"], "", t).strip()  # el vecino no es la obra
+
+    def halla(x):
+        return next((m for m in re.finditer(REGLA["palabra"], x) if not re.search(REGLA["nada_antes"], x[:m.start()]) and not re.search(REGLA["nada_despues"], x[m.end():])), None)
+
+    def cabe(x, m):
+        return re.search(REGLA["antes"], x[:m.start()]) and re.search(REGLA["despues"].replace("USO", USO[obra]), x[m.end():])
+
+    if not (m := halla(t)):
+        return None
+    palabra = _raiz(m[1])
+    obra = OBRA_DE[palabra]
+    base = {"palabra": palabra, "obra": obra, "fuera": None}
+    if cabe(t, m):
+        return {**base, "que": "propia"}
+    otra, suma = re.search(REGLA["otra"], t), re.search(REGLA["suma"], t)
+    if otra and otra.start() < m.start():
+        return {**base, "que": "otra", "fuera": palabra if suma and _raiz(suma[1]) == palabra else None}
+    if suma and suma.start() >= m.start():
+        resto = t[:suma.start()] + t[suma.end():]
+        if (n := halla(resto)) and cabe(resto, n):
+            return {**base, "que": "propia", "fuera": _raiz(suma[1])}
+    return {**base, "que": "ese"}
+
+
+def no_simulo(c):
+    return f"No simulo {re.sub('^la', 'esa', re.sub('^el', 'ese', NOMBRES[c['palabra']]))}. Te muestro un ejemplo inventado: {EJEMPLOS[c['obra']]}."
+
+
+def deja_fuera(c):
+    return f" Dejé fuera {NOMBRES[c['fuera']]}." if c["fuera"] else ""
