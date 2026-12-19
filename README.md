@@ -1,17 +1,86 @@
 # Bunker
 
-Agentes que cuidan la caja de un proyecto de construcción: avisan cuándo va a faltar plata, cuánto y por qué, y esperan la decisión de una persona.
+**Agentes que cuidan la caja de una obra.** Avisan cuándo va a faltar plata, cuánto y por qué, comparan las salidas y dejan lista la decisión. Una persona decide.
 
-| Carpeta | Qué hace |
+HACK 2026 CChC, track 3: agentes para la cadena de valor.
+
+## El problema
+Una constructora paga sueldos y materiales cada mes, pero cobra después. Si quien le paga se atrasa, puede quedarse sin caja aunque la obra deje ganancia.
+
+## La demo: faltan $315 millones
+Un edificio **inventado** de 80 departamentos, visto por la constructora que lo construye.
+
+1. **Todo en calma.** La inmobiliaria paga a 30 días y la caja nunca baja de $419 millones.
+2. **Llega un correo.** La inmobiliaria avisa que pagará a 75 días. Bunker lee la fecha y cita la frase.
+3. **Bunker avisa.** No habrá caja desde enero de 2027. En marzo faltarán **$315 millones**.
+4. **Compara cuatro salidas** y muestra su efecto en la constructora y en su contratista eléctrico.
+
+| Opción | Peor saldo de la constructora | Peor saldo del contratista | Costo |
+|---|---|---|---|
+| **Acordar un pago a 45 días: la recomendada** | $190 millones | $21 millones | $0 |
+| Usar una línea de crédito: plan B | $0, justo | $21 millones | $29 millones |
+| Pagar 4 semanas más tarde al contratista | $60 millones | **Le faltan $36 millones** | $0 |
+| Comprar terminaciones por anticipado | **Le faltan $474 millones** | $21 millones | Ahorra $4 millones |
+
+5. **Decide el gerente de finanzas.** Aprueba, corrige o rechaza. Si aprueba, queda un mensaje listo, que envía él.
+6. **Llega la respuesta.** Si la inmobiliaria acepta, cambia la proyección. Si no, Bunker propone la línea de crédito.
+
+La idea de fondo: una constructora puede salvar su caja quebrando a su contratista. Bunker muestra ese costo antes de decidir.
+
+![Caja de la constructora con y sin el acuerdo](docs/img/caja-con-y-sin-bunker.png)
+
+## Quién hace qué
+- **El código calcula.** Las cifras salen de reglas que se pueden revisar y repetir, nunca de la IA.
+- **La IA lee el correo y redacta.** Es un modelo abierto que corre en un servidor propio. Es opcional: sin él, los textos salen de plantillas y los días se escriben a mano.
+- **La persona decide.** Bunker no envía, no paga y no firma.
+
+## Las cinco preguntas del desafío
+- **¿Quién es su dueño?** El gerente de finanzas de la constructora.
+- **¿Cuándo actúa?** Cada día a las 7:00, al llegar un aviso de atraso y al aprobar un cierre de mes.
+- **¿Hasta dónde llega solo?** Detecta, calcula, compara, recomienda y redacta.
+- **¿Cómo se corrige?** La persona elige otra opción, edita el mensaje o rechaza.
+- **¿Qué necesita en una empresa real?** La caja de la obra por mes, los estados de pago con sus fechas y alguien que decida.
+
+El detalle está en [arquitectura y decisiones](docs/arquitectura.md#las-cinco-preguntas-del-desafío).
+
+## Cómo correrlo
+Necesitas Python 3.12 o más nuevo y PostgreSQL. La guía paso a paso, desde cero, está en **[docs/instalacion.md](docs/instalacion.md)**.
+
+Si solo quieres ver el cálculo, basta Python, sin instalar nada más:
+```
+python3 modelo/edificio.py
+```
+
+## Mapa de carpetas
+| Carpeta | Qué hay |
 |---|---|
-| `api/` | Motor de caja, cierre de mes y API |
-| `motor/` | Riesgos que mueven la caja y diagnóstico: cuándo falta, cuánto y por qué |
-| `agentes/` | Vigía: avisa cuándo faltará caja. Consejero: compara opciones, recomienda una y sigue el caso hasta la respuesta |
-| `pantalla/` | Aviso y decisión de la persona |
-| `datos/`, `docs/` | Variables que mueven la caja y quién las sufre, con sus fuentes |
+| [`api/`](api/README.md) | Cálculo de la caja, cierre de mes, permisos, registro de acciones y tablas |
+| [`motor/`](motor/README.md) | Riesgos que mueven la caja: cuándo falta, cuánto y por qué |
+| [`agentes/`](agentes/README.md) | **Vigía** avisa si faltará caja. **Consejero** compara opciones y sigue el caso hasta la respuesta |
+| [`pantalla/`](pantalla/README.md) | Lo que ve y decide la persona |
+| [`modelo/`](modelo/README.md) | El edificio inventado: sus parámetros y la caja de cada empresa |
+| [`riesgo/`](docs/gestor-de-riesgo.md) | Revisión de datos de economía y de obra. Funciona aparte: todavía no alimenta a los agentes |
+| `datos/` | La obra de la demo y las variables que mueven la caja |
+| [`pruebas/`](pruebas/README.md) | Recorre el guion de la demo, por la API y en el navegador, y compara cada cifra |
+| `scripts/` | Genera la lista de variables y actores |
 
-Cada carpeta tiene su guía. **Las obras de ejemplo son inventadas.** Las cifras de mercado llevan enlace a su fuente.
+**Para leer más:** [arquitectura y decisiones](docs/arquitectura.md), [la demo y las reglas del agente](docs/demo-y-reglas.md) y [variables con sus fuentes](docs/variables-y-actores.md).
 
-El cálculo lo hace código con reglas revisables, no la IA. Lo que existía antes del evento está en [DECLARACION.md](DECLARACION.md).
+## Límites de hoy
+- **La pantalla muestra los consejos y el cierre de mes, no los avisos del Vigía.** Esos se ven solo por la API.
+- En la pantalla del cierre, los montos reales vienen fijos: todavía no se pueden escribir.
+- Falta un importador de planillas: hoy agregar una obra requiere ayuda técnica.
+- La revisión de las 7:00 se programa [al instalar](docs/instalacion.md#opcional-revisión-diaria).
+- **Las obras de la demo son inventadas.** Las cifras de mercado llevan enlace a su fuente.
+- **Hay supuestos sin validar con mentores:** la tasa de la línea de crédito, el alza de los materiales y nuestra lectura de la ley de pago a 30 días.
+- El correo se pega en la pantalla. Falta conectar una casilla, el banco y el sistema contable.
+- Los permisos con llave existen, pero parten apagados, y la pantalla todavía no los usa.
+- No se ha probado en una empresa real.
 
-Pruebas: `python -m unittest` dentro de `api/`, `motor/` y `agentes/`. Las de `api/` y `agentes/` necesitan PostgreSQL.
+## Pruebas
+`python -m unittest` dentro de `api/`, `motor/`, `agentes/`, `modelo/` y `riesgo/`. Las de `api/` y `agentes/` necesitan PostgreSQL y [una base aparte](docs/instalacion.md#correr-las-pruebas).
+
+`python -m unittest discover -s pruebas`, desde la raíz, recorre la demo completa con su propia base. La corremos antes de cada cambio.
+
+## Qué existía antes del evento
+Está en [DECLARACION.md](DECLARACION.md).
