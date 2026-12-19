@@ -20,6 +20,7 @@ En la obra inventada, pactado a 30 días y avisado a 75: la caja propia aguanta 
 
 ## Límites
 - **Las condiciones son inventadas:** 90 % de anticipo, 1,5 % mensual, 0,3 % de comisión, línea al 0,8 % y cupo de $200 millones. Hay que cambiarlas por una cotización real.
+- **Falta confirmar el máximo legal del factoring.** La línea respeta la tasa máxima; el factoring no la revisa. Las dos facturas del ejemplo superan las 5.000 UF, y sobre ese monto el máximo publicado el 15-12-2026 es 10,05 % anual para deudas en pesos. Nuestro 1,5 % mensual es 18 %. La Ley 18.010 incluye el descuento de documentos, pero no encontramos una fuente que lo resuelva para el factoring: debe confirmarlo un abogado. Con 0,83 % mensual la recomendación es la misma y la combinación cuesta $24 millones.
 - El costo es lo que se paga a terceros. Poner caja propia figura en $0: no cuenta lo que esa plata rendiría en otra parte.
 - Supone que todos los estados de pago se atrasan igual. Cada uno se cede entero, al 90 %.
 - **Un adelanto menor puede salir más barato y no se compara.** Con 60 % la combinación costaría $29,6 millones en vez de $39,4, porque se adelanta menos plata. A cambio, la deuda más alta sube de $169,7 a $174 millones; con 50 % llega a $198, casi todo el cupo. Falta confirmar con una empresa de factoring si lo acepta.
