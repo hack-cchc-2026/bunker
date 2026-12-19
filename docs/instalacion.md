@@ -187,6 +187,11 @@ Avisa que un cliente prometió pagar ese día y faltan $22 millones, y recomiend
 ```
 El contrato de ejemplo dice dos plazos distintos a propósito: debe pedir que una persona lo revise.
 
+**El retorno de un piloto** compara el tiempo y los costos antes y después. Necesita un CSV con tus datos, porque no trae uno de ejemplo. Columnas: `periodo`, `segmento`, `precio`, `implementacion`, `minutos_base`, `minutos_piloto`, `valor_hora`, `costo_base`, `costo_real` y `respaldo`.
+```bash
+python scripts/piloto.py mis-datos.csv
+```
+
 Límites de cada una: [agentes/](../agentes/README.md) y [datos económicos](fuentes-macro.md). El gestor de riesgo tiene [su propia guía](gestor-de-riesgo.md).
 
 ## Correr las pruebas
