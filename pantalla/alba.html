@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="es-CL"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><title>Bunker con Alba</title><link rel="stylesheet" href="estilo.css"><link rel="stylesheet" href="consejo.css"><link rel="stylesheet" href="alba.css"></head><body>
+<header><b>Bunker</b><nav aria-label="Vistas"><a href="alba.html" aria-current="page">Atraso de pago</a><a href="index.html">Cierre de mes</a></nav></header>
+<p id="error" role="alert" hidden></p>
+<main id="consejo"><p>Cargando la obra…</p></main>
+<footer>Edificio ficticio, en millones de pesos. Supuestos sin validar. Bunker no envía mensajes: los envía una persona.</footer>
+<section id="alba" data-estado="lista" aria-label="Alba, asistente de voz">
+  <canvas id="alba-cara" width="192" height="192" aria-hidden="true"></canvas>
+  <div id="alba-voz"><p id="alba-linea"><span id="alba-dicho"></span><span id="alba-resto"></span></p><p id="alba-pie"><span id="alba-oido" role="status"></span><span id="alba-fuente"></span></p></div>
+  <button id="alba-partir" class="pri">Hablar con Alba</button>
+  <form id="alba-form"><button id="alba-mic" type="button" aria-pressed="false">Hablar</button><input id="alba-texto" aria-label="Escríbele a Alba" placeholder="¿Y si nos pagan a 75 días?" maxlength="300" autocomplete="off"><button>Preguntar</button><button id="alba-callar" type="button">Callar</button></form>
+</section>
+<script type="module" src="consejo.js"></script><script type="module" src="alba.js"></script></body></html>

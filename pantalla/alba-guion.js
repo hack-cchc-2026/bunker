@@ -1,0 +1,92 @@
+// Qué entiende Alba y qué dice. Sin red ni DOM: se prueba con `node --test alba/`.
+// Toda cifra que dice sale de los datos de las API; aquí no se calcula la caja ni se inventan montos.
+// Las marcas [[así]] dicen en qué palabra cambia la pantalla.
+export const ACCIONES = ['estado', 'atraso', 'calendario', 'traspaso', 'compra', 'linea', 'recomendada', 'comparar', 'contratista', 'mensaje', 'decidir', 'callar', 'ayuda'];
+
+const plano = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const UNIDADES = {un: 1, uno: 1, cinco: 5, diez: 10, quince: 15, veinte: 20, veinticinco: 25, treinta: 30, cuarenta: 40, cincuenta: 50, sesenta: 60, setenta: 70, ochenta: 80, noventa: 90, cien: 100, ciento: 100};
+
+/** Días dichos en la frase, en número o en palabras («setenta y cinco días»). Null si no hay. */
+export function diasEn(texto) {
+  const t = plano(texto), n = t.match(/\b(\d{1,3})\b/);
+  if (n) return Number(n[1]);
+  let total = 0;
+  for (const p of t.split(/[^a-z]+/)) if (p in UNIDADES && !(p.startsWith('un') && !total)) total += UNIDADES[p];
+  if (total) return total;
+  return /\bdos meses\b/.test(t) ? 60 : /\btres meses\b/.test(t) ? 90 : null;
+}
+
+/** Reglas primero: rápidas y predecibles en vivo. Null si no calza ninguna, y ahí se consulta al modelo. */
+export function entender(texto) {
+  const t = plano(texto), dias = diasEn(texto), es = r => r.test(t);
+  if (es(/\b(callate|calla|silencio|para|detente|basta)\b/)) return {accion: 'callar'};
+  // Decidir es de una persona. Va antes que el resto: «aprueba el calendario» no es «muéstrame el calendario».
+  if (es(/\b(aprueb\w*|aprob\w*|rechaz\w*|envia\w*|manda\w*|firma\w*|transfier\w*|acept\w*|paga(le|les)\b)/)) return {accion: 'decidir'};
+  if (es(/\b(linea|credito|banco|prestamo)\b/)) return {accion: 'linea'};
+  if (es(/\b(compr\w+|anticipad\w+|terminaciones|adelantar)\b/)) return {accion: 'compra'};
+  if (es(/\b(contratistas?|subcontratistas?|proveedores|electrico)\b/))
+    return {accion: es(/\b(tarde|atras\w+|traspas\w+|demor\w+|aplaz\w+|despues|patea\w*|pag\w+)\b/) ? 'traspaso' : 'contratista'};
+  if (es(/\btraspas\w+/)) return {accion: 'traspaso'};
+  if (dias && es(/\b(dias?|meses|pag\w+|plazo)\b/)) return {accion: 'atraso', dias};
+  if (es(/\b(calendario|acuerdo|acordar|negoci\w+)\b/)) return {accion: 'calendario'};
+  if (es(/\b(recomiend\w+|recomendacion|recomendada|aconsej\w+|conviene|que hago|que hacemos|que harias)\b/)) return {accion: 'recomendada'};
+  if (es(/\b(opciones|alternativas|compar\w+)\b/)) return {accion: 'comparar'};
+  if (es(/\b(mensaje|correo|carta|borrador)\b/)) return {accion: 'mensaje'};
+  if (es(/\b(ayuda|que puedes|que sabes|quien eres)\b/)) return {accion: 'ayuda'};
+  if (es(/\b(como (estamos|vamos|esta|va)|estado|situacion|resumen|que pasa|que paso|caja|hola|buen(os|as))\b/)) return {accion: 'estado'};
+  return null;
+}
+
+const plata = n => { const v = Math.round(Math.abs(n)); return v === 1 ? 'un millón de pesos' : `${v.toLocaleString('es-CL')} millones de pesos`; };
+const suCaja = (c, propia) => {
+  const n = Math.round(c.saldo_peor);
+  if (c.sin_caja) return `${propia ? 'te quedas sin caja' : 'se queda sin caja'} desde ${c.sin_caja}, y en ${c.mes_peor} ${propia ? 'te' : 'le'} faltan ${plata(n)}`;
+  return n < 1 ? `${propia ? 'tu' : 'su'} caja llega justo a cero` : `${propia ? 'tu' : 'su'} caja no baja de ${plata(n)}`;
+};
+const QUE_ES = {
+  calendario: d => `Acordar con la inmobiliaria un pago a ${d.dias_pago} días como máximo`,
+  traspaso: d => `Pagar ${d.semanas} semanas más tarde a contratistas y proveedores`,
+  compra: d => `Comprar por anticipado ${String(d.partida).split(':').pop().trim()}, por ${plata(d.compra)}`,
+  linea: d => `Usar una línea de crédito de hasta ${plata(d.monto)}`,
+};
+const costo = n => n > 0.5 ? `Cuesta ${plata(n)}.` : n < -0.5 ? `Ahorra ${plata(n)}.` : 'No tiene costo financiero.';
+const mayus = s => s[0].toUpperCase() + s.slice(1);
+
+export function opcion(p, id) {
+  const o = p.opciones.find(x => x.id === id);
+  if (!o) return id === 'calendario' && p.ronda ? 'Esa opción ya no está: la inmobiliaria no la aceptó.' : 'Esa opción no está en este caso.';
+  const c = o.contratista, antes = p.contratista_hoy;
+  const otro = !c ? '' : c.sin_caja && !antes?.sin_caja ? `[[contratista]]Pero mira a tu contratista: ${suCaja(c, false)}. `
+    : c.saldo_peor === antes?.saldo_peor ? '[[contratista]]A tu contratista no le cambia nada. ' : `[[contratista]]Tu contratista: ${suCaja(c, false)}. `;
+  return `[[elegir_${id}]]${QUE_ES[id]?.(o.datos) ?? o.nombre}. [[constructora]]${mayus(suCaja(o.constructora, true))}. ${otro}[[opcion_${id}]]${costo(o.costo)} `
+    + (id === p.recomendada ? 'Es la que recomiendo.' : o.por_que_no.length ? 'No la recomiendo.' : 'Sirve, pero hay una mejor.');
+}
+
+/** Lo que Alba cuenta al ver el caso. `obra.caja` trae la proyección vigente. */
+export function estado(obra, p, quien = '') {
+  if (!p || p.seguimiento === 'cerrado' || p.seguimiento === 'reemplazado') {
+    const c = obra.caja;
+    return `[[grafico]]Reviso la caja de ${obra.nombre}. ` + (c.mes_sin_caja ? `Falta caja: en el peor mes faltan ${plata(c.saldo_peor)}.`
+      : `Hoy alcanza: en el peor mes quedan ${plata(c.saldo_peor)}.`) + ' [[evento]]Si la inmobiliaria cambia el plazo de pago, dime a cuántos días.';
+  }
+  if (p.seguimiento === 'aplicado') return `[[grafico]]Quedó aplicado a la proyección. ${mayus(suCaja(obra.caja_nueva ?? p.opciones.find(o => o.id === p.opcion).constructora, true))}. Sigo mirando la caja cada mañana.`;
+  if (p.seguimiento !== 'espera_decision') return `[[decision]]${quien ? `${quien} ya aprobó` : 'Ya está aprobado'}. El mensaje está listo, y lo envías tú. Cuando respondan, anótalo aquí.`;
+  const s = p.sin_actuar, inicio = p.ronda ? '[[opciones]]No aceptaron, así que descarté esa opción y volví a comparar. '
+    : `[[constructora]]Si la inmobiliaria paga a ${p.evento.dias_pago} días en vez de ${p.evento.dias_pactados}, ${suCaja(s, true)}. [[opciones]]Comparé ${p.opciones.length} opciones. `;
+  if (!p.recomendada) return inicio + 'Ninguna alcanza por sí sola: hay que combinar medidas.';
+  const o = p.opciones.find(x => x.id === p.recomendada);
+  return `${inicio}[[opcion_${o.id}]]Recomiendo esta: ${mayus(QUE_ES[o.id](o.datos)).replace(/^./, c => c.toLowerCase())}. ${mayus(suCaja(o.constructora, true))}. ${costo(o.costo)} [[decision]]Tú decides.`;
+}
+
+export const FRASES = {
+  ayuda: 'Soy Alba. Miro la caja de la obra y te muestro qué pasa si algo cambia. Pregúntame cómo estamos, qué pasa si te pagan a 75 días, o qué opción te conviene.',
+  decidir: '[[decision]]Eso lo decides tú. Yo no apruebo, no rechazo y no envío nada. Escribe tu nombre y usa el botón.',
+  noEntendi: 'No te entendí. Puedes preguntarme cómo estamos, por una opción, o qué pasa si te pagan más tarde.',
+  sinCaso: '[[evento]]Primero dime a cuántos días pagará la inmobiliaria, y comparo las opciones.',
+  esperaRespuesta: '[[decision]]Este caso espera la respuesta. Anótala primero, y después calculo otro plazo.',
+  calculando: 'Dame un segundo, estoy calculando.',
+};
+export const comparar = p => `[[opciones]]Comparé ${p.opciones.length} opciones. ` + p.opciones.map(o =>
+  `[[opcion_${o.id}]]${o.nombre}: ${o.id === p.recomendada ? 'es la que recomiendo' : o.por_que_no.length ? 'no, porque ' + o.por_que_no[0] : costo(o.costo).replace('.', '').toLowerCase()}.`).join(' ');
+export const contratista = p => p.contratista_hoy ? `[[contratista]]Hoy, la caja de tu contratista ${p.contratista_hoy.sin_caja ? `se acaba en ${p.contratista_hoy.sin_caja}` : `no baja de ${plata(p.contratista_hoy.saldo_peor)}`}. Si le pagas más tarde, eso cambia.` : 'No tengo datos de tu contratista.';
+export const mensaje = p => `[[decision]]Este es el borrador. ${p.mensaje} Puedes corregirlo antes de aprobar.`;
