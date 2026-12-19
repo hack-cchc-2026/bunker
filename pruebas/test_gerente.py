@@ -54,7 +54,7 @@ class Vista(unittest.TestCase):
         self.ir()
         expect(self.pg.locator(".obras h1")).to_have_text("Una obra está en rojo")
         self.assertEqual([x.get_attribute("data-luz") for x in self.pg.locator(".obras li").all()], ["rojo", "sin_revisar", "verde"])
-        self.ultimo("Revisé Edificio T3 y la plata no va a alcanzar", "Día 56", "Pago, día 75")
+        self.ultimo("Te van a faltar $314,9 millones en Edificio T3", "Día 56", "Pago, día 75")
         self.decir("¿Hago factoring o pongo caja propia?")
         self.ultimo("lo más barato que alcanza es combinar la línea del banco y factoring", "$39,4 millones", "$56,9 millones", "No alcanza")
         expect(self.pg.locator(".t-financiamiento .elegida").last).to_contain_text("Recomendada")
@@ -91,7 +91,7 @@ class Vista(unittest.TestCase):
         vistos = []
         self.pg.on("response", lambda r: vistos.append(str(r.request.headers) + str(r.headers)))
         self.ir()
-        self.ultimo("Revisé")
+        self.ultimo("Te van a faltar")
         self.assertNotIn(self.b.llave("constructora-demo"), "".join(vistos) + self.pg.content())
 
     def test_si_se_cae_no_parece_que_todo_esta_bien(self):
@@ -228,7 +228,7 @@ class Vista(unittest.TestCase):
             with self.subTest(ancho=ancho):
                 self.abrir(ancho, alto)
                 self.ir()
-                expect(self.pg.locator("#hilo .alba").first).to_contain_text("Revisé")  # la conversación es una sola y sigue entre pantallas
+                expect(self.pg.locator("#hilo .alba").first).to_contain_text("Te van a faltar")  # la conversación es una sola y sigue entre pantallas
                 self.pg.get_by_role("button", name="¿Hago factoring o pongo caja propia?").click()
                 self.ultimo("lo más barato")
                 self.assertLessEqual(self.pg.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
