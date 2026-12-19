@@ -370,6 +370,38 @@ class Vista(unittest.TestCase):
         self.assertEqual(enlace.evaluate("e => new URL(e.href).searchParams.get('describe')"), mala)
         self.assertEqual(self.fallas, [])
 
+    def test_las_frases_rapidas_abren_la_simulacion_con_un_clic(self):
+        for ancho, alto in ((1920, 1080), (1366, 768), (390, 844)):
+            with self.subTest(ancho=ancho):
+                self.abrir(ancho, alto)
+                self.puerta_fija(GRABADO["todos"]["mensajes"])
+                self.ir()
+                self.tarjeta(".t-financiamiento>table")
+                grupo = self.pg.get_by_role("group", name="Simular una obra")
+                expect(grupo.get_by_role("button")).to_have_text(["Simula un edificio de 20 pisos a 90 días", "Simula 40 casas", "¿Y si fuera un hospital?"])
+                mide = "['#hilo', '#escribir'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left, r.width, r.height].map(Math.round); })"
+                con = self.pg.evaluate(mide)
+                self.pg.evaluate("document.querySelector('#simular').style.display = 'none'")
+                self.assertEqual(self.pg.evaluate(mide), con)  # no le quitan lugar a la conversación ni a la caja de escribir
+                self.assertLessEqual(self.pg.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
+                self.puerta_fija([*GRABADO["todos"]["mensajes"], *GRABADO["borradores"]["mas"][:2]])
+                self.ir()
+                self.tarjeta("[data-decir=Sí]")
+                expect(self.pg.locator("#simular")).to_be_hidden()  # primero se decide
+                self.pg.unroute_all()
+        self.abrir()
+        self.ir()
+        self.tarjeta(".aguante")
+        for frase in ("Simula un edificio de 20 pisos a 90 días", "Simula 40 casas"):
+            self.pg.locator("#simular").get_by_role("button", name=frase).click()
+            expect(self.pg.locator("#hilo .yo").last).to_have_text(frase)
+            expect(self.pg.locator("#hilo .ver3d")).to_have_attribute("href", f"obra3d.html?describe={quote(frase)}")
+        self.pg.locator("#simular").get_by_role("button", name="¿Y si fuera un hospital?").click()
+        expect(self.pg.locator("#hilo .yo").last).to_have_text("¿Y si fuera un hospital?")
+        self.ultimo("lo más parecido que tengo")
+        expect(self.pg.locator("#hilo .ver3d")).to_have_attribute("href", re.compile(r"describe=.*hospital"))
+        self.assertEqual(self.fallas, [])
+
     def test_una_simulacion_no_corta_lo_que_se_decidia(self):
         mensajes, mas = GRABADO["todos"]["mensajes"], GRABADO["borradores"]["mas"]
         simula = [{"id": 901, "de": "gerente", "texto": "simula 24 casas", "cuando": mas[1]["cuando"], "tarjeta": None},

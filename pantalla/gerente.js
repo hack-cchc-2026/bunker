@@ -11,6 +11,8 @@ const punto = s => !s || /[.!?]$/.test(s) ? s : `${s}.`;
 const hora = t => new Date(t).toLocaleTimeString('es-CL', {hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Santiago'});
 const LUZ = {rojo: 'En rojo', amarillo: 'Con atención', sin_revisar: 'Sin revisar', verde: 'En orden'};
 const PREGUNTAS = ['¿Hago factoring o pongo caja propia?', '¿Y si me pagan a 60 días?', '¿Cómo van mis obras?', '¿Qué dice la Cámara?'];
+// Obras inventadas para probar con un clic: Alba contesta con el botón del 3D.
+const SIMULAR = ['Simula un edificio de 20 pisos a 90 días', 'Simula 40 casas', '¿Y si fuera un hospital?'];
 
 function titular(xs) {
   const n = c => xs.filter(o => o.color === c).length;
@@ -286,8 +288,9 @@ function pintar(xs, pendiente) {
   if (primera || pregunto || sigue) mostrarUltimo(primera);
   else if (xs.at(-1)?.de === 'asistente' && !aLaVista()) $('#nuevo').hidden = false;   // no se mueve a quien está leyendo: se le avisa
 }
+const ofrecerSimular = () => { $('#simular').hidden = Boolean(vistos.findLast(deAlba)?.tarjeta?.datos?.confirmar); };   // si hay un «¿Confirmas?», primero se decide
 async function ponerseAlDia(pedido, t) {
-  try { const xs = await pedido; if (t !== turno || ocupada) return; vistos = xs; pintar(vistos); cabecera3d(); $('#aviso').textContent = ''; }
+  try { const xs = await pedido; if (t !== turno || ocupada) return; vistos = xs; pintar(vistos); cabecera3d(); ofrecerSimular(); $('#aviso').textContent = ''; }
   catch {
     if (t !== turno || ocupada) return;
     if (vistos.length) $('#aviso').textContent = 'Se perdió la conexión. Lo que ves puede estar atrasado.';
@@ -323,7 +326,11 @@ const crecer = () => { const t = $('#texto'); t.style.height = 'auto'; t.style.h
 const esperar = () => { $('#aviso').textContent = $('#texto').value.trim() ? 'Espera a que Alba termine: tu mensaje sigue aquí.' : 'Espera a que Alba termine.'; };   // se borra cuando contesta
 const mandar = () => { const t = $('#texto').value; if (!t.trim()) return; if (ocupada) return esperar(); $('#texto').value = ''; crecer(); enviar(t); };
 
-$('#sugerencias').innerHTML = PREGUNTAS.map(p => `<button type="button" data-decir="${p}">${p}</button>`).join('');
+const rapidas = xs => xs.map(p => `<button type="button" data-decir="${p}">${p}</button>`).join('');
+$('#sugerencias').innerHTML = rapidas(PREGUNTAS);
+$('#simular').insertAdjacentHTML('beforeend', rapidas(SIMULAR));
+const angosta = matchMedia('(max-width:980px)'), acomodar = () => $(angosta.matches ? '#sugerencias' : '.lado').append($('#simular'));   // en el celular van en la misma fila que las preguntas: no empujan la conversación
+angosta.onchange = acomodar; acomodar();
 $('#escribir').onsubmit = e => { e.preventDefault(); mandar(); };
 $('#texto').oninput = crecer;
 $('#texto').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); mandar(); } };
@@ -338,7 +345,7 @@ document.onclick = e => {
   if ('copiar' in b.dataset) return copiar(b);
   if (b.dataset.decir) { if (ocupada) esperar(); else enviar(b.dataset.decir); $('#texto').focus({preventScroll: true}); } else alDia();
 };
-if (!enVivo) { $('.ejemplo').textContent = 'Conversación grabada'; for (const x of document.querySelectorAll('#escribir button,#escribir textarea')) x.disabled = true; }
+if (!enVivo) { $('.ejemplo').textContent = 'Conversación grabada'; for (const x of document.querySelectorAll('#escribir button,#escribir textarea,#simular button')) x.disabled = true; }
 let vuelta = Promise.resolve();   // de a una: una respuesta atrasada no puede devolver la pantalla a lo de antes
 async function refrescar(primera) {
   if (!primera) await revisarCorreo();

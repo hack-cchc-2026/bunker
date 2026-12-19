@@ -10,14 +10,14 @@ from app.conversar import Asistente
 from . import test_frases
 from .test_asistente import INFORME
 
-TAL_CUAL = """simula un edificio de 10 pisos si me pagan a 90 días|muéstrame 24 casas en 3D|Simula un conjunto de veinticuatro casas|¿Me muestras cómo quedaría un edificio de departamentos de 12 pisos?|Un edificio de 10 pisos en 3D
+TAL_CUAL = """Simula un edificio de 20 pisos a 90 días|Simula 40 casas|simula un edificio de 10 pisos si me pagan a 90 días|muéstrame 24 casas en 3D|Simula un conjunto de veinticuatro casas|¿Me muestras cómo quedaría un edificio de departamentos de 12 pisos?|Un edificio de 10 pisos en 3D
 simula si me pagan a 90 días en un edificio de 10 pisos|quiero ver una torre de 20 pisos|haz una simulación de 30 casas|¿puedes simular un edificio de 8 pisos?|simula una casa|muéstrame un condominio|simula un edificio
 simula departamentos en Ñuñoa de veinte pisos|muéstrame una torre de oficinas|¿y si fuera un edificio de 20 pisos?|¿cómo sería con 40 casas?|quiero probar con 15 casas|¿cómo sería de 20 pisos?|Departamentos en Ñuñoa en 3D
 simula un edificio de 10 pisos con factoring|simula la construcción de una torre de 16 pisos|muéstrame un rascacielos|SIMULA UN EDIFICIO DE 10 PISOS|simula viviendas sociales en Temuco|imagina una cabaña en Pucón|hazme un edificio de 5 pisos
 ¿qué tal un condominio de 18 casas?|quiero construir un edificio de 8 pisos|simula un edificio en La Florida, me pagan a 60 días|muéstrame dos torres de 12 pisos|simula un edificio frente a un hospital
 quiero un edificio de 10 pisos|¿qué pasa si construyo un edificio de 12 pisos?|¿qué pasaría con un conjunto de 30 casas si me pagan a 90 días?|edificio de 10 pisos|¿qué pasa si me pagan a 90 días en un edificio de 10 pisos?
 ¿cuánto me faltaría con un edificio de 10 pisos?|simula una casa con piscina|¿puedes mostrarme una casa de dos pisos?|¿y si tuviera 20 pisos?|oye, muéstrame cómo sería un condominio de 20 casas""".replace("\n", "|").split("|")
-PARECIDAS = """simula un hospital|muéstrame un puente en 3D|un colegio en 3D|simula un galpón|quiero probar con un colegio|¿se puede con un hotel?|¿y si fuera un mall?|muéstrame una carretera|simula un iglú|simula un estadio para 40.000 personas
+PARECIDAS = """¿Y si fuera un hospital?|simula un hospital|muéstrame un puente en 3D|un colegio en 3D|simula un galpón|quiero probar con un colegio|¿se puede con un hotel?|¿y si fuera un mall?|muéstrame una carretera|simula un iglú|simula un estadio para 40.000 personas
 simula una planta solar|¿cómo sería un jardín infantil?|un observatorio en 3D|simula un centro comercial de 3 pisos|¿puedes simular un aeropuerto?|simula una piscina
 ¿y si mi obra fuera un hotel de 8 pisos?|y para un colegio?|¿y con un puente?|un hospital|simula una línea de metro|simula el hospital de Temuco|¿me puedes simular una obra vial?|simula una bodega para un banco""".replace("\n", "|").split("|")
 EJEMPLOS = "¿cómo va el edificio de seis pisos?|¿cómo van las 24 casas?|¿Cómo está el conjunto de 24 casas?|muéstrame las 24 casas en 3D|muéstrame el edificio de seis pisos|¿qué pasa con el edificio de 10 pisos?".split("|")
