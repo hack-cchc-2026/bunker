@@ -51,7 +51,7 @@ class Puerta(unittest.TestCase):
             self.assertEqual(self.web.post("/v1/ejemplo/correo", headers=PROPIA, json={"texto": "otro"}).status_code, 201)
         self.assertEqual(self.vecino.call_args.args[:2], ("POST", "http://buzon/v1/correos"))
         self.assertEqual(self.vecino.call_args.kwargs["llave"], LLAVE)
-        self.assertIn("inventado", self.vecino.call_args.kwargs["cuerpo"]["texto"])
+        self.assertIn("inventado", self.vecino.call_args.kwargs["cuerpo"]["de"])
 
     def test_un_vecino_caido_no_cuenta_detalles(self):
         self.vecino.side_effect = FallaVecino("asistente", "respondió 500")

@@ -9,6 +9,11 @@
 - `GET /v1/obras`: el orquestador y el buzón.
 - `DELETE /v1/corridas/{run_id}`: el permiso deja de servir al instante.
 
+## Empresas de ejemplo, todas inventadas
+- `constructora-demo`: la de siempre. Su Edificio T3 ya parte con aviso de pago a 75 días.
+- `constructora-piloto`: otro caso inventado, para `levantar.py --demo`. Es copia de `constructora-demo`, y su Edificio T3 cambia en tres cosas: le pagan a los 30 días del contrato, al estado de pago 10 le retuvieron el 5 % pactado y la silicona tiene un pedido que llega a tiempo. Una prueba revisa que nada más sea distinto.
+- `constructora-dos`: sirve para probar que una empresa no ve lo de otra.
+
 `ejemplos/<empresa>/<obra>/obra.json` dice el tipo de obra. Solo lo recibe el orquestador, al abrir una corrida.
 
 Para pasar a Postgres se cambia `app/repositorio.py`.

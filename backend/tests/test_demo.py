@@ -6,14 +6,17 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import httpx  # noqa: E402
 from bunker_shared.cliente import FallaVecino, llamar  # noqa: E402
-from levantar import DEMO, OBRA, Backend  # noqa: E402
+from levantar import OBRA, Backend  # noqa: E402
 
 DEL_PAGO = {"caja/falta", "financiamiento/pago/salida"}
 
 
 class Demo(unittest.TestCase):
-    def abiertos(self, b, empresa=DEMO):
+    def abiertos(self, b, empresa=None):
         return {a["clave"]: a for a in b.avisos(empresa) if a["estado"] != "resuelto"}
+
+    def color(self, b):
+        return next(o for o in b.semaforo() if o["obra_id"] == OBRA)["color"]
 
     def por_la_puerta(self, b, metodo, ruta):
         return httpx.request(metodo, b.urls["puerta"] + ruta, headers={"X-Bunker-Pantalla": "1"}, trust_env=False, timeout=90)
@@ -21,7 +24,7 @@ class Demo(unittest.TestCase):
     def dias_en_cada_tema(self, b):
         """Lo que leen caja y financiamiento, y lo que su respaldo le dice al supervisor."""
         def pedir(agente, ruta, **params):
-            c = llamar("POST", b.urls["datos"] + "/v1/corridas", "datos", llave=b._servicio["datos"], cuerpo={"tenant_id": DEMO, "obra_id": OBRA, "agente": agente})
+            c = llamar("POST", b.urls["datos"] + "/v1/corridas", "datos", llave=b._servicio["datos"], cuerpo={"tenant_id": b.empresa, "obra_id": OBRA, "agente": agente})
             return llamar("GET", b.urls["datos"] + ruta, "datos", permiso=c["permiso"], params=params)
         temas = ("caja", "financiamiento")
         return [pedir(t, "/v1/tema")["datos"]["pago"]["dias_avisados"] for t in temas] + \
@@ -39,14 +42,16 @@ class Demo(unittest.TestCase):
             antes, otra = self.abiertos(b), b.avisos("constructora-dos")
             self.assertEqual(self.dias_en_cada_tema(b), [30] * 4)
             self.assertEqual(DEL_PAGO & antes.keys(), set())
-            self.assertNotIn("la plata no va a alcanzar", b.conversacion()[-1]["texto"])
+            self.assertEqual({a["severidad"] for a in antes.values()}, {"media", "baja"})
+            self.assertEqual((self.color(b), b.conversacion()), ("amarillo", []))  # sin nada grave, Alba no interrumpe
 
             r = self.por_la_puerta(b, "POST", "/v1/ejemplo/correo")
             self.assertEqual((r.status_code, r.json()["leido"], r.json()["dias_avisados"]), (201, True, 75))
             self.assertEqual(self.dias_en_cada_tema(b), [75] * 4)
             despues = self.abiertos(b)
-            self.assertEqual(despues.keys(), normal.keys())
-            for clave in despues:
+            self.assertEqual(despues.keys() - antes.keys(), DEL_PAGO | {"meta/caja"})
+            self.assertEqual(self.color(b), "rojo")
+            for clave in DEL_PAGO:  # lo mismo que en la corrida de siempre
                 self.assertEqual([despues[clave][c] for c in ("titulo", "texto", "severidad")], [normal[clave][c] for c in ("titulo", "texto", "severidad")])
             self.assertIn("56 días", despues["financiamiento/pago/salida"]["titulo"])
             self.assertIn("Calza con: Correo de la inmobiliaria", despues["caja/falta"]["respaldo"])
@@ -61,7 +66,7 @@ class Demo(unittest.TestCase):
             for clave in DEL_PAGO:
                 self.assertNotEqual(self.abiertos(b)[clave]["huella"], despues[clave]["huella"])
             b.correo("Pagaremos a 30 días.")  # si se arregla, el problema se cierra solo
-            self.assertEqual(self.abiertos(b).keys(), antes.keys())
+            self.assertEqual((self.abiertos(b).keys(), self.color(b)), (antes.keys(), "amarillo"))
 
             self.assertEqual((b.correos("constructora-dos"), b.avisos("constructora-dos")), ([], otra))
             with self.assertRaises(FallaVecino) as e:

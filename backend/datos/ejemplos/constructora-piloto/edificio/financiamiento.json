@@ -1,0 +1,16 @@
+{
+  "actualizado": "2026-12-19T09:00:00-03:00",
+  "datos": {
+    "fecha": "2026-12-19",
+    "proyecto": {"proyecto_del_edificio": "constructora"},
+    "pago": {"fecha_aviso": "2026-03-02", "dias_pactados": 30, "dias_avisados": 30},
+    "linea_roja_clp": 0,
+    "horizonte_meses": 10,
+    "factoring": {"anticipo_pct": 90, "descuento_mensual_pct": 1.5, "comision_pct": 0.3, "con_responsabilidad": true, "fecha_cotizacion": "2026-12-18"},
+    "linea": {"tasa_mensual_pct": 0.8, "cupo_clp": 200000000}
+  },
+  "respaldos": {
+    "financiamiento/pago/dias_avisados": {"valor": 30, "documento": "Contrato del 02-03-2026 (inventado)"},
+    "financiamiento/factoring/descuento_mensual_pct": {"valor": 1.5, "documento": "Cotización de factoring del 18-12-2026 (inventada)"}
+  }
+}

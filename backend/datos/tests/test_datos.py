@@ -1,3 +1,4 @@
+import json
 import os
 import unittest
 from unittest.mock import patch
@@ -76,9 +77,23 @@ class Datos(unittest.TestCase):
         self.assertEqual(ver("caja")["datos"]["pago"], ver("financiamiento")["datos"]["pago"])
 
     def test_los_ejemplos_dicen_el_mismo_pago_en_caja_y_financiamiento(self):
-        for o in main.casos.obras("constructora-demo"):
-            caja, financiamiento = (main.casos.tema("constructora-demo", o["obra_id"], t)[1]["pago"] for t in ("caja", "financiamiento"))
-            self.assertEqual(caja, financiamiento, o["obra_id"])
+        for empresa in ("constructora-demo", "constructora-piloto"):
+            for o in main.casos.obras(empresa):
+                caja, financiamiento = (main.casos.tema(empresa, o["obra_id"], t)[1]["pago"] for t in ("caja", "financiamiento"))
+                self.assertEqual(caja, financiamiento, (empresa, o["obra_id"]))
+
+    def test_la_empresa_piloto_cambia_solo_lo_que_dice_el_readme(self):
+        def hojas(x, ruta=""):
+            pares = x.items() if isinstance(x, dict) else enumerate(x) if isinstance(x, list) else None
+            return {ruta: x} if pares is None else {k: v for clave, y in pares for k, v in hojas(y, f"{ruta}>{clave}").items()}
+        demo, piloto = (hojas({str(a.relative_to(raiz)): json.loads(a.read_text(encoding="utf-8")) for a in raiz.rglob("*.json")})
+                        for raiz in (main.casos._carpeta / e for e in ("constructora-demo", "constructora-piloto")))
+        self.assertEqual(demo.keys(), piloto.keys())
+        pago = {f">edificio/{t}.json>{r}" for t in ("caja", "financiamiento")
+                for r in ("datos>pago>fecha_aviso", "datos>pago>dias_avisados", f"respaldos>{t}/pago/dias_avisados>valor", f"respaldos>{t}/pago/dias_avisados>documento")}
+        self.assertEqual({k for k in demo if demo[k] != piloto[k]}, pago | {
+            ">edificio/contratos.json>datos>estados_de_pago>1>retenido_clp", ">edificio/contratos.json>respaldos>contratos/ep-10/retenido_clp>valor",
+            ">edificio/materiales.json>datos>materiales>1>pedido_llega"})
 
     def test_solo_el_buzon_avisa_y_con_datos_validos(self):
         self.assertEqual(self.avisar(llave=S).status_code, 403)
