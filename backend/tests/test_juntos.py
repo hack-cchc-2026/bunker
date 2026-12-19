@@ -28,6 +28,16 @@ class Juntos(unittest.TestCase):
             por_decidir = [a for a in b.avisos() if a["estado"] == "por_decidir"]
             self.assertEqual({a["severidad"] for a in por_decidir if a["escalado_a"]}, {"critica"})
             self.assertTrue(all(a["escalado_a"] for a in por_decidir if a["severidad"] == "critica"))
+            primero = b.conversacion()
+            self.assertEqual([m["de"] for m in primero], ["asistente"])
+            self.assertIn("$314,9 millones", primero[0]["texto"])
+            self.assertEqual(b.conversacion(), primero)  # abrirla de nuevo no repite
+            self.assertIn("al 2 % mensual", b.decir("¿Y si el banco me cobra 2 %?")["texto"])
+            b.decir("¿Cómo van mis obras?")
+            self.assertEqual(b.decir("apruébalo")["tarjeta"]["datos"]["confirmar"], "aprobado")
+            self.assertIn("Quedó aprobado", b.decir("sí")["texto"])
+            self.assertEqual([a["decision"]["decidio"] for a in b.avisos() if a["estado"] == "aprobado"], ["Gerente general"])
+            self.assertEqual(b.conversacion("constructora-dos"), [])
             b.revisar("constructora-dos")
             self.assertNotIn("caja/falta", [a["clave"] for a in b.avisos("constructora-dos")])
             with self.assertRaises(FallaVecino) as e:

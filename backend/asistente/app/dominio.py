@@ -1,0 +1,184 @@
+"""Qué contesta el asistente. Sin red y sin IA: arma frases con las cifras que le pasan.
+
+Cada respuesta sigue el mismo orden: qué pasa, por qué, cuánto es y qué se puede hacer. Frases cortas, porque también se escuchan.
+"""
+import re
+
+from bunker_shared.contratos import en_palabras
+
+GERENTE = "Gerente general"
+SEVERIDAD = {"critica": 0, "media": 1, "baja": 2}
+MACRO = {  # palabra de la pregunta -> cifras del informe
+    "material": ["materiales_vs_uf"], "precio": ["materiales_vs_uf"], "sueldo": ["sueldos_reales"], "venta": ["ventas_pais", "meses_stock_pais"],
+    "vivienda": ["terminadas_sin_vender", "meses_stock_pais", "inversion_vivienda_privada"], "inversion": ["inversion_total", "inversion_vivienda_privada"]}
+MACRO_GENERAL = ["terminadas_sin_vender", "materiales_vs_uf"]
+
+
+def abiertos(avisos):
+    return [a for a in avisos if a["estado"] == "por_decidir"]
+
+
+def puede_decidir(a):
+    return a["estado"] == "por_decidir" and (a["para"] == GERENTE or a["escalado_a"] == GERENTE)
+
+
+def nombre_obra(obra_id):
+    return obra_id.replace("-", " ").replace("_", " ").capitalize()
+
+
+def tarjeta_aviso(a, **mas):
+    return {"tipo": "aviso", "datos": {**{k: a.get(k) for k in ("obra_id", "clave", "severidad", "titulo", "texto", "motivo", "respaldo", "para", "estado", "escalado_a",
+                                                              "decidir_antes_de", "datos_al", "huella")}, "puedes_decidir": puede_decidir(a), **mas}}
+
+
+def firma(a):
+    """Cambia si cambia el aviso o si subió al gerente: solo eso es novedad."""
+    return f"{a['obra_id']}|{a['clave']}|{a['huella']}|{a['escalado_a'] or ''}"
+
+
+def saludo(avisos, contadas, finanzas):
+    """Lo que dice sin que le pregunten, o None si no hay nada nuevo. `finanzas`: {obra: comparación}, si se pudo calcular."""
+    pendientes = abiertos(avisos)
+    nuevos = [a for a in pendientes if firma(a) not in contadas and (a["severidad"] == "critica" or a["escalado_a"])]
+    if not nuevos:
+        return None
+    a = nuevos[0]  # la bandeja ya viene ordenada por prioridad
+    f = finanzas.get(a["obra_id"])
+    if f and len(f["opciones"]) > 1 and a["clave"].startswith(("caja/", "financiamiento/")):
+        falta = -f["opciones"][0]["caja_minima_clp"]
+        frases = [f"Revisé {nombre_obra(a['obra_id'])} y la plata no va a alcanzar.", aguanta(f)]
+        if falta > 0:
+            frases.append(f"En el peor mes faltarían {en_palabras(falta)}.")
+        cierre, tarjeta = "¿Vemos las salidas?", {"tipo": "financiamiento", "datos": f}
+    else:
+        frases = [f"Revisé {nombre_obra(a['obra_id'])} y hay algo que mirar: {_minuscula(a['titulo'])}."]
+        cierre, tarjeta = "¿Te lo explico?", tarjeta_aviso(a)
+    otros, tuyos = len(pendientes) - 1, sum(puede_decidir(x) for x in pendientes)
+    if otros:
+        frases.append(f"Hay {otros} {'aviso' if otros == 1 else 'avisos'} más sin decidir" + (f", y {tuyos} ya {'subió' if tuyos == 1 else 'subieron'} a ti." if tuyos else "."))
+    return " ".join([*frases, cierre]), tarjeta, a
+
+
+def aguanta(f):
+    if f["equilibrio_dias"] is None:
+        return "La caja propia no alcanza ni pagando a tiempo."
+    if f["equilibrio_dias"] >= f["dias_avisados"]:
+        return f"Si te pagan a {f['dias_avisados']} días, tu caja aguanta."
+    return f"Tu caja aguanta que te paguen hasta a {f['equilibrio_dias']} días, y el pago viene a {f['dias_avisados']}."
+
+
+def financiamiento(f, cambios=None, base=None):
+    """Caja propia, línea o factoring. Con un supuesto del gerente (`cambios`) dice solo qué cambia frente a `base`."""
+    tarjeta = {"tipo": "financiamiento", "datos": f}
+    mejor = next((o for o in f["opciones"] if o["id"] == f["recomendada"]), None)
+    frases = [_supuesto(cambios)] if cambios else []
+    if not cambios or f["dias_avisados"] != base["dias_avisados"]:
+        frases.append(aguanta(f))
+    if len(f["opciones"]) == 1:
+        return " ".join([*frases, "No conviene pagar por adelantar la plata."]), tarjeta
+    falta = -f["opciones"][0]["caja_minima_clp"]
+    if not cambios or f["dias_avisados"] != base["dias_avisados"]:
+        frases.append(f"En el peor mes faltarían {en_palabras(falta)}." if falta > 0 else "Quedarías bajo tu mínimo de caja.")
+    if mejor is None:
+        return " ".join([*frases, "Ninguna de estas salidas alcanza por sí sola. Hay que negociar el pago o bajar gastos."]), tarjeta
+    n = mejor.get("facturas")
+    ceder = f", cediendo {'un estado de pago' if n == 1 else f'{n} estados de pago'}" if n else ""
+    frases.append(f"Lo más barato que alcanza es {_minuscula(mejor['nombre'])}{ceder}: cuesta {en_palabras(mejor['costo_clp'])} en {f['horizonte_meses']} meses.")
+    if cambios:
+        antes = next((o for o in base["opciones"] if o["id"] == base["recomendada"]), None)
+        if antes and antes["id"] == mejor["id"]:
+            frases.append("Cuesta lo mismo que antes." if antes["costo_clp"] == mejor["costo_clp"] else f"Antes costaba {en_palabras(antes['costo_clp'])}.")
+        elif antes and antes["id"] != "caja_propia":
+            frases.append(f"Cambia la recomendación: antes era {_minuscula(antes['nombre'])}, por {en_palabras(antes['costo_clp'])}.")
+        return " ".join(frases), tarjeta
+    for o in f["opciones"][1:]:
+        if o is not mejor:
+            frases.append(f"{o['nombre']} costaría {en_palabras(o['costo_clp'])}." if o["alcanza"] else f"{o['nombre']} no alcanza" + (f": {_minuscula(_hablado(o['por_que_no']))}." if o.get("por_que_no") else "."))
+    if n and f["con_responsabilidad"]:
+        frases.append("Ojo: si el cliente no paga, hay que devolver el adelanto.")
+    return " ".join([*frases, "Antes intenta acordar un calendario de pago, que no cuesta. Las tasas son un supuesto, no una cotización."]), tarjeta
+
+
+def _supuesto(cambios):
+    dicho = {"dias_avisados": lambda v: f"el pago a {v} días", "tasa_linea_pct": lambda v: f"el banco al {_pct(v)} mensual", "descuento_factoring_pct": lambda v: f"el factoring al {_pct(v)} mensual"}
+    return "Con " + " y ".join(dicho[k](v) for k, v in cambios.items()) + "."
+
+
+def _hablado(t):
+    """$319.428.110 -> $319,4 millones"""
+    return re.sub(r"\$([\d.]*\d)", lambda m: en_palabras(int(m[1].replace(".", ""))), t)
+
+
+def obra(avisos):
+    pendientes = abiertos(avisos)
+    if not avisos:
+        return "Todavía no tengo una revisión de tus obras, así que no puedo decir que estén bien.", None, None
+    if not pendientes:
+        return "No hay avisos por decidir. Esto vale para lo que se alcanzó a revisar.", None, None
+    partes = []
+    for o in dict.fromkeys(a["obra_id"] for a in pendientes):
+        suyos = [a for a in pendientes if a["obra_id"] == o]
+        criticos = sum(a["severidad"] == "critica" for a in suyos)
+        partes.append(f"En {nombre_obra(o)} hay {len(suyos)} por decidir" + (f", {criticos} {'crítico' if criticos == 1 else 'críticos'}" if criticos else "") + ".")
+    primero = pendientes[0]
+    partes.append(f"Lo primero: {_minuscula(primero['titulo'])}. {_punto(primero['texto'])}")
+    tuyos = [a for a in pendientes if puede_decidir(a)]
+    partes.append(f"{'Uno subió' if len(tuyos) == 1 else f'{len(tuyos)} subieron'} a ti porque nadie decidió a tiempo." if tuyos else "Ninguno ha subido a ti todavía.")
+    return " ".join(partes), {"tipo": "avisos", "datos": [tarjeta_aviso(a)["datos"] for a in pendientes]}, primero
+
+
+def explicar(a):
+    frases = [f"{_punto(a['titulo'])}", _punto(a["motivo"]), _punto(a["respaldo"])]
+    if a.get("datos_al"):
+        frases.append(f"Son datos del {a['datos_al'][8:10]}-{a['datos_al'][5:7]}.")
+    return " ".join(x for x in [*frases, f"Qué hacer: {_punto(a['texto'])}"] if x), tarjeta_aviso(a)
+
+
+def macro(pregunta, informe):
+    ids = next((v for k, v in MACRO.items() if k in pregunta), MACRO_GENERAL)
+    cifras = [c for i in ids for c in informe["cifras"] if c["id"] == i]
+    frases = []
+    for c in cifras:
+        antes = c["anterior"] or c["promedio"]
+        frase = f"{c['nombre']}: {_valor(c, c['hoy'])}, {c['hoy']['periodo']}"
+        if c["tipo"].startswith("proyec"):
+            frase += ", proyectado"
+        frases.append(frase + (f". {'El año anterior' if c['anterior'] else 'El promedio'} fue {_valor(c, antes)}, {antes['periodo']}. " if antes else ". ") + _punto(c["efecto_en_caja"]))
+    texto = "Esto dice la Cámara Chilena de la Construcción. " + " ".join(frases) + " Es contexto: no cambia sola la caja de tus obras."
+    if ids is MACRO_GENERAL:
+        texto += " También tengo sueldos, ventas e inversión."
+    fuentes = {c["hoy"]["informe"] for c in cifras}
+    return texto, {"tipo": "macro", "datos": {"cifras": cifras, "informes": {k: informe["informes"][k] for k in informe["informes"] if k in fuentes},
+                                              "nota": "Las leyó una IA de los informes. Falta que una persona las apruebe."}}
+
+
+def pedir_confirmacion(a, decision, motivo=""):
+    que = "aprobar" if decision == "aprobado" else "rechazar"
+    return f"Vas a {que}: {_minuscula(a['titulo'])}. {_punto(a['texto'])} Queda registrado a tu nombre de gerente general; no se envía ni se paga nada. ¿Confirmas?", \
+        tarjeta_aviso(a, confirmar=decision, motivo_rechazo=motivo)
+
+
+def no_le_toca(a):
+    if a["estado"] != "por_decidir":
+        return f"Ese aviso ya no está por decidir: {_minuscula(a['titulo'])}."
+    return f"Esa decisión todavía le toca a otra persona: {_minuscula(a['para'])}. Si no decide a tiempo, sube a ti."
+
+
+def _pct(v):
+    return f"{v:g} %".replace(".", ",")
+
+
+def _valor(c, x):
+    v = f"{x['valor']:,}".replace(",", "x").replace(".", ",").replace("x", ".").replace("-", "−")
+    v = v[:-2] if v.endswith(",0") else v
+    return v + (" %" if c["unidad"].startswith("%") else f" {c['unidad']}")
+
+
+def _minuscula(t):
+    """Para seguir una frase. No toca siglas ni signos de pregunta."""
+    return t[0].lower() + t[1:] if len(t) > 1 and t[1].islower() else t
+
+
+def _punto(t):
+    t = (t or "").strip()
+    return t if not t or t[-1] in ".?!" else t + "."

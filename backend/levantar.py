@@ -35,7 +35,7 @@ class Backend:
 
     def __init__(self, sin=(), empresas=(DEMO, "constructora-dos"), silencio=True):
         catalogo = json.loads((AQUI / "orquestador" / "agentes.json").read_text(encoding="utf-8"))
-        self.carpetas = {"datos": "datos", "supervisor": "supervisor", "notificaciones": "notificaciones", "orquestador": "orquestador"}
+        self.carpetas = {"datos": "datos", "supervisor": "supervisor", "notificaciones": "notificaciones", "orquestador": "orquestador", "asistente": "asistente"}
         self.carpetas |= {a["nombre"]: f"agente-{a['nombre']}" for a in catalogo}
         self.carpetas = {n: c for n, c in self.carpetas.items() if n not in sin and (AQUI / c / "app" / "main.py").exists()}
         self._puertos = {n: _reservar() for n in self.carpetas}
@@ -54,14 +54,17 @@ class Backend:
         e["PYTHONPATH"] = str(AQUI / "bunker-shared")
         e["PYTHONDONTWRITEBYTECODE"] = "1"
         e["BUNKER_LLAVES"] = f"orquestador:{self._servicio[nombre]}"
-        if nombre not in ("datos", "notificaciones"):
+        if nombre not in ("datos", "notificaciones", "asistente"):
             e["BUNKER_DATOS_URL"] = self.urls["datos"]
-        if nombre in ("orquestador", "notificaciones"):
+        if nombre in ("orquestador", "notificaciones", "asistente"):
             e["BUNKER_LLAVES_EMPRESA"] = ",".join(f"{t}:{s}" for t, s in self._empresa.items())
         if nombre == "orquestador":
             for n in self.carpetas:
-                if n != "orquestador":
+                if n not in ("orquestador", "asistente"):
                     e[f"BUNKER_{n.upper()}_URL"], e[f"BUNKER_{n.upper()}_LLAVE"] = self.urls[n], self._servicio[n]
+        if nombre == "asistente":  # sin llaves de servicio: usa la de la empresa que le pregunta
+            e["BUNKER_ORQUESTADOR_URL"], e["BUNKER_NOTIFICACIONES_URL"] = self.urls["orquestador"], self.urls["notificaciones"]
+            e |= {k: v for k, v in os.environ.items() if k.startswith("BUNKER_LLM_")}
         return e
 
     def __enter__(self):
@@ -110,6 +113,11 @@ class Backend:
     def avisos(self, empresa=DEMO):
         return llamar("GET", self.urls["notificaciones"] + "/v1/avisos", "notificaciones", llave=self.llave(empresa))
 
+    def conversacion(self, empresa=DEMO):
+        return llamar("GET", self.urls["asistente"] + "/v1/conversacion", "asistente", llave=self.llave(empresa), espera=30)["mensajes"]
+
+    def decir(self, texto, empresa=DEMO):
+        return llamar("POST", self.urls["asistente"] + "/v1/mensajes", "asistente", llave=self.llave(empresa), cuerpo={"texto": texto}, espera=60)
 
     def escalar(self, ahora, empresa=DEMO):
         """Como si fuera esa hora: sirve para mostrar el escalamiento sin esperar."""
@@ -131,6 +139,10 @@ def main():
         for a in b.avisos():
             if a["escalado_a"]:
                 print(f"  - {a['titulo']} (le tocaba a: {a['para']})")
+        print("\nConversación con el gerente:")
+        print("  Alba:", b.conversacion()[-1]["texto"])
+        for frase in ("¿Hago factoring o pongo caja propia?", "¿Y si el banco me cobra 2 %?", "¿Y si me pagan a 60 días?", "¿Qué dice la Cámara?"):
+            print(f"  Gerente: {frase}\n  Alba: {b.decir(frase)['texto']}")
         if "--quedar" in sys.argv:
             print("\nServicios:", json.dumps(b.urls, indent=2), "\nLlave de la empresa de ejemplo (dura hasta apagar):", b.llave(DEMO))
             try:

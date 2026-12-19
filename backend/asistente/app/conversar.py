@@ -1,0 +1,147 @@
+"""El hilo de la conversación: qué preguntar a los demás servicios y qué contestar. Aprobar o rechazar siempre pide un «sí» aparte."""
+from bunker_shared.cliente import FallaVecino
+
+from . import dominio, entender
+
+AYUDA = "Puedo contarte cómo van tus obras, comparar factoring, banco y caja propia, o decirte qué dice el último informe de la Cámara. ¿Qué vemos?"
+
+
+class Asistente:
+    """`vecinos` trae avisos(), financiamiento(obra, cambios) y decidir(...). Va con la llave de la empresa: no puede más que ella."""
+
+    def __init__(self, memoria, tenant, vecinos, informe):
+        self.m, self.tenant, self.v, self.informe = memoria, tenant, vecinos, informe
+        self.e = memoria.estado(tenant)
+
+    def _decir(self, texto, tarjeta=None):
+        self.m.guardar(self.tenant, self.e)
+        return self.m.anotar(self.tenant, "asistente", texto, tarjeta)
+
+    def ponerse_al_dia(self):
+        """Habla primero, solo si hay algo nuevo y grave. Si no puede revisar, lo dice una vez."""
+        try:
+            avisos = self.v.avisos()
+        except FallaVecino:
+            if not self.e.get("sin_conexion"):
+                self.e["sin_conexion"] = True
+                self._decir("No pude ver los avisos de tus obras. No significa que esté todo bien: vuelvo a intentarlo.")
+            return
+        self.e["sin_conexion"] = False
+        finanzas = {}
+        for o in {a["obra_id"] for a in dominio.abiertos(avisos)}:
+            if any(dominio.firma(a) not in self.e["contadas"] and a["severidad"] == "critica" for a in avisos if a["obra_id"] == o):
+                try:
+                    finanzas[o] = self.v.financiamiento(o, {})
+                except FallaVecino:
+                    pass
+        s = dominio.saludo(avisos, set(self.e["contadas"]), finanzas)
+        self.e["contadas"] = [dominio.firma(a) for a in dominio.abiertos(avisos)]
+        if s is None:
+            self.m.guardar(self.tenant, self.e)
+            return
+        texto, tarjeta, a = s
+        self.e |= {"ultimo": [a["obra_id"], a["clave"]], "cambios": {}, "pendiente": None, "ofrece": "financiamiento" if tarjeta["tipo"] == "financiamiento" else "explicar"}
+        self._decir(texto, tarjeta)
+
+    def responder(self, texto):
+        self.m.anotar(self.tenant, "gerente", texto)
+        try:
+            return self._decir(*self._contestar(texto))
+        except FallaVecino as f:
+            self.e["pendiente"] = None
+            return self._decir(f"No pude revisarlo ahora ({f.servicio} no respondió). No te doy una cifra sin comprobarla. Prueba de nuevo en un momento.")
+
+    def _contestar(self, texto):
+        ofrece, self.e["ofrece"] = self.e.get("ofrece"), None
+        if self.e["pendiente"]:
+            if (r := self._seguir_decision(texto)) is not None:
+                return r
+        elif ofrece and (entender.es_si(texto) or entender.normal(texto) in ("dale", "veamos", "bueno", "ok", "ya")):
+            return self._tema(ofrece, texto)
+        return self._tema(entender.tema_de(texto), texto)
+
+    def _tema(self, tema, texto):
+        if tema in ("aprobar", "rechazar"):
+            return self._pedir_decision(tema, texto)
+        if tema == "financiamiento":
+            return self._financiamiento(texto)
+        if tema == "macro":
+            return dominio.macro(entender.normal(texto), self.informe)
+        if tema == "obra":
+            respuesta, tarjeta, primero = dominio.obra(self.v.avisos())
+            if primero:
+                self.e["ultimo"], self.e["ofrece"] = [primero["obra_id"], primero["clave"]], "explicar"
+            return respuesta, tarjeta
+        if tema == "explicar":
+            a = self._ultimo(self.v.avisos())
+            return dominio.explicar(a) if a else ("¿Qué quieres que te explique? Puedo partir por lo pendiente de tus obras.", None)
+        if tema == "saludo":
+            return AYUDA, None
+        return f"Eso no lo sé, y prefiero no inventarlo. {AYUDA}", None
+
+    def _ultimo(self, avisos):
+        return next((a for a in avisos if [a["obra_id"], a["clave"]] == self.e["ultimo"]), None)
+
+    def _financiamiento(self, texto):
+        t = entender.normal(texto)
+        nuevos, duda = entender.supuestos(t)
+        if duda:
+            return duda, None
+        sigue = nuevos and t.startswith(("y ", "pero ", "ahora "))  # «¿y si además…?» se suma a lo anterior; una pregunta nueva parte de los datos
+        cambios = {**(self.e["cambios"] if sigue else {}), **nuevos}
+        avisos = self.v.avisos()
+        obras = list(dict.fromkeys(a["obra_id"] for a in avisos))
+        if not obras:
+            return "Todavía no tengo una revisión de tus obras para calcularlo.", None
+        nombrada = next((o for o in obras if entender.normal(dominio.nombre_obra(o)) in t), None)
+        actual = self.e["ultimo"][0] if self.e["ultimo"] and self.e["ultimo"][0] in obras else obras[0]
+        o = nombrada or actual
+        try:
+            f = self.v.financiamiento(o, cambios)
+            base = self.v.financiamiento(o, {}) if cambios else None
+        except FallaVecino as e:
+            if e.codigo in (409, 422):
+                return f"No tengo los datos completos de {dominio.nombre_obra(o)} para comparar las salidas. Me faltan la cotización de factoring y la línea del banco.", None
+            raise
+        self.e["cambios"] = cambios
+        aviso = next((a for a in avisos if a["obra_id"] == o and a["clave"].startswith("financiamiento/")), None)
+        self.e["ultimo"] = [o, aviso["clave"]] if aviso else [o, ""]
+        return dominio.financiamiento(f, cambios, base)
+
+    def _pedir_decision(self, tema, texto):
+        a = self._ultimo(self.v.avisos())
+        if a is None:
+            return "¿Cuál? Pregúntame por lo pendiente de tus obras y lo vemos.", None
+        if not dominio.puede_decidir(a):
+            return dominio.no_le_toca(a), dominio.tarjeta_aviso(a)
+        decision = "aprobado" if tema == "aprobar" else "rechazado"
+        self.e["pendiente"] = {"obra_id": a["obra_id"], "clave": a["clave"], "huella": a["huella"], "decision": decision, "motivo": ""}
+        if decision == "rechazado":
+            return f"Vas a rechazar: {a['titulo']}. ¿Por qué? Así se corrige la regla.", dominio.tarjeta_aviso(a)
+        return dominio.pedir_confirmacion(a, decision)
+
+    def _seguir_decision(self, texto):
+        """None si el gerente cambió de tema: la decisión se suelta, no se toma."""
+        p = self.e["pendiente"]
+        if entender.es_no(texto) and not (p["decision"] == "rechazado" and not p["motivo"] and len(texto.split()) > 2):
+            self.e["pendiente"] = None
+            return "Listo, no decidí nada. El aviso sigue pendiente.", None
+        if p["decision"] == "rechazado" and not p["motivo"]:
+            if entender.es_si(texto):
+                return "Necesito el motivo para rechazarlo. ¿Por qué?", None
+            p["motivo"] = texto.strip()[:400]
+            a = next((x for x in self.v.avisos() if (x["obra_id"], x["clave"]) == (p["obra_id"], p["clave"])), None)
+            if a and a["huella"] == p["huella"]:
+                return dominio.pedir_confirmacion(a, "rechazado", p["motivo"])
+            self.e["pendiente"] = None
+            return "El aviso cambió mientras hablábamos. Revisémoslo de nuevo.", None
+        self.e["pendiente"] = None
+        if not entender.es_si(texto):
+            return None
+        try:
+            self.v.decidir(p)
+        except FallaVecino as e:
+            if e.codigo in (403, 404, 409):
+                return "No quedó registrado: el aviso cambió, ya se decidió o no te toca. Revisémoslo de nuevo.", None
+            return "No pude confirmar si quedó registrado. Mira el aviso antes de repetirlo.", None
+        return f"Quedó {p['decision']} y registrado. No envié ni pagué nada.", None

@@ -1,0 +1,33 @@
+# asistente
+
+Alba, la asistente del gerente general. Una sola conversación que sigue donde quedó, **habla primero** si hay algo nuevo y grave, y pide un «sí» antes de registrar una decisión.
+
+- **Dueño:** gerente general. **Cuándo actúa:** al abrir la conversación, si hay un aviso crítico nuevo o algo subió a su cargo.
+- **Hasta dónde llega:** explica, compara y registra una decisión confirmada. No calcula, no envía y no paga.
+- **Temas:** sus obras, cómo financiarse (con otro plazo o tasa si lo piden) y el informe de la CChC (`datos/macro-cchc.json`).
+
+## Uso
+Con la llave de la empresa en `X-Bunker-Llave`:
+- `GET /v1/conversacion` → `{mensajes: [{id, de: "asistente"|"gerente", texto, cuando, tarjeta}]}`. Al pedirla, Alba revisa si hay novedades.
+- `POST /v1/mensajes {"texto": "..."}` → el mensaje nuevo de Alba.
+
+`texto` se entiende sin ver la pantalla: es lo que se lee en voz alta. `tarjeta` trae el detalle para dibujar, o viene vacía:
+
+| `tarjeta.tipo` | `tarjeta.datos` |
+|---|---|
+| `financiamiento` | Lo que entrega `GET /v1/financiamiento` del orquestador, con `supuestos` |
+| `avisos` | Lista de avisos por decidir |
+| `aviso` | Un aviso, con `puedes_decidir`. Si trae `confirmar`, la pantalla muestra «Sí» y «No», que se mandan como texto |
+| `macro` | `cifras`, `informes` con página y enlace, y `nota` |
+
+## Cómo está hecho
+1. **Las cifras vienen de los agentes.** Este servicio solo arma la frase. Si un servicio no responde, lo dice y no da una cifra.
+2. **Entiende con reglas.** Si no alcanzan y existe `BUNKER_LLM_URL`, un modelo elige un tema de una lista cerrada. No ve cifras ni escribe respuestas.
+3. **No tiene llave propia.** Usa la de la empresa que pregunta: no puede ver ni decidir más que ella.
+4. **Una decisión son dos pasos.** Solo sobre avisos que le tocan al gerente. «Sí, pero…» no cuenta como sí, y cambiar de tema la suelta. Si el aviso cambió, no se registra.
+
+## Límites
+- Quien tiene la llave de la empresa habla como gerente general. Falta unirlo con las cuentas.
+- La conversación vive en memoria, salvo que se indique un archivo en `BUNKER_CONVERSACION`.
+- Habla primero cuando alguien abre la conversación: no manda notificaciones al celular.
+- Las cifras de la CChC las leyó una IA y falta que una persona las apruebe.

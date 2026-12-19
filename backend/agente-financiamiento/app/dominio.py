@@ -32,6 +32,18 @@ def _validar(datos):
         raise ValueError("Falta decir si el factoring es con responsabilidad")
 
 
+def con_cambios(datos, dias_avisados=None, tasa_linea_pct=None, descuento_factoring_pct=None):
+    """«¿Y si me pagan a 90? ¿Y si el banco me cobra 2 %?» Los mismos datos con otro supuesto, sin guardar nada."""
+    d = copy.deepcopy(datos)
+    if dias_avisados is not None:
+        d["pago"]["dias_avisados"] = dias_avisados
+    if tasa_linea_pct is not None:
+        d["linea"]["tasa_mensual_pct"] = tasa_linea_pct
+    if descuento_factoring_pct is not None:
+        d["factoring"]["descuento_mensual_pct"] = descuento_factoring_pct
+    return d
+
+
 def _minimo(p, horizonte):
     """El saldo más bajo dentro del horizonte, en pesos."""
     return min(m["saldo_clp"] for m in motor.saldos(p)[:horizonte])
@@ -62,7 +74,7 @@ def con_factoring(p, datos, ceder):
             adelantos[m] = adelantos.get(m, 0) + adelanto
             # El interés corre por todo el plazo, desde que se cede hasta que paga el cliente.
             costos[m] = costos.get(m, 0) + adelanto * f["descuento_mensual_pct"] / 100 * pago["dias_avisados"] / 30 + monto * f["comision_pct"] / 100
-    nuevo = motor.atrasar(nuevo, pago["dias_avisados"] - pago["dias_pactados"])
+    nuevo = motor.atrasar(nuevo, max(0, pago["dias_avisados"] - pago["dias_pactados"]))
     motor.agregar(nuevo, "factoring_adelanto", "credito", "ingreso", adelantos)
     motor.agregar(nuevo, "factoring_costo", "gastos_financieros", "egreso", costos)
     return nuevo, motor.a_pesos(sum(costos.values())), motor.a_pesos(sum(adelantos.values()))

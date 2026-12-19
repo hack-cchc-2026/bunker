@@ -143,6 +143,13 @@ def pesos(clp):
     return f"{'−' if clp < 0 else ''}${abs(clp):,.0f}".replace(",", ".")
 
 
+def en_palabras(clp):
+    """Para conversar o leer en voz alta: $314,9 millones. Bajo un millón, el monto completo."""
+    if abs(clp) < 1_000_000:
+        return pesos(clp)
+    return f"{'−' if clp < 0 else ''}${abs(clp) / 1_000_000:,.1f} millones".replace(",", "x").replace(".", ",").replace("x", ".").replace(",0 ", " ")
+
+
 MESES = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split()
 
 

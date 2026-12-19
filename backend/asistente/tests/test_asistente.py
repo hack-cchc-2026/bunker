@@ -1,0 +1,188 @@
+import json
+import unittest
+from pathlib import Path
+
+from app import dominio, entender
+from app.conversar import Asistente
+from app.memoria import Memoria
+from bunker_shared.cliente import FallaVecino
+
+INFORME = json.loads((Path(__file__).resolve().parents[3] / "datos/macro-cchc.json").read_text(encoding="utf-8"))
+
+
+def aviso(clave="caja/falta", severidad="critica", para="Gerente de finanzas", subio=False, **mas):
+    return {"obra_id": "edificio", "clave": clave, "severidad": severidad, "para": para, "titulo": "Faltará caja", "texto": "Acordar un calendario de pago",
+            "motivo": "Es crítico", "respaldo": "Calza con un correo", "estado": "por_decidir", "escalado_a": "Gerente general" if subio else None,
+            "decidir_antes_de": None, "datos_al": "2026-12-19T09:00:00-03:00", "huella": "a" * 64, **mas}
+
+
+def comparacion(dias=75, tasa=0.8):
+    caja = {"id": "caja_propia", "nombre": "Poner caja propia", "costo_clp": 0, "caja_minima_clp": -314_900_000, "alcanza": False}
+    linea = {"id": "linea", "nombre": "Usar la línea del banco", "costo_clp": 9_000_000, "alcanza": False, "por_que_no": "Se necesitan $319.428.110 y el cupo es de $200.000.000"}
+    mixta = {"id": "mixta", "nombre": "Combinar la línea del banco y factoring", "costo_clp": round(50_000_000 + 1_000_000 * tasa), "facturas": 3, "alcanza": True}
+    alcanza = dias <= 56
+    return {"obra_id": "edificio", "dias_avisados": dias, "equilibrio_dias": 56, "horizonte_meses": 6, "con_responsabilidad": True,
+            "opciones": [{**caja, "caja_minima_clp": 1, "alcanza": True}] if alcanza else [caja, linea, mixta], "recomendada": "caja_propia" if alcanza else "mixta"}
+
+
+class Vecinos:
+    def __init__(self, *avisos):
+        self.lista, self.decisiones, self.pedidos, self.caido = list(avisos), [], [], False
+
+    def avisos(self):
+        if self.caido:
+            raise FallaVecino("la bandeja de avisos", "no respondió")
+        return self.lista
+
+    def financiamiento(self, obra, cambios):
+        if self.caido:
+            raise FallaVecino("el cálculo de la caja", "no respondió")
+        self.pedidos.append(dict(cambios))
+        return comparacion(cambios.get("dias_avisados", 75), cambios.get("tasa_linea_pct", 0.8))
+
+    def decidir(self, p):
+        self.decisiones.append(p)
+
+
+class Conversar(unittest.TestCase):
+    def setUp(self):
+        self.m, self.v = Memoria(), Vecinos(aviso())
+
+    def alba(self):
+        return Asistente(self.m, "e", self.v, INFORME)  # una nueva por mensaje, como en el servicio
+
+    def decir(self, texto):
+        return self.alba().responder(texto)["texto"]
+
+    def test_habla_primero_una_sola_vez(self):
+        self.alba().ponerse_al_dia()
+        self.alba().ponerse_al_dia()
+        ms = self.m.mensajes("e")
+        self.assertEqual([m["de"] for m in ms], ["asistente"])
+        for x in ("56 días", "75", "$314,9 millones", "¿Vemos las salidas?"):
+            self.assertIn(x, ms[0]["texto"])
+        self.assertIn("mixta", [o["id"] for o in self.alba().responder("sí")["tarjeta"]["datos"]["opciones"]])
+
+    def test_vuelve_a_hablar_si_sube_al_gerente(self):
+        self.alba().ponerse_al_dia()
+        self.v.lista = [aviso(subio=True)]
+        self.alba().ponerse_al_dia()
+        self.assertEqual(len(self.m.mensajes("e")), 2)
+
+    def test_sin_nada_grave_no_molesta(self):
+        self.v.lista = [aviso(severidad="media")]
+        self.alba().ponerse_al_dia()
+        self.assertEqual(self.m.mensajes("e"), [])
+
+    def test_si_no_puede_revisar_lo_dice(self):
+        self.v.caido = True
+        self.alba().ponerse_al_dia()
+        self.alba().ponerse_al_dia()
+        self.assertEqual(len(self.m.mensajes("e")), 1)
+        self.assertIn("No significa que esté todo bien", self.m.mensajes("e")[0]["texto"])
+        r = self.decir("¿hago factoring?")
+        self.assertIn("No pude revisarlo", r)
+        self.assertNotIn("$", r)
+
+    def test_factoring_y_otro_supuesto(self):
+        r = self.decir("No me pagan, ¿hago factoring o pongo caja propia?")
+        for x in ("56 días", "$50,8 millones", "cupo es de $200 millones", "calendario de pago", "supuesto"):
+            self.assertIn(x, r)
+        r = self.decir("¿Y si el banco me cobra 2 %?")
+        self.assertIn("Antes costaba $50,8 millones", r)
+        self.assertIn({"tasa_linea_pct": 2.0}, self.v.pedidos)
+        self.decir("¿y si me pagan a noventa días?")
+        self.assertIn({"tasa_linea_pct": 2.0, "dias_avisados": 90}, self.v.pedidos)  # se suma a lo anterior
+        self.v.pedidos.clear()
+        self.decir("¿Me conviene hacer factoring?")
+        self.assertEqual(self.v.pedidos, [{}])  # pregunta nueva: vuelve a los datos
+        self.assertIn("tu caja aguanta", self.decir("¿Y si me pagan a 50 días?"))
+
+    def test_decidir_pide_un_si_aparte(self):
+        self.v.lista = [aviso(subio=True)]
+        self.decir("¿cómo van mis obras?")
+        self.assertIn("¿Confirmas?", self.decir("apruébalo"))
+        self.assertEqual(self.v.decisiones, [])
+        self.assertIn("No envié ni pagué nada", self.decir("sí"))
+        self.assertEqual([(d["decision"], d["huella"]) for d in self.v.decisiones], [("aprobado", "a" * 64)])
+        self.decir("sí")
+        self.assertEqual(len(self.v.decisiones), 1)
+
+    def test_cambiar_de_tema_o_decir_no_suelta_la_decision(self):
+        self.v.lista = [aviso(subio=True)]
+        for otra in ("no", "mejor no", "¿qué dice la Cámara?", "sí, pero espera", "¿y si me pagan a 60 días?"):
+            with self.subTest(otra):
+                self.decir("¿cómo van mis obras?")
+                self.decir("apruébalo")
+                self.decir(otra)
+                self.decir("sí")
+                self.assertEqual(self.v.decisiones, [])
+
+    def test_rechazar_pide_el_motivo(self):
+        self.v.lista = [aviso(subio=True)]
+        self.decir("¿qué hay pendiente?")
+        self.assertIn("¿Por qué?", self.decir("recházalo"))
+        self.assertIn("¿Confirmas?", self.decir("No calza con lo que hablé con el cliente"))
+        self.decir("confirmo")
+        self.assertEqual(self.v.decisiones[0]["decision"], "rechazado")
+        self.assertIn("No calza", self.v.decisiones[0]["motivo"])
+
+    def test_no_decide_lo_que_no_le_toca(self):
+        self.decir("¿cómo van mis obras?")
+        self.assertIn("le toca a otra persona: gerente de finanzas", self.decir("apruébalo"))
+        self.decir("sí")
+        self.assertEqual(self.v.decisiones, [])
+
+    def test_si_el_aviso_cambio_no_se_decide(self):
+        def cambio(p):
+            raise FallaVecino("notificaciones", "respondió 409", 409)
+        self.v.lista, self.v.decidir = [aviso(subio=True)], cambio
+        self.decir("¿cómo van mis obras?")
+        self.decir("apruébalo")
+        self.assertIn("No quedó registrado", self.decir("sí"))
+
+    def test_explica_y_cita_la_fuente(self):
+        self.decir("¿cómo van mis obras?")
+        r = self.decir("¿por qué?")
+        self.assertIn("Calza con un correo", r)
+        self.assertIn("19-12", r)
+        r = self.alba().responder("¿Qué dice la Cámara de los materiales?")
+        self.assertIn("5 %", r["texto"])
+        self.assertEqual(list(r["tarjeta"]["datos"]["informes"]), ["mach70_act"])
+
+    def test_lo_que_no_sabe_lo_dice(self):
+        self.assertIn("prefiero no inventarlo", self.decir("¿quién ganó el partido?"))
+
+    def test_sin_revision_no_dice_que_esta_todo_bien(self):
+        self.v.lista = []
+        self.assertIn("no puedo decir que estén bien", self.decir("¿cómo van mis obras?"))
+
+    def test_cada_empresa_su_conversacion(self):
+        self.decir("hola")
+        self.assertEqual(self.m.mensajes("otra"), [])
+
+
+class Entender(unittest.TestCase):
+    def test_temas(self):
+        for frase, tema in (("No me pagan, ¿hago factoring o pongo caja propia?", "financiamiento"), ("¿cuánto aguanta mi caja?", "financiamiento"), ("¿y a 90 días?", "financiamiento"),
+                            ("¿Cómo van mis obras?", "obra"), ("¿Qué hay pendiente?", "obra"), ("¿Qué dice el informe de la Cámara?", "macro"), ("¿cómo está la economía?", "macro"),
+                            ("¿por qué?", "explicar"), ("apruébalo", "aprobar"), ("no lo apruebes", "rechazar"), ("no lo aprueben", "rechazar"), ("hola", "saludo"), ("¿quién ganó el partido?", None)):
+            self.assertEqual(entender.tema_de(frase), tema, frase)
+
+    def test_numeros(self):
+        for frase, espera in (("si me pagan a 90 días", {"dias_avisados": 90}), ("a ciento veinte días", {"dias_avisados": 120}), ("en tres meses", {"dias_avisados": 90}),
+                              ("a setenta y cinco días", {"dias_avisados": 75}), ("el banco me cobra 1,5 %", {"tasa_linea_pct": 1.5}), ("el factoring cobra dos por ciento", {"descuento_factoring_pct": 2}),
+                              ("factoring al 2 % y banco al 1 %", {"descuento_factoring_pct": 2, "tasa_linea_pct": 1}), ("hola", {})):
+            self.assertEqual(entender.supuestos(entender.normal(frase)), (espera, None), frase)
+
+    def test_si_duda_pregunta(self):
+        for frase in ("¿y si cobran 2 %?", "el banco cobra 40 %", "me pagan a 900 días", "el banco cobra 12 % anual"):
+            self.assertIsNotNone(entender.supuestos(entender.normal(frase))[1], frase)
+
+    def test_el_si_es_estricto(self):
+        self.assertTrue(all(entender.es_si(x) for x in ("sí", "Sí, confirmo", "confirmo")))
+        self.assertFalse(any(entender.es_si(x) for x in ("sí, pero a 60 días", "si me pagan", "ok", "quizás")))
+
+
+if __name__ == "__main__":
+    unittest.main()

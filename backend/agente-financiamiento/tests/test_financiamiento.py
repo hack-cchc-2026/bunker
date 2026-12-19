@@ -99,6 +99,13 @@ class Financiamiento(unittest.TestCase):
         for x in ("90 %", "1,5 %", "0,3 %", "0,8 %", "$200.000.000", "75 días", "devolver el adelanto"):
             self.assertIn(x, s)
 
+    def test_con_otro_supuesto(self):
+        d = datos()
+        self.assertEqual(dominio.comparar(dominio.con_cambios(d, dias_avisados=90))["opciones"], dominio.comparar(datos(90))["opciones"])
+        self.assertGreater(opciones(dominio.con_cambios(d, tasa_linea_pct=2))["linea"]["costo_clp"], opciones(d)["linea"]["costo_clp"])
+        self.assertGreater(opciones(dominio.con_cambios(d, descuento_factoring_pct=3))["factoring"]["costo_clp"], opciones(d)["factoring"]["costo_clp"])
+        self.assertEqual(dominio.comparar(dominio.con_cambios(d, dias_avisados=10))["recomendada"], "caja_propia")
+
     def test_no_cambia_lo_que_recibe(self):
         d = datos()
         antes = copy.deepcopy(d)

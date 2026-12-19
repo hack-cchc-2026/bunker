@@ -16,6 +16,8 @@ flowchart LR
   O --> N[notificaciones<br/>borradores]
   N --> H[Una persona decide]
   N -->|si nadie decide a tiempo| G[Gerente general]
+  G <-->|una conversación| A[asistente<br/>Alba]
+  A --> O & N
 ```
 
 | Carpeta | Qué hace | Estado |
@@ -30,6 +32,7 @@ flowchart LR
 | `supervisor` | Compara cada dato citado con una segunda fuente, sin ver lo que concluyó el agente | Listo |
 | `orquestador` | Corre a los agentes a la vez, junta sus efectos, recalcula la meta, ordena por prioridad y decide si vigilar, notificar o escalar | Listo |
 | `notificaciones` | Deja borradores por cargo y urgencia, guarda la decisión y sube al gerente general lo que nadie decidió a tiempo | Listo. No envía nada |
+| `asistente` | Alba conversa con el gerente: habla primero, explica, compara con otro supuesto y pide confirmar | Listo, sin pantalla conectada |
 
 ## Probarlo
 ```bash
@@ -44,7 +47,7 @@ Usa las dependencias de `requirements.txt`. No usa Postgres.
 - **Por qué hay dos cifras:** por el atraso del pago faltan $314,9 millones, los 315 de la demo. Si se suman el material sin explicar y hasta 13 días de atraso, faltarían $350,4 millones. Podría ser más: tres avisos todavía no tienen cifra completa.
 
 ## Reglas
-1. **El código calcula y decide.** Hoy ningún servicio de esta carpeta llama a un modelo. Si un agente usa IA para leer un documento, el código comprueba lo leído y los montos salen del código.
+1. **El código calcula y decide.** Solo `asistente` puede usar un modelo, y solo para elegir el tema de una pregunta que sus reglas no entendieron. Si un agente usa IA para leer un documento, el código comprueba lo leído y los montos salen del código.
 2. **Sin evidencia no hay aviso.** Cada hallazgo cita un dato que se puede volver a pedir.
 3. **La empresa sale del permiso o de la llave,** nunca del texto del pedido.
 4. **Los agentes no se hablan entre sí** ni entran a los datos de otro tema.
