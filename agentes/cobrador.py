@@ -113,8 +113,11 @@ def importar(con, id, archivo, hoy):
     return nuevos
 
 
+OTRO = "Otro movimiento"  # un aporte, una comisión: no es de ninguna factura ni compromiso
+
+
 def identificar(con, id, movimiento, documento, persona, hoy):
-    """Una persona dice de qué factura o compromiso es un movimiento suelto. Un rechazo del banco vuelve a abrir la factura."""
+    """Una persona dice de qué factura o compromiso es un movimiento suelto, o que es OTRO. Un rechazo del banco vuelve a abrir la factura."""
     _bloquear(con, id)
     if not persona.strip():
         raise ValueError("Falta quién lo identifica")
@@ -123,6 +126,9 @@ def identificar(con, id, movimiento, documento, persona, hoy):
         raise LookupError(f"No existe el movimiento {movimiento}")
     if m["documento"]:
         raise RuntimeError(f"El movimiento {movimiento} ya es de {m['documento']}")
+    if documento == OTRO:
+        con.execute(f"update {B}.movimientos set documento = %s where empresa = %s and id = %s", (OTRO, id, movimiento))
+        return anotar(con, id, hoy, persona, f"identificó el movimiento {movimiento}: no es de una factura ni de un compromiso")
     for tabla, signo in (("facturas", 1), ("compromisos", -1)):
         for d in _saldos(con, id, tabla, signo):
             if d["id"] == documento:
@@ -143,12 +149,13 @@ def prometer(con, id, factura, fecha, persona, hoy):
     anotar(con, id, hoy, persona, f"anotó que {factura} se pagará el {_fecha(fecha)}")
 
 
-def _sin_contar_dos_veces(e, hoy):
+def _sin_contar_dos_veces(e, hoy, incumplidas):
     """Un abono sin identificar ya está en la caja y puede ser de un cobro que todavía se espera. Se descuenta de los que
-    llegan primero: es el caso más prudente, sea de la factura que sea."""
+    llegan primero: es el caso más prudente, sea de la factura que sea. De una promesa incumplida no se descuenta: esa plata ya no se espera."""
     resto, cobros = e.get("por_identificar", 0), []
-    for c in sorted(e["cobros"], key=lambda c: str(cobranza.esperada(c, hoy) or "9999")):
-        quita = min(resto, c["monto"]) if cobranza.esperada(c, hoy) else 0
+    llega = lambda c: None if c["id"] in incumplidas else cobranza.esperada(c, hoy)
+    for c in sorted(e["cobros"], key=lambda c: str(llega(c) or "9999")):
+        quita = min(resto, c["monto"]) if llega(c) else 0
         resto -= quita
         if c["monto"] > quita:
             cobros.append({**c, "monto": c["monto"] - quita})
@@ -158,8 +165,12 @@ def _sin_contar_dos_veces(e, hoy):
 
 def _situacion(e, hoy, incumplidas, sin_respuesta):
     """Lo que ve el agente hoy. Lo vencido conserva su fecha: si corriera con el día, cada mañana parecería un aviso nuevo."""
-    e = _sin_contar_dos_veces(e, hoy)
-    r = controlar(e, hoy, None, incumplidas, sin_respuesta)
+    # Con un abono sin identificar no se recomienda nada: podría cobrarse o cederse una factura que ya pagaron.
+    sueltos = e.get("por_identificar", 0) > 0
+    e = _sin_contar_dos_veces(e, hoy, incumplidas)
+    r = controlar(e, hoy, None, incumplidas, sin_respuesta, tuple(cobranza.CALCULO) if sueltos else ())
+    if sueltos and r["resumen"]["brecha"]:
+        r["resumen"]["accion"] = "identificar"
     s = r["caso"]["comparacion"]["situacion"]["sueldos_en_riesgo"]
     vencidos = [c for c in e["compromisos"] if cobranza._dia(c["vence"]) < hoy]
     if r["resumen"]["desde"] == hoy.isoformat() and vencidos:
@@ -175,7 +186,7 @@ def _texto(r):
         s = r["sueldos"]
         partes.append(f"Faltan {_pesos(s['falta'])} para los sueldos del {_fecha(s['fecha'])}." if s
                       else f"Faltan {_pesos(r['brecha'])} desde el {_fecha(r['desde'])}.")
-        partes.append(f"Recomiendo: {cobranza.NOMBRES[r['opcion']].lower()}." if r["opcion"] else "Ninguna salida alcanza por sí sola: lo tiene que ver Finanzas.")
+        partes.append("Antes de elegir una salida, hay que decir de qué factura es el abono sin identificar." if r["accion"] == "identificar" else f"Recomiendo: {cobranza.NOMBRES[r['opcion']].lower()}." if r["opcion"] else "Ninguna salida alcanza por sí sola: lo tiene que ver Finanzas.")
     if n := r["por_identificar"]:
         partes.append(f"Hay {n} movimiento{'s' if n > 1 else ''} por identificar en la cartola. Mientras tanto, no lo{'s' if n > 1 else ''} cuento como plata extra.")
     return " ".join(partes)

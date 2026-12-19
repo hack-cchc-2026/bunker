@@ -124,7 +124,7 @@ Son pocos casos y ninguno es un correo real: sirve para encontrar fallas, no par
 
 `cobrador.py` es un proceso que corre sin que nadie lo llame. Guarda todo en Postgres, en el esquema `bunker_cobranza`. No usa IA y todavía no está conectado a la demo.
 
-1. Lee las cartolas que llegan a `CARPETA/<empresa>/*.csv` (`id;fecha;glosa;monto`) y calza cada abono con la factura que nombra. Si no está claro, lo deja por identificar y avisa: no cuenta esa plata además del cobro que espera. Una persona dice de qué factura es.
+1. Lee las cartolas que llegan a `CARPETA/<empresa>/*.csv` (`id;fecha;glosa;monto`) y calza cada abono con la factura que nombra. Si no está claro, lo deja por identificar y avisa: no cuenta esa plata además del cobro que espera. Con un abono así no recomienda nada hasta que una persona diga de qué factura es, o que no es de ninguna.
 2. Revisa si cada promesa se cumplió y si alcanza para los sueldos.
 3. Deja un aviso con la salida recomendada y el mensaje escrito. No repite un aviso si nada cambió y lo cierra si ya no hace falta.
 
