@@ -21,6 +21,10 @@ class SinPago(ValueError):
     """La obra no tiene un plan de caja donde anotar el aviso."""
 
 
+class Mejora(ValueError):
+    """El aviso dice que pagarán antes. Una mejora sin confirmar daría una calma falsa: no se guarda."""
+
+
 class CasosJson:
     def __init__(self, carpeta):
         self._carpeta = Path(carpeta)
@@ -48,8 +52,11 @@ class CasosJson:
 
     def avisar_pago(self, tenant, obra, dias_avisados, fecha_aviso, documento):
         """Reemplaza el aviso anterior en los temas que lo usan. Lo pactado no cambia: eso lo dice el contrato."""
-        if "pago" not in (self.tema(tenant, obra, "caja")[1] or {}):
+        pago = (self.tema(tenant, obra, "caja")[1] or {}).get("pago")
+        if pago is None:
             raise SinPago("La obra no tiene un pago que actualizar")
+        if dias_avisados < pago["dias_avisados"]:
+            raise Mejora("Una persona debe confirmar que pagarán antes")
         self._avisos[tenant, obra] = {"dias_avisados": dias_avisados, "fecha_aviso": fecha_aviso.isoformat(), "documento": documento,
                                       "actualizado": datetime.now(ZoneInfo("America/Santiago")).isoformat(timespec="seconds")}
 

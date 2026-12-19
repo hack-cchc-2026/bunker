@@ -6,12 +6,12 @@ from typing import Literal
 
 from bunker_shared.agente import crear
 from bunker_shared.contratos import Agente, Base
-from bunker_shared.seguridad import permiso, solo
-from fastapi import Depends, HTTPException
+from bunker_shared.seguridad import permiso, quien_llama, solo
+from fastapi import Depends, Header, HTTPException
 from pydantic import Field
 
 from .corridas import VIGENCIA, Corridas, PermisoInvalido
-from .repositorio import CasosJson, NoExiste, SinPago
+from .repositorio import CasosJson, Mejora, NoExiste, SinPago
 
 app = crear("datos")
 casos = CasosJson(os.environ.get("BUNKER_CASOS") or Path(__file__).resolve().parent.parent / "ejemplos")
@@ -32,11 +32,16 @@ class AvisoDePago(Base):
     documento: str = Field(min_length=1, max_length=120)
 
 
-def corrida(p: str = Depends(permiso)):
+def corrida(p: str = Depends(permiso), x_bunker_llave: str | None = Header(default=None)):
+    """El permiso solo le sirve al agente para el que se abrió: un permiso copiado no alcanza."""
+    nombre = quien_llama(x_bunker_llave)
     try:
-        return corridas.de(p)
+        c = corridas.de(p)
     except PermisoInvalido as e:
         raise HTTPException(401, str(e)) from None
+    if nombre != c.agente:
+        raise HTTPException(403, "El permiso es de otro agente")
+    return c
 
 
 @app.post("/v1/corridas", status_code=201)
@@ -62,6 +67,8 @@ def aviso_de_pago(a: AvisoDePago, _=Depends(solo("buzon"))):
         raise HTTPException(404, str(e)) from None
     except SinPago as e:
         raise HTTPException(409, str(e)) from None
+    except Mejora as e:
+        raise HTTPException(422, str(e)) from None
     return {"estado": "guardado"}
 
 

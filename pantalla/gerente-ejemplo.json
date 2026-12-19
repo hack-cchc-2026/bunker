@@ -5,18 +5,18 @@
     "obra_id": "edificio",
     "nombre": "Edificio T3",
     "color": "rojo",
-    "razon": "3 avisos críticos por decidir. Primero: Faltará caja: en el peor mes faltan $314.900.000",
-    "revisada_al": "2026-12-19T16:58:20.883984+00:00",
+    "razon": "1 aviso crítico por decidir. Primero: Faltará caja: en el peor mes faltan $314.900.000",
+    "revisada_al": "2026-12-19T17:59:51.437588+00:00",
     "datos_al": "2026-12-19T09:00:00-03:00",
-    "por_decidir": 8,
-    "escalados": 3
+    "por_decidir": 6,
+    "escalados": 0
    },
    {
     "obra_id": "mall-poniente",
     "nombre": "Mall Poniente",
     "color": "amarillo",
     "razon": "1 aviso por decidir; 1 aviso para saber",
-    "revisada_al": "2026-12-19T16:58:21.173256+00:00",
+    "revisada_al": "2026-12-19T17:59:50.174677+00:00",
     "datos_al": "2026-12-19T09:00:00-03:00",
     "por_decidir": 1,
     "escalados": 0
@@ -26,7 +26,7 @@
     "nombre": "Edificio Norte",
     "color": "verde",
     "razon": "Se revisó completa y no hay nada abierto",
-    "revisada_al": "2026-12-19T16:58:21.014847+00:00",
+    "revisada_al": "2026-12-19T17:59:50.004821+00:00",
     "datos_al": "2026-12-19T09:00:00-03:00",
     "por_decidir": 0,
     "escalados": 0
@@ -36,8 +36,8 @@
    {
     "id": 1,
     "de": "asistente",
-    "texto": "Revisé Edificio T3 y la plata no va a alcanzar. Tu caja aguanta que te paguen hasta a 56 días, y el pago viene a 75. En el peor mes faltarían $314,9 millones. Hay 8 avisos más sin decidir. En total, 4 esperan tu decisión. ¿Vemos las salidas?",
-    "cuando": "2026-12-19T16:58:21.306275+00:00",
+    "texto": "Revisé Edificio T3 y la plata no va a alcanzar. Tu caja aguanta que te paguen hasta a 56 días, y el pago viene a 75. En el peor mes faltarían $314,9 millones. Te toca una decisión. ¿Vemos las salidas?",
+    "cuando": "2026-12-19T17:59:52.473049+00:00",
     "tarjeta": {
      "tipo": "financiamiento",
      "datos": {
@@ -72,7 +72,45 @@
         "alcanza": true,
         "costo_clp": 56891205,
         "recibe_clp": 1393254000,
-        "facturas": 4
+        "facturas": 4,
+        "ceder": [
+         {
+          "partida": "estados_de_pago_in",
+          "nombre": "Estados de pago",
+          "mes": "2027-02-01",
+          "monto_clp": 513700000,
+          "adelanto_clp": 462330000,
+          "presentacion": "2027-01-01",
+          "presentada": false
+         },
+         {
+          "partida": "estados_de_pago_in",
+          "nombre": "Estados de pago",
+          "mes": "2027-04-01",
+          "monto_clp": 471380000,
+          "adelanto_clp": 424242000,
+          "presentacion": "2027-03-01",
+          "presentada": false
+         },
+         {
+          "partida": "estados_de_pago_in",
+          "nombre": "Estados de pago",
+          "mes": "2027-06-01",
+          "monto_clp": 425190000,
+          "adelanto_clp": 382671000,
+          "presentacion": "2027-05-01",
+          "presentada": false
+         },
+         {
+          "partida": "estados_de_pago_in",
+          "nombre": "Estados de pago",
+          "mes": "2027-09-01",
+          "monto_clp": 137790000,
+          "adelanto_clp": 124011000,
+          "presentacion": "2027-08-01",
+          "presentada": false
+         }
+        ]
        },
        {
         "id": "mixta",
@@ -83,7 +121,27 @@
         "alcanza": true,
         "costo_clp": 39381782,
         "recibe_clp": 1063650580,
-        "facturas": 2
+        "facturas": 2,
+        "ceder": [
+         {
+          "partida": "estados_de_pago_in",
+          "nombre": "Estados de pago",
+          "mes": "2027-02-01",
+          "monto_clp": 513700000,
+          "adelanto_clp": 462330000,
+          "presentacion": "2027-01-01",
+          "presentada": false
+         },
+         {
+          "partida": "estados_de_pago_in",
+          "nombre": "Estados de pago",
+          "mes": "2027-05-01",
+          "monto_clp": 479530000,
+          "adelanto_clp": 431577000,
+          "presentacion": "2027-04-01",
+          "presentada": false
+         }
+        ]
        }
       ],
       "recomendada": "mixta",
@@ -104,14 +162,14 @@
     "id": 2,
     "de": "gerente",
     "texto": "¿Hago factoring o pongo caja propia?",
-    "cuando": "2026-12-19T16:58:21.311014+00:00",
+    "cuando": "2026-12-19T17:59:52.482095+00:00",
     "tarjeta": null
    },
    {
     "id": 3,
     "de": "asistente",
-    "texto": "En Edificio T3, lo más barato que alcanza es combinar la línea del banco y factoring, cediendo 2 estados de pago: cuesta $39,4 millones en 10 meses. Tu caja aguanta que te paguen hasta a 56 días, y el pago viene a 75. En el peor mes faltarían $314,9 millones. Usar la línea del banco no alcanza: se necesitan $319,4 millones y el cupo es de $200 millones. Hacer factoring costaría $56,9 millones. Ojo: si el cliente no paga, hay que devolver el adelanto. Antes intenta acordar un calendario de pago, que no cuesta. Las tasas son un supuesto, no una cotización.",
-    "cuando": "2026-12-19T16:58:21.416080+00:00",
+    "texto": "En Edificio T3, tu caja aguanta que te paguen hasta a 56 días, y el pago viene a 75. Primero pide un calendario de pago, que no cuesta; si no lo aceptan, de lo que comparé lo más barato que alcanza es combinar la línea del banco y factoring, cediendo 2 estados de pago: cuesta $39,4 millones en 10 meses, con tasas supuestas. Ojo: si el cliente no paga, hay que devolver el adelanto.",
+    "cuando": "2026-12-19T17:59:53.549962+00:00",
     "tarjeta": {
      "tipo": "financiamiento",
      "datos": {
@@ -146,7 +204,45 @@
         "alcanza": true,
         "costo_clp": 56891205,
         "recibe_clp": 1393254000,
-        "facturas": 4
+        "facturas": 4,
+        "ceder": [
+         {
+          "partida": "estados_de_pago_in",
+          "nombre": "Estados de pago",
+          "mes": "2027-02-01",
+          "monto_clp": 513700000,
+          "adelanto_clp": 462330000,
+          "presentacion": "2027-01-01",
+          "presentada": false
+         },
+         {
+          "partida": "estados_de_pago_in",
+          "nombre": "Estados de pago",
+          "mes": "2027-04-01",
+          "monto_clp": 471380000,
+          "adelanto_clp": 424242000,
+          "presentacion": "2027-03-01",
+          "presentada": false
+         },
+         {
+          "partida": "estados_de_pago_in",
+          "nombre": "Estados de pago",
+          "mes": "2027-06-01",
+          "monto_clp": 425190000,
+          "adelanto_clp": 382671000,
+          "presentacion": "2027-05-01",
+          "presentada": false
+         },
+         {
+          "partida": "estados_de_pago_in",
+          "nombre": "Estados de pago",
+          "mes": "2027-09-01",
+          "monto_clp": 137790000,
+          "adelanto_clp": 124011000,
+          "presentacion": "2027-08-01",
+          "presentada": false
+         }
+        ]
        },
        {
         "id": "mixta",
@@ -157,7 +253,27 @@
         "alcanza": true,
         "costo_clp": 39381782,
         "recibe_clp": 1063650580,
-        "facturas": 2
+        "facturas": 2,
+        "ceder": [
+         {
+          "partida": "estados_de_pago_in",
+          "nombre": "Estados de pago",
+          "mes": "2027-02-01",
+          "monto_clp": 513700000,
+          "adelanto_clp": 462330000,
+          "presentacion": "2027-01-01",
+          "presentada": false
+         },
+         {
+          "partida": "estados_de_pago_in",
+          "nombre": "Estados de pago",
+          "mes": "2027-05-01",
+          "monto_clp": 479530000,
+          "adelanto_clp": 431577000,
+          "presentacion": "2027-04-01",
+          "presentada": false
+         }
+        ]
        }
       ],
       "recomendada": "mixta",
@@ -194,5 +310,194 @@
  "vacio": {
   "obras": [],
   "mensajes": []
+ },
+ "llegada": {
+  "obras": [
+   {
+    "obra_id": "edificio",
+    "nombre": "Edificio T3",
+    "color": "amarillo",
+    "razon": "4 avisos por decidir; 1 aviso para saber",
+    "revisada_al": "2026-12-19T17:59:49.866910+00:00",
+    "datos_al": "2026-12-19T09:00:00-03:00",
+    "por_decidir": 4,
+    "escalados": 0
+   },
+   {
+    "obra_id": "mall-poniente",
+    "nombre": "Mall Poniente",
+    "color": "amarillo",
+    "razon": "1 aviso por decidir; 1 aviso para saber",
+    "revisada_al": "2026-12-19T17:59:50.174677+00:00",
+    "datos_al": "2026-12-19T09:00:00-03:00",
+    "por_decidir": 1,
+    "escalados": 0
+   },
+   {
+    "obra_id": "edificio-norte",
+    "nombre": "Edificio Norte",
+    "color": "verde",
+    "razon": "Se revisó completa y no hay nada abierto",
+    "revisada_al": "2026-12-19T17:59:50.004821+00:00",
+    "datos_al": "2026-12-19T09:00:00-03:00",
+    "por_decidir": 0,
+    "escalados": 0
+   }
+  ],
+  "mensajes": [],
+  "correos": [],
+  "luego": "correo"
+ },
+ "correo": {
+  "base": "todos",
+  "hasta": 1,
+  "correos": [
+   {
+    "obra_id": "edificio",
+    "de": "Pagos de la inmobiliaria (ejemplo inventado)",
+    "asunto": "Edificio T3: cambio en el plazo de pago",
+    "texto": "Estimados:\n\nDesde este mes pagaremos los estados de pago del Edificio T3 a 75 días corridos, no a 30. Incluye los ya presentados.\n\nSaludos.",
+    "id": "7d4cd7a4-c0c0-4bf9-ac77-04b41eec6334",
+    "leido": true,
+    "dias_avisados": 75,
+    "motivo": "Pagarán a 75 días",
+    "recibido": "2026-12-19T14:59:50.221099-03:00"
+   }
+  ]
+ },
+ "no-leido": {
+  "base": "llegada",
+  "hasta": 0,
+  "correos": [
+   {
+    "obra_id": "edificio",
+    "de": "Pagos de la inmobiliaria (ejemplo inventado)",
+    "asunto": "Edificio T3: cambio en el plazo de pago",
+    "texto": "Estimados:\n\nVamos a cambiar el calendario de pagos. Les contaremos los detalles más adelante.\n\nSaludos.",
+    "id": "no-leido",
+    "leido": false,
+    "dias_avisados": null,
+    "motivo": "No dice a cuántos días pagarán",
+    "recibido": "2026-12-19T14:59:50.221099-03:00"
+   }
+  ]
+ },
+ "borradores": {
+  "base": "todos",
+  "obras": [
+   {
+    "obra_id": "edificio",
+    "nombre": "Edificio T3",
+    "color": "rojo",
+    "razon": "1 aviso crítico por decidir. Primero: Faltará caja: en el peor mes faltan $314.900.000",
+    "revisada_al": "2026-12-19T17:59:51.437588+00:00",
+    "datos_al": "2026-12-19T09:00:00-03:00",
+    "por_decidir": 5,
+    "escalados": 0
+   },
+   {
+    "obra_id": "mall-poniente",
+    "nombre": "Mall Poniente",
+    "color": "amarillo",
+    "razon": "1 aviso por decidir; 1 aviso para saber",
+    "revisada_al": "2026-12-19T17:59:50.174677+00:00",
+    "datos_al": "2026-12-19T09:00:00-03:00",
+    "por_decidir": 1,
+    "escalados": 0
+   },
+   {
+    "obra_id": "edificio-norte",
+    "nombre": "Edificio Norte",
+    "color": "verde",
+    "razon": "Se revisó completa y no hay nada abierto",
+    "revisada_al": "2026-12-19T17:59:50.004821+00:00",
+    "datos_al": "2026-12-19T09:00:00-03:00",
+    "por_decidir": 0,
+    "escalados": 0
+   }
+  ],
+  "correos": [
+   {
+    "obra_id": "edificio",
+    "de": "Pagos de la inmobiliaria (ejemplo inventado)",
+    "asunto": "Edificio T3: cambio en el plazo de pago",
+    "texto": "Estimados:\n\nDesde este mes pagaremos los estados de pago del Edificio T3 a 75 días corridos, no a 30. Incluye los ya presentados.\n\nSaludos.",
+    "id": "7d4cd7a4-c0c0-4bf9-ac77-04b41eec6334",
+    "leido": true,
+    "dias_avisados": 75,
+    "motivo": "Pagarán a 75 días",
+    "recibido": "2026-12-19T14:59:50.221099-03:00"
+   }
+  ],
+  "mas": [
+   {
+    "id": 4,
+    "de": "gerente",
+    "texto": "apruébalo",
+    "cuando": "2026-12-19T17:59:54.624476+00:00",
+    "tarjeta": null
+   },
+   {
+    "id": 5,
+    "de": "asistente",
+    "texto": "Vas a aprobar esto en Edificio T3. Si no aceptan un calendario de pago, combinar la línea del banco y factoring, cediendo 2 estados de pago. Cuesta $39,4 millones en 10 meses. Pedir la cotización por escrito antes de decidir. Si el cliente no paga, hay que devolver el adelanto. Queda registrado a tu nombre de gerente general y te dejo borradores para revisar; no se envía ni se paga nada. ¿Confirmas?",
+    "cuando": "2026-12-19T17:59:54.633674+00:00",
+    "tarjeta": {
+     "tipo": "aviso",
+     "datos": {
+      "obra_id": "edificio",
+      "obra": "Edificio T3",
+      "clave": "financiamiento/pago/salida",
+      "severidad": "media",
+      "titulo": "¿Factoring o caja propia? Tu caja aguanta hasta 56 días y avisan 75",
+      "texto": "Si no aceptan un calendario de pago, combinar la línea del banco y factoring, cediendo 2 estados de pago. Cuesta $39.381.782 en 10 meses. Pedir la cotización por escrito antes de decidir. Si el cliente no paga, hay que devolver el adelanto",
+      "motivo": "Es un tema que siempre decide una persona",
+      "respaldo": "Calza con: Correo de la inmobiliaria del 19-12-2026 (inventado), Cotización de factoring del 18-12-2026 (inventada)",
+      "para": "Gerente general",
+      "estado": "por_decidir",
+      "escalado_a": null,
+      "decidir_antes_de": "2026-12-20T17:59:51.423706+00:00",
+      "datos_al": "2026-12-19T14:59:50-03:00",
+      "huella": "3843342a194ae432329821509b0532be59cd9b8bca1f9f85e4b081f038043c59",
+      "puedes_decidir": true,
+      "confirmar": "aprobado",
+      "motivo_rechazo": ""
+     }
+    }
+   },
+   {
+    "id": 6,
+    "de": "gerente",
+    "texto": "sí",
+    "cuando": "2026-12-19T17:59:54.638048+00:00",
+    "tarjeta": null
+   },
+   {
+    "id": 7,
+    "de": "asistente",
+    "texto": "Quedó aprobado y registrado, y te dejé los borradores para la inmobiliaria, la empresa de factoring y el banco. No envié nada. Parte por la inmobiliaria: lo demás es por si no acepta.",
+    "cuando": "2026-12-19T17:59:55.711697+00:00",
+    "tarjeta": {
+     "tipo": "borradores",
+     "datos": [
+      {
+       "para": "Inmobiliaria",
+       "asunto": "Edificio T3: calendario de pago",
+       "texto": "Hola [nombre]:\n\nEn Edificio T3 pactamos pagos a 30 días. Nos avisaron que los harán a 75 días, es decir, 45 días después de lo pactado.\n\nLes pedimos volver al plazo de 30 días. Si no es posible, les pedimos un calendario de pago por escrito, con la fecha y el monto de cada estado de pago, partiendo por los que ya están presentados.\n\n¿Nos pueden responder a más tardar el [fecha]? Si prefieren, lo vemos en una reunión. Mientras no acordemos otra cosa por escrito, para nosotros sigue vigente el plazo pactado.\n\nSaludos,\n[nombre]\n[cargo]\n[teléfono]"
+      },
+      {
+       "para": "Empresa de factoring",
+       "asunto": "Edificio T3: cotización de factoring",
+       "texto": "Hola [nombre]:\n\nQueremos conocer por escrito sus condiciones para financiar estados de pago de Edificio T3 que todavía no presentamos. Es solo una consulta: todavía no decidimos hacerlo.\n\nQuien paga: [nombre de la inmobiliaria]\nPlazo de pago que avisó: 75 días\n\nLos estados de pago son:\n- $513.700.000: se presentará en enero de 2027; pago pactado para febrero de 2027.\n- $479.530.000: se presentará en abril de 2027; pago pactado para mayo de 2027.\n\nLos montos y los meses salen de nuestro plan de la obra. Las facturas todavía no existen.\n\nPor favor, indiquen:\n1. Qué tasa mensual cobran.\n2. Qué comisión y otros gastos cobran.\n3. Qué porcentaje adelantan y en cuántos días lo depositan. Estimamos un adelanto de $893.907.000 en total.\n4. Si es con responsabilidad: si la inmobiliaria no paga, ¿tendríamos que devolver el adelanto?\n5. Si pueden reservar estas condiciones hasta abril de 2027, cuando se presenta el último.\n\nSaludos,\n[nombre]\n[cargo]\n[teléfono]"
+      },
+      {
+       "para": "Banco",
+       "asunto": "Edificio T3: cupo y tasa de la línea de crédito",
+       "texto": "Hola [nombre]:\n\nEstamos evaluando usar nuestra línea de crédito N.º [número de la línea] en Edificio T3, por hasta $169.743.580. Es solo una consulta: todavía no pedimos girar.\n\nPor favor, confirmen por escrito:\n1. Qué cupo tenemos aprobado y cuánto está disponible hoy.\n2. Qué tasa mensual está vigente y qué comisiones se suman.\n3. Hasta cuándo está vigente la línea y en qué plazo hay que pagar lo que se use.\n\nSaludos,\n[nombre]\n[cargo]\n[teléfono]"
+      }
+     ]
+    }
+   }
+  ]
  }
 }

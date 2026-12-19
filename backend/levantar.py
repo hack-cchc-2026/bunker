@@ -52,7 +52,8 @@ class Backend:
         empresas = empresas or (PILOTO if demo else DEMO, "constructora-dos")
         self.empresa = empresas[0]  # la que ve la pantalla y la que se usa si no se dice otra
         self._empresa = {e: secrets.token_urlsafe(32) for e in empresas}
-        self._llave_buzon = secrets.token_urlsafe(32)  # con ella `datos` sabe que llama el buzón
+        # Con estas llaves `datos` sabe quién llama. Cada uno conoce solo la suya.
+        self._hacia_datos = {n: secrets.token_urlsafe(32) for n in self.carpetas if n in ("buzon", "supervisor") or self.carpetas[n].startswith("agente-")}
         self._demo = demo
         self._salida = subprocess.DEVNULL if silencio else None
         self._procesos = {}
@@ -68,9 +69,11 @@ class Backend:
         if nombre != "buzon":  # al buzón no lo llama ningún servicio: atiende con la llave de la empresa
             e["BUNKER_LLAVES"] = f"orquestador:{self._servicio[nombre]}"
         if nombre == "datos":
-            e["BUNKER_LLAVES"] += f",buzon:{self._llave_buzon}"
+            e["BUNKER_LLAVES"] += "".join(f",{n}:{s}" for n, s in self._hacia_datos.items())
         if nombre not in ("datos", "notificaciones", "asistente", "puerta"):
             e["BUNKER_DATOS_URL"] = self.urls["datos"]
+        if nombre in self._hacia_datos:
+            e["BUNKER_DATOS_LLAVE"] = self._hacia_datos[nombre]
         if nombre in ("orquestador", "notificaciones", "asistente", "buzon"):
             e["BUNKER_LLAVES_EMPRESA"] = ",".join(f"{t}:{s}" for t, s in self._empresa.items())
         if nombre == "orquestador":
@@ -81,7 +84,7 @@ class Backend:
             e["BUNKER_ORQUESTADOR_URL"], e["BUNKER_NOTIFICACIONES_URL"] = self.urls["orquestador"], self.urls["notificaciones"]
             e |= {k: v for k, v in os.environ.items() if k.startswith("BUNKER_LLM_")}
         if nombre == "buzon":
-            e["BUNKER_ORQUESTADOR_URL"], e["BUNKER_DATOS_LLAVE"], e["BUNKER_INVENTADO"] = self.urls["orquestador"], self._llave_buzon, "1"
+            e["BUNKER_ORQUESTADOR_URL"], e["BUNKER_INVENTADO"] = self.urls["orquestador"], "1"
         if nombre == "puerta":  # atiende a una sola empresa: la de ejemplo
             e["BUNKER_ASISTENTE_URL"], e["BUNKER_NOTIFICACIONES_URL"], e["BUNKER_LLAVE_EMPRESA"] = self.urls["asistente"], self.urls["notificaciones"], self.llave()
             e["BUNKER_PUERTA_NOMBRES"] = urlsplit(self.urls["puerta"]).hostname
