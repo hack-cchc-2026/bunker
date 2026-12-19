@@ -323,10 +323,10 @@ class Conversar(unittest.TestCase):
         self.decir("¿factoring en Edificio T3?")
         self.assertEqual(vistas, ["mall", "edificio"])
 
-    def test_una_pregunta_nueva_vuelve_a_la_obra_que_esta_peor(self):
+    def test_una_pregunta_nueva_sigue_en_la_obra_de_la_que_se_habla(self):
         vistas = []
         self.v.financiamiento = lambda obra, cambios: vistas.append(obra) or comparacion()
-        for frase, obra in (("¿factoring en el Mall Poniente?", "mall"), ("¿y si me pagan a 60 días?", "mall"), ("¿cuánta plata me va a faltar?", "edificio"), ("sí", "edificio")):
+        for frase, obra in (("¿factoring en el Mall Poniente?", "mall"), ("¿y si me pagan a 60 días?", "mall"), ("¿cuánta plata me va a faltar?", "mall"), ("¿en qué obra me va a faltar plata?", "edificio"), ("sí", "edificio")):
             vistas.clear()
             self.decir(frase)
             self.assertEqual(set(vistas), {obra}, frase)

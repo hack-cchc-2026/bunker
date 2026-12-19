@@ -83,6 +83,11 @@ class Asistente:
         elif entender.es_si(texto) and not entender.es_orden(texto):
             return "No hay nada esperando tu confirmación.", None
         tema = entender.tema_de(texto)
+        if tema not in ("sin_dato", "esperar", "saludo", "borradores") and entender.obras_dichas(texto):
+            semaforo = self.v.semaforo()
+            if desconocida := entender.obras_de(texto, semaforo)[1]:
+                self.e["ajeno"] = self.e["ultimo"]  # «apruébalo» después de esto no es el aviso de antes
+                return self._no_esta(desconocida, semaforo), None
         if tema in ("aprobar", "rechazar", "esperar", "saludo", "borradores"):
             return self._tema(tema, texto)
         if tema in ("obra", "detalle", "macro") and entender.supone(entender.normal(texto)):
@@ -136,8 +141,17 @@ class Asistente:
                 return self._no_esta(desconocida, semaforo), None
             avisos = dominio.con_nombre(self.v.avisos(), semaforo)
             if tema != "obra" and semaforo:
-                respuesta, tarjeta, primero = dominio.detalle(*(self.cosa or entender.detalle_de(texto)), avisos, una)
+                que, clave = self.cosa or entender.detalle_de(texto)
+                aqui = None if una or entender.por_todas(texto) else self._de_la_que_se_habla(semaforo)
+                respuesta, tarjeta, primero = dominio.detalle(que, clave, avisos, una, aqui)
+                if aqui and primero and primero["obra_id"] != aqui["obra_id"]:  # lo hay, pero en otra: se sigue hablando de esta
+                    self.e["ultimo"] = [aqui["obra_id"], ""]
+                    return respuesta, tarjeta
             else:
+                aqui = None if una or entender.por_todas(texto) else self._de_la_que_se_habla(semaforo)
+                if aqui and aqui is not semaforo[0]:  # la que está peor va aparte, con su nombre
+                    self.e["ultimo"] = [aqui["obra_id"], ""]
+                    return dominio.una_obra_y_la_peor(aqui, semaforo[0], avisos)
                 respuesta, tarjeta, primero = dominio.una_obra(una, avisos) if una else dominio.obra(avisos, semaforo)
             if primero:
                 self.e["ultimo"], self.e["ofrece"] = [primero["obra_id"], primero["clave"]], "explicar"
@@ -145,7 +159,11 @@ class Asistente:
                 self.e["ultimo"] = [una["obra_id"], ""]  # desde aquí se habla de esa obra
             return respuesta, tarjeta
         if tema == "explicar":
-            a = self._ultimo(self._avisos())
+            avisos, semaforo = self._avisos(), self.v.semaforo()
+            una, _ = self._obra(texto, semaforo)
+            if una and una["obra_id"] != (self.e["ultimo"] or [None])[0]:  # pide explicar otra obra
+                return self._tema("obra", texto)
+            a = self._ultimo(avisos)
             return dominio.explicar(a) if a else ("¿Qué quieres que te explique? Puedo partir por lo pendiente de tus obras.", None)
         if tema == "saludo":
             return AYUDA, None
@@ -158,6 +176,9 @@ class Asistente:
     def _ultimo(self, avisos):
         return next((a for a in avisos if [a["obra_id"], a["clave"]] == self.e["ultimo"]), None)
 
+    def _de_la_que_se_habla(self, semaforo):
+        return next((o for o in semaforo if self.e["ultimo"] and o["obra_id"] == self.e["ultimo"][0]), None)
+
     def _financiamiento(self, texto, sigue=False):
         t = entender.normal(texto)
         nuevos, duda = entender.supuestos(t)
@@ -166,7 +187,6 @@ class Asistente:
             return duda, None
         de_mas = nuevos.pop("dias_de_mas", None)
         encima = t.startswith(("y ", "pero ", "ahora "))  # «¿y si además…?» se suma a lo anterior; una pregunta nueva parte de los datos
-        cambios = {**(self.e["cambios"] if encima and (nuevos or de_mas) else {}), **nuevos}
         sigue = sigue or encima or ((nuevos or de_mas) and len(t.split()) <= 4)  # «a 60 días» contesta lo que Alba preguntó
         avisos, semaforo = self.v.avisos(), self.v.semaforo()
         obras = {o["obra_id"]: o["nombre"] for o in semaforo}  # la que está peor viene primero
@@ -175,13 +195,17 @@ class Asistente:
         nombrada, desconocida = self._obra(texto, semaforo)
         if desconocida:
             return self._no_esta(desconocida, semaforo), None
-        # Una pregunta nueva que no nombra obra va a la que está peor: «¿me va a faltar plata?» no se contesta con una obra sana que se miró recién.
-        actual = self.e["ultimo"][0] if sigue and self.e["ultimo"] and self.e["ultimo"][0] in obras else next(iter(obras))
-        o = nombrada["obra_id"] if nombrada else actual
+        # Sin nombrar obra se sigue en la que se venía hablando; si no hay, o pregunta por todas, va a la que está peor.
+        actual = self._de_la_que_se_habla(semaforo) if sigue or not entender.por_todas(texto) else None
+        o = (nombrada or actual or semaforo[0])["obra_id"]
+        # Si la plata falta en otra, se dice aparte y con su nombre: una obra sana no tapa el problema.
+        aparte = "" if nombrada or sigue else dominio.falta_en_otra(dominio.con_nombre(avisos, semaforo), o)
+        mismos = encima and (nuevos or de_mas) and self.e.get("cambios_de", o) == o  # lo que se probó en una obra no pasa a otra
+        cambios = {**(self.e["cambios"] if mismos else {}), **nuevos}
         try:
             if entero:
                 respuesta, dias = dominio.pago_entero(self.v.financiamiento(o, {}), obras[o])
-                self.e["ultimo"], self.e["ofrece"] = [o, ""], dias and ["financiamiento", f"¿y si me pagan a {dias} días?"]
+                self.e["ultimo"], self.e["cambios"], self.e["ofrece"] = [o, ""], {}, dias and ["financiamiento", f"¿y si me pagan a {dias} días?"]
                 return respuesta, None
             base = self.v.financiamiento(o, {}) if cambios or de_mas else None
             if de_mas:
@@ -191,16 +215,19 @@ class Asistente:
             f = self.v.financiamiento(o, cambios)
         except FallaVecino as e:
             if e.codigo in (409, 422):
-                return f"No tengo los datos completos de {obras[o]} para comparar las salidas. Me faltan la cotización de factoring y la línea del banco.", None
+                self.e |= {"ultimo": [o, ""], "cambios": {}}
+                sin_datos = f"No tengo los datos completos de {obras[o]} para comparar las salidas. Me faltan la cotización de factoring y la línea del banco."
+                return f"{sin_datos} {aparte}".strip(), None
             raise
-        self.e["cambios"] = cambios
+        self.e["cambios"], self.e["cambios_de"] = cambios, o
         aviso = next((a for a in avisos if a["obra_id"] == o and a["clave"].startswith("financiamiento/")), None)
         self.e["ultimo"] = [o, aviso["clave"]] if aviso else [o, ""]
         if not cambios and entender.solo_la_caja(texto):
             if len(f["opciones"]) > 1:
                 self.e["ofrece"] = "financiamiento"
-            return dominio.solo_la_caja(f, obras[o])
+            return dominio.solo_la_caja(f, obras[o], aparte)
         texto, tarjeta = dominio.financiamiento(f, cambios, base, obras[o] if len(obras) > 1 else None)
+        texto = f"{texto} {aparte}".strip()
         return (f"{texto} Sumé {de_mas} a los {base['dias_avisados']} días que avisaron." if de_mas else texto), tarjeta
 
     def _cual(self, texto):
@@ -215,6 +242,11 @@ class Asistente:
         if ultimo and (calzan is None or ultimo in calzan or (not calzan and not obras and entender.senala_aviso(texto))):
             return ultimo, None
         mios = [a for a in calzan or [] if dominio.puede_decidir(a)] or calzan or []
+        actual = None if obras or self.e.get("ajeno") == self.e["ultimo"] else self._de_la_que_se_habla(semaforo)
+        if actual and mios:
+            if not (aca := [a for a in mios if a["obra_id"] == actual["obra_id"]]):  # «aprueba el factoring» no salta a otra obra
+                return None, f"¿Cuál? En {actual['nombre']} no hay eso por decidir. En {mios[0]['obra']} sí: {dominio.hablado(mios[0]['titulo'])} Si es esa, nómbrame la obra."
+            mios = aca
         if len(mios) == 1:
             return mios[0], None
         aqui = [o["obra_id"] for o in obras] or ([self.e["ultimo"][0]] if calzan is None and self.e["ultimo"] and not self.e["ultimo"][1] else [])
@@ -277,7 +309,7 @@ class Asistente:
             que += f"; al final {dominio.hablado(salida[3]).rstrip('.')}" if salida[3] else ""
         else:
             que = f"Vas a aprobar esto en {a['obra']}. {dominio.hablado(a['texto']).rstrip('.')}"
-        if self.e["cambios"] and a["clave"].startswith(("caja/", "financiamiento/")):
+        if self.e["cambios"] and self.e.get("cambios_de") == a["obra_id"] and a["clave"].startswith(("caja/", "financiamiento/")):
             que += f"; lo que probamos {dominio._minuscula(dominio._supuesto(self.e['cambios']))} no cambia el aviso"
         frases = [que + "."]
         if salida and "factoring" in salida[1]:
@@ -306,7 +338,7 @@ class Asistente:
             self.e["pendiente"] = None
             return "Listo, no decidí nada. El aviso sigue pendiente.", None
         if pide_motivo:
-            if entender.es_pregunta(texto) or entender.pide_aprobar(texto) or (entender.tema_de(texto) == "aprobar" and entender.es_orden(texto)):  # cambió de idea o preguntó otra cosa: no es un motivo
+            if entender.es_pregunta(texto) or self._cambia_de_obra(texto, p) or entender.pide_aprobar(texto) or (entender.tema_de(texto) == "aprobar" and entender.es_orden(texto)):  # cambió de idea o preguntó otra cosa: no es un motivo
                 self.e["pendiente"] = None
                 return None
             if entender.es_si(texto):
@@ -351,6 +383,11 @@ class Asistente:
             return f"Quedó aprobado y registrado. {falla} No envié ni pagué nada.", None
         return dominio.borradores_listos(self.e["borradores"][p["obra_id"]], recien=True)
 
+    def _cambia_de_obra(self, texto, p):
+        """«y Edificio Norte», sin signos, mientras se espera el motivo de un rechazo."""
+        suyas, otra = entender.obras_de(texto, self.v.semaforo())
+        return entender.normal(texto).startswith("y ") and len(texto.split()) <= 6 and bool(otra or any(o["obra_id"] != p["obra_id"] for o in suyas))
+
     def _preparar_borradores(self, obra):
         """Pide el cálculo de nuevo, sin los supuestos que probó el gerente. Devuelve por qué no se pudo, o None."""
         b = self.e["borradores"][obra]
@@ -370,7 +407,10 @@ class Asistente:
             desconocida = una["nombre"]
         if desconocida or not hechos:
             return f"No tengo borradores{f' de {desconocida}' if desconocida else ''}. Los preparo cuando apruebas cómo financiar una obra.", None
-        obra = una["obra_id"] if una else list(hechos)[-1]
+        if not una and (actual := self._de_la_que_se_habla(self.v.semaforo())) and actual["obra_id"] not in hechos:
+            otras = dominio.lista([b["obra"] for b in hechos.values()])
+            return f"No tengo borradores de {actual['nombre']}. Sí de {otras}: nómbrame la obra y te los muestro.", None
+        obra = una["obra_id"] if una else self.e["ultimo"][0] if self.e["ultimo"] and self.e["ultimo"][0] in hechos else list(hechos)[-1]
         b = hechos[obra]
         if b["datos"] is None:
             falla = self._preparar_borradores(obra)

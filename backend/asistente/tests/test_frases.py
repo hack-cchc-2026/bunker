@@ -237,7 +237,7 @@ class Frases(unittest.TestCase):
 
     def test_dos_cosas_en_una_frase(self):
         for frase, responde, falta in (("¿cuánto subieron los materiales y cómo va el Edificio Norte?", "5 %", "cómo van las obras"), ("¿cómo va el Edificio Norte y el Edificio T3?", "en verde", "Edificio T3"),
-                                       ("¿cuánto me retuvieron y hago factoring?", "combina la línea", "retenciones"), ("¿me conviene factoring en el Edificio Norte o en el T3?", "no conviene", "Edificio T3")):
+                                       ("¿cuánto me retuvieron y hago factoring en el T3?", "combina la línea", "retenciones"), ("¿me conviene factoring en el Edificio Norte o en el T3?", "no conviene", "Edificio T3")):
             r = self.hablar(frase)
             self.assertIn(f"me falta contestarte sobre {falta}.", r, frase)
             self.assertIn(responde, r, frase)
