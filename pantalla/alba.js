@@ -27,7 +27,7 @@ function enfocar(el) {
   document.querySelectorAll('.alba-foco').forEach(x => x.classList.remove('alba-foco'));
   if (!el) return;
   el.classList.add('alba-foco');
-  const r = el.getBoundingClientRect(), libre = innerHeight - $('#alba').offsetHeight;
+  const r = el.getBoundingClientRect(), barra = $('#alba'), libre = innerHeight - (getComputedStyle(barra).position === 'fixed' ? barra.offsetHeight : 0);
   if (r.top < 0 || r.bottom > libre) scrollBy({top: r.height > libre ? r.top - 16 : r.top - (libre - r.height) / 2, behavior: 'smooth'});
 }
 // Si la persona ya escribió su nombre, un motivo o corrigió el mensaje, está por decidir: hablar no le cambia la opción ni la propuesta.
@@ -40,7 +40,8 @@ function senalar(marca) {
   enfocar(que === 'opcion' ? $(`input[name=opcion][value="${id}"]`)?.closest('label') : DONDE[que]?.());
 }
 
-const voz = new Voz((texto, pos) => { $('#alba-dicho').textContent = texto.slice(0, pos); $('#alba-resto').textContent = texto.slice(pos);
+export const cara = {texto: '', pos: 0, nivel: () => voz.nivel};   // lo que necesita avatar.js para mover los labios
+const voz = new Voz((texto, pos) => { cara.texto = texto; cara.pos = pos; $('#alba-dicho').textContent = texto.slice(0, pos); $('#alba-resto').textContent = texto.slice(pos);
     const l = $('#alba-linea'), d = $('#alba-dicho').getClientRects(), u = d[d.length - 1]; if (u) l.scrollTop += u.bottom - l.getBoundingClientRect().top - l.clientHeight * .67; },
   f => { $('#alba-fuente').textContent = ['ElevenLabs', 'voz local'].includes(f) ? '' : f === 'solo subtítulos' ? 'Sin voz: solo subtítulos' : `Con ${f}`; });
 let callada = 0;
@@ -116,7 +117,7 @@ function activar() {
   activa = true; $('#alba').classList.add('activa'); return true;
 }
 $('#alba-partir').onclick = () => { if (activar()) atenderEstado(); };
-const atenderEstado = async () => { try { const c = await caso(); visto = c.clave; decir('Hola, soy Alba. ' + G.estado(c.obra, c.p, c.quien)); } catch { decir('No pude leer los datos de la obra.'); } };
+const atenderEstado = async () => { try { const c = await caso(); visto = c.clave; decir('Hola, soy Alba, tu analista financiera. ' + G.estado(c.obra, c.p, c.quien)); } catch { decir('No pude leer los datos de la obra.'); } };
 $('#alba-callar').onclick = () => { if (enVivo) pararVivo(); turno++; voz.callar(); escuchando?.abort(); $('#alba').dataset.estado = 'lista'; enfocar(null); };
 $('#alba-form').onsubmit = ev => { ev.preventDefault(); const c = $('#alba-texto'); atender(c.value); c.value = ''; };
 

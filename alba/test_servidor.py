@@ -45,7 +45,7 @@ class Pruebas(unittest.TestCase):
             self.assertEqual(web.post("/api/entender", json={"texto": "x"}).json(), {"accion": "ninguna"})
 
     def test_entrega_la_pantalla(self):
-        self.assertIn("alba.js", web.get("/alba.html").text)
+        self.assertIn("avatar.js", web.get("/mando.html").text)
 
 
 if __name__ == "__main__":

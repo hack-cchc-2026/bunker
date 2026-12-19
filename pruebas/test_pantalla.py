@@ -10,7 +10,7 @@ import unittest
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
-from servicios import (AVISO_1, AVISO_2, CORREO, MENSAJE_BANCO, MENSAJE_INMOBILIARIA, ORIGEN, RAIZ, ConServicios,
+from servicios import (CORREO, MENSAJE_BANCO, MENSAJE_INMOBILIARIA, ORIGEN, RAIZ, ConServicios,
                        ModeloSimulado)
 
 try:
@@ -25,6 +25,8 @@ A_30 = [460, 449, 441, 447, 440, 431, 435, 436, 419]
 A_75 = [460, 10, -256, -305, -315, -289, -281, -229, -132]
 TRASPASO = [460, 317, 86, 70, 60, 61, 77, 93, 124]
 ELECTRICO_TRASPASO = [47, 7, -16, -32, -36, -32, -21, 0, 26]
+FALTA = "En marzo de 2027 te faltan $315 millones"
+COMPRA = [460, -271, -474, -428, -311, -285, -277, -225, -128]
 A_LINEA = [460, 10, 0, 0, 0, 0, 0, 0, 0]
 A_45 = [460, 230, 202, 190, 191, 195, 195, 223, 250]
 # Lee un gráfico como el ojo: la altura de cada punto contra los montos del eje, y su color contra la leyenda.
@@ -32,13 +34,20 @@ LEER = """s => {
   const n = t => Number(t.replace('−', '-').replace(/[$.M ]/g, '')), eje = [...s.querySelectorAll('text.eje')];
   const y = eje.filter(t => t.textContent.includes('$')).map(t => [+t.getAttribute('y') - 5, n(t.textContent)]);
   const [[y0, v0], [y1, v1]] = [y[0], y.at(-1)], curvas = {}, tabla = {};
-  for (const p of s.querySelectorAll('path')) curvas[p.getAttribute('stroke')] =
-    p.getAttribute('d').slice(1).split('L').map(q => v0 + (+q.split(' ')[1] - y0) * (v1 - v0) / (y1 - y0));
+  const saldos = p => p.getAttribute('d').slice(1).split('L').map(q => v0 + (+q.split(' ')[1] - y0) * (v1 - v0) / (y1 - y0));
+  for (const p of s.querySelectorAll('path.quieta')) curvas[p.getAttribute('stroke')] = saldos(p);
+  // La curva que se mueve va dos veces: verde recortada sobre cero y roja recortada bajo cero.
+  const con = [...s.querySelectorAll('path.con')], cero = +s.querySelector('line.cero').getAttribute('y1');
+  const corte = p => { const r = s.querySelector(p.getAttribute('clip-path').slice(4, -1)).firstElementChild; return +r.getAttribute('y') + (p === con[0] ? +r.getAttribute('height') : 0); };
+  if (con.length) curvas[con[0].getAttribute('stroke')] = saldos(con[0]);
+  const tramos = !con.length || (con.length === 2 && con[0].getAttribute('d') === con[1].getAttribute('d') && con[1].getAttribute('stroke') === '#c2410c'
+    && con.every(p => Math.abs(corte(p) - cero) < 0.1));
+  const marca = s.querySelector('.mia text')?.textContent;
   const hex = c => '#' + c.match(/\\d+/g).slice(0, 3).map(x => (+x).toString(16).padStart(2, '0')).join('');
   const leyenda = Object.fromEntries([...s.querySelectorAll('.leyenda span')].map(l => [l.textContent, hex(l.querySelector('i').style.borderTopColor)]));
   const filas = [...s.querySelectorAll('table tr')].map(f => [...f.children].map(c => c.textContent));
   filas[0].slice(1).forEach((k, i) => tabla[k] = filas.slice(1).map(f => n(f[i + 1])));
-  return {titulo: s.querySelector('h2').textContent, meses: eje.filter(t => !t.textContent.includes('$')).map(t => t.textContent), curvas, leyenda, tabla};
+  return {titulo: s.querySelector('h2').textContent, meses: eje.filter(t => !t.textContent.includes('$')).map(t => t.textContent), curvas, leyenda, tabla, tramos, marca};
 }"""
 
 
@@ -88,10 +97,14 @@ class Pantalla(ConServicios):
 
     def curvas(self, pagina, titulo, **esperadas):
         """esperadas: color -> (nombre en la leyenda, saldo de cada mes). Admite 1 millón por redondeo."""
+        pagina.wait_for_timeout(1100)  # la curva llega animada a su lugar
         g = pagina.locator("#consejo section", has=pagina.get_by_role("heading", name=titulo, exact=True)).evaluate(LEER)
         self.assertEqual(g["meses"], MESES)
         self.assertEqual(g["leyenda"], {nombre: globals()[color] for color, (nombre, _) in esperadas.items()})
         self.assertEqual(len(g["curvas"]), len(esperadas))
+        self.assertTrue(g["tramos"], f"{titulo}: la curva debe ser verde sobre cero y roja bajo cero")
+        if "VERDE" in esperadas:  # el primer mes ya está cerrado: la marca señala el peor de los que vienen
+            self.assertEqual(g["marca"], f"{min(esperadas['VERDE'][1][1:]):+d}".replace("+", "$").replace("-", "−$") + " M")
         for color, (nombre, saldos) in esperadas.items():
             for donde, v in (("curva", g["curvas"][globals()[color]]), ("tabla", g["tabla"][nombre])):
                 self.assertEqual(len(v), len(saldos))
@@ -106,19 +119,23 @@ class Pantalla(ConServicios):
     def test_el_guion_en_la_pantalla(self):
         pg = self.abrir()
         main, opcion = pg.locator("#consejo"), lambda id: pg.locator(".opcion", has=pg.locator(f"input[value={id}]"))
-        self.ve(main, "la caja alcanza", "$419 M")
-        self.curvas(pg, "Caja de la constructora", VERDE=("Proyección vigente", A_30))
+        self.ve(main, "La caja alcanza", "$419 M")
+        self.curvas(pg, "La caja de tu empresa", VERDE=("Proyección vigente", A_30))
         self.foto(pg, "1-calma")
 
         pg.click("#ejemplo")
         self.assertEqual(pg.input_value("#texto"), CORREO)
         pg.click("#correo button.pri")
-        self.ve(pg.locator("h1"), "Falta caja desde enero de 2027")
-        self.ve(main, ORIGEN + AVISO_1)
+        self.ve(pg.locator("h1"), FALTA)
+        self.ve(pg.locator(".bajada"), "La inmobiliaria avisó que pagará a 75 días en vez de 30. Tu caja queda en rojo desde enero de 2027.")
+        origen, cita = ORIGEN.split(" Su correo dice: «")
+        self.ve(pg.locator(".leido"), cita.rstrip("». "), origen)
+        self.ve(pg.locator("aside"), "Acordar un calendario de pago con la inmobiliaria", "Pago a 45 días como máximo. Sin costo financiero.", "−$315 M", "$190 M")
+        self.ve(pg.locator("#veredicto"), "Tu caja no baja de $190 millones y tu contratista tampoco queda en rojo.")
         fijas = {"GRIS": ("Pago a 30 días", A_30), "ROJO": ("Pago a 75 días, sin actuar", A_75)}
         electrico = {"GRIS": ("Como estaba", [47, 36, 25, 21, 21, 25, 32, 45, 55])}
-        self.curvas(pg, "Caja de la constructora", **fijas, VERDE=("Con esta opción", A_45))
-        self.curvas(pg, "Caja del contratista", **electrico, VERDE=("Con esta opción", electrico["GRIS"][1]))
+        self.curvas(pg, "La caja de tu empresa", **fijas, VERDE=("Con esta opción", A_45))
+        self.curvas(pg, "La caja de tu contratista", **electrico, VERDE=("Con esta opción", electrico["GRIS"][1]))
         self.ve(opcion("calendario"), "Recomendada", "Acordar un calendario de pago con la inmobiliaria", "45 días", "$190 M", "Sin costo financiero")
         self.ve(opcion("traspaso"), "Pagar más tarde a contratistas y proveedores", "$60 M", "−$36 M", "enero de 2027", "No la recomiendo")
         self.ve(opcion("compra"), "−$474 M", "No la recomiendo")
@@ -126,9 +143,13 @@ class Pantalla(ConServicios):
         self.foto(pg, "2-consejo")
         pg.check("input[value=traspaso]")
         # «Miren los dos gráficos. La constructora se salva. Pero el contratista eléctrico queda sin caja en enero.»
-        self.curvas(pg, "Caja de la constructora", **fijas, VERDE=("Con esta opción", TRASPASO))
-        self.curvas(pg, "Caja del contratista", **electrico, VERDE=("Con esta opción", ELECTRICO_TRASPASO))
+        self.curvas(pg, "La caja de tu empresa", **fijas, VERDE=("Con esta opción", TRASPASO))
+        self.curvas(pg, "La caja de tu contratista", **electrico, VERDE=("Con esta opción", ELECTRICO_TRASPASO))
+        self.ve(pg.locator("#veredicto"), "Tu caja no baja de $60 millones, pero tu contratista queda sin caja en enero de 2027.")
         self.foto(pg, "3-traspaso")
+        pg.check("input[value=compra]")  # aquí la curva de la empresa sí baja de cero
+        self.ve(pg.locator("#veredicto"), "Tu empresa queda sin caja en diciembre de 2026")
+        self.curvas(pg, "La caja de tu empresa", **fijas, VERDE=("Con esta opción", COMPRA))
         pg.check("input[value=calendario]")
 
         self.assertEqual(pg.input_value("#mensaje"), MENSAJE_INMOBILIARIA)
@@ -136,27 +157,29 @@ class Pantalla(ConServicios):
         pg.fill("#mensaje", pg.input_value("#mensaje") + " Quedamos atentos.")
         pg.fill("#persona", "Gerencia")
         pg.click("button[value=aprobar]")
-        self.ve(pg.locator("h1"), "Esperando la respuesta")
+        self.ve(pg.locator("h1"), "Falta la respuesta de la inmobiliaria")
         self.ve(pg.locator(".borrador"), "Quedamos atentos.")
         self.foto(pg, "4-aprobado")
         pg.reload()  # si alguien recarga en plena demo, sigue donde iba
-        self.ve(pg.locator("h1"), "Esperando la respuesta")
+        self.ve(pg.locator("h1"), "Falta la respuesta de la inmobiliaria")
 
         pg.fill("#persona", "Gerencia")
         pg.click("button[value=no]")
         self.ve(opcion("linea"), "Recomendada", "Cuesta $15 M")
         expect(opcion("calendario")).to_have_count(0)
-        self.ve(main, ORIGEN + AVISO_2)
+        self.ve(pg.locator("h1"), FALTA)
+        self.ve(pg.locator(".bajada"), "No aceptaron la propuesta anterior")
+        self.ve(pg.locator("#veredicto"), "Tu caja llega justo a cero")
         self.assertEqual(pg.input_value("#mensaje"), MENSAJE_BANCO)
-        self.curvas(pg, "Caja de la constructora", **fijas, VERDE=("Con esta opción", A_LINEA))
+        self.curvas(pg, "La caja de tu empresa", **fijas, VERDE=("Con esta opción", A_LINEA))
         self.foto(pg, "5-linea")
         pg.fill("#persona", "Gerencia")
         pg.click("button[value=aprobar]")
-        self.ve(pg.locator("h1"), "Esperando la respuesta")
+        self.ve(pg.locator("h1"), "Falta la respuesta del banco")
         pg.fill("#persona", "Gerencia")
         pg.click("button[value=si]")
-        self.ve(pg.locator("h1"), "Acuerdo aplicado")
-        self.curvas(pg, "Caja de la constructora", **fijas, VERDE=("Con lo acordado", A_LINEA))
+        self.ve(pg.locator("h1"), "Acuerdo aplicado a la caja")
+        self.curvas(pg, "La caja de tu empresa", **fijas, VERDE=("Con lo acordado", A_LINEA))
         self.foto(pg, "6-aplicado")
         self.saldo(self.caja(), 0)
 
@@ -167,8 +190,8 @@ class Pantalla(ConServicios):
         pg.click("#correo button.pri")
         self.ve(pg.locator("#error"), "Escribe los días a mano")
         self.dias_a_mano(pg)
-        self.ve(pg.locator("h1"), "Falta caja desde enero de 2027")
-        self.ve(pg.locator("#consejo"), AVISO_1)
+        self.ve(pg.locator("h1"), FALTA)
+        expect(pg.locator(".leido")).to_have_count(0)  # sin correo leído, no hay cita que mostrar
 
     def test_rechazar_exige_un_motivo(self):
         pg = self.abrir()
@@ -179,17 +202,19 @@ class Pantalla(ConServicios):
         pg.fill("#motivo", "Prefiero hablarlo antes")
         pg.click("button[value=rechazar]")
         self.ve(pg.locator("#consejo"), "rechazó la última propuesta", "Prefiero hablarlo antes")
+        self.ve(pg.locator("h1"), "Si pagan a 75 días, te faltan $315 millones")  # rechazar no borra el atraso
+        self.curvas(pg, "La caja de tu empresa", ROJO=("Pago a 75 días, sin actuar", A_75), VERDE=("Proyección vigente", A_30))
         self.saldo(self.caja(), 419)
 
     def test_corregir_el_plazo_no_traba_la_pantalla(self):
         pg = self.abrir()
         for aprobada in (False, True):  # con la propuesta sin decidir, y aprobada y con la caja cambiada
             self.dias_a_mano(pg)
-            self.ve(pg.locator("h1"), "Falta caja desde enero de 2027")
+            self.ve(pg.locator("h1"), "En marzo de 2027 te faltan $315 millones")
             if aprobada:
                 pg.fill("#persona", "Gerencia")
                 pg.click("button[value=aprobar]")
-                self.ve(pg.locator("h1"), "Esperando la respuesta")
+                self.ve(pg.locator("h1"), "Falta la respuesta")
                 self.cerrar_mes()
                 pg.reload()
             else:
@@ -197,7 +222,7 @@ class Pantalla(ConServicios):
             pg.fill("#dias", "40")
             pg.click("#evento button")
             for _ in range(2):
-                self.ve(pg.locator("h1"), "la caja alcanza")
+                self.ve(pg.locator("h1"), "La caja alcanza")
                 expect(pg.locator("#responder, #decidir")).to_have_count(0)
                 expect(pg.locator("#correo")).to_be_visible()  # se puede seguir
                 if not _:
@@ -237,7 +262,7 @@ class Pantalla(ConServicios):
         self.dias_a_mano(pg)
         pg.fill("#persona", "Gerencia")
         pg.click("button[value=aprobar]")
-        self.ve(pg.locator("h1"), "Esperando la respuesta")
+        self.ve(pg.locator("h1"), "Falta la respuesta")
 
         def a_medias(ruta):  # como si el agente se hubiera caído después de anotar el «no»
             r = ruta.fetch()
@@ -252,12 +277,12 @@ class Pantalla(ConServicios):
         pg.unroute("**/avisos?*")
         pg.fill("#persona", "Gerencia")
         pg.click("button[value=no]")
-        self.ve(pg.locator("#consejo"), AVISO_2)
+        self.ve(pg.locator("#consejo"), "No aceptaron la propuesta anterior", "línea de crédito", "$319 M")
 
     def test_en_el_celular_nada_se_sale(self):
         pg = self.abrir(390, 844)
         self.dias_a_mano(pg)
-        self.ve(pg.locator("h1"), "Falta caja")
+        self.ve(pg.locator("h1"), FALTA)
         self.assertLessEqual(pg.evaluate("document.documentElement.scrollWidth"), 390)
         self.foto(pg, "celular")
 
