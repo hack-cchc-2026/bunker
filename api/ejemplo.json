@@ -1,0 +1,1243 @@
+[
+ {
+  "id": "edificio-inmobiliaria",
+  "nombre": "Edificio Los Aromos",
+  "rol": "inmobiliaria",
+  "mes_inicio": "2026-03-01",
+  "mes_actual": 9,
+  "caja_inicial": 620,
+  "nota": "Datos inventados para probar el sistema. La obra oficial es la de T3.",
+  "supuestos": [
+   {
+    "id": "dolar",
+    "nombre": "Dólar",
+    "unidad": "CLP",
+    "valor": 940,
+    "valor_hoy": 1012.7,
+    "fecha": "2026-03-01",
+    "fuente": "Inventado para el ejemplo",
+    "fecha_hoy": "2026-12-18",
+    "fuente_hoy": "mindicador.cl"
+   },
+   {
+    "id": "tpm",
+    "nombre": "Tasa del Banco Central",
+    "unidad": "%",
+    "valor": 4.5,
+    "valor_hoy": 4.75,
+    "fecha": "2026-03-01",
+    "fuente": "Inventado para el ejemplo",
+    "fecha_hoy": "2026-12-18",
+    "fuente_hoy": "mindicador.cl"
+   },
+   {
+    "id": "uf",
+    "nombre": "UF",
+    "unidad": "CLP",
+    "valor": 40100,
+    "valor_hoy": 41574.08,
+    "fecha": "2026-03-01",
+    "fuente": "Inventado para el ejemplo",
+    "fecha_hoy": "2026-12-18",
+    "fuente_hoy": "mindicador.cl"
+   }
+  ],
+  "partidas": [
+   {
+    "id": "terreno",
+    "nombre": "Terreno",
+    "sentido": "egreso",
+    "tipo": "terreno",
+    "flujo": [
+     {
+      "mes": 1,
+      "proyectado": 2400,
+      "real": 2400
+     }
+    ]
+   },
+   {
+    "id": "proyectistas",
+    "nombre": "Proyectistas y permisos",
+    "sentido": "egreso",
+    "tipo": "proyectistas",
+    "flujo": [
+     {
+      "mes": 1,
+      "proyectado": 45,
+      "real": 45
+     },
+     {
+      "mes": 2,
+      "proyectado": 45,
+      "real": 45
+     },
+     {
+      "mes": 3,
+      "proyectado": 45,
+      "real": 45
+     },
+     {
+      "mes": 4,
+      "proyectado": 45,
+      "real": 45
+     },
+     {
+      "mes": 5,
+      "proyectado": 45,
+      "real": 45
+     },
+     {
+      "mes": 6,
+      "proyectado": 45,
+      "real": 45
+     }
+    ]
+   },
+   {
+    "id": "construccion",
+    "nombre": "Construcción",
+    "sentido": "egreso",
+    "tipo": "construccion",
+    "flujo": [
+     {
+      "mes": 6,
+      "proyectado": 121.6,
+      "real": 121.6
+     },
+     {
+      "mes": 7,
+      "proyectado": 182.4,
+      "real": 182.4
+     },
+     {
+      "mes": 8,
+      "proyectado": 304.0,
+      "real": 304.0
+     },
+     {
+      "mes": 9,
+      "proyectado": 364.8,
+      "real": 364.8
+     },
+     {
+      "mes": 10,
+      "proyectado": 425.6,
+      "real": null
+     },
+     {
+      "mes": 11,
+      "proyectado": 486.4,
+      "real": null
+     },
+     {
+      "mes": 12,
+      "proyectado": 486.4,
+      "real": null
+     },
+     {
+      "mes": 13,
+      "proyectado": 486.4,
+      "real": null
+     },
+     {
+      "mes": 14,
+      "proyectado": 486.4,
+      "real": null
+     },
+     {
+      "mes": 15,
+      "proyectado": 486.4,
+      "real": null
+     },
+     {
+      "mes": 16,
+      "proyectado": 486.4,
+      "real": null
+     },
+     {
+      "mes": 17,
+      "proyectado": 486.4,
+      "real": null
+     },
+     {
+      "mes": 18,
+      "proyectado": 425.6,
+      "real": null
+     },
+     {
+      "mes": 19,
+      "proyectado": 364.8,
+      "real": null
+     },
+     {
+      "mes": 20,
+      "proyectado": 304.0,
+      "real": null
+     },
+     {
+      "mes": 21,
+      "proyectado": 182.4,
+      "real": null
+     }
+    ]
+   },
+   {
+    "id": "retencion",
+    "nombre": "Devolución de retenciones",
+    "sentido": "egreso",
+    "tipo": "construccion",
+    "flujo": [
+     {
+      "mes": 22,
+      "proyectado": 320.0,
+      "real": null
+     }
+    ]
+   },
+   {
+    "id": "publicidad",
+    "nombre": "Publicidad y ventas",
+    "sentido": "egreso",
+    "tipo": "publicidad",
+    "flujo": [
+     {
+      "mes": 6,
+      "proyectado": 18,
+      "real": 18
+     },
+     {
+      "mes": 7,
+      "proyectado": 18,
+      "real": 18
+     },
+     {
+      "mes": 8,
+      "proyectado": 18,
+      "real": 18
+     },
+     {
+      "mes": 9,
+      "proyectado": 18,
+      "real": 18
+     },
+     {
+      "mes": 10,
+      "proyectado": 18,
+      "real": null
+     },
+     {
+      "mes": 11,
+      "proyectado": 18,
+      "real": null
+     },
+     {
+      "mes": 12,
+      "proyectado": 18,
+      "real": null
+     },
+     {
+      "mes": 13,
+      "proyectado": 18,
+      "real": null
+     },
+     {
+      "mes": 14,
+      "proyectado": 18,
+      "real": null
+     },
+     {
+      "mes": 15,
+      "proyectado": 18,
+      "real": null
+     },
+     {
+      "mes": 16,
+      "proyectado": 18,
+      "real": null
+     },
+     {
+      "mes": 17,
+      "proyectado": 18,
+      "real": null
+     },
+     {
+      "mes": 18,
+      "proyectado": 18,
+      "real": null
+     },
+     {
+      "mes": 19,
+      "proyectado": 18,
+      "real": null
+     },
+     {
+      "mes": 20,
+      "proyectado": 18,
+      "real": null
+     },
+     {
+      "mes": 21,
+      "proyectado": 18,
+      "real": null
+     },
+     {
+      "mes": 22,
+      "proyectado": 18,
+      "real": null
+     },
+     {
+      "mes": 23,
+      "proyectado": 18,
+      "real": null
+     }
+    ]
+   },
+   {
+    "id": "administracion",
+    "nombre": "Administración",
+    "sentido": "egreso",
+    "tipo": "gastos_generales",
+    "flujo": [
+     {
+      "mes": 1,
+      "proyectado": 15,
+      "real": 15
+     },
+     {
+      "mes": 2,
+      "proyectado": 15,
+      "real": 15
+     },
+     {
+      "mes": 3,
+      "proyectado": 15,
+      "real": 15
+     },
+     {
+      "mes": 4,
+      "proyectado": 15,
+      "real": 15
+     },
+     {
+      "mes": 5,
+      "proyectado": 15,
+      "real": 15
+     },
+     {
+      "mes": 6,
+      "proyectado": 15,
+      "real": 15
+     },
+     {
+      "mes": 7,
+      "proyectado": 15,
+      "real": 15
+     },
+     {
+      "mes": 8,
+      "proyectado": 15,
+      "real": 15
+     },
+     {
+      "mes": 9,
+      "proyectado": 15,
+      "real": 15
+     },
+     {
+      "mes": 10,
+      "proyectado": 15,
+      "real": null
+     },
+     {
+      "mes": 11,
+      "proyectado": 15,
+      "real": null
+     },
+     {
+      "mes": 12,
+      "proyectado": 15,
+      "real": null
+     },
+     {
+      "mes": 13,
+      "proyectado": 15,
+      "real": null
+     },
+     {
+      "mes": 14,
+      "proyectado": 15,
+      "real": null
+     },
+     {
+      "mes": 15,
+      "proyectado": 15,
+      "real": null
+     },
+     {
+      "mes": 16,
+      "proyectado": 15,
+      "real": null
+     },
+     {
+      "mes": 17,
+      "proyectado": 15,
+      "real": null
+     },
+     {
+      "mes": 18,
+      "proyectado": 15,
+      "real": null
+     },
+     {
+      "mes": 19,
+      "proyectado": 15,
+      "real": null
+     },
+     {
+      "mes": 20,
+      "proyectado": 15,
+      "real": null
+     },
+     {
+      "mes": 21,
+      "proyectado": 15,
+      "real": null
+     },
+     {
+      "mes": 22,
+      "proyectado": 15,
+      "real": null
+     },
+     {
+      "mes": 23,
+      "proyectado": 15,
+      "real": null
+     },
+     {
+      "mes": 24,
+      "proyectado": 15,
+      "real": null
+     }
+    ]
+   },
+   {
+    "id": "intereses",
+    "nombre": "Gastos financieros",
+    "sentido": "egreso",
+    "tipo": "gastos_financieros",
+    "flujo": [
+     {
+      "mes": 7,
+      "proyectado": 26,
+      "real": 26
+     },
+     {
+      "mes": 8,
+      "proyectado": 26,
+      "real": 26
+     },
+     {
+      "mes": 9,
+      "proyectado": 26,
+      "real": 26
+     },
+     {
+      "mes": 10,
+      "proyectado": 26,
+      "real": null
+     },
+     {
+      "mes": 11,
+      "proyectado": 26,
+      "real": null
+     },
+     {
+      "mes": 12,
+      "proyectado": 26,
+      "real": null
+     },
+     {
+      "mes": 13,
+      "proyectado": 26,
+      "real": null
+     },
+     {
+      "mes": 14,
+      "proyectado": 26,
+      "real": null
+     },
+     {
+      "mes": 15,
+      "proyectado": 26,
+      "real": null
+     },
+     {
+      "mes": 16,
+      "proyectado": 26,
+      "real": null
+     },
+     {
+      "mes": 17,
+      "proyectado": 26,
+      "real": null
+     },
+     {
+      "mes": 18,
+      "proyectado": 26,
+      "real": null
+     },
+     {
+      "mes": 19,
+      "proyectado": 26,
+      "real": null
+     },
+     {
+      "mes": 20,
+      "proyectado": 26,
+      "real": null
+     },
+     {
+      "mes": 21,
+      "proyectado": 26,
+      "real": null
+     },
+     {
+      "mes": 22,
+      "proyectado": 26,
+      "real": null
+     },
+     {
+      "mes": 23,
+      "proyectado": 26,
+      "real": null
+     }
+    ]
+   },
+   {
+    "id": "pies",
+    "nombre": "Pies de compradores",
+    "sentido": "ingreso",
+    "tipo": "ventas",
+    "flujo": [
+     {
+      "mes": 7,
+      "proyectado": 80,
+      "real": 80
+     },
+     {
+      "mes": 8,
+      "proyectado": 80,
+      "real": 80
+     },
+     {
+      "mes": 9,
+      "proyectado": 80,
+      "real": 80
+     },
+     {
+      "mes": 10,
+      "proyectado": 80,
+      "real": null
+     },
+     {
+      "mes": 11,
+      "proyectado": 80,
+      "real": null
+     },
+     {
+      "mes": 12,
+      "proyectado": 80,
+      "real": null
+     },
+     {
+      "mes": 13,
+      "proyectado": 80,
+      "real": null
+     },
+     {
+      "mes": 14,
+      "proyectado": 80,
+      "real": null
+     },
+     {
+      "mes": 15,
+      "proyectado": 80,
+      "real": null
+     },
+     {
+      "mes": 16,
+      "proyectado": 80,
+      "real": null
+     },
+     {
+      "mes": 17,
+      "proyectado": 80,
+      "real": null
+     },
+     {
+      "mes": 18,
+      "proyectado": 80,
+      "real": null
+     },
+     {
+      "mes": 19,
+      "proyectado": 80,
+      "real": null
+     },
+     {
+      "mes": 20,
+      "proyectado": 80,
+      "real": null
+     },
+     {
+      "mes": 21,
+      "proyectado": 80,
+      "real": null
+     }
+    ]
+   },
+   {
+    "id": "escrituras",
+    "nombre": "Escrituración",
+    "sentido": "ingreso",
+    "tipo": "ventas",
+    "flujo": [
+     {
+      "mes": 22,
+      "proyectado": 3600,
+      "real": null
+     },
+     {
+      "mes": 23,
+      "proyectado": 4200,
+      "real": null
+     },
+     {
+      "mes": 24,
+      "proyectado": 3000,
+      "real": null
+     }
+    ]
+   },
+   {
+    "id": "aporte",
+    "nombre": "Aporte de los socios",
+    "sentido": "ingreso",
+    "tipo": "aporte",
+    "flujo": [
+     {
+      "mes": 1,
+      "proyectado": 2700,
+      "real": 2700
+     }
+    ]
+   },
+   {
+    "id": "credito",
+    "nombre": "Crédito de construcción",
+    "sentido": "ingreso",
+    "tipo": "credito",
+    "flujo": [
+     {
+      "mes": 6,
+      "proyectado": 104.96,
+      "real": 104.96
+     },
+     {
+      "mes": 7,
+      "proyectado": 157.44,
+      "real": 157.44
+     },
+     {
+      "mes": 8,
+      "proyectado": 262.4,
+      "real": 262.4
+     },
+     {
+      "mes": 9,
+      "proyectado": 314.88,
+      "real": 314.88
+     },
+     {
+      "mes": 10,
+      "proyectado": 367.36,
+      "real": null
+     },
+     {
+      "mes": 11,
+      "proyectado": 419.84,
+      "real": null
+     },
+     {
+      "mes": 12,
+      "proyectado": 419.84,
+      "real": null
+     },
+     {
+      "mes": 13,
+      "proyectado": 419.84,
+      "real": null
+     },
+     {
+      "mes": 14,
+      "proyectado": 419.84,
+      "real": null
+     },
+     {
+      "mes": 15,
+      "proyectado": 419.84,
+      "real": null
+     },
+     {
+      "mes": 16,
+      "proyectado": 419.84,
+      "real": null
+     },
+     {
+      "mes": 17,
+      "proyectado": 419.84,
+      "real": null
+     },
+     {
+      "mes": 18,
+      "proyectado": 367.36,
+      "real": null
+     },
+     {
+      "mes": 19,
+      "proyectado": 314.88,
+      "real": null
+     },
+     {
+      "mes": 20,
+      "proyectado": 262.4,
+      "real": null
+     },
+     {
+      "mes": 21,
+      "proyectado": 157.44,
+      "real": null
+     }
+    ]
+   },
+   {
+    "id": "pago_credito",
+    "nombre": "Pago del crédito",
+    "sentido": "egreso",
+    "tipo": "credito",
+    "flujo": [
+     {
+      "mes": 22,
+      "proyectado": 2000,
+      "real": null
+     },
+     {
+      "mes": 23,
+      "proyectado": 3248,
+      "real": null
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "edificio-constructora",
+  "nombre": "Edificio Los Aromos",
+  "rol": "constructora",
+  "mes_inicio": "2026-03-01",
+  "mes_actual": 9,
+  "caja_inicial": 330,
+  "nota": "Datos inventados para probar el sistema. La obra oficial es la de T3.",
+  "supuestos": [
+   {
+    "id": "dolar",
+    "nombre": "Dólar",
+    "unidad": "CLP",
+    "valor": 940,
+    "valor_hoy": 1012.7,
+    "fecha": "2026-03-01",
+    "fuente": "Inventado para el ejemplo",
+    "fecha_hoy": "2026-12-18",
+    "fuente_hoy": "mindicador.cl"
+   },
+   {
+    "id": "tpm",
+    "nombre": "Tasa del Banco Central",
+    "unidad": "%",
+    "valor": 4.5,
+    "valor_hoy": 4.75,
+    "fecha": "2026-03-01",
+    "fuente": "Inventado para el ejemplo",
+    "fecha_hoy": "2026-12-18",
+    "fuente_hoy": "mindicador.cl"
+   },
+   {
+    "id": "uf",
+    "nombre": "UF",
+    "unidad": "CLP",
+    "valor": 40100,
+    "valor_hoy": 41574.08,
+    "fecha": "2026-03-01",
+    "fuente": "Inventado para el ejemplo",
+    "fecha_hoy": "2026-12-18",
+    "fuente_hoy": "mindicador.cl"
+   }
+  ],
+  "partidas": [
+   {
+    "id": "estados_pago",
+    "nombre": "Estados de pago",
+    "sentido": "ingreso",
+    "tipo": "estado_pago",
+    "flujo": [
+     {
+      "mes": 6,
+      "proyectado": 121.6,
+      "real": 121.6
+     },
+     {
+      "mes": 7,
+      "proyectado": 182.4,
+      "real": 182.4
+     },
+     {
+      "mes": 8,
+      "proyectado": 304.0,
+      "real": 304.0
+     },
+     {
+      "mes": 9,
+      "proyectado": 364.8,
+      "real": 364.8
+     },
+     {
+      "mes": 10,
+      "proyectado": 425.6,
+      "real": null
+     },
+     {
+      "mes": 11,
+      "proyectado": 486.4,
+      "real": null
+     },
+     {
+      "mes": 12,
+      "proyectado": 486.4,
+      "real": null
+     },
+     {
+      "mes": 13,
+      "proyectado": 486.4,
+      "real": null
+     },
+     {
+      "mes": 14,
+      "proyectado": 486.4,
+      "real": null
+     },
+     {
+      "mes": 15,
+      "proyectado": 486.4,
+      "real": null
+     },
+     {
+      "mes": 16,
+      "proyectado": 486.4,
+      "real": null
+     },
+     {
+      "mes": 17,
+      "proyectado": 486.4,
+      "real": null
+     },
+     {
+      "mes": 18,
+      "proyectado": 425.6,
+      "real": null
+     },
+     {
+      "mes": 19,
+      "proyectado": 364.8,
+      "real": null
+     },
+     {
+      "mes": 20,
+      "proyectado": 304.0,
+      "real": null
+     },
+     {
+      "mes": 21,
+      "proyectado": 182.4,
+      "real": null
+     }
+    ]
+   },
+   {
+    "id": "retencion",
+    "nombre": "Retenciones por cobrar",
+    "sentido": "ingreso",
+    "tipo": "retencion",
+    "flujo": [
+     {
+      "mes": 22,
+      "proyectado": 320.0,
+      "real": null
+     }
+    ]
+   },
+   {
+    "id": "materiales",
+    "nombre": "Materiales",
+    "sentido": "egreso",
+    "tipo": "materiales",
+    "flujo": [
+     {
+      "mes": 5,
+      "proyectado": 43.52,
+      "real": 43.52
+     },
+     {
+      "mes": 6,
+      "proyectado": 65.28,
+      "real": 65.28
+     },
+     {
+      "mes": 7,
+      "proyectado": 108.8,
+      "real": 108.8
+     },
+     {
+      "mes": 8,
+      "proyectado": 130.56,
+      "real": 130.56
+     },
+     {
+      "mes": 9,
+      "proyectado": 152.32,
+      "real": 152.32
+     },
+     {
+      "mes": 10,
+      "proyectado": 174.08,
+      "real": null
+     },
+     {
+      "mes": 11,
+      "proyectado": 174.08,
+      "real": null
+     },
+     {
+      "mes": 12,
+      "proyectado": 174.08,
+      "real": null
+     },
+     {
+      "mes": 13,
+      "proyectado": 174.08,
+      "real": null
+     },
+     {
+      "mes": 14,
+      "proyectado": 174.08,
+      "real": null
+     },
+     {
+      "mes": 15,
+      "proyectado": 174.08,
+      "real": null
+     },
+     {
+      "mes": 16,
+      "proyectado": 174.08,
+      "real": null
+     },
+     {
+      "mes": 17,
+      "proyectado": 152.32,
+      "real": null
+     },
+     {
+      "mes": 18,
+      "proyectado": 130.56,
+      "real": null
+     },
+     {
+      "mes": 19,
+      "proyectado": 108.8,
+      "real": null
+     },
+     {
+      "mes": 20,
+      "proyectado": 65.28,
+      "real": null
+     }
+    ]
+   },
+   {
+    "id": "subcontratos",
+    "nombre": "Subcontratos",
+    "sentido": "egreso",
+    "tipo": "subcontratos",
+    "flujo": [
+     {
+      "mes": 6,
+      "proyectado": 33.28,
+      "real": 33.28
+     },
+     {
+      "mes": 7,
+      "proyectado": 49.92,
+      "real": 49.92
+     },
+     {
+      "mes": 8,
+      "proyectado": 83.2,
+      "real": 83.2
+     },
+     {
+      "mes": 9,
+      "proyectado": 99.84,
+      "real": 99.84
+     },
+     {
+      "mes": 10,
+      "proyectado": 116.48,
+      "real": null
+     },
+     {
+      "mes": 11,
+      "proyectado": 133.12,
+      "real": null
+     },
+     {
+      "mes": 12,
+      "proyectado": 133.12,
+      "real": null
+     },
+     {
+      "mes": 13,
+      "proyectado": 133.12,
+      "real": null
+     },
+     {
+      "mes": 14,
+      "proyectado": 133.12,
+      "real": null
+     },
+     {
+      "mes": 15,
+      "proyectado": 133.12,
+      "real": null
+     },
+     {
+      "mes": 16,
+      "proyectado": 133.12,
+      "real": null
+     },
+     {
+      "mes": 17,
+      "proyectado": 133.12,
+      "real": null
+     },
+     {
+      "mes": 18,
+      "proyectado": 116.48,
+      "real": null
+     },
+     {
+      "mes": 19,
+      "proyectado": 99.84,
+      "real": null
+     },
+     {
+      "mes": 20,
+      "proyectado": 83.2,
+      "real": null
+     },
+     {
+      "mes": 21,
+      "proyectado": 49.92,
+      "real": null
+     }
+    ]
+   },
+   {
+    "id": "mano_obra",
+    "nombre": "Mano de obra",
+    "sentido": "egreso",
+    "tipo": "mano_obra",
+    "flujo": [
+     {
+      "mes": 5,
+      "proyectado": 28.16,
+      "real": 28.16
+     },
+     {
+      "mes": 6,
+      "proyectado": 42.24,
+      "real": 42.24
+     },
+     {
+      "mes": 7,
+      "proyectado": 70.4,
+      "real": 70.4
+     },
+     {
+      "mes": 8,
+      "proyectado": 84.48,
+      "real": 84.48
+     },
+     {
+      "mes": 9,
+      "proyectado": 98.56,
+      "real": 98.56
+     },
+     {
+      "mes": 10,
+      "proyectado": 112.64,
+      "real": null
+     },
+     {
+      "mes": 11,
+      "proyectado": 112.64,
+      "real": null
+     },
+     {
+      "mes": 12,
+      "proyectado": 112.64,
+      "real": null
+     },
+     {
+      "mes": 13,
+      "proyectado": 112.64,
+      "real": null
+     },
+     {
+      "mes": 14,
+      "proyectado": 112.64,
+      "real": null
+     },
+     {
+      "mes": 15,
+      "proyectado": 112.64,
+      "real": null
+     },
+     {
+      "mes": 16,
+      "proyectado": 112.64,
+      "real": null
+     },
+     {
+      "mes": 17,
+      "proyectado": 98.56,
+      "real": null
+     },
+     {
+      "mes": 18,
+      "proyectado": 84.48,
+      "real": null
+     },
+     {
+      "mes": 19,
+      "proyectado": 70.4,
+      "real": null
+     },
+     {
+      "mes": 20,
+      "proyectado": 42.24,
+      "real": null
+     }
+    ]
+   },
+   {
+    "id": "gastos_generales",
+    "nombre": "Gastos generales",
+    "sentido": "egreso",
+    "tipo": "gastos_generales",
+    "flujo": [
+     {
+      "mes": 5,
+      "proyectado": 40,
+      "real": 40
+     },
+     {
+      "mes": 6,
+      "proyectado": 40,
+      "real": 40
+     },
+     {
+      "mes": 7,
+      "proyectado": 40,
+      "real": 40
+     },
+     {
+      "mes": 8,
+      "proyectado": 40,
+      "real": 40
+     },
+     {
+      "mes": 9,
+      "proyectado": 40,
+      "real": 40
+     },
+     {
+      "mes": 10,
+      "proyectado": 40,
+      "real": null
+     },
+     {
+      "mes": 11,
+      "proyectado": 40,
+      "real": null
+     },
+     {
+      "mes": 12,
+      "proyectado": 40,
+      "real": null
+     },
+     {
+      "mes": 13,
+      "proyectado": 40,
+      "real": null
+     },
+     {
+      "mes": 14,
+      "proyectado": 40,
+      "real": null
+     },
+     {
+      "mes": 15,
+      "proyectado": 40,
+      "real": null
+     },
+     {
+      "mes": 16,
+      "proyectado": 40,
+      "real": null
+     },
+     {
+      "mes": 17,
+      "proyectado": 40,
+      "real": null
+     },
+     {
+      "mes": 18,
+      "proyectado": 40,
+      "real": null
+     },
+     {
+      "mes": 19,
+      "proyectado": 40,
+      "real": null
+     },
+     {
+      "mes": 20,
+      "proyectado": 40,
+      "real": null
+     }
+    ]
+   }
+  ]
+ }
+]
