@@ -1,0 +1,174 @@
+"""Registro de versiones. Solo se agrega: nada se edita ni se borra, y la propia base lo impide.
+
+`versiones` guarda el contenido; `estados`, cada cambio de estado (el último es el que vale); `historico`, lo que anota el agente histórico.
+"""
+import hashlib
+import json
+import sqlite3
+import threading
+from datetime import datetime, timezone
+
+TABLAS = """
+create table if not exists versiones (
+  id integer primary key autoincrement, rut_empresa text not null, obra_id text not null, tipo text not null, nombre text not null, version integer not null,
+  hash_contenido text not null, contenido text not null, reemplaza_a text not null, sobre integer, calculado_con text, anexo_de integer references versiones(id),
+  confianza real not null check (confianza between 0 and 1), fuente text not null, fecha text not null, autor text not null, creada text not null,
+  unique (rut_empresa, obra_id, tipo, nombre, version));
+create table if not exists estados (
+  n integer primary key autoincrement, version_id integer not null references versiones(id), estado text not null check (estado in ('vigente', 'a_revisar', 'reemplazado')),
+  que text not null, quien text not null, motivo text not null, cuando text not null);
+create index if not exists estados_por_version on estados (version_id, n);
+create table if not exists historico (
+  n integer primary key autoincrement, rut_empresa text not null, obra_id text not null, clave text not null, que text not null, detalle text not null,
+  quien text not null, cuando text not null, de_version text, a_version text, anotado text not null);
+create view if not exists con_estado as select v.*, (select estado from estados e where e.version_id = v.id order by n desc limit 1) as estado,
+  (select que from estados e where e.version_id = v.id order by n desc limit 1) as ultimo_cambio from versiones v;
+""" + "".join(f"create trigger if not exists {t}_sin_{x} before {x} on {t} begin select raise(abort, 'Solo se agrega'); end;\n"
+              for t in ("versiones", "estados", "historico") for x in ("update", "delete"))
+LISTAS = ("contenido", "reemplaza_a", "calculado_con")
+
+
+class Choque(Exception):
+    """Algo cambió después de que se leyó: hay que volver a calcular."""
+
+
+class NoCalza(ValueError):
+    pass
+
+
+def huella(contenido):
+    """La misma para el mismo contenido, aunque cambie el nombre del archivo o el orden de las claves."""
+    return hashlib.sha256(json.dumps(contenido, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()).hexdigest()
+
+
+def _ahora():
+    return datetime.now(timezone.utc).isoformat(timespec="milliseconds")
+
+
+class Versiones:
+    def __init__(self, ruta):
+        self._con = sqlite3.connect(ruta, check_same_thread=False, isolation_level=None, timeout=10)
+        self._con.row_factory = sqlite3.Row
+        self._con.execute("pragma foreign_keys = on")
+        self._con.execute("pragma recursive_triggers = on")  # sin esto, un «insert or replace» borraría sin pasar por el freno
+        self._con.executescript(TABLAS)
+        self._candado = threading.RLock()
+
+    def _transaccion(self, hacer):
+        """Todo o nada. Toma la escritura antes de leer: entre comprobar y guardar no entra nadie, tampoco otro proceso."""
+        with self._candado:
+            self._con.execute("begin immediate")
+            try:
+                r = hacer()
+                self._con.execute("commit")
+                return r
+            except BaseException:
+                self._con.execute("rollback")
+                raise
+
+    def _filas(self, consulta, *valores):
+        with self._candado:
+            filas = [dict(f) for f in self._con.execute(consulta, valores)]
+        return [{k: json.loads(v) if k in LISTAS and v is not None else v for k, v in f.items()} for f in filas]
+
+    def vigentes(self, rut, obra, tipo=None):
+        return self._filas("select * from con_estado where rut_empresa = ? and obra_id = ? and estado = 'vigente' and tipo = coalesce(?, tipo) order by id", rut, obra, tipo)
+
+    def por_revisar(self, rut, obra):
+        return self._filas("select * from con_estado where rut_empresa = ? and obra_id = ? and estado = 'a_revisar' order by id", rut, obra)
+
+    def ultimo_rechazado(self, rut, obra):
+        return next(iter(self._filas("select * from con_estado where rut_empresa = ? and obra_id = ? and tipo = 'pronostico' and ultimo_cambio = 'rechazada' order by id desc limit 1", rut, obra)), None)
+
+    def aprobada_por_persona(self, version_id):
+        return bool(self._filas("select 1 from estados where version_id = ? and que = 'aprobada'", version_id))
+
+    def todas(self, rut, obra=None):
+        return self._filas("select * from con_estado where rut_empresa = ? and obra_id = coalesce(?, obra_id) order by id", rut, obra)
+
+    def cambios(self, rut, obra=None):
+        return self._filas("select e.* from estados e join versiones v on v.id = e.version_id where rut_empresa = ? and obra_id = coalesce(?, obra_id) order by n", rut, obra)
+
+    def _una(self, rut, obra, id):
+        return next(iter(self._filas("select * from con_estado where id = ? and rut_empresa = ? and obra_id = ?", id, rut, obra)), None)
+
+    def _estado(self, id, estado, que, quien, motivo=""):
+        self._con.execute("insert into estados (version_id, estado, que, quien, motivo, cuando) values (?,?,?,?,?,?)", (id, estado, que, quien, motivo, _ahora()))
+
+    def _comprobar_base(self, rut, obra, tipo, nombre, sobre, calculado_con):
+        """Lo que leyó quien escribe tiene que seguir siendo lo vigente."""
+        vigentes = self.vigentes(rut, obra)
+        actual = next((v["id"] for v in vigentes if v["tipo"] == tipo and v["nombre"] == nombre), None)
+        if actual != sobre:
+            raise Choque("La versión vigente cambió desde que se leyó")
+        if calculado_con is not None and {v["id"] for v in vigentes if v["tipo"] != tipo} != set(calculado_con):
+            raise Choque("Los documentos cambiaron desde que se calculó")
+
+    def agregar(self, rut, obra, autor, *, tipo, nombre, contenido, estado, reemplaza_a, sobre, calculado_con, anexo_de, confianza, fuente, fecha, motivo=""):
+        """Inserta una fila nueva. `sobre`: id de la vigente que leyó quien escribe, o None si no había. Devuelve (version, si es nueva)."""
+        def hacer():
+            self._comprobar_base(rut, obra, tipo, nombre, sobre, calculado_con)
+            h = huella(contenido)
+            # Mismo nombre y mismo contenido es el mismo documento. Con otro nombre se guarda, y el histórico lo reporta.
+            for v in self.vigentes(rut, obra, tipo) + self.por_revisar(rut, obra):
+                if (v["tipo"], v["nombre"], v["hash_contenido"]) == (tipo, nombre, h):
+                    return v, False
+            reemplaza = sorted({*reemplaza_a, *([sobre] if sobre else [])})
+            viejas = [self._una(rut, obra, i) for i in reemplaza]
+            if any(v is None for v in viejas) or (anexo_de and self._una(rut, obra, anexo_de) is None):
+                raise NoCalza("Nombra una versión que no es de esta obra")
+            if any(v["estado"] == "reemplazado" for v in viejas):
+                raise Choque("Una de las versiones que reemplaza ya no está en uso")
+            anteriores = [v["version"] for v in self.todas(rut, obra) if v["tipo"] == tipo and (v["nombre"] == nombre or v["id"] in reemplaza)]
+            id = self._con.execute(
+                "insert into versiones (rut_empresa, obra_id, tipo, nombre, version, hash_contenido, contenido, reemplaza_a, sobre, calculado_con, anexo_de, confianza, fuente, fecha, autor, creada) "
+                "values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (rut, obra, tipo, nombre, max(anteriores, default=0) + 1, h, json.dumps(contenido, ensure_ascii=False, sort_keys=True), json.dumps(reemplaza), sobre,
+                 None if calculado_con is None else json.dumps(sorted(calculado_con)), anexo_de, confianza, fuente, fecha, autor, _ahora())).lastrowid
+            self._estado(id, estado, "publicada" if estado == "vigente" else "por_revisar", autor, motivo)
+            for v in viejas:  # una versión por revisar todavía no reemplaza a la vigente; sí a otra que también esperaba
+                if estado == "vigente" or v["estado"] == "a_revisar":
+                    self._estado(v["id"], "reemplazado", "reemplazada", autor, f"La reemplaza la versión con id {id}")
+            return self._una(rut, obra, id), True
+        return self._transaccion(hacer)
+
+    def decidir(self, rut, obra, id, aprobar, quien, motivo):
+        """Una persona resuelve una versión por revisar. Aprobar exige que siga calculada sobre lo vigente."""
+        def hacer():
+            v = self._una(rut, obra, id)
+            if v is None:
+                raise LookupError("No existe esa versión")
+            if v["estado"] != "a_revisar":
+                raise Choque("Esa versión ya no está por revisar")
+            if not aprobar:
+                self._estado(id, "reemplazado", "rechazada", quien, motivo)
+                return self._una(rut, obra, id)
+            self._comprobar_base(rut, obra, v["tipo"], v["nombre"], v["sobre"], v["calculado_con"])
+            self._estado(id, "vigente", "aprobada", quien, motivo)
+            for i in v["reemplaza_a"]:
+                if self._una(rut, obra, i)["estado"] != "reemplazado":
+                    self._estado(i, "reemplazado", "reemplazada", quien, f"La reemplaza la versión con id {id}")
+            return self._una(rut, obra, id)
+        return self._transaccion(hacer)
+
+    def anotar(self, rut, obra, eventos):
+        """Eventos del histórico. Si lo último que se anotó con esa clave es lo mismo, no se repite."""
+        def hacer():
+            nuevos = []
+            for e in eventos:
+                ultimo = self._con.execute("select que from historico where rut_empresa = ? and obra_id = ? and clave = ? order by n desc limit 1", (rut, obra, e["clave"])).fetchone()
+                if ultimo and ultimo["que"] == e["que"]:
+                    continue
+                self._con.execute("insert into historico (rut_empresa, obra_id, clave, que, detalle, quien, cuando, de_version, a_version, anotado) values (?,?,?,?,?,?,?,?,?,?)",
+                                  (rut, obra, e["clave"], e["que"], e["detalle"], e["quien"], e["cuando"], e["de_version"], e["a_version"], _ahora()))
+                nuevos.append(e["clave"])
+            return nuevos
+        return self._transaccion(hacer)
+
+    def historico(self, rut, obra):
+        return self._filas("select * from historico where rut_empresa = ? and obra_id = ? order by n", rut, obra)
+
+    def alertas(self, rut, obra):
+        """Las que siguen abiertas: lo último que se anotó con su clave es la alerta."""
+        ultimo = {e["clave"]: e for e in self.historico(rut, obra)}
+        return [e for e in ultimo.values() if e["que"] == "alerta"]

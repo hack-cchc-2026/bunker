@@ -11,6 +11,7 @@ from fastapi import Depends, Header, HTTPException
 from pydantic import Field
 
 from .corridas import VIGENCIA, Corridas, PermisoInvalido
+from .pronostico import SIN_DATOS_DE_OBRA, conectar
 from .repositorio import CasosJson, Mejora, NoExiste, SinPago
 
 app = crear("datos")
@@ -44,6 +45,9 @@ def corrida(p: str = Depends(permiso), x_bunker_llave: str | None = Header(defau
     return c
 
 
+registro = conectar(app, casos, corrida)
+
+
 @app.get("/v1/corrida")
 def de_quien(_=Depends(solo("biblioteca")), p: str = Depends(permiso)):
     """Para que la biblioteca sepa a quién atiende. Solo dice de quién es el permiso: con su llave, la biblioteca no lee ningún tema."""
@@ -56,6 +60,8 @@ def de_quien(_=Depends(solo("biblioteca")), p: str = Depends(permiso)):
 
 @app.post("/v1/corridas", status_code=201)
 def abrir(pedido: Pedido, _=Depends(solo("orquestador"))):
+    if pedido.agente in SIN_DATOS_DE_OBRA:
+        raise HTTPException(403, "Ese agente solo trabaja con fuentes públicas")
     try:
         casos.exigir(pedido.tenant_id, pedido.obra_id)
     except NoExiste as e:
@@ -101,7 +107,9 @@ def tema(c=Depends(corrida)):
     """Cada agente recibe solo su tema. No puede pedir otro: no hay dónde decirlo."""
     if c.agente == "supervisor":
         raise HTTPException(403, "El supervisor solo ve respaldos")
-    actualizado, datos = casos.tema(c.tenant_id, c.obra_id, c.agente)
+    if c.agente == "historico":
+        raise HTTPException(403, "El histórico lee versiones, no temas")
+    actualizado, datos = registro.tema(c) if casos.versionada(c.tenant_id, c.obra_id) else casos.tema(c.tenant_id, c.obra_id, c.agente)
     return {"tenant_id": c.tenant_id, "obra_id": c.obra_id, "run_id": c.run_id, "actualizado": actualizado, "datos": datos}
 
 
@@ -109,4 +117,5 @@ def tema(c=Depends(corrida)):
 def respaldo(ref: str, c=Depends(corrida)):
     if c.agente != "supervisor":
         raise HTTPException(403, "Solo el supervisor ve los respaldos")
-    return {"run_id": c.run_id, "ref": ref, "respaldo": casos.respaldo(c.tenant_id, c.obra_id, ref)}
+    r = registro.respaldo(c, ref) if casos.versionada(c.tenant_id, c.obra_id) else casos.respaldo(c.tenant_id, c.obra_id, ref)
+    return {"run_id": c.run_id, "ref": ref, "respaldo": r}
