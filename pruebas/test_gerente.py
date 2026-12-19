@@ -351,9 +351,14 @@ class Vista(unittest.TestCase):
         expect(enlace).to_have_text("Ver la simulación en 3D")
         self.assertEqual(enlace.get_attribute("href"), f"obra3d.html?describe={quote(frase)}")
         self.ultimo("datos inventados", "No es una de tus obras")
+        self.decir("¿y a 60 días?")  # sigue la simulación, y solo la última ofrece el botón
+        expect(enlace).to_have_attribute("href", f"obra3d.html?describe={quote(frase.replace('90', '60'))}")
         self.decir("simula un hospital")
-        self.ultimo("edificios y conjuntos de casas")
-        expect(self.pg.locator("#hilo .ver3d")).to_have_count(0)
+        self.ultimo("lo más parecido que tengo")
+        expect(enlace).to_have_attribute("href", f"obra3d.html?describe={quote('simula un hospital')}")
+        self.decir("¿cómo va el Edificio Norte?")
+        self.ultimo("Edificio Norte")
+        expect(enlace).to_have_count(0)
         # Una frase con código no se vuelve parte de la página: viaja entera en la dirección.
         mala = 'simula 24 casas "><img src=x onerror=alert(1)> & <b>'
         self.pg.unroute_all()

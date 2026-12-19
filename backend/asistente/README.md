@@ -6,7 +6,7 @@ Alba, la asistente del gerente general. Una sola conversación que sigue donde q
 - **Hasta dónde llega:** explica, compara y registra una decisión confirmada. No calcula, no envía y no paga.
 - **Temas:** sus obras, cómo financiarse (con otro plazo o tasa si lo piden) y el informe de la CChC (`datos/macro-cchc.json`).
 - **Lo que no tiene, lo dice:** margen, dólar, quiebras, días que demoran en pagar las inmobiliarias y cotizaciones de bancos. No contesta con otra cifra parecida.
-- **Simula a pedido:** «simula un edificio de 10 pisos si me pagan a 90 días» o «muéstrame 24 casas en 3D». Solo edificios y casas, con reglas y sin dar cifras: la frase la lee la página del 3D (`app/simular.py`).
+- **Simula a pedido:** «simula un edificio de 10 pisos», «¿cómo sería con 40 casas?» o «un hospital en 3D». Entrega la frase y el 3D abre lo más parecido. Justo después, «¿y a 60 días?» cambia solo eso. No da cifras ni consulta a nadie, y las obras del gerente ganan siempre (`app/simular.py`).
 - **Para ensayar:** [21 preguntas con su respuesta](../../docs/preguntas-gerente.md), con prueba automática.
 
 ## «¿De dónde salió ese dato?»
@@ -33,7 +33,7 @@ Con la llave de la empresa en `X-Bunker-Llave`:
 | `aviso` | Un aviso, con `puedes_decidir`. Si trae `confirmar`, la pantalla muestra «Sí» y «No», que se mandan como texto |
 | `borradores` | `[{para, asunto, texto}]`, al confirmar cómo financiar una obra. Correos para copiar: nada se envía |
 | `respaldo` | `obra_id`, `obra` y `citas`: `[{documento, seccion, titulo, pagina, fecha, estado, dice, frase}]`. La pantalla todavía no la dibuja: todo está en `texto` |
-| `simulacion` | `frase`: lo que pidió el gerente, hasta 160 caracteres. La pantalla abre con ella `obra3d.html?describe=`. Son datos inventados, no una de sus obras |
+| `simulacion` | `frase`: lo que pidió el gerente, junto con lo que cambió después, hasta 160 caracteres. La pantalla abre con ella `obra3d.html?describe=`. Son datos inventados, no una de sus obras |
 | `macro` | `cifras`, `informes` con página y enlace, y `nota` |
 
 ## Cómo está hecho
