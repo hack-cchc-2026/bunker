@@ -22,8 +22,8 @@ class Oficina(unittest.TestCase):
         cls.navegador = cls.p.chromium.launch(executable_path=CHROME)
         cls.addClassCleanup(cls.navegador.close)
 
-    def levantar(self):
-        self.b = Backend(demo=True)
+    def levantar(self, demo=True):
+        self.b = Backend(demo=demo)
         self.b.__enter__()
         self.addCleanup(self.b.__exit__)
 
@@ -58,12 +58,14 @@ class Oficina(unittest.TestCase):
                 self.b.correo("Pagaremos a 75 días.")
                 self.contado("Llegó un correo")
                 self.assertEqual(set(self.estados().values()), {"hecho"})
+                if ancho > 980:
+                    self.assertEqual(self.tapadas(), [])
                 relato = self.pg.locator("#relato")
                 for a in self.b.avisos():  # el primero de cada agente, con su título real
                     if a["clave"] in ("caja/falta", "financiamiento/pago/salida"):
                         expect(relato).to_contain_text(a["titulo"][1:])
-                expect(relato).to_contain_text(re.compile("El buzón leyó: pagarán a 75 días.*a los cinco a la vez.*segunda fuente.*línea roja.*Nada se envía", re.S))
-                expect(self.pg.locator("#duracion")).to_have_text(re.compile(r"^Reproducido más lento\. Duración real: [\d,]+ s$"))
+                expect(relato).to_contain_text(re.compile("El buzón leyó: pagarán a 75\\sdías.*a los cinco a la vez.*segunda fuente.*línea roja.*Nada se envía", re.S))
+                expect(self.pg.locator("#duracion")).to_have_text(re.compile(r"^Reproducido más lento\. Duración real: [\d,]+\ss$"))
 
                 self.b.decir("¿Hago factoring o pongo caja propia?")
                 self.contado("Una pregunta a Alba")
@@ -76,9 +78,12 @@ class Oficina(unittest.TestCase):
                 expect(relato).to_contain_text("No consultó a ninguno de los cinco agentes")
                 self.assertLessEqual(self.pg.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
                 if ancho > 980:  # el nombre de cada puesto se lee entero y ninguno tapa a otro
-                    self.assertEqual(self.pg.evaluate("""() => { const c = document.querySelector('#oficina').getBoundingClientRect(), r = [...document.querySelectorAll('.etq')].map(e => [e.dataset.quien, e.getBoundingClientRect()]);
-                        return r.flatMap(([a, x], i) => [...(x.left < c.left || x.right > c.right || x.top < c.top ? [a + ' se sale'] : []), ...r.slice(i + 1).filter(([, y]) => x.left < y.right && y.left < x.right && x.top < y.bottom && y.top < x.bottom).map(([b]) => a + ' tapa a ' + b)]); }"""), [])
+                    self.assertEqual(self.tapadas(), [])
                 self.assertEqual(self.fallas, [])
+
+    def tapadas(self):
+        return self.pg.evaluate("""() => { const c = document.querySelector('#oficina').getBoundingClientRect(), r = [...document.querySelectorAll('.etq')].map(e => [e.dataset.quien, e.getBoundingClientRect()]);
+                        return r.flatMap(([a, x], i) => [...(x.left < c.left || x.right > c.right || x.top < c.top ? [a + ' se sale'] : []), ...r.slice(i + 1).filter(([, y]) => x.left < y.right && y.left < x.right && x.top < y.bottom && y.top < x.bottom).map(([b]) => a + ' tapa a ' + b)]); }""")
 
     def test_aprobar_falla_y_repetir(self):
         self.levantar()
@@ -109,13 +114,60 @@ class Oficina(unittest.TestCase):
         self.b.correo("Pagaremos a 75 días.")
         expect(self.pg.locator("body[data-reproduce]")).to_have_count(1, timeout=10000)
         parte = time.monotonic()
+        self.assertTrue(self.b.conversacion())  # el gerente tiene su pantalla abierta: Alba le habla a raíz del correo
         expect(self.pg.locator("body[data-reproduce]")).to_have_count(0, timeout=40000)
+        expect(self.pg.locator("#relato")).to_contain_text("Alba habló primero")
         tardo = time.monotonic() - parte
-        print(f"\nHistoria del correo: {tardo:.1f} s")
+        print(f"\nCorreo y aviso de Alba: {tardo:.1f} s")
         self.assertLess(tardo, 20)
         self.pg.get_by_role("button", name="Repetir lo último").click()
         self.b.decir("¿Hago factoring o pongo caja propia?")
         expect(self.pg.locator("#titulo")).to_have_text("Una pregunta a Alba", timeout=5000)
+
+    def test_preguntas_rapidas_dos_veces_cada_una(self):
+        self.levantar()
+        for ancho, alto in ((1920, 1080), (1366, 768), (390, 844)):
+            self.abrir(ancho, alto)
+            expect(self.pg.locator("[data-rapida]:visible")).to_have_count(2)
+            self.assertLessEqual(self.pg.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
+            if ancho > 980:
+                self.assertGreater(self.pg.locator("#relato").bounding_box()["height"], 150)
+                self.assertLessEqual(self.pg.evaluate("document.querySelector('#pie').getBoundingClientRect().bottom - innerHeight"), 0)
+        self.abrir(1920, 1080)
+        obra = self.pg.get_by_role("button", name="¿Cómo está la obra si me pagan a 75 días?")
+        caja = self.pg.get_by_role("button", name="¿Factoring o caja propia?")
+        relato = self.pg.locator("#relato")
+        for vez in range(2):
+            obra.focus()
+            self.pg.keyboard.press("Enter")
+            self.pg.keyboard.press("Enter")  # el segundo golpe no hace nada
+            expect(obra).to_have_attribute("aria-disabled", "true")
+            expect(caja).to_have_attribute("aria-disabled", "true")
+            self.contado("Llegó un correo")
+            expect(obra).not_to_have_attribute("aria-disabled", "true", timeout=30000)
+            expect(relato).to_contain_text(re.compile("a los cinco a la vez.*segunda fuente.*Alba habló primero", re.S))
+            self.assertEqual(len(self.b.correos()), 1)
+            expect(self.pg.locator("#cuando")).to_have_text(re.compile("^Así trabajaron a las" if vez else "^Edificio"))
+        avisos = len(self.b.avisos())
+        for vez in range(2):
+            caja.click()
+            caja.click(force=True)
+            self.contado("Una pregunta a Alba")
+            expect(caja).not_to_have_attribute("aria-disabled", "true", timeout=30000)
+            self.assertEqual(self.estados(), {q: "hecho" if q == "financiamiento" else "quieto" for q in CINCO})
+            self.assertEqual(sum(m["texto"] == "¿Factoring o caja propia?" for m in self.b.conversacion()), vez + 1)
+        self.assertEqual(len(self.b.avisos()), avisos)
+        self.assertEqual(self.fallas, [])
+        self.pg.route("**/v1/mensajes", lambda r: r.abort())
+        caja.click()
+        expect(self.pg.locator("#aviso")).to_have_text("Alba no respondió. Intenta de nuevo.")
+        expect(caja).not_to_have_attribute("aria-disabled", "true")
+
+    def test_sin_datos_de_ejemplo_no_se_ofrece_el_correo(self):
+        self.levantar(demo=False)
+        self.abrir()
+        self.pg.wait_for_timeout(1500)
+        expect(self.pg.locator("[data-rapida]:visible")).to_have_text(["¿Factoring o caja propia?"])
 
     def test_sin_movimiento_el_relato_cuenta_lo_mismo(self):
         self.levantar()

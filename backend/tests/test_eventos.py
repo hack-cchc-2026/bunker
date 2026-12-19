@@ -44,7 +44,7 @@ class Eventos(unittest.TestCase):
                 self.assertIn(e["resumen"], titulos)  # el hallazgo real, no un texto de adorno
             contraste = es[8]["datos"]
             self.assertEqual(sum(contraste["total"].values()), sum(e["datos"]["cuantos"] for e in es[3:8]))
-            self.assertTrue(es[9]["resumen"].startswith("Sumando el material y los días de atraso, el peor mes llegaría a −$350,4 millones."), es[9]["resumen"])
+            self.assertTrue(es[9]["resumen"].startswith("Sumando el material y los días de atraso, en el peor mes faltarían $350,4 millones."), es[9]["resumen"])
             self.assertEqual(es[10]["datos"]["cuantos"], len(b.avisos()))
 
             es = self.nuevos(b, b.conversacion)  # Alba habla primero

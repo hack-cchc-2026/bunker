@@ -22,7 +22,8 @@ def _meta(m, efecto, filas):
     suma = (["el material" if cuestan == {"materiales"} else "los costos encontrados"] if efecto["costo_clp"] else []) + (["los días de atraso"] if efecto["dias_atraso"] else [])
     if not suma or m["empeora_clp"] <= 0:  # nada la empeora: es la misma cifra que ya dio el agente de caja
         return cruza
-    return f"Sumando {' y '.join(suma)}, el peor mes llegaría a {en_palabras(m['peor_saldo_clp'])}. {cruza}"
+    peor = m["peor_saldo_clp"]
+    return f"Sumando {' y '.join(suma)}, en el peor mes {'faltarían' if peor < 0 else 'quedarían'} {en_palabras(abs(peor))}. {cruza}"
 
 
 def de_revision(r, tiempos, inicio):

@@ -1,8 +1,10 @@
-// Qué hicieron los agentes, contado con los eventos que anotaron los servicios (GET /v1/eventos). Esta página solo mira: no pide ni decide nada.
+// Qué hicieron los agentes, contado con los eventos que anotaron los servicios (GET /v1/eventos). No decide nada.
+// Solo pide dos cosas, y con un clic: las preguntas rápidas. Usan las mismas rutas que la vista del gerente.
 // Regla: cada movimiento sale de un evento. Si un evento no está, ese paso no se muestra.
 import {oficina} from './agentes-oficina.js';
 const $ = s => document.querySelector(s);
-const nodo = (tipo, texto = '', datos = {}) => { const n = document.createElement(tipo); n.textContent = texto; Object.assign(n.dataset, datos); return n; };   // siempre como texto
+const junto = t => String(t ?? '').replace(/−\$/g, '−\u2060$').replace(/(\d) (millones|días|s)\b/g, '$1\u00a0$2');   // una cifra no se corta entre dos líneas
+const nodo = (tipo, texto = '', datos = {}) => { const n = document.createElement(tipo); n.textContent = junto(texto); Object.assign(n.dataset, datos); return n; };   // siempre como texto
 const NOMBRE = {caja: 'Caja', financiamiento: 'Financiamiento', contratos: 'Contratos', materiales: 'Materiales', planificacion: 'Planificación', buzon: 'Buzón',
   orquestador: 'Orquestador', supervisor: 'Supervisor', notificaciones: 'Notificaciones', alba: 'Alba', gerente: 'Gerente general'};
 const CINCO = ['caja', 'financiamiento', 'contratos', 'materiales', 'planificacion'];
@@ -29,19 +31,20 @@ function armar(eventos) {
   for (const e of eventos) if (e.vuelta) porVuelta.set(e.vuelta, [...porVuelta.get(e.vuelta) ?? [], e]);
   return [...porVuelta].map(([id, ev]) => {
     const hay = (quien, que) => ev.some(e => e.quien === quien && e.que === que);
-    const raiz = ['buzon', 'alba', 'orquestador'].find(r => ev.some(e => e.quien === r));
-    const tipo = raiz === 'buzon' ? 'correo' : raiz === 'alba' ? hay('alba', 'hablo') ? 'saludo' : 'pregunta' : 'revision';
-    const entera = hay(raiz, {correo: 'recibio', pregunta: 'recibio', saludo: 'hablo', revision: 'reparte'}[tipo]);
-    return {id, ev, tipo, entera, fin: ev.findLast(e => e.quien === raiz && e.que === 'fin'), obra: ev.find(e => e.obra)?.obra};
-  }).filter(h => h.entera);
+    // Manda quién empezó, no quién aparece: al aprobar, Alba también consulta al buzón.
+    const tipo = hay('buzon', 'recibio') ? 'correo' : hay('alba', 'recibio') ? 'pregunta' : hay('alba', 'hablo') ? 'saludo' : hay('orquestador', 'reparte') ? 'revision' : null;
+    const raiz = {correo: 'buzon', pregunta: 'alba', saludo: 'alba', revision: 'orquestador'}[tipo];
+    return {id, ev, tipo, fin: ev.findLast(e => e.quien === raiz && e.que === 'fin'), obra: ev.find(e => e.obra)?.obra};
+  }).filter(h => h.tipo);
 }
 const de = (h, que, quien) => h.ev.find(e => e.que === que && (!quien || e.quien === quien));
 
 // ---- Lo que se ve en la oficina
-const espera = ms => apurado ? Promise.resolve() : new Promise(ok => { const t = setTimeout(ok, quieto ? Math.min(ms, 500) : ms); apurar.push(() => { clearTimeout(t); ok(); }); });
+const RITMO = 1.65;   // con este ritmo, el correo y el aviso de Alba caben juntos en 20 segundos
+const espera = ms => apurado ? Promise.resolve() : new Promise(ok => { const t = setTimeout(ok, quieto ? Math.min(ms, 500) : ms / RITMO); apurar.push(() => { clearTimeout(t); ok(); }); });
 const apurar = [];
 function poner(id, estado, texto, chico) {
-  const e = etiquetas[id]; e.dataset.estado = estado; e.children[1].textContent = texto ?? '';
+  const e = etiquetas[id]; e.dataset.estado = estado; e.children[1].textContent = junto(texto);
   e.children[2]?.remove(); if (chico) { const s = nodo('small', chico.texto); if (chico.duda) s.dataset.duda = ''; e.append(s); }
   escena.poner(id, {trabaja: estado === 'trabaja', duerme: estado === 'quieto', luz: COLOR[estado] ?? null});
 }
@@ -205,7 +208,7 @@ async function tocar() {
   tocando = true;
   while (cola.length) {
     const h = cola.shift(), misma = sigue(h, ultima.at(-1));
-    if (!misma) { limpiar(); $('#titulo').textContent = titulo(h); $('#cuando').textContent = [obras[h.obra], hora(h.ev[0].momento)].filter(Boolean).join(' · '); $('#duracion').hidden = false; $('#duracion').replaceChildren('Reproducido más lento. Duración real: ', nodo('b', segundos(h.fin.ms ?? 0)));
+    if (!misma) { limpiar(); $('#titulo').textContent = titulo(h); $('#cuando').textContent = h.repite ? [`Así trabajaron a las ${hora(h.ev[0].momento)}`, obras[h.obra]].filter(Boolean).join(' · ') : [obras[h.obra], hora(h.ev[0].momento)].filter(Boolean).join(' · '); $('#duracion').hidden = false; $('#duracion').replaceChildren('Reproducido más lento. Duración real: ', nodo('b', segundos(h.fin.ms ?? 0)));
       ultima = [h]; } else if (!ultima.includes(h)) ultima = [...ultima, h];
     document.body.dataset.reproduce = h.id; $('#repetir').textContent = 'Ir al final'; $('#repetir').disabled = false; ahora(); apurarSiHayOtra();
     try { await CUENTA[h.tipo](h); } catch (e) { console.error(e); paso('No pudimos mostrar este paso.', {tono: 'falla'}); }
@@ -213,46 +216,95 @@ async function tocar() {
     apurado = false; escena.apurar(false); apurar.length = 0;
   }
   tocando = false; delete document.body.dataset.reproduce; $('#repetir').textContent = 'Repetir lo último'; ahora();
+  siTermino();
 }
+function repetir(otra) { ultima = []; cola.unshift(...otra.map(h => ({...h, repite: true}))); if (tocando) alFinal(); else tocar(); }
 $('#repetir').onclick = () => {
   if (tocando) { alFinal(); return; }
-  const otra = ultima; ultima = []; cola.unshift(...otra); tocar();
+  repetir(ultima);
 };
 
-// ---- Mirar: una lectura por segundo. La página no hace llegar correos ni escribe mensajes.
+// ---- Preguntas rápidas: trabajo real, por las rutas de siempre. Una a la vez, y la siguiente espera a que termine de verse.
+let corre = null, delCorreo = [];
+const botones = [...document.querySelectorAll('[data-rapida]')];
+const avisar = (texto, falla) => { $('#aviso').textContent = texto; $('#aviso').dataset.tono = falla ? 'falla' : ''; };
+function soltar(texto = '', falla = false) { clearTimeout(corre?.plazo); corre = null; avisar(texto, falla); botones.forEach(b => b.removeAttribute('aria-disabled')); }
+const siTermino = () => { if (corre?.listo && corre.leido && !tocando) soltar(corre.nota, Boolean(corre.nota)); };   // `listo`: llegó su historia. `leido`: se miró el registro después de terminar el pedido, así no queda nada por contar.
+const RAPIDA = {
+  async correo() {
+    // Un mismo correo no llega dos veces. Si ya llegó, se vuelve a contar lo que pasó, con su hora.
+    if ((await pedir('correos')).some(c => c.dias_avisados === 75)) {
+      if (!delCorreo.length) return soltar('El correo ya llegó, pero Bunker ya no guarda el paso a paso.', true);
+      avisar(`El correo ya había llegado. Así trabajaron a las ${hora(delCorreo[0].ev[0].momento)}.`);
+      corre.listo = true; repetir(delCorreo); return;
+    }
+    avisar('Llegó el correo de ejemplo: los cinco están revisando la obra.');
+    await pedir('ejemplo/correo', {espera: 95_000, cuerpo: {}});
+    await pedir('conversacion', {espera: 45_000}).catch(() => { corre.nota = 'La revisión terminó, pero Alba no pudo avisar.'; });   // al abrirse la conversación, Alba habla primero
+  },
+  async pregunta() {
+    avisar('Alba está respondiendo. La respuesta queda en la vista del gerente.');
+    const r = await pedir('mensajes', {espera: 65_000, cuerpo: {texto: '¿Factoring o caja propia?'}});
+    if (!r.tarjeta) corre.nota = `Alba respondió: «${r.texto}»`;   // sin una revisión no hay con qué comparar
+  },
+};
+for (const b of botones) b.onclick = async () => {
+  if (corre) return;
+  const esta = corre = {tipo: b.dataset.rapida, listo: false, hecho: false, leido: false, nota: '', plazo: 0};
+  botones.forEach(x => x.setAttribute('aria-disabled', 'true'));
+  try {
+    await RAPIDA[esta.tipo]();
+    if (corre !== esta) return;
+    esta.hecho = true;
+    if (corre === esta && !esta.listo) esta.plazo = setTimeout(() => { if (corre === esta && !esta.listo) soltar('Listo, pero no pudimos mostrar los pasos.', true); }, 12_000);
+  } catch (e) { console.warn(e.message); if (corre === esta) soltar(esta.tipo === 'correo' ? 'No pudimos completar la revisión. Intenta de nuevo.' : 'Alba no respondió. Intenta de nuevo.', true); }
+};
+// El correo de ejemplo existe solo con datos inventados: si no, ese botón no aparece.
+const ofrecer = () => pedir('ejemplo/correo').then(() => { $('[data-rapida=correo]').hidden = false; }, e => { if (e.estado !== 404) setTimeout(ofrecer, 4000); });
+
+// ---- Mirar: una lectura por segundo.
 let conexion = 'Conectando…', tono = '';
 function ahora() {
   const a = $('#ahora'), abierta = [...abiertas.values()].find(x => Date.now() - x.desde < 100_000);
   [a.textContent, a.dataset.tono] = conexion ? [conexion, tono] : tocando ? ['Mostrando lo que pasó', 'trabaja'] : abierta ? [abierta.tipo === 'pregunta' ? 'Alba está respondiendo ahora' : 'Los agentes están trabajando ahora', 'trabaja'] : ['En vivo: esperando', 'vivo'];
 }
-const pedir = async ruta => { const r = await fetch(`/v1/${ruta}`, {headers: {'X-Bunker-Pantalla': '1'}, signal: AbortSignal.timeout(8000)}); if (!r.ok) throw new Error(`respondió ${r.status}`); return r.json(); };
+async function pedir(ruta, {espera: limite = 8000, cuerpo} = {}) {
+  const r = await fetch(`/v1/${ruta}`, {method: cuerpo ? 'POST' : 'GET', headers: {'X-Bunker-Pantalla': '1', ...cuerpo && {'Content-Type': 'application/json'}}, body: cuerpo && JSON.stringify(cuerpo), signal: AbortSignal.timeout(limite)});
+  if (!r.ok) throw Object.assign(new Error(`respondió ${r.status}`), {estado: r.status});
+  return r.json();
+}
 async function mirar() {
+  const pedida = corre?.hecho ? corre : null;
   try {
     const {eventos, sin_respuesta: faltan} = await pedir('eventos');
     conexion = faltan.length ? `Sin registro de: ${faltan.map(f => NOMBRE[f === 'asistente' ? 'alba' : f]).join(', ')}` : ''; tono = 'falla';
     historias = armar(eventos);
     if (historias.some(h => h.obra && !obras[h.obra])) try { obras = Object.fromEntries((await pedir('semaforo')).map(o => [o.obra_id, o.nombre])); } catch { /* sin el nombre, el relato se entiende igual */ }
     const listas = historias.filter(h => h.fin);
+    // El último correo de 75 días y, si Alba habló justo después, su aviso.
+    const c = listas.findLastIndex(h => h.tipo === 'correo' && /\b75 días/.test(de(h, 'leyo')?.resumen));
+    if (c >= 0) delCorreo = listas.slice(c, c + 2).filter((h, n) => !n || sigue(h, listas[c]));
     if (!vistas) {   // al abrir no se reproduce sola una historia vieja: queda a un botón
       vistas = new Set(historias.map(h => h.id));
       const i = listas.findLastIndex(h => h.tipo !== 'saludo' || !listas.length), base = i < 0 ? listas.slice(-1) : listas.slice(i).filter((h, n) => !n || sigue(h, listas[i]));
       ultima = base; $('#repetir').disabled = !base.length;
       $('#titulo').textContent = 'Los agentes en vivo';
-      paso('Haz llegar el correo o pregúntale algo a Alba en la vista del gerente. Aquí verás quién trabaja.', {tono: 'nota'});
+      paso('Elige una pregunta rápida o escríbele a Alba en la vista del gerente. Aquí verás quién trabaja.', {tono: 'nota'});
       if (base.length) paso(`Lo último fue a las ${hora(base[0].ev[0].momento)}: ${minuscula(titulo(base[0]))}${obras[base[0].obra] ? `, ${obras[base[0].obra]}` : ''}. Puedes repetirlo.`, {tono: 'nota'});
       else paso('Todavía no ha pasado nada.', {tono: 'nota'});
     }
     for (const h of historias) {
       if (vistas.has(h.id)) continue;
-      if (h.fin) { vistas.add(h.id); abiertas.delete(h.id); cola.push(h); } else if (!abiertas.has(h.id)) abiertas.set(h.id, {tipo: h.tipo, desde: Date.now()});
+      if (h.fin) { vistas.add(h.id); abiertas.delete(h.id); cola.push(h); if (corre?.tipo === h.tipo) corre.listo = true; } else if (!abiertas.has(h.id)) abiertas.set(h.id, {tipo: h.tipo, desde: Date.now()});
     }
     if (cola.length) { tocar(); apurarSiHayOtra(); }
+    if (pedida) { pedida.leido = true; siTermino(); }
   } catch { conexion = 'Sin conexión con Bunker. Reintentando…'; tono = 'falla'; }
   ahora(); setTimeout(mirar, 1000);
 }
 try {
-  escena = await oficina($('#oficina canvas'), etiquetas, {quieto});
+  escena = await oficina($('#oficina canvas'), etiquetas, {quieto, ritmo: RITMO});
   await document.fonts.ready;
   $('#carga').remove(); limpiar(); document.body.dataset.lista = escena.sinCamino().join('; ') || 'si';
-  mirar();
+  mirar(); ofrecer();
 } catch (e) { console.error(e); $('#carga').textContent = 'No pudimos dibujar la oficina. Recarga la página.'; }

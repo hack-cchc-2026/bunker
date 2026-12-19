@@ -86,7 +86,7 @@ function vidrio(alLado) {   // 16 de ancho: marco oscuro, hoja clara y dos refle
   });
 }
 
-export async function oficina(canvas, etiquetas, {quieto = false} = {}) {
+export async function oficina(canvas, etiquetas, {quieto = false, ritmo = 1} = {}) {
   const g = canvas.getContext('2d'), img = {};
   const nombres = [...new Set([...Object.values(CAJAS).map(x => x[0]), 'PC_RIGHT_ON_1', 'PC_RIGHT_ON_2', 'PC_RIGHT_ON_3', 'WALL_TV_FRONT_ON_1', 'WALL_TV_FRONT_ON_2', 'WALL_TV_FRONT_ON_3', 'floor_1', 'floor_4', ...Object.values(PUESTOS).map(p => `char_${p.cara}`)])];
   await Promise.all(nombres.map(async n => { const i = new Image(); i.src = `oficina/${n}.png`; await i.decode(); img[n] = i; }));
@@ -251,9 +251,12 @@ export async function oficina(canvas, etiquetas, {quieto = false} = {}) {
       for (let i = 5; i > 0; i--) { const s = Math.max(0, t - i * .03); g.fillStyle = `rgb(255 210 74/${.5 - i * .08})`; g.fillRect(Math.round(ax + (bx - ax) * s) - 1, Math.round(ay + (by - ay) * s - Math.sin(Math.PI * s) * 46) - 1, 3, 3); }
       const l = v.sobre ? SOBRE : HOJA; g.drawImage(l, Math.round(x) - 6, Math.round(y) - 6);
     }
+    const andan = Object.values(gente).filter(p => p.ruta).map(p => { const [x, y] = iso(p.c, p.f); return [p, ox + x * z, oy + (y - 24) * z]; });
     for (const p of Object.values(gente)) {
       const [x, y] = iso(p.c, p.f), e = p.etiqueta;
       const medio = e.offsetWidth / 2, px = Math.max(medio + 4, Math.min(ancho - medio - 4, ox + x * z)), py = Math.max(e.offsetHeight + 4, oy + (y - 43) * z);
+      // Si alguien pasa por detrás de una etiqueta, se aclara para no taparlo.
+      e.classList.toggle('claro', andan.some(([q, ax, ay]) => q !== p && Math.abs(ax - px) < medio + 10 * z && ay > py - e.offsetHeight - 16 * z && ay < py + 16 * z));
       // Junto al gerente, Alba habla desde su lado derecho: así no tapa ninguna de las dos caras.
       e.style.transform = p.aparte ? `translate(${Math.round(ox + (x + 15) * z)}px,${Math.round(oy + (y - 40) * z)}px)` : `translate(${Math.round(px - medio)}px,${Math.round(py - e.offsetHeight)}px)`;
     }
@@ -263,7 +266,7 @@ export async function oficina(canvas, etiquetas, {quieto = false} = {}) {
     reloj += dt;
     for (const p of Object.values(gente)) {
       if (!p.ruta) continue;
-      let falta = rapido ? Infinity : dt * p.paso;
+      let falta = rapido ? Infinity : dt * ritmo * p.paso;
       while (p.ruta.length && falta > 0) {
         const [c, f] = p.ruta[0], dc = c + .5 - p.c, df = f + .5 - p.f, d = Math.abs(dc) + Math.abs(df);
         if (d > 1e-6) p.mira = Math.abs(dc) > Math.abs(df) ? (dc > 0 ? DERECHA : IZQUIERDA) : df > 0 ? ABAJO : ARRIBA;
@@ -271,7 +274,7 @@ export async function oficina(canvas, etiquetas, {quieto = false} = {}) {
       }
       if (!p.ruta.length) { p.ruta = null; p.llego(); }
     }
-    for (const v of [...vuelos]) if ((v.t += rapido ? 1 : dt / v.dura) >= 1) { vuelos.splice(vuelos.indexOf(v), 1); v.llego(); }
+    for (const v of [...vuelos]) if ((v.t += rapido ? 1 : dt * ritmo / v.dura) >= 1) { vuelos.splice(vuelos.indexOf(v), 1); v.llego(); }
   }
   function cuadroSiguiente(ahora) {
     const dt = Math.min(.25, (ahora - antes) / 1000); antes = ahora;
