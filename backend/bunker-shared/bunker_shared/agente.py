@@ -9,6 +9,7 @@ from .cliente import FallaVecino, llamar
 from .contratos import VERSION, Entrada, Salida
 from .seguridad import permiso, solo
 
+DATOS_MALOS = (ValueError, LookupError, TypeError, AttributeError, ArithmeticError)  # lo que lanza un dato que falta o viene raro
 log = logging.getLogger("bunker")
 
 
@@ -51,7 +52,7 @@ def crear_agente(nombre, revisar):
             return salida("ok", datos_al=al, hallazgos=revisar(tema["datos"]))
         except FallaVecino as e:
             return salida("error", mensaje=str(e))
-        except (ValueError, KeyError, TypeError) as e:
+        except DATOS_MALOS as e:
             log.warning("agente %s: datos que no se pueden usar (%s)", nombre, type(e).__name__)
             return salida("error", mensaje="Los datos de la obra vienen incompletos o no se pueden usar")
 
