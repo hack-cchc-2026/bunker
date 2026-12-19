@@ -28,8 +28,8 @@ python3 -m unittest discover -s motor
 ## Límites
 - Los valores actuales de las variables se entregan a mano: ninguna fuente los lee todavía.
 - No calcula TIR ni ROI, ni varía precio de venta o tasa.
-- Si la obra se atrasa, el crédito de la inmobiliaria se corre con ella, sin intereses extra. Si vende lento, el pago del crédito no se corre: es el caso duro, sin renegociar con el banco.
+- Inmobiliaria: el crédito se paga con las escrituras, así que se corre con ellas, y los intereses y la administración siguen hasta la última venta. Es un supuesto por validar con mentores: el banco podría exigir el pago antes. No se alarga la publicidad.
 - A la inmobiliaria no le sube la construcción, porque el contrato es a suma alzada.
 - Un mes son 4 semanas.
-- No incluye IVA, intereses ni mano de obra improductiva durante un atraso.
+- No incluye IVA, intereses de constructora o contratista, ni mano de obra improductiva durante un atraso.
 - Los proyectos de prueba son inventados. El de la constructora ya queda sin caja en la semana 42 en su caso base.

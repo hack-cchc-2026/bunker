@@ -46,6 +46,18 @@ def choques_desde(obra, variables):
     return c
 
 
+def _alargar(movimientos, tipo, semanas):
+    """El gasto sigue corriendo, a su promedio semanal, después del último previsto."""
+    gasto = {}
+    for m in movimientos:
+        if m["tipo"] == tipo:
+            gasto[m["semana"]] = gasto.get(m["semana"], 0) + m["monto"]
+    if not gasto:
+        return []
+    semanal = sum(gasto.values()) / (max(gasto) - min(gasto) + SEMANAS_MES)
+    return [{"semana": max(gasto) + i, "tipo": tipo, "monto": semanal} for i in range(1, semanas + 1)]
+
+
 def aplicar(obra, choques):
     """Devuelve los movimientos con los riesgos aplicados. choques: {id_riesgo: valor}."""
     malos = set(choques) - set(IDS)
@@ -72,12 +84,14 @@ def aplicar(obra, choques):
     for m in obra["movimientos"]:
         m = dict(m)
         if m["semana"] > hoy:
-            if estira and m["tipo"] == "ventas":
+            # El crédito de construcción se paga con las escrituras: se mueve con ellas (supuesto)
+            paga_credito = estira and m["tipo"] == "credito" and m["monto"] < 0
+            if estira and (m["tipo"] == "ventas" or paga_credito):
                 # Vender más lento estira en el tiempo las ventas que faltan
                 m["semana"] = hoy + math.ceil(round((m["semana"] - hoy) / (1 - brecha), 6))
             if m["tipo"] in rol["avance"]:
                 m["semana"] += atraso_obra
-            if m["tipo"] in rol["cobros"]:
+            if m["tipo"] in rol["cobros"] or paga_credito:
                 m["semana"] += atraso_cobro
             if m["tipo"] in rol["precio"]:
                 m["monto"] *= 1 + alza
@@ -85,16 +99,15 @@ def aplicar(obra, choques):
                 continue
         salida.append(m)
 
+    # Lo que cuesta cada semana extra: gastos generales, y en la inmobiliaria también intereses,
+    # que corren hasta la última venta.
+    extra = atraso_obra
+    if estira:
+        ultima = lambda ms: max((m["semana"] for m in ms if m["tipo"] == "ventas"), default=0)
+        extra = max(extra, ultima(salida) - ultima(obra["movimientos"]))
+    for tipo in rol.get("sigue_a_ventas", ["gastos_generales"]):
+        salida += _alargar(obra["movimientos"], tipo, extra)
     if atraso_obra:
-        # Los gastos generales siguen corriendo, a su promedio semanal, después del último previsto
-        gg = {}
-        for m in obra["movimientos"]:
-            if m["tipo"] == "gastos_generales":
-                gg[m["semana"]] = gg.get(m["semana"], 0) + m["monto"]
-        if gg:
-            semanal = sum(gg.values()) / (max(gg) - min(gg) + SEMANAS_MES)
-            salida += [{"semana": max(gg) + i, "tipo": "gastos_generales", "monto": semanal}
-                       for i in range(1, atraso_obra + 1)]
         pct = min(atraso_obra * 7 * SUP["multa_por_dia_pct_contrato"], SUP["tope_multa_pct_contrato"])
         salida.append({"semana": fin + atraso_obra, "tipo": "multa", "monto": rol["multa"] * contrato * pct / 100})
     if garantia:

@@ -68,6 +68,20 @@ class TestFaltaCaja(unittest.TestCase):
         d = diagnostico(self.c, VARIABLES)
         self.assertEqual(d["causa_principal"], max(d["causas"], key=lambda c: c["empeora_en"])["riesgo"])
 
+    def test_inmobiliaria_paga_el_credito_cuando_escritura(self):
+        p = self.ps["inmobiliaria"]
+        n = con_riesgos(p, {"venta_lenta": {"supuesto": 40, "actual": 28}})
+        flujo = {x["id"]: x["flujo"] for x in n["partidas"]}
+        self.assertEqual(min(flujo["pago_credito"]), min(flujo["escrituras"]))
+        self.assertAlmostEqual(total(n, "pago_credito"), total(p, "pago_credito"))
+
+    def test_vender_lento_cuesta_intereses_y_administracion_a_mano(self):
+        p = self.ps["inmobiliaria"]
+        d = diagnostico(p, {"venta_lenta": {"supuesto": 40, "actual": 28}})
+        # Última venta: semana 96 -> 36 + 60/0,7 = 122 (hacia arriba): 26 semanas más.
+        # Cada semana: 26/4 de intereses + 15/4 de administración = 10,25
+        self.assertAlmostEqual(d["hoy"]["saldo_final"] - d["proyectado"]["saldo_final"], -26 * 10.25, delta=0.2)
+
     def test_fecha(self):
         self.assertEqual(fecha({"mes_inicio": "2026-03-01"}, 10), "diciembre de 2026")
         self.assertEqual(fecha({"mes_inicio": "2026-03-01"}, 11), "enero de 2027")

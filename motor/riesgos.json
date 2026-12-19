@@ -165,6 +165,10 @@
         "costos_directos"
       ],
       "venta_lenta": "estira_ventas",
+      "sigue_a_ventas": [
+        "gastos_financieros",
+        "gastos_generales"
+      ],
       "multa": 1,
       "garantia": 1
     }
