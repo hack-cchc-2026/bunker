@@ -11,6 +11,7 @@ from datetime import date
 from bunker_shared.contratos import EfectoCaja, Evidencia, Hallazgo, severidad_por_monto
 
 AVANCE_CON_RITMO = 10  # supuesto: con menos de 10 % de avance, el ritmo todavía no dice cuándo termina
+MEDICION_VIGENTE = 31  # días. Supuesto: el avance se mide al menos una vez al mes
 TOPE_DIAS = 730  # el máximo que acepta el contrato común
 TOPE_GASTO = 1_000_000_000  # mil millones al día: un dato mayor es un error de unidad
 ID = re.compile(r"[a-z0-9_]{1,60}")
@@ -42,15 +43,18 @@ def atraso(inicio, termino, avance, medido, programado=None):
 
 
 def _dias(minimo, maximo, seguro):
+    exacto = f"{minimo} día{'s' * (minimo > 1)} de atraso"
     if minimo == maximo:
-        return f"{'' if seguro else 'al menos '}{minimo} día{'s' * (minimo > 1)}"
-    return f"entre {minimo} y {maximo} días" if seguro else f"al menos {minimo} día{'s' * (minimo > 1)}, y {maximo} o más si no mejora el ritmo,"
+        return exacto if seguro else f"al menos {exacto}"
+    return f"entre {minimo} y {maximo} días de atraso" if seguro else f"al menos {exacto}, y {maximo} o más si no mejora el ritmo"
 
 
 def revisar(datos):
     hoy, medido, gasto = date.fromisoformat(datos["fecha"]), date.fromisoformat(datos["fecha_avance"]), datos["gasto_general_dia_clp"]
     if medido > hoy or not datos["partidas"]:
         raise ValueError("El avance viene con una fecha futura o sin partidas")
+    if (hoy - medido).days > MEDICION_VIGENTE:  # con un dato viejo no se sabe si va al día: no se dice que está bien
+        raise ValueError("La última medición del avance tiene más de un mes")
     if gasto is not None:  # vacío: se avisan los días, sin inventar la plata
         _numero(gasto, "gasto general", hasta=TOPE_GASTO)
     vistas, hallazgos = set(), []
@@ -68,7 +72,7 @@ def revisar(datos):
             continue
         seguro = avance >= AVANCE_CON_RITMO and maximo < TOPE_DIAS
         impacto = round(maximo * gasto) if critica and gasto is not None else None
-        titulo = f"{nombre}: {_dias(minimo, maximo, seguro)} de atraso"
+        titulo = f"{nombre}: {_dias(minimo, maximo, seguro)}"
         severidad = "media" if critica else "baja"  # el atraso de una partida crítica nunca baja de media
         if critica:
             if impacto is not None and severidad_por_monto(impacto) == "critica":

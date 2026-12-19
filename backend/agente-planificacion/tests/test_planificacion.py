@@ -57,6 +57,9 @@ class Planificacion(unittest.TestCase):
         for avance in (0, 5, 9.99):
             h, = revisar(partida(avance_pct=avance))
             self.assertEqual(rango(h), (int(40 - avance), 300))
+            self.assertIn("días de atraso, y 300 o más si no mejora el ritmo", h.titulo)
+        h, = revisar(partida(avance_programado_pct=8, avance_pct=0))
+        self.assertEqual(rango(h), (8, 8))
             self.assertIn("al menos", h.titulo)
             self.assertEqual(h.confianza, 0.5)
 
@@ -104,6 +107,9 @@ class Planificacion(unittest.TestCase):
             revisar()
         with self.assertRaises(ValueError):
             revisar(partida(), medido="2027-02-11")
+        self.assertEqual(revisar(partida(), fecha="2027-03-13", medido="2027-02-10"), [])
+        with self.assertRaises(ValueError):  # más de un mes: no se sabe si va al día
+            revisar(partida(), fecha="2027-03-14", medido="2027-02-10")
         for gasto in (-1, "1000000", float("nan"), float("inf"), 1e308, 10 ** 400):
             with self.subTest(gasto), self.assertRaises(ValueError):
                 revisar(partida(), gasto=gasto)
