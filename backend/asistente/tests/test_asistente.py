@@ -22,7 +22,7 @@ def comparacion(dias=75, tasa=0.8):
     linea = {"id": "linea", "nombre": "Usar la línea del banco", "costo_clp": 9_000_000, "alcanza": False, "por_que_no": "Se necesitan $319.428.110 y el cupo es de $200.000.000"}
     mixta = {"id": "mixta", "nombre": "Combinar la línea del banco y factoring", "costo_clp": round(50_000_000 + 1_000_000 * tasa), "facturas": 3, "alcanza": True}
     alcanza = dias <= 56
-    return {"obra_id": "edificio", "dias_avisados": dias, "equilibrio_dias": 56, "horizonte_meses": 6, "con_responsabilidad": True,
+    return {"obra_id": "edificio", "dias_avisados": dias, "dias_pactados": 30, "equilibrio_dias": 56, "horizonte_meses": 6, "con_responsabilidad": True,
             "opciones": [{**caja, "caja_minima_clp": 1, "alcanza": True}] if alcanza else [caja, linea, mixta], "recomendada": "caja_propia" if alcanza else "mixta"}
 
 
@@ -70,7 +70,7 @@ class Conversar(unittest.TestCase):
 
     def test_dice_solo_lo_que_le_toca_al_gerente(self):
         otro = aviso("materiales/x", "critica")  # le toca a otro cargo
-        for avisos, dice in (([aviso()], None), ([aviso(), otro], None), ([aviso(subio=True), otro], "Te toca una decisión."),
+        for avisos, dice in (([aviso()], None), ([aviso(), otro], None), ([aviso(subio=True), otro], None),
                              ([aviso(subio=True), aviso("financiamiento/pago/salida", "media", "Gerente general"), otro], "Te tocan 2 decisiones: 1 crítica y 1 más."),
                              ([aviso(subio=True), aviso("materiales/x", subio=True)], "Te tocan 2 decisiones, todas críticas.")):
             self.m, self.v = Memoria(), Vecinos(*avisos)
@@ -79,6 +79,32 @@ class Conversar(unittest.TestCase):
             self.assertIn(dice or "¿Vemos", texto)
             self.assertEqual("Te toca" in texto, dice is not None)
             self.assertNotIn("sin decidir", texto)
+
+    def test_otro_plazo_dice_cuanto_faltaria_en_tres_frases(self):
+        r = self.decir("¿Y si me pagan a 90 días?")
+        for x in ("Con el pago a 90 días", "en el peor mes faltarían $314,9 millones", "supuestas", "devolver el adelanto"):
+            self.assertIn(x, r)
+        self.assertLessEqual(r.count(". "), 2)
+        self.assertNotIn("faltarían", self.decir("¿Factoring con el banco al 2 %?"))
+
+    def test_si_el_pago_llega_entero_el_segundo_mes_ofrece_probarlo(self):
+        for frase in ("¿Y si el pago llega entero el segundo mes?", "¿Qué pasa si cada pago cae entero en el segundo mes?", "¿Y si me pagan todo el segundo mes?", "¿Y si el pago del Edificio T3 llega entero el segundo mes?", "¿y si el segundo mes me pagan todo junto?"):
+            r = self.decir(frase)
+            self.assertIn("La cuenta es por mes", r, frase)
+            self.assertIn("¿Lo probamos con 90 días?", r, frase)
+            self.v.pedidos.clear()
+            self.assertIn("Con el pago a 90 días", self.decir("sí"), frase)
+            self.assertIn({"dias_avisados": 90}, self.v.pedidos)
+        self.assertIn("ya los toma enteros", dominio.pago_entero(comparacion(90), "Edificio T3")[0])
+
+    def test_parte_por_la_respuesta_con_cualquier_recomendacion(self):
+        f = comparacion()
+        f["opciones"][1]["alcanza"] = True
+        f["opciones"].append({"id": "factoring", "nombre": "Hacer factoring", "costo_clp": 8_000_000, "facturas": 1, "alcanza": True})
+        for id, dice in (("linea", "Ni caja propia ni factoring: usa la línea del banco."), ("factoring", "La caja propia no alcanza: haz factoring, cediendo un estado de pago."), (None, "No alcanza ninguna de las salidas que comparé")):
+            texto = dominio.financiamiento({**f, "recomendada": id})[0]
+            self.assertTrue(texto.startswith(dice), texto)
+            self.assertEqual("devolver el adelanto" in texto, id == "factoring")
 
     def test_avisa_si_queda_debiendo(self):
         f = {**comparacion(), "opciones": [{**o, "deuda_final_clp": 48_300_000} for o in comparacion()["opciones"]]}
@@ -107,9 +133,10 @@ class Conversar(unittest.TestCase):
 
     def test_factoring_y_otro_supuesto(self):
         r = self.decir("No me pagan, ¿hago factoring o pongo caja propia?")
-        for x in ("56 días", "$50,8 millones", "calendario de pago", "supuestas", "devolver el adelanto"):
+        self.assertTrue(r.startswith("En Edificio T3, ni caja propia ni solo factoring: combina la línea del banco y factoring, cediendo 3 estados de pago."), r)
+        for x in ("De lo que comparé", "$50,8 millones", "calendario de pago", "supuestas", "devolver el adelanto"):
             self.assertIn(x, r)
-        self.assertLessEqual(r.count(". "), 2)  # tres frases: el resto está en la tarjeta
+        self.assertNotIn("56", r)  # los días ya están en la barra
         self.assertNotIn("cupo", r)
         r = self.decir("¿Y si el banco me cobra 2 %?")
         for x in ("Antes costaba $50,8 millones", "supuestas", "devolver el adelanto"):
@@ -426,7 +453,25 @@ class Borradores(unittest.TestCase):
             self.assertEqual(self.decir(frase)["tarjeta"], hechos)
         self.assertIn("No tengo borradores de Edificio Sur", self.decir("los borradores del Edificio Sur")["texto"])
         self.decir("sí")
-        self.assertEqual((len(self.v.decisiones), self.v.pedidos), (1, []))
+        self.assertEqual(len(self.v.decisiones), 1)
+
+    def test_si_llega_otro_plazo_avisa_que_quedaron_viejos(self):
+        hechos = self.aprobar()["tarjeta"]
+        nuevo = {**self.f, "dias_avisados": 120}
+        antes, self.f = self.f, nuevo
+        r = self.decir("muéstrame los borradores")
+        self.assertTrue(r["texto"].startswith("Ojo: llegó otro plazo (120 días). Estos borradores quedaron viejos"), r["texto"])
+        self.assertIsNone(r["tarjeta"])
+        self.assertEqual(self.decir("sí")["tarjeta"]["tipo"], "financiamiento")
+        self.assertIn("a 120 días", self.aprobar()["tarjeta"]["datos"][0]["texto"])  # al aprobar de nuevo, se hacen de nuevo
+        self.assertEqual(self.decir("muéstrame los borradores")["tarjeta"]["tipo"], "borradores")
+        self.f = antes
+        self.aprobar()
+        self.f = {**antes, "opciones": [*antes["opciones"][:2], {**antes["opciones"][2], "costo_clp": 70_000_000}]}
+        self.assertIn("Ojo: cambió el cálculo. Estos borradores quedaron viejos", self.decir("muéstrame los borradores")["texto"])
+        self.f = {}
+        r = self.decir("muéstrame los borradores")
+        self.assertEqual((r["texto"].startswith("Ojo: no pude comprobar si siguen al día."), r["tarjeta"]), (True, hechos))
 
 
 class Entender(unittest.TestCase):

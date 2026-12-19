@@ -239,10 +239,40 @@ class Vista(unittest.TestCase):
         expect(self.pg.locator("#hilo .alba").last).to_be_in_viewport()
         expect(self.pg.locator("#nuevo")).to_be_hidden()
 
+    def test_si_alba_esta_pensando_el_mensaje_espera_escrito(self):
+        self.abrir(390, 844)
+        self.ir()
+        self.tarjeta(".aguante")
+        guardados = []
+        self.pg.route("**/v1/mensajes", lambda r: guardados.append(r))  # Alba no contesta hasta que la prueba lo diga
+        self.decir("¿Cómo van mis obras?")
+        expect(self.pg.locator(".pensando")).to_be_visible()
+        aviso = self.pg.locator("#aviso")
+        self.decir("otra pregunta")
+        expect(aviso).to_have_text("Espera a que Alba termine: tu mensaje sigue aquí.")
+        self.pg.evaluate("document.querySelector('#aviso').textContent = ''")
+        self.pg.get_by_role("button", name="Enviar").click(force=True)
+        expect(aviso).to_have_text("Espera a que Alba termine: tu mensaje sigue aquí.")
+        self.assertEqual((self.pg.input_value("#texto"), len(guardados)), ("otra pregunta", 1))
+        guardados[0].continue_()
+        expect(self.pg.locator(".pensando")).to_have_count(0)
+        expect(aviso).to_be_empty()
+        self.assertEqual((self.pg.input_value("#texto"), len(guardados)), ("otra pregunta", 1))  # no se manda solo
+        self.assertEqual(self.fallas, [])
+
+    def test_un_correo_por_confirmar_no_dice_que_no_se_entendio(self):
+        d = json.loads(json.dumps(GRABADO))
+        d["no-leido"]["correos"][0].update(por_confirmar=True, motivo="Motivo del servidor")
+        self.abrir()
+        self.pg.route("**/gerente-ejemplo.json", lambda r: r.fulfill(json=d))
+        self.ir("?ejemplo=no-leido")
+        expect(self.pg.locator(".leyo")).to_contain_text(re.compile("falta que alguien lo confirme.*Motivo del servidor", re.S))
+        expect(self.pg.locator(".leyo")).not_to_contain_text("no lo entendió")
+
     def test_un_correo_que_no_se_entendio_dice_por_que(self):
         self.abrir()
         self.ir("?ejemplo=no-leido")
-        for dice in ("no lo entendió", "No dice a cuántos días pagarán", "No cambió nada en tu obra"):
+        for dice in ("no lo entendió", GRABADO["no-leido"]["correos"][0]["motivo"], "No cambió nada en tu obra"):
             expect(self.pg.locator(".leyo")).to_contain_text(dice)
 
     def test_los_borradores_se_leen_enteros_y_se_copian(self):
@@ -295,5 +325,34 @@ class Vista(unittest.TestCase):
                 self.ultimo("no decidí nada")
 
 
+def grabar():
+    """Vuelve a grabar pantalla/gerente-ejemplo.json con el recorrido de la demo, desde los servicios: python pruebas/test_gerente.py --grabar"""
+    with Backend(demo=True) as b:
+        for obra in (OBRA, "edificio-norte", "mall-poniente"):
+            b.revisar(obra=obra)
+        b.escalar(datetime.now(timezone.utc) + timedelta(hours=5))
+        antes, obras_antes = b.conversacion(), b.semaforo()
+        c = json.loads((RAIZ / "backend" / "puerta" / "correo-ejemplo.json").read_text(encoding="utf-8"))
+        b.correo(c["texto"], asunto=c["asunto"], de=c["de"])
+        llega, obras, correos = b.conversacion(), b.semaforo(), b.correos()
+        b.decir("¿Hago factoring o pongo caja propia?")
+        compara = b.conversacion()
+        b.decir("apruébalo")
+        b.decir("sí")
+        fin, obras_fin = b.conversacion(), b.semaforo()
+        dudoso = "Estimados:\n\nVamos a cambiar el calendario de pagos. Les contaremos los detalles más adelante.\n\nSaludos."
+        b.correo(dudoso, asunto=c["asunto"], de=c["de"])
+        no_leido = b.correos()[0]
+    if no_leido["leido"] or (fin[-1]["tarjeta"] or {}).get("tipo") != "borradores":
+        sys.exit("El recorrido no terminó como se esperaba. No se grabó nada")
+    d = {**GRABADO, "todos": {"obras": obras, "mensajes": compara},
+         "llegada": {"obras": obras_antes, "mensajes": antes, "correos": [], "luego": "correo"},
+         "correo": {"base": "todos", "hasta": len(llega), "correos": correos},
+         "no-leido": {"base": "llegada", "hasta": len(antes), "correos": [no_leido]},
+         "borradores": {"base": "todos", "obras": obras_fin, "correos": correos, "mas": fin[len(compara):]}}
+    (RAIZ / "pantalla" / "gerente-ejemplo.json").write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    print("Grabado:", ", ".join(d))
+
+
 if __name__ == "__main__":
-    unittest.main()
+    grabar() if "--grabar" in sys.argv else unittest.main()

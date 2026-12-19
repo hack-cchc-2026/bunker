@@ -2,6 +2,7 @@
 import re
 
 from bunker_shared.cliente import FallaVecino
+from bunker_shared.contratos import en_palabras
 
 from . import borradores, dominio, entender
 
@@ -46,6 +47,11 @@ class Asistente:
             self.m.guardar(self.tenant, self.e)
             return
         texto, tarjeta, a = s
+        if tarjeta["tipo"] == "financiamiento" and (falta := -tarjeta["datos"]["opciones"][0]["caja_minima_clp"]) > 0:
+            aguanta = dominio.aguanta(tarjeta["datos"]).replace(", y el pago", " y el pago")
+            pendientes = dominio.abiertos(avisos)
+            otras = dominio.te_tocan(pendientes) if any(dominio.puede_decidir(x) and x is not a for x in pendientes) else []
+            texto = " ".join([f"Te van a faltar {en_palabras(falta)} en {a['obra']}.", aguanta, *otras, "¿Vemos las salidas?"])
         self.e |= {"ultimo": [a["obra_id"], a["clave"]], "cambios": {}, "pendiente": None, "ofrece": "financiamiento" if tarjeta["tipo"] == "financiamiento" else "explicar"}
         self._decir(texto, tarjeta)
 
@@ -71,7 +77,7 @@ class Asistente:
             if (r := self._seguir_decision(texto)) is not None:
                 return r
         elif ofrece and entender.acepta(texto):
-            return self._tema(ofrece, texto, sigue=True)
+            return self._financiamiento(ofrece[1], sigue=True) if isinstance(ofrece, list) else self._tema(ofrece, texto, sigue=True)
         elif entender.es_si(texto) and not entender.es_orden(texto):
             return "No hay nada esperando tu confirmación.", None
         tema = entender.tema_de(texto)
@@ -153,7 +159,8 @@ class Asistente:
     def _financiamiento(self, texto, sigue=False):
         t = entender.normal(texto)
         nuevos, duda = entender.supuestos(t)
-        if duda:
+        entero = entender.pago_entero(t)
+        if duda and not entero:
             return duda, None
         de_mas = nuevos.pop("dias_de_mas", None)
         encima = t.startswith(("y ", "pero ", "ahora "))  # «¿y si además…?» se suma a lo anterior; una pregunta nueva parte de los datos
@@ -170,6 +177,10 @@ class Asistente:
         actual = self.e["ultimo"][0] if sigue and self.e["ultimo"] and self.e["ultimo"][0] in obras else next(iter(obras))
         o = nombrada["obra_id"] if nombrada else actual
         try:
+            if entero:
+                respuesta, dias = dominio.pago_entero(self.v.financiamiento(o, {}), obras[o])
+                self.e["ultimo"], self.e["ofrece"] = [o, ""], dias and ["financiamiento", f"¿y si me pagan a {dias} días?"]
+                return respuesta, None
             base = self.v.financiamiento(o, {}) if cambios or de_mas else None
             if de_mas:
                 if base["dias_avisados"] + de_mas > 365:
@@ -227,7 +238,23 @@ class Asistente:
         if llegada in self.e.get("confirmados", []):
             correo = None
         self.e["pendiente"] |= {"correo": correo, "llegada": llegada}
-        return dominio.pedir_confirmacion(a, decision, probado=self.e["cambios"], correo=correo)
+        return self._confirmar(a, correo)
+
+    def _confirmar(self, a, correo):
+        """A qué se dice «sí», en pocas frases. El resto del aviso va en la tarjeta."""
+        salida = re.fullmatch(r"Si no aceptan un calendario de pago, ([^,.]+).*?\. Cuesta \$([\d.]+) en .*?(Al final de esos meses todavía se deben .*)?", a["texto"], re.S)
+        if salida:
+            que = f"{salida[1].capitalize()} en {a['obra']}: {en_palabras(int(salida[2].replace('.', '')))}, solo si no aceptan un calendario de pago."
+            que += f" {dominio.hablado(salida[3])}" if salida[3] else ""
+        else:
+            que = f"Vas a aprobar esto en {a['obra']}. {dominio.hablado(a['texto'])}"
+        frases = [que]
+        if self.e["cambios"] and a["clave"].startswith(("caja/", "financiamiento/")):
+            frases.append(f"Lo que probamos {dominio._minuscula(dominio._supuesto(self.e['cambios']))} no cambia el aviso.")
+        if correo:
+            frases.append(f"Se basa en el correo del {correo[-10:]}, que nadie ha confirmado: si dices sí, también confirmas ese dato.")
+        borradores = " y te dejo los borradores" if dominio.es_financiamiento(a) else ""
+        return " ".join([*frases, f"Lo registro a tu nombre{borradores}. No envío ni pago nada. ¿Confirmas?"]), dominio.tarjeta_aviso(a, confirmar="aprobado", motivo_rechazo="")
 
     def _seguir_decision(self, texto):
         """None si el gerente cambió de tema: la decisión se suelta, no se toma."""
@@ -286,12 +313,12 @@ class Asistente:
             f = self.v.financiamiento(obra, {})
             if not borradores.corresponde(b, f):
                 return "No preparé los borradores, porque el cálculo cambió después de ese aviso. Pregúntame de nuevo cómo financiarte."
-            b["datos"] = borradores.preparar(b["obra"], f)
+            b["datos"], b["dias"] = borradores.preparar(b["obra"], f), f["dias_avisados"]
         except (FallaVecino, LookupError, TypeError, ValueError):
             return "No pude preparar los borradores, porque el cálculo no respondió bien. Dime «muéstrame los borradores» y lo intento de nuevo."
 
     def _mostrar_borradores(self, texto):
-        """Los mismos que ya preparó. No decide nada."""
+        """Los mismos que ya preparó, si siguen al día. No decide nada."""
         hechos = self.e.get("borradores", {})
         una, desconocida = self._obra(texto, self.v.semaforo()) if hechos else (None, None)
         if una and una["obra_id"] not in hechos:
@@ -299,6 +326,17 @@ class Asistente:
         if desconocida or not hechos:
             return f"No tengo borradores{f' de {desconocida}' if desconocida else ''}. Los preparo cuando apruebas cómo financiar una obra.", None
         obra = una["obra_id"] if una else list(hechos)[-1]
-        if hechos[obra]["datos"] is None and (falla := self._preparar_borradores(obra)):
-            return falla, None
-        return dominio.borradores_listos(hechos[obra])
+        b = hechos[obra]
+        if b["datos"] is None:
+            falla = self._preparar_borradores(obra)
+            return (falla, None) if falla else dominio.borradores_listos(b)
+        try:
+            f = self.v.financiamiento(obra, {})
+            viejo = f"llegó otro plazo ({f['dias_avisados']} días)" if f["dias_avisados"] != b.get("dias") else None if borradores.corresponde(b, f) else "cambió el cálculo"
+        except (FallaVecino, LookupError, TypeError, ValueError):
+            respuesta, tarjeta = dominio.borradores_listos(b)
+            return f"Ojo: no pude comprobar si siguen al día. {respuesta}", tarjeta
+        if viejo:
+            self.e["ultimo"], self.e["ofrece"] = [obra, ""], "financiamiento"
+            return f"Ojo: {viejo}. Estos borradores quedaron viejos, así que no los uses. ¿Vemos de nuevo las salidas de {b['obra']}?", None
+        return dominio.borradores_listos(b)

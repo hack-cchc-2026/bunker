@@ -56,7 +56,7 @@ class Demo(unittest.TestCase):
             self.assertIn("56 días", despues["financiamiento/pago/salida"]["titulo"])
             self.assertIn("Calza con: Correo de la inmobiliaria", despues["caja/falta"]["respaldo"])
             self.assertIn("$314.900.000", next(o for o in b.semaforo() if o["obra_id"] == OBRA)["razon"])
-            self.assertIn("la plata no va a alcanzar", b.conversacion()[-1]["texto"])
+            self.assertIn("Te van a faltar $314,9 millones en Edificio T3", b.conversacion()[-1]["texto"])
             self.assertEqual(self.por_la_puerta(b, "GET", "/v1/correos").json(), b.correos())
 
             self.assertFalse(b.correo("Pagaremos 45 días más tarde.")["leido"])
@@ -74,6 +74,21 @@ class Demo(unittest.TestCase):
             with self.assertRaises(FallaVecino) as e:
                 b.correo("Pagaremos a 75 días.", empresa="constructora-dos", obra="mall-poniente")
             self.assertEqual(e.exception.codigo, 404)
+
+    def test_otro_plazo_despues_de_aprobar_deja_viejos_los_borradores(self):
+        with Backend(demo=True) as b:
+            razon = lambda: next(o["razon"] for o in b.semaforo() if o["obra_id"] == OBRA)
+            b.revisar()
+            b.correo("Pagaremos a 75 días.")
+            for frase in ("¿factoring o caja propia?", "apruébalo", "sí"):
+                m = b.decir(frase)
+            self.assertEqual(m["tarjeta"]["tipo"], "borradores")
+            self.assertIn("Ya decidiste", razon())
+            b.correo("Pagaremos a 120 días.")
+            self.assertNotIn("Ya decidiste", razon())
+            m = b.decir("muéstrame los borradores")
+            self.assertIn("llegó otro plazo (120 días). Estos borradores quedaron viejos", m["texto"])
+            self.assertIsNone(m["tarjeta"])
 
     def test_cada_proceso_recibe_solo_sus_llaves(self):
         b = Backend(demo=True)

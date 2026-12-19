@@ -50,7 +50,7 @@
 .cifras h3{font:600 18px/1.35 B,Arial;color:#fff}.cifras p{font-size:17px;color:#d5e3de}.cifras li>small{font-size:15px;color:#b3c8c1}.cifras a{color:var(--ok)}
 
 #escribir{padding:14px 44px 16px;border-top:1px solid var(--ln);background:#091613}#escribir>*{max-width:960px;margin-inline:auto}
-#aviso{color:#ffb48f;font-size:16px;margin-bottom:10px}#aviso:empty{display:none}
+#aviso{color:#ffb48f;font-size:16px;margin-bottom:10px}#aviso:empty{display:none}#escribir .pri[aria-disabled]{background:#14231f;color:#93aca5;border-color:var(--ln);cursor:progress}
 #sugerencias{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}#sugerencias button{font-weight:400;font-size:16px;min-height:40px;padding:7px 14px;border-radius:20px}
 .caja-texto{display:flex;gap:10px;align-items:flex-end}.caja-texto textarea{flex:1;min-width:0;min-height:52px;max-height:160px;resize:none;font:19px/1.4 B,Arial;padding:12px 16px;color:var(--ink);background:#07110f;border:1px solid #5b7f76;border-radius:4px}.caja-texto ::placeholder{color:#9db4ad;opacity:1}.caja-texto button{min-height:52px;padding:0 24px}
 .limite{font-size:15px;color:var(--mut);margin-top:9px}

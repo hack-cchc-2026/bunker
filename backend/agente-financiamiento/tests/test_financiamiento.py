@@ -90,6 +90,12 @@ class Financiamiento(unittest.TestCase):
                               "adelanto_clp": 395_010_000, "presentacion": "2026-11-01", "presentada": True})
         self.assertEqual((falta["mes"], falta["presentacion"], falta["presentada"]), ("2027-01-01", "2026-12-01", False))
 
+    def test_los_supuestos_dicen_lo_que_puede_mover_la_cuenta(self):
+        dice = lambda dias: " ".join(dominio._supuestos(dominio.con_cambios(datos(), dias_avisados=dias)))
+        self.assertIn("reparte cada pago entre dos meses", dice(75))
+        self.assertNotIn("entre dos meses", dice(90))  # 60 días después son dos meses justos
+        self.assertIn("Falta leer el contrato de la línea", dice(75))
+
     def test_dos_facturas_el_mismo_mes_son_dos_filas(self):
         d = datos()
         pago = next(x for x in d["proyecto"]["partidas"] if x["id"] == "estados_de_pago_in")

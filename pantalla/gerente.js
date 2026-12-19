@@ -72,6 +72,7 @@ let llegados = null, ofrece = false, llegando = false, falloCorreo = '', abierto
 const aDias = n => n === 1 ? 'a 1 día' : `a ${Number(n)} días`;
 const falta = c => (c.motivo ?? '').replace(/^Pagarán a \d+ días?\.?\s*/, '');   // si se leyó pero algo quedó pendiente, se dice
 const lectura = c => c.leido && c.dias_avisados != null ? `<small>Bunker leyó:</small> <b>pagarán ${aDias(c.dias_avisados)}</b>`
+  : c.por_confirmar ? `<small>Bunker:</small> <b>falta que alguien lo confirme</b><p>${esc(punto(c.motivo))}</p>`
   : `<small>Bunker:</small> <b>no lo entendió</b><p>${esc(punto(c.motivo || 'No encontró cuándo van a pagar'))} No cambió nada en tu obra.</p>`;
 function verCorreo() {
   const s = $('#correo'), c = llegados?.[0], b = c && vistos.findLast(m => m.tarjeta?.tipo === 'borradores' && new Date(m.cuando) >= new Date(c.recibido));
@@ -89,7 +90,7 @@ function verCorreo() {
     s.innerHTML = html; s.dataset.html = html; s.hidden = !html; s.classList.toggle('hay', Boolean(c));
     if (nuevo) {
       abierto = !vistos.some(m => (m.de === 'gerente' || !propio()) && new Date(m.cuando) > new Date(c.recibido));   // en el celular basta con que Alba ya haya hablado
-      if (s.dataset.partio) anunciar(`Llegó un correo de ${c.de}. ${c.leido ? `Bunker leyó: pagarán ${aDias(c.dias_avisados)}.` : 'Bunker no lo entendió.'}`);
+      if (s.dataset.partio) anunciar(`Llegó un correo de ${c.de}. ${c.leido ? `Bunker leyó: pagarán ${aDias(c.dias_avisados)}.` : c.por_confirmar ? 'Falta que alguien lo confirme.' : 'Bunker no lo entendió.'}`);
       s.dataset.correo = c.id;
     }
     if (foco) (s.querySelector('button') ?? s).focus({preventScroll: true});
@@ -256,7 +257,7 @@ async function enviar(texto) {
   texto = texto.trim();
   if (!texto || ocupada || !enVivo) return;
   ocupada = true; turno++;
-  $('#aviso').textContent = ''; $('#escribir .pri').disabled = true; plegar(false);
+  $('#aviso').textContent = ''; $('#escribir .pri').setAttribute('aria-disabled', true); plegar(false);
   pintar(vistos, texto);
   let fallo = false;
   try { await decir(texto, vistos.findLast(m => m.de === 'asistente')?.id ?? null); } catch { fallo = true; }
@@ -265,16 +266,21 @@ async function enviar(texto) {
   await Promise.allSettled([o, m]);
   await Promise.all([ponerseAlDia(m, t), verObras(o, t)]);
   verCorreo();
-  $('#escribir .pri').disabled = false;
+  $('#escribir .pri').removeAttribute('aria-disabled');
   if (fallo) {
     // Si la respuesta se perdió en el camino, puede que el mensaje sí haya llegado: se mira antes de ofrecer repetirlo.
     const llego = vistos.slice(-2).some(m => m.de === 'gerente' && m.texto === texto);
     pintar(vistos);
-    if (!llego) { $('#texto').value ||= texto; crecer(); $('#aviso').textContent = 'Tu mensaje no llegó. Lo dejamos escrito para que lo mandes de nuevo.'; }
+    if (!llego) {
+      const otro = $('#texto').value.trim();
+      $('#texto').value ||= texto; crecer();
+      $('#aviso').textContent = otro ? `No llegó tu mensaje «${texto}». Lo que escribías sigue aquí.` : 'Tu mensaje no llegó. Lo dejamos escrito para que lo mandes de nuevo.';
+    }
   }
 }
 const crecer = () => { const t = $('#texto'); t.style.height = 'auto'; t.style.height = `${Math.min(t.scrollHeight + 2, 160)}px`; };
-const mandar = () => { const t = $('#texto').value; if (ocupada || !t.trim()) return; $('#texto').value = ''; crecer(); enviar(t); };
+const esperar = () => { $('#aviso').textContent = $('#texto').value.trim() ? 'Espera a que Alba termine: tu mensaje sigue aquí.' : 'Espera a que Alba termine.'; };   // se borra cuando contesta
+const mandar = () => { const t = $('#texto').value; if (!t.trim()) return; if (ocupada) return esperar(); $('#texto').value = ''; crecer(); enviar(t); };
 
 $('#sugerencias').innerHTML = PREGUNTAS.map(p => `<button type="button" data-decir="${p}">${p}</button>`).join('');
 $('#escribir').onsubmit = e => { e.preventDefault(); mandar(); };
@@ -289,7 +295,7 @@ document.onclick = e => {
   if ('llegar' in b.dataset) return llegar();
   if ('plegar' in b.dataset) return plegar(!abierto);
   if ('copiar' in b.dataset) return copiar(b);
-  if (b.dataset.decir) { enviar(b.dataset.decir); $('#texto').focus({preventScroll: true}); } else alDia();
+  if (b.dataset.decir) { if (ocupada) esperar(); else enviar(b.dataset.decir); $('#texto').focus({preventScroll: true}); } else alDia();
 };
 if (!enVivo) { $('.ejemplo').textContent = 'Conversación grabada'; for (const x of document.querySelectorAll('#escribir button,#escribir textarea')) x.disabled = true; }
 let vuelta = Promise.resolve();   // de a una: una respuesta atrasada no puede devolver la pantalla a lo de antes

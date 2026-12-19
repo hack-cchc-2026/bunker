@@ -87,6 +87,34 @@ class Avisos(unittest.TestCase):
         self.revision()
         self.assertEqual(self.colores()["o"], "verde")
 
+    def test_al_aprobar_como_cubrir_la_caja_sigue_rojo_con_otra_razon(self):
+        salida = {"clave": "financiamiento/pago/salida", "severidad": "media", "para": "Gerente general", "texto": "Si no aceptan un calendario, combinar la línea del banco y factoring"}
+        aprobar = lambda d="aprobado", **c: self.decidir(clave=salida["clave"], cargo="Gerente general", decision=d, motivo="no calza")
+        ver = lambda: next((o["color"], o["razon"]) for o in self.web.get("/v1/semaforo", headers={"X-Bunker-Llave": A}).json())
+        normal = ("rojo", "1 aviso crítico por decidir. Primero: Falta caja")
+        self.guardar(), self.guardar(**salida), self.revision(["caja/falta", salida["clave"]])
+        self.assertEqual(ver(), normal)
+        self.assertEqual(aprobar(), 200)
+        listo = "Ya decidiste. Falta la respuesta de la inmobiliaria"
+        self.assertEqual(ver(), ("rojo", listo))
+        self.guardar(clave="materiales/x", titulo="Falta silicona")  # otro crítico no se esconde
+        self.assertEqual(ver(), ("rojo", listo + ". Además, 1 aviso crítico por decidir. Primero: Falta silicona"))
+        self.decidir(clave="materiales/x")
+        self.guardar(), self.guardar(**salida)  # repetir la revisión no cambia nada
+        self.assertEqual(ver(), ("rojo", listo))
+        self.guardar(texto="faltan 200")  # cambió la falta después de decidir
+        self.assertEqual(ver(), normal)
+        self.guardar(**{**salida, "texto": "usar la línea del banco"})  # cambió la salida: se decide de nuevo
+        self.assertEqual(ver(), normal)
+        aprobar()
+        self.assertEqual(ver(), ("rojo", listo))
+        self.guardar(**{**salida, "texto": "Ninguna salida alcanza por sí sola"})
+        aprobar()
+        self.assertEqual(ver(), normal)
+        self.guardar(**salida)
+        aprobar("rechazado")
+        self.assertEqual(ver(), normal)
+
     def test_una_revision_vieja_no_es_verde(self):
         self.revision()
         manana = datetime.now(timezone.utc) + timedelta(hours=27)

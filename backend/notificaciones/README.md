@@ -19,7 +19,7 @@ Deja borradores para un cargo, con urgencia y acción recomendada. **No envía:*
 
 | Color | Cuándo |
 |---|---|
-| `rojo` | Hay un aviso crítico por decidir, aunque la revisión sea vieja |
+| `rojo` | Hay un aviso crítico por decidir, aunque la revisión sea vieja. Si ya se aprobó cómo cubrir la falta de caja, sigue rojo y la razón dice que falta la respuesta de la inmobiliaria; si la falta cambia, vuelve la razón normal |
 | `sin_revisar` | Nunca se revisó, o la última revisión tiene 26 horas o más |
 | `amarillo` | Queda algo abierto, faltó revisar una parte o los datos tienen más de 7 días (`BUNKER_DATOS_VIGENTES_DIAS`; `levantar.py` lo apaga, porque los ejemplos tienen una fecha fija). Un aviso ya decidido cuenta: decidir no es resolver |
 | `verde` | Se revisó completa y no queda nada abierto |
