@@ -30,9 +30,13 @@ function enfocar(el) {
   const r = el.getBoundingClientRect(), libre = innerHeight - $('#alba').offsetHeight;
   if (r.top < 0 || r.bottom > libre) scrollBy({top: r.height > libre ? r.top - 16 : r.top - (libre - r.height) / 2, behavior: 'smooth'});
 }
+// Si la persona ya escribió su nombre, un motivo o corrigió el mensaje, está por decidir: hablar no le cambia la opción ni la propuesta.
+let corrigio = false;
+$('#consejo').addEventListener('input', ev => { if (ev.target.id === 'mensaje') corrigio = true; });
+const firmando = () => corrigio || ['#persona', '#motivo'].some(q => $(q)?.value.trim());
 function senalar(marca) {
   const [que, id] = marca.split('_');
-  if (que === 'elegir') { const i = $(`input[name=opcion][value="${id}"]`); if (i && !i.disabled && !i.checked) i.click(); return; }
+  if (que === 'elegir') { const i = $(`input[name=opcion][value="${id}"]`); if (i && !i.disabled && !i.checked && !firmando()) i.click(); return; }
   enfocar(que === 'opcion' ? $(`input[name=opcion][value="${id}"]`)?.closest('label') : DONDE[que]?.());
 }
 
@@ -50,6 +54,7 @@ async function decir(t) {
 async function calcular(dias, c) {
   if (c.p?.seguimiento === 'espera_respuesta' && !$('#evento')) return decir(G.FRASES.esperaRespuesta);
   if (c.p?.seguimiento === 'espera_decision' && c.p.evento.dias_pago === dias) return decir(G.estado(c.obra, c.p, c.quien));
+  if (firmando()) return decir(G.FRASES.firmando);
   const form = $('#evento'), campo = $('#dias');
   if (!form) return decir(G.FRASES.noEntendi);
   const caja = form.closest('details'); if (caja) caja.open = true;
@@ -76,6 +81,7 @@ async function atender(texto) {
     if (accion === 'contratista') return decir(G.contratista(c.p));
     if (accion === 'mensaje') return decir(G.mensaje(c.p));
     const id = accion === 'recomendada' ? c.p.recomendada : accion;
+    if (id && firmando() && $('input[name=opcion]:checked')?.value !== id) return decir(G.FRASES.firmando);
     return decir(id ? G.opcion(c.p, id) : G.estado(c.obra, c.p, c.quien));
   } catch (e) { console.warn(e); decir('No pude leer los datos de la obra. Revisa la conexión.'); }
 }
@@ -94,7 +100,7 @@ new MutationObserver(() => { clearTimeout(espera); espera = setTimeout(async () 
   if (calculando) { calculando = false; $('#consejo').inert = false; }
   const c = await caso().catch(() => null);
   if (!c || c.clave === visto) return;
-  visto = c.clave;
+  visto = c.clave; corrigio = false;
   if (enVivo) return enfocar((c.p?.seguimiento === 'espera_respuesta' && DONDE.decision()) || DONDE.aviso());   // está hablando la persona: solo muestra
   decir(G.estado(c.obra, c.p, c.quien));
 }, 250); }).observe($('#consejo'), {childList: true});
@@ -169,7 +175,7 @@ async function seguir({marca, dias}) {
   if (marca === 'correo') { if ($('#correo') && !$('#texto').value.trim()) $('#ejemplo').click(); return enfocar(DONDE.correo()); }
   if (marca === 'recomendada') marca = `elegir_${$('.opcion .sello')?.closest('label').querySelector('input').value}`;
   senalar(marca);
-  if (marca.startsWith('elegir')) enfocar(DONDE.curvas());   // que se vea cómo cambian las dos cajas
+  if (marca.startsWith('elegir')) enfocar(firmando() ? DONDE.decision() : DONDE.curvas());   // que se vea cómo cambian las dos cajas
 }
 new MutationObserver(() => { if (!$('#error').hidden) calculando = false; }).observe($('#error'), {attributes: true});
 

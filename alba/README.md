@@ -26,8 +26,8 @@ Para que conteste en voz alta, nómbrala: «Alba, ¿qué me recomiendas?». Con 
 - **Avisar sola:** si el caso cambia en la pantalla, lo cuenta sin que le pregunten.
 
 ## Voz
-- **Voz local, la que se usa hoy:** `voz_local.py`, con Piper (voz mexicana o argentina) o Kokoro. Corre en el procesador, sin llave, y ningún texto sale del servidor. Se elige con `BUNKER_VOZ_LOCAL`. Instalación: un entorno de Python 3.11 con `piper-tts kokoro-onnx fastapi uvicorn`, los modelos en `BUNKER_VOZ_MODELOS` y `uvicorn voz_local:app --uds <socket>`; el socket va en `BUNKER_VOZ_SOCKET`. Modelos: [piper-voices](https://huggingface.co/rhasspy/piper-voices) y [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx). Piper es GPL-3.0 y la voz argentina se entrenó con datos CC BY-SA 4.0: el repo no incluye ninguno.
-- ElevenLabs, opcional: `~/.config/hack/elevenlabs.env` (permisos 600) con `ELEVENLABS_API_KEY` y `ELEVENLABS_VOICE_ID`. Si está, se usa primero, y los textos que dice Alba se envían a ElevenLabs.
+- **Voz local, de respaldo en la demo y la indicada con datos reales:** `voz_local.py`, con Piper (voz mexicana o argentina) o Kokoro. Corre en el procesador, sin llave, y ningún texto sale del servidor. Se elige con `BUNKER_VOZ_LOCAL`. Instalación: un entorno de Python 3.11 con `piper-tts kokoro-onnx fastapi uvicorn`, los modelos en `BUNKER_VOZ_MODELOS` y `uvicorn voz_local:app --uds <socket>`; el socket va en `BUNKER_VOZ_SOCKET`. Modelos: [piper-voices](https://huggingface.co/rhasspy/piper-voices) y [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx). Piper es GPL-3.0 y la voz argentina se entrenó con datos CC BY-SA 4.0: el repo no incluye ninguno.
+- **ElevenLabs, la que se oye en la demo:** `~/.config/hack/elevenlabs.env` (permisos 600) con `ELEVENLABS_API_KEY` y `ELEVENLABS_VOICE_ID`. Si está, se usa primero, y los textos que dice Alba, con los montos de la obra ficticia, se envían a ElevenLabs. Sin ese archivo, nada sale del servidor.
 - Lo ya dicho queda en `.cache-voz/` y no se genera de nuevo.
 - Sin llave, usa la voz del navegador. Si no hay, muestra subtítulos.
 
@@ -42,4 +42,5 @@ Siempre se puede escribir en vez de hablar.
 `node --test alba.test.mjs` · `python -m unittest`. No escriben en la base.
 - En vivo reconoce las frases del guion y otras parecidas, no cualquier forma de decirlo. El reconocimiento con micrófono real está por probar.
 - Preguntar por un plazo nuevo crea una propuesta en esa obra, igual que el botón. Para ensayar usa `?obra=<copia>`.
+- Si ya escribiste tu nombre o un motivo, o corregiste el mensaje, hablar no cambia la opción marcada ni el plazo.
 - Si alguien decide desde otro computador, se entera al recargar o al preguntarle.
