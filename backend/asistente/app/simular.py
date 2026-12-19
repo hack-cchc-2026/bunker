@@ -123,16 +123,11 @@ def pedido(texto, antes=None):
 
 
 def contestar(alba, texto, visto=None):
-    """Se contesta antes que todo lo demás y sin tocar la obra de la que se habla. Lo que esperaba un «sí» sigue esperando, y se dice."""
+    """Se contesta antes que todo lo demás y sin tocar la obra de la que se habla. Lo que esperaba un «sí» se suelta, y se dice."""
     previo = next((m for m in alba.m.mensajes(alba.tenant, ultimos=2) if m["de"] == "asistente"), None)
     sigue = previo and (visto is None or visto == previo["id"]) and (previo["tarjeta"] or {}).get("tipo") == "simulacion"
     if (r := pedido(texto, previo["tarjeta"]["datos"]["frase"] if sigue else None)) is None:
         return None
     alba.paso = {"como": "reglas", "tema": "simulacion"}
-    p = alba.e["pendiente"]
-    if p and visto is not None and visto != p.get("mensaje"):  # ya no estaba vigente: un «sí» posterior no puede revivirlo
-        p = alba.e["pendiente"] = None
-    if not p:
-        return r
-    falta = "si lo confirmas, dime «sí»" if p["decision"] == "aprobado" or p["motivo"] else "falta que me digas por qué lo rechazas"
-    return f"{r[0]} Tu decisión anterior sigue pendiente: {falta}.", r[1]
+    esperaba, alba.e["pendiente"] = alba.e["pendiente"], None  # un «sí» después de ver otra obra no aprueba nada
+    return (f"No registré nada de lo anterior. {r[0]}" if esperaba else r[0]), r[1]

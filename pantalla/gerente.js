@@ -28,7 +28,7 @@ const fila = o => `<li data-luz="${esc(o.color)}" data-obra="${esc(o.obra_id)}">
   <p>${enMillones(punto(o.razon))}</p>${o.escalados ? `<small>${o.escalados === 1 ? 'Un aviso subió' : `${o.escalados} avisos subieron`} a ti porque nadie decidió a tiempo.</small>` : ''}
   ${cambios[o.obra_id] ? `<small class="antes">${cambios[o.obra_id]}</small>` : ''}</li>`;
 const contadas = {};   // obra → la decisión que ya se mostró: un cambio posterior se cuenta como cambio
-const deAlba = m => m.de === 'asistente' && m.tarjeta?.tipo !== 'simulacion';   // abrir una simulación no corta lo que se estaba decidiendo
+const deAlba = m => m.de === 'asistente';
 // obra → cuándo quedó registrada la aprobación: es la hora del mensaje con los borradores que sigue a la confirmación.
 function decisiones() {
   const r = {};

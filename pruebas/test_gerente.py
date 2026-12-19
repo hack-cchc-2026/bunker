@@ -401,15 +401,17 @@ class Vista(unittest.TestCase):
         expect(self.pg.locator("#hilo .ver3d")).to_have_attribute("href", re.compile(r"describe=.*hospital"))
         self.assertEqual(self.fallas, [])
 
-    def test_una_simulacion_no_corta_lo_que_se_decidia(self):
+    def test_una_simulacion_suelta_lo_que_se_decidia(self):
         mensajes, mas = GRABADO["todos"]["mensajes"], GRABADO["borradores"]["mas"]
         simula = [{"id": 901, "de": "gerente", "texto": "simula 24 casas", "cuando": mas[1]["cuando"], "tarjeta": None},
-                  {"id": 902, "de": "asistente", "texto": "Te abro una simulación.", "cuando": mas[1]["cuando"], "tarjeta": {"tipo": "simulacion", "datos": {"frase": "simula 24 casas"}}}]
+                  {"id": 902, "de": "asistente", "texto": "No registré nada de lo anterior. Te abro una simulación.", "cuando": mas[1]["cuando"], "tarjeta": {"tipo": "simulacion", "datos": {"frase": "simula 24 casas"}}}]
         self.abrir()
-        self.puerta_fija([*mensajes, *mas[:2], *simula, *mas[2:]], GRABADO["borradores"]["obras"])
+        self.puerta_fija([*mensajes, *mas[:2], *simula])
         self.ir()
-        expect(self.pg.locator("#hilo .ver3d")).to_have_text("Ver cómo sigue la obra")
-        expect(self.pg.locator("#simulacion")).to_have_attribute("href", "obra3d.html?momento=rescate&decidido=1")
+        expect(self.pg.locator("#hilo .ver3d")).to_have_text("Ver la simulación en 3D")
+        expect(self.pg.get_by_role("button", name="Sí, registrar")).to_have_count(0)
+        expect(self.pg.locator("#simular")).to_be_visible()
+        expect(self.pg.locator("#simulacion")).to_have_attribute("href", "obra3d.html?describe=simula%2024%20casas")
 
     def test_al_volver_del_3d_la_conversacion_sigue_donde_estaba(self):
         for ancho, alto in ((1366, 768), (390, 844)):

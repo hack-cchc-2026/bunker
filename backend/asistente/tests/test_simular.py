@@ -118,22 +118,21 @@ class Simular(unittest.TestCase):
             self.assertEqual(self.m.estado("e"), antes)
             self.assertEqual(self.hablar(frases[1]), igual, frases)
 
-    def test_la_decision_que_esperaba_un_si_sigue_esperando_y_se_dice(self):
-        texto = self.hablar("¿Factoring o caja propia?", "Apruébalo", "simula 24 casas", "¿y a 60 días?")
-        self.assertIn("sigue pendiente: si lo confirmas, dime «sí»", texto)
+    def test_simular_suelta_la_decision_que_esperaba_un_si_y_lo_dice(self):
+        self.assertTrue(self.hablar("¿Factoring o caja propia?", "Apruébalo", "simula 24 casas").startswith("No registré nada de lo anterior. Te abro"))
+        self.assertIsNotNone(self.frase())
+        self.assertIn("No hay nada esperando", self.hablar("sí"))
         self.assertEqual(self.decidido(), [])
-        self.hablar("sí")
-        self.assertEqual(self.decidido(), [(test_frases.FACTORING, "aprobado")])
 
     def test_al_rechazar_no_toma_la_simulacion_como_motivo(self):
-        self.assertIn("por qué lo rechazas", self.hablar("¿Factoring o caja propia?", "Recházalo", "simula 24 casas"))
+        self.assertIn("No registré nada", self.hablar("¿Factoring o caja propia?", "Recházalo", "simula 24 casas"))
         self.assertEqual(self.decidido(), [])
 
     def test_un_si_no_revive_lo_que_se_pregunto_en_otra_pagina(self):
         visto = self.alba().responder("¿Factoring o caja propia?")["id"]
         self.hablar("Apruébalo")  # en otra página: aquí no se vio
         m = self.alba().responder("simula 24 casas", visto)
-        self.assertEqual(m["texto"], simular.AVISA)
+        self.assertIn(simular.AVISA, m["texto"])
         self.alba().responder("sí", m["id"])
         self.assertEqual(self.decidido(), [])
 
