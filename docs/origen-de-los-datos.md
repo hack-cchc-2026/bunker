@@ -26,8 +26,8 @@ Los cinco archivos por tema están en `backend/datos/ejemplos/constructora-pilot
 | | Qué hace hoy |
 |---|---|
 | **Tasa del banco o del factoring** | El gerente dice la que le cotizaron y el agente de financiamiento recalcula. En la obra inventada, si el banco sube de 0,8 % a 1,5 % mensual, la salida más barata pasa de $39,4 a $42 millones en 10 meses |
-| **Cifras de la CChC** | Alba las explica con página y cita. No cambian la caja de ninguna obra. Las extrajo una IA y falta que una persona las apruebe |
-| **UF, dólar y tasa del Banco Central** | Los agentes de `backend/` no los usan. La demo principal los tiene por su API: propone y una persona aprueba |
+| **Cifras de la CChC** | Alba las explica con el informe y la página enlazada. La cita textual está en el archivo, no en pantalla. No cambian la caja de ninguna obra. Las extrajo una IA y falta que una persona las apruebe |
+| **Dólar, cobre y tasa del Banco Central** | Los agentes de `backend/` no los usan. La demo principal los tiene por su API: propone y una persona aprueba. La UF queda fuera porque la proyección ya supone su alza, y sumarla la contaría dos veces |
 
 Para que otra cifra de la economía cambie la caja hace falta un dato propio de la obra: cotizaciones por insumo, nómina o la cláusula de reajuste. Mientras no exista, no se calcula un efecto.
 
