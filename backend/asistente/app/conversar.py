@@ -150,7 +150,7 @@ class Asistente:
             self.e["pendiente"] = None
             return "Listo, no decidí nada. El aviso sigue pendiente.", None
         if pide_motivo:
-            if "?" in texto or entender.tema_de(texto) in ("aprobar", "esperar"):  # cambió de idea o preguntó otra cosa: no es un motivo
+            if "?" in texto or entender.pide_aprobar(texto):  # cambió de idea o preguntó otra cosa: no es un motivo
                 self.e["pendiente"] = None
                 return None
             if entender.es_si(texto):

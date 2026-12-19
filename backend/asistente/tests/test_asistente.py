@@ -202,6 +202,16 @@ class Conversar(unittest.TestCase):
         self.decir("recházalo")
         self.assertIn("«no corresponde»", self.decir("no corresponde"))
 
+    def test_un_motivo_que_nombra_aprobar_sigue_siendo_un_motivo(self):
+        self.v.lista = [aviso(subio=True)]
+        for motivo in ("falta que lo apruebe el directorio", "el directorio no lo aprobó todavía"):
+            self.v.decisiones.clear()
+            self.decir("¿cómo van mis obras?")
+            self.decir("recházalo")
+            self.assertIn("Vas a rechazar", self.decir(motivo))
+            self.decir("sí")
+            self.assertEqual([d["decision"] for d in self.v.decisiones], ["rechazado"])
+
     def test_no_todavia_no_abre_una_aprobacion(self):
         self.v.lista = [aviso(subio=True)]
         for frase in ("no lo voy a aprobar todavía", "¿qué pasa si lo apruebo?", "todavía no lo apruebes"):
@@ -209,7 +219,7 @@ class Conversar(unittest.TestCase):
             self.assertNotIn("Vas a aprobar", self.decir(frase), frase)
 
     def test_un_atraso_se_suma_a_lo_avisado(self):
-        for frase, dias in (("¿Y si se atrasan 30 días más?", 105), ("¿Y si me pagan 15 días después?", 90), ("¿Y si me pagan con 20 días de atraso?", 95), ("¿y si se demoran un mes?", 105)):
+        for frase, dias in (("¿Y si se atrasan 30 días más?", 105), ("¿Y si me pagan 15 días después?", 90), ("¿Y si me corren el pago 30 días?", 105), ("¿Y si el pago se corre un mes?", 105), ("¿y si me lo postergan 30 días?", 105), ("¿y si se demoran un mes?", 105)):
             self.decir("¿factoring o caja propia?")
             self.v.pedidos.clear()
             self.assertIn("a los 75 días que avisaron", self.decir(frase), frase)
@@ -237,7 +247,7 @@ class Entender(unittest.TestCase):
     def test_temas(self):
         for frase, tema in (("No me pagan, ¿hago factoring o pongo caja propia?", "financiamiento"), ("¿cuánto aguanta mi caja?", "financiamiento"), ("¿y a 90 días?", "financiamiento"),
                             ("¿Cómo van mis obras?", "obra"), ("¿Qué hay pendiente?", "obra"), ("¿Qué dice el informe de la Cámara?", "macro"), ("¿cómo está la economía?", "macro"),
-                            ("¿por qué?", "explicar"), ("apruébalo", "aprobar"), ("no lo apruebes", "rechazar"), ("no lo aprueben", "rechazar"), ("hola", "saludo"), ("¿quién ganó el partido?", None)):
+                            ("¿por qué?", "explicar"), ("apruébalo", "aprobar"), ("no lo apruebes", "rechazar"), ("no lo aprueben", "rechazar"), ("hola", "saludo"), ("no tengo dudas, apruébalo hoy", "aprobar"), ("no lo rechazo", "esperar"), ("¿qué avisos ya se aprobaron?", "obra"), ("¿quién ganó el partido?", None)):
             self.assertEqual(entender.tema_de(frase), tema, frase)
 
     def test_numeros(self):
@@ -246,12 +256,14 @@ class Entender(unittest.TestCase):
                               ("factoring al 2 % y banco al 1 %", {"descuento_factoring_pct": 2, "tasa_linea_pct": 1}),
                               ("2 % el factoring y 1 % el banco", {"descuento_factoring_pct": 2, "tasa_linea_pct": 1}), ("en un mes y medio", {"dias_avisados": 45}), ("en dos meses y medio", {"dias_avisados": 75}),
                               ("en 8 semanas", {"dias_avisados": 56}), ("en un año", {"dias_avisados": 365}), ("si se atrasan a 90 días", {"dias_avisados": 90}), ("el banco cobra 2 % al mes", {"tasa_linea_pct": 2}),
-                              ("se atrasan 30 días más", {"dias_de_mas": 30}), ("hola", {})):
+                              ("se atrasan 30 días más", {"dias_de_mas": 30}), ("me aplazan 45 días", {"dias_de_mas": 45}), ("90 días", {"dias_avisados": 90}), ("90", {"dias_avisados": 90}), ("¿y si son 60 días?", {"dias_avisados": 60}), ("me patean un mes", {"dias_de_mas": 30}), ("¿y a 90?", {"dias_avisados": 90}), ("me pagan a los 90", {"dias_avisados": 90}),
+                              ("¿cuánto aguanta mi caja en los próximos 6 meses?", {}), ("¿cuánto me cuesta el factoring en 6 meses?", {}), ("el banco cobra medio por ciento", {"tasa_linea_pct": 0.5}), ("hola", {})):
             self.assertEqual(entender.supuestos(entender.normal(frase)), (espera, None), frase)
 
     def test_si_duda_pregunta(self):
         for frase in ("¿y si cobran 2 %?", "el banco cobra 40 %", "me pagan a 900 días", "el banco cobra 12 % anual", "el banco cobra 12 % al año", "a 1060 días", "a 1.060 días", "entre 60 y 90 días", "a 60 o 90 días",
-                      "llevo 20 días sin que me paguen, ¿qué hago?", "¿puedo pagar a mis contratistas a 60 días?", "el banco me sube 1 %"):
+                      "llevo 20 días sin que me paguen, ¿qué hago?", "¿puedo pagar a mis contratistas a 60 días?", "el banco me sube 1 %", "me pagan con 20 días de atraso", "la inmobiliaria se atrasó 45 días", "un mes después de lo pactado", "me pagan 30 días antes", "me adelantan 15 días",
+                      "me pagan a 60 y no a 75 días", "me pagan el 15 de enero", "me pagan en marzo", "se demoran hasta 90 días", "¿me alcanza para 3 meses más?", "el factoring me adelanta solo el 15 %"):
             self.assertIsNotNone(entender.supuestos(entender.normal(frase))[1], frase)
 
     def test_el_si_es_estricto(self):
