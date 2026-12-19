@@ -43,10 +43,11 @@ def guardar(tenant, obra, dias, ahora):
 def recibir(c: Correo, tenant: str = Depends(empresa), x_bunker_llave: str = Header()):
     with turno:
         ahora = datetime.now(CHILE)
-        dias, motivo = leer(c.asunto, c.texto)
         try:
-            if c.obra_id not in [o["obra_id"] for o in datos("GET", "/v1/obras", params={"tenant_id": tenant})]:
+            nombres = {o["obra_id"]: o["nombre"] for o in datos("GET", "/v1/obras", params={"tenant_id": tenant})}
+            if c.obra_id not in nombres:
                 raise HTTPException(404, "No existe esa obra")
+            dias, motivo = leer(c.asunto, c.texto, nombres[c.obra_id])  # si nombra otra obra, queda a revisión
             if dias:
                 guardar(tenant, c.obra_id, dias, ahora)
         except FallaVecino as e:

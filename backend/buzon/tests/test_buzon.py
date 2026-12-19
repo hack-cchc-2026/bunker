@@ -1,43 +1,47 @@
+import json
 import os
 import unittest
+from pathlib import Path
 from unittest import mock
 
 from app import main
-from app.lectura import leer
+from app.lectura import NO_CLARO, leer
 from bunker_shared.cliente import FallaVecino
 from fastapi.testclient import TestClient
 
+RECHAZADAS = Path(__file__).resolve().parent / "frases-rechazadas.json"
 UNA, DOS, SERVICIO = "u" * 32, "d" * 32, "s" * 32
 ENTORNO = {"BUNKER_LLAVES_EMPRESA": f"una:{UNA},dos:{DOS}", "BUNKER_DATOS_URL": "http://datos", "BUNKER_DATOS_LLAVE": SERVICIO, "BUNKER_ORQUESTADOR_URL": "http://orquestador"}
 
 
 class Lectura(unittest.TestCase):
-    def test_el_numero_del_nombre_de_la_obra_no_es_un_plazo(self):
-        self.assertEqual(leer("Cambio de plazo", "Pagaremos los estados de pago del Edificio T3 a 75 días corridos, no a 30.")[0], 75)
+    def leer(self, texto, asunto="Pagos"):
+        return leer(asunto, texto, "Edificio T3")
 
-    def test_un_plazo_total_y_claro(self):
+    def test_formas_conocidas(self):
         for texto, dias in (
-                ("Pagaremos a 75 días.", 75), ("Pagaremos\na 75\ndías corridos.", 75), ("El plazo de pago será de 90 días.", 90),
-                ("Se pagarán a los setenta y cinco (75) días.", 75), ("El estado de pago 10 se pagará a 75 días.", 75),
-                ("El plazo de pago pasa de 30 a 75 días.", 75), ("El pago pasa de treinta días a ciento veinte días.", 120), ("El plazo de pago baja de 75 a 45 días.", 45),
-                ("Pagaremos a 75 días y no a 30.", 75), ("Pagaremos a 75 días en vez de 30 días.", 75), ("Ya no pagaremos a 30 días, sino a 75 días.", 75),
-                ("El plazo de pago se extiende a 75 días. Si tienen dudas, escríbannos.", 75)):
-            self.assertEqual(leer("Pagos", texto)[0], dias, texto)
+                ("Pagaremos a 75 días.", 75), ("Pagaremos\na 75\ndías corridos.", 75), ("PAGAREMOS A 75 DÍAS", 75), ("Pagaremos a setenta y cinco (75) días.", 75), ("Pagaremos a 75 (setenta y cinco) días.", 75),
+                ("Pagaremos el Edificio T3 a 75 días.", 75), ("Pagaremos los estados de pago del Edificio T3 a 75 días corridos, no a 30.", 75), ("Pagaremos a 75 días el Edificio T3.", 75),
+                ("Los estados de pago de la obra se pagarán a 75 días.", 75), ("El pago será a 75 días.", 75), ("El plazo de pago será de 90 días.", 90), ("El plazo de pago pasa de 30 a 75 días.", 75),
+                ("Los pagos pasarán de treinta días a ciento veinte días.", 120), ("El plazo de pago se extiende a 75 días. Si tienen dudas, escríbannos.", 75),
+                ("Pagaremos a 75 días y no a 30.", 75), ("Pagaremos a 75 días en vez de 30 días.", 75), ("Hola:\n\nLes aviso que desde enero pagaremos a 75 días.\n\nSaludos cordiales", 75)):
+            self.assertEqual(self.leer(texto), (dias, f"Pagarán a {dias} días"), texto)
 
-    def test_ante_la_duda_no_adivina(self):
-        for texto in (
-                "Pagaremos tarde.", "Pagaremos a 45 días más.", "El pago tendrá 45 días de atraso.", "El plazo de pago aumenta en 45 días.", "Se amplía el plazo de pago de 45 días.",
-                "Pagaremos en un plazo de 30 a 75 días.", "El plazo de pago pasa a ser de 30 a 75 días.", "Pagaremos a 30 o 75 días.", "Pagaremos a 75 días o 90.", "Pagaremos a 30-75 días.",
-                "Antes era a 30 días. Ahora pagaremos a 75 días.", "La mitad se paga a 75 días.", "Hoy pagamos a 30 días y desde enero a 75.",
-                "No pagaremos a 75 días.", "El plazo de pago no pasa de 30 a 75 días.", "Si el banco no aprueba, pagaremos a 75 días.", "¿Pagamos a 75 días?", "Pagaremos a 75 días. Es una propuesta.",
-                "Pagaremos a 75 días hábiles.", "Pagaremos a 2 meses.", "Pagaremos a 900 días.", "Pagaremos a 1.075 días.", "Pagaremos a 0 días.", "Pagaremos hasta a 75 días.",
-                "El plazo de la obra se extiende a 75 días."):
-            dias, motivo = leer("Pagos", texto)
-            self.assertIsNone(dias, texto)
-            self.assertTrue(0 < len(motivo) < 90)
+    def test_el_correo_de_ejemplo(self):
+        c = json.loads((Path(__file__).resolve().parents[2] / "puerta" / "correo-ejemplo.json").read_text(encoding="utf-8"))
+        self.assertEqual(self.leer(c["texto"], c["asunto"])[0], 75)
+
+    def test_todo_lo_demas_lo_revisa_una_persona(self):
+        for frase in json.loads(RECHAZADAS.read_text(encoding="utf-8")):
+            self.assertEqual(self.leer(frase), (None, NO_CLARO), frase)
 
     def test_el_asunto_tambien_cuenta(self):
-        self.assertIsNone(leer("Pago a 60 días", "Pagaremos a 75 días.")[0])
+        for asunto in ("Pago a 60 días", "RV: Pagos", "Mall Poniente", "Multas"):
+            self.assertIsNone(self.leer("Pagaremos a 75 días.", asunto)[0], asunto)
+
+    def test_el_nombre_vale_solo_si_es_la_obra_del_correo(self):
+        self.assertEqual(leer("", "Pagaremos el Mall Poniente a 75 días.", "Mall Poniente")[0], 75)
+        self.assertIsNone(leer("", "Pagaremos el Edificio Norte a 75 días.", "Edificio")[0])
 
 
 class Buzon(unittest.TestCase):
@@ -75,9 +79,15 @@ class Buzon(unittest.TestCase):
         self.assertEqual(self.pedidos("/v1/avisos-de-pago") + self.pedidos("/v1/revisar"), [])
 
     def test_el_texto_del_correo_no_pasa_a_otros_servicios(self):
-        self.mandar("Pagaremos a 75 días. FRASE AJENA", de="REMITENTE AJENO", asunto="ASUNTO AJENO")
+        self.mandar("Estimados: pagaremos a 75 días.", de="REMITENTE AJENO", asunto="Cambio en el plazo de pago")
         self.assertEqual(len(self.pedidos("/v1/avisos-de-pago")), 1)
-        self.assertNotIn("AJEN", str(self.vecino.call_args_list))
+        for suyo in ("AJENO", "Estimados", "Cambio en"):
+            self.assertNotIn(suyo, str(self.vecino.call_args_list))
+
+    def test_si_nombra_otra_obra_no_cambia_nada(self):
+        self.assertTrue(self.mandar("Pagaremos el Edificio a 75 días.").json()["leido"])
+        self.assertFalse(self.mandar("En el Mall Poniente pagaremos a 75 días.").json()["leido"])
+        self.assertEqual(len(self.pedidos("/v1/avisos-de-pago")), 1)
 
     def test_cada_empresa_ve_solo_sus_correos_el_mas_nuevo_primero(self):
         self.mandar("Pagaremos a 60 días."), self.mandar("Pagaremos tarde.")
