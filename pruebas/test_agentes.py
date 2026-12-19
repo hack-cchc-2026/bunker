@@ -285,6 +285,24 @@ class Oficina(unittest.TestCase):
                     self.assertGreater(relato.bounding_box()["height"], 120)
                 self.assertEqual(self.fallas, [])
 
+    def test_en_el_telefono_el_letrero_de_la_puerta_no_tapa_a_nadie(self):
+        self.levantar()
+        self.abrir(390, 844)
+        for sala, otra in (("obra", "economia"), ("economia", "obra")):
+            with self.subTest(sala=sala):
+                self.sala(sala)
+                puerta = self.pg.locator(f"#sala-{sala} .puerta")
+                self.assertLess(puerta.bounding_box()["width"], self.pg.locator("#oficina").bounding_box()["width"] / 3)
+                if sala == "economia":
+                    for quien in ("chile", "mundo", "comuna", "normas"):
+                        self.pg.locator(f"[data-quien={quien}]").click(timeout=5000)
+                        expect(self.pg.locator("#ficha")).to_be_visible()
+                        self.pg.keyboard.press("Escape")
+                        expect(self.pg.locator("#ficha")).to_be_hidden()
+                puerta.click()
+                self.sala(otra)
+        self.assertEqual(self.fallas, [])
+
     def test_si_navego_a_mano_la_camara_no_me_arrastra(self):
         self.levantar()
         self.b.correo("Pagaremos a 75 días.")
