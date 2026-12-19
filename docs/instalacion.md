@@ -104,7 +104,7 @@ Abre http://127.0.0.1:19006/cargar.html, baja la plantilla, llénala y súbela. 
 - Montos en millones de pesos. Si en un mes no hay plata, escribe 0: una celda vacía se toma como un dato que falta.
 - Siempre crea una obra nueva. Si ya existe una con ese nombre y rol, la rechaza.
 - Para que Bunker compare también la caja de un contratista, carga otra planilla con el mismo nombre de obra y rol `contratista`.
-- La planilla no trae los estados de pago. Para que Bunker lea correos y detecte atrasos en esa obra, anota cada uno por la API: `POST /proyectos/{id}/cobros`, en http://127.0.0.1:19007/docs. Sin eso, igual puedes escribir los días en la pantalla.
+- La planilla no trae los estados de pago. Para que Bunker lea correos y detecte atrasos en esa obra, anota cada uno al final de esa pantalla, o por la API: `POST /proyectos/{id}/cobros`, en http://127.0.0.1:19007/docs. Sin eso, igual puedes escribir los días en la pantalla.
 
 Sin pantalla: `cd api && python planilla.py` muestra los comandos.
 

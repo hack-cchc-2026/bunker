@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es-CL"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="data:,"><title>Bunker: cargar una obra</title><link rel="stylesheet" href="estilo.css"><link rel="stylesheet" href="mando.css"><link rel="stylesheet" href="mando-paginas.css"><link rel="stylesheet" href="cargar.css"><link rel="stylesheet" href="sesion.css"></head><body class="mando">
+<link rel="icon" href="data:,"><title>Bunker: cargar una obra</title><link rel="stylesheet" href="estilo.css"><link rel="stylesheet" href="mando.css"><link rel="stylesheet" href="mando-paginas.css"><link rel="stylesheet" href="cargar.css"><link rel="stylesheet" href="cobro.css"><link rel="stylesheet" href="sesion.css"></head><body class="mando">
 <header><b>Bunker</b><nav aria-label="Vistas"><a href="mando.html">Atraso de pago</a><a href="planilla.html">Planilla</a><a href="index.html">Cierre de mes</a><a href="cargar.html" aria-current="page">Cargar obra</a><a href="flujo.html">Cómo funciona</a></nav></header>
 <p id="error" role="alert" hidden></p>
 <main id="cargar">
@@ -9,6 +9,12 @@
   <p class="acciones"><a class="boton" id="plantilla">Bajar la plantilla</a> <a class="boton" id="ejemplo">Ver un ejemplo lleno</a></p>
   <p class="subir"><input type="file" id="archivo" accept=".xlsx"><label for="archivo" class="boton pri">Elegir mi planilla</label> <span>En Excel (.xlsx)</span></p>
   <section id="resultado" aria-live="polite" tabindex="-1" hidden></section>
+  <details id="cobro" hidden><summary><h2>Anota un estado de pago</h2></summary>
+    <p>Con uno anotado, Bunker puede leer el correo de la inmobiliaria y notar si ese pago se atrasa.</p>
+    <form><label for="estado-pago">Nombre</label><input id="estado-pago" required pattern=".*\S.*" title="Escribe el nombre del estado de pago" maxlength="80" placeholder="Estado de pago 4">
+      <label for="monto">Monto, en millones de pesos</label><input id="monto" type="number" min="0.1" max="1000000" step="any" required>
+      <label for="presentado">Fecha en que lo presentaste</label><input id="presentado" type="date" required>
+      <p><button class="pri">Anotar</button></p></form><p id="anotado" role="status"></p></details>
 </main>
-<footer>Nada se guarda hasta que aprietes «Crear la obra». Montos en millones de pesos.</footer>
+<footer>La obra no se guarda hasta que aprietes «Crear la obra». Montos en millones de pesos.</footer>
 <script type="module" src="cargar.js"></script></body></html>

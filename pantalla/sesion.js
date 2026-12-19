@@ -59,7 +59,7 @@ const mias = obras.filter(o => o.rol === 'constructora'), pedida = params.get('o
 const existe = id => mias.some(o => o.id === id);
 // Sin login, como siempre: la obra de la demo o la que venga en la dirección.
 export const OBRA = sesion ? (existe(pedida) ? pedida : mias[0]?.id) : pedida || 'edificio-t3-constructora';
-if (sesion && !OBRA) { $('main').innerHTML = '<p class="sin-conexion">Tu empresa todavía no tiene obras en Bunker. <a href="cargar.html">Cargar una obra</a></p>'; }
+if (sesion && !OBRA && pagina !== 'cargar.html') { $('main').innerHTML = '<p class="sin-conexion">Tu empresa todavía no tiene obras en Bunker. <a href="cargar.html">Cargar una obra</a></p>'; }
 
 // --- La empresa, la obra y la persona, siempre a la vista ---
 export async function salir() {
