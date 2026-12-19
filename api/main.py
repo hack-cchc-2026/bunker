@@ -25,6 +25,7 @@ import ventas
 from permisos import Quien, quien
 
 sys.path.append(str(Path(__file__).resolve().parents[1] / "motor"))
+import empresas  # noqa: E402
 import falta_caja  # noqa: E402
 
 # Sin la variable, los agentes se buscan en la misma dirección que esta API, puerto 19007. Con otra base (BUNKER_DB) no:
@@ -96,6 +97,8 @@ def responder(f, *args):
         return f(*args)
     except LookupError as e:
         raise HTTPException(404, str(e))
+    except empresas.SinBase as e:
+        raise HTTPException(503, str(e))
     except aprobacion.Conflicto as e:
         raise HTTPException(409, str(e))
     except ValueError as e:
@@ -243,3 +246,28 @@ def venta_necesaria(id: str, baja_precio_pct: FiniteFloat):
 def semaforo(id: str, umbral_tir: FiniteFloat):
     """Verde, amarillo o rojo, con sus motivos. `umbral_tir`: TIR anual mínima, en %."""
     return responder(ventas.semaforo, proyecto(id), umbral_tir)
+
+
+def _en_empresas(f, *args):
+    with datos.conectar() as con:
+        return f(con, *args)
+
+
+@app.get("/empresas")
+def buscar_empresas(q: str = Query(min_length=3, max_length=120), limite: int = Query(default=10, ge=1, le=50),
+                    _: Quien = Depends(quien)):
+    """Empresas de la construcción por RUT o por palabras del nombre."""
+    return responder(_en_empresas, empresas.buscar, q, limite)
+
+
+@app.get("/empresas/{rut}")
+def ficha_empresa(rut: str, _: Quien = Depends(quien)):
+    """Tamaño, rango de ventas, trabajadores y obras públicas de una empresa."""
+    return responder(_en_empresas, empresas.ficha, rut)
+
+
+@app.get("/proyectos/{id}/empresa", dependencies=VER)
+def empresa_de_la_obra(id: str, rut: str):
+    """La ficha de la empresa y cuánto pesa esta obra en sus ventas de un año. NO guarda nada."""
+    p, f = proyecto(id), responder(_en_empresas, empresas.ficha, rut)
+    return {"empresa": f, "peso": responder(empresas.peso_obra, f, p)}

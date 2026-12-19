@@ -4,7 +4,7 @@ Equipo Bunker, HACK 2026 CChC, track 3: agentes para la cadena de valor.
 
 ## Qué existía antes del viernes 18 de diciembre de 2026
 Investigación propia del 11 al 17 de diciembre, en un repositorio privado y en archivos del equipo. Ahí no había código de la solución.
-- Base de empresas de la construcción, con datos públicos del SII y de Mercado Público, y los scripts para armarla.
+- Base de empresas de la construcción, con datos públicos del SII y de Mercado Público, y los scripts para armarla. **El motor la consulta** (`motor/empresas.py`, escrito en el evento), pero los datos no están en este repositorio.
 - Estudio de 30 casos públicos de quiebra de constructoras, sus causas y tres expedientes concursales.
 - Descarga de datos públicos: estados financieros de 10 constructoras grandes (CMF, 2015 a 2025), contratos y pagos del MOP, Poder Judicial, ChileCompra y licitaciones de construcción de Mercado Público con algunos de sus anexos. **No los usa el código ni la demo.**
 - Búsqueda de contactos para entrevistas, con sus scripts.

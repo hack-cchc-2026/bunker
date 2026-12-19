@@ -65,6 +65,21 @@ Compara los valores con que se planificó con los de hoy, recalcula los meses qu
 - La tasa no mueve a la constructora del ejemplo, porque no tiene intereses en su planilla.
 - El petróleo falta: no tenemos una fuente diaria verificada. Tasa hipotecaria, desempleo, PIB e IVA actúan sobre todo a través de las ventas.
 
+## Quién es la empresa (T68, `empresas.py`)
+Busca por RUT o nombre entre 159.260 empresas de la construcción y responde **cuánto pesa la obra en sus ventas**. Si pesa mucho, hay pocas ventas de otras obras para cubrir un atraso.
+
+- `ficha(con, rut)`: tamaño, rango de ventas, trabajadores, actividad y obras públicas.
+- `buscar(con, texto)`: por RUT o por palabras del nombre.
+- `peso_obra(ficha, proyecto)`: nivel `alto`, `medio`, `bajo` o `sin_dato`, con el rango completo.
+
+**De dónde sale:** nómina pública de personas jurídicas del SII (2025) cruzada con Mercado Público. La base es **previa al evento**; este código es nuevo. No viene en el repositorio: el motor lee la tabla `empresas` de la misma base, con las columnas de `CAMPOS`. Sin ella, la API responde 503 en estas rutas y lo demás funciona igual.
+
+**Límites**
+- El SII publica un tramo de ventas, no el monto. Por eso el resultado es un rango.
+- Los cortes de 25 % y 50 % son supuestos nuestros, sin validar con mentores.
+- No predice quiebras ni cambia la proyección de caja. No trae deudas ni personas naturales.
+- La obra lleva IVA si su planilla lo lleva; las ventas del SII, no. Con IVA, el peso sale hasta 19 % más alto.
+
 ## Prueba con otra obra (T24, `otra_obra.py`)
 Dos ofertas reales por el mismo cuartel de bomberos (licitación pública), sin nombres ni número de licitación. Son planes de cobro al ofertar: **no sabemos cómo terminó la obra, así que esto no mide si el motor acierta el futuro.**
 

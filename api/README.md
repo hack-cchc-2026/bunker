@@ -22,6 +22,9 @@ Todo se escribió durante el evento. **Los datos de ejemplo son inventados**; la
 | `GET /proyectos/{id}/ventas/precios` | Tabla: tres precios abajo, el actual y tres arriba |
 | `GET /proyectos/{id}/ventas/necesaria?baja_precio_pct=5` | Cuánto más rápido hay que vender para que la rebaja convenga |
 | `GET /proyectos/{id}/ventas/semaforo?umbral_tir=12` | Verde, amarillo o rojo, con sus motivos |
+| `GET /empresas?q=` | Busca empresas de la construcción por RUT o nombre |
+| `GET /empresas/{rut}` | Tamaño, rango de ventas, trabajadores y obras públicas |
+| `GET /proyectos/{id}/empresa?rut=` | La ficha y cuánto pesa la obra en las ventas de esa empresa. No guarda |
 | `GET /acciones?proyecto=&resultado=&limite=` | Registro de acciones, de la más nueva a la más antigua |
 | `GET /estado` | Si se piden llaves: `demostracion`, `activos` o `error`. No necesita llave |
 
