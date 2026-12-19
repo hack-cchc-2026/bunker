@@ -122,15 +122,27 @@ def prometer(con, id, factura, fecha, persona, hoy):
     anotar(con, id, hoy, persona, f"anotó que {factura} se pagará el {_fecha(fecha)}")
 
 
-def _texto(r, sueldos, por_identificar):
+def _situacion(e, hoy, incumplidas, sin_respuesta):
+    """Lo que ve el agente hoy. Lo vencido conserva su fecha: si corriera con el día, cada mañana parecería un aviso nuevo."""
+    r = controlar(e, hoy, None, incumplidas, sin_respuesta)
+    s = r["caso"]["comparacion"]["situacion"]["sueldos_en_riesgo"]
+    vencidos = [c for c in e["compromisos"] if cobranza._dia(c["vence"]) < hoy]
+    if r["resumen"]["desde"] == hoy.isoformat() and vencidos:
+        r["resumen"]["desde"] = min(c["vence"] for c in vencidos)
+    r["resumen"]["sueldos"] = s and {"falta": s["falta"], "fecha": min([c["vence"] for c in vencidos if c["tipo"] in cobranza.SUELDOS] + [s["fecha"]])}
+    return r
+
+
+def _texto(r):
     partes = [f"{p['id']}: prometieron pagar el {_fecha(p['fecha'])} y faltan {_pesos(p['monto'])}." for p in r["promesas"] if p["estado"] == "vencida"]
     partes += [f"{p['id']}: hoy prometieron pagar {_pesos(p['monto'])}. Todavía no aparece en la cartola." for p in r["promesas"] if p["estado"] == "vence_hoy"]
     if r["brecha"]:
-        partes.append(f"Faltan {_pesos(sueldos['falta'])} para los sueldos del {_fecha(sueldos['fecha'])}." if sueldos
+        s = r["sueldos"]
+        partes.append(f"Faltan {_pesos(s['falta'])} para los sueldos del {_fecha(s['fecha'])}." if s
                       else f"Faltan {_pesos(r['brecha'])} desde el {_fecha(r['desde'])}.")
         partes.append(f"Recomiendo: {cobranza.NOMBRES[r['opcion']].lower()}." if r["opcion"] else "Ninguna salida alcanza por sí sola: lo tiene que ver Finanzas.")
-    if por_identificar:
-        partes.append(f"Hay {por_identificar} movimiento{'s' if por_identificar > 1 else ''} por identificar en la cartola.")
+    if n := r["por_identificar"]:
+        partes.append(f"Hay {n} movimiento{'s' if n > 1 else ''} por identificar en la cartola.")
     return " ".join(partes)
 
 
@@ -144,7 +156,7 @@ def revisar(con, id, hoy):
                          "order by id desc limit 1", (id,)).fetchone()
     calladas = pedida and hoy >= pedida["decidido_dia"] + timedelta(days=ESPERA_DIAS) and any(
         c["id"] in pedida["caso"]["opcion"]["datos"]["facturas"] and "comprometida" not in c for c in e["cobros"])
-    r = controlar(e, hoy, None, incumplidas, bool(calladas))
+    r = _situacion(e, hoy, incumplidas, bool(calladas))
     sueltos = con.execute(f"select count(*) as n from {B}.movimientos where empresa = %s and documento is null", (id,)).fetchone()["n"]
     resumen = {**r["resumen"], "por_identificar": sueltos}
     if not r["avisar"] and not (sueltos and r["resumen"]["accion"] == "sin_alerta"):
@@ -156,7 +168,7 @@ def revisar(con, id, hoy):
         return None
     if ultimo and ultimo["estado"] == "pendiente":
         con.execute(f"update {B}.avisos set estado = 'reemplazado', decidido_por = 'cobrador', decidido_dia = %s, motivo = 'Cambió la situación' where id = %s", (hoy, ultimo["id"]))
-    texto = _texto(resumen, r["caso"]["comparacion"]["situacion"]["sueldos_en_riesgo"], sueltos)
+    texto = _texto(resumen)
     a = con.execute(f"insert into {B}.avisos (empresa, dia, resumen, caso, mensaje) values (%s, %s, %s, %s, %s) returning *",
                     (id, hoy, Jsonb(resumen), Jsonb(r["caso"]), texto)).fetchone()
     anotar(con, id, hoy, "cobrador", f"dejó el aviso {a['id']}: {texto}")
@@ -173,7 +185,7 @@ def decidir(con, aviso, persona, estado, hoy, motivo=None, mensajes=None, opcion
     if a["estado"] != "pendiente":
         raise RuntimeError(f"El aviso {aviso} ya está {a['estado']}")
     e, incumplidas = leer(con, a["empresa"])
-    if controlar(e, hoy, None, incumplidas, "cobrar" in a["caso"]["descartadas"])["resumen"] != {k: v for k, v in a["resumen"].items() if k != "por_identificar"}:
+    if _situacion(e, hoy, incumplidas, "cobrar" in a["caso"]["descartadas"])["resumen"] != {k: v for k, v in a["resumen"].items() if k != "por_identificar"}:
         raise RuntimeError("La caja o las facturas cambiaron desde el aviso: hay que revisar de nuevo")
     caso = cobranza.decidir(a["caso"], persona, estado, motivo, mensajes, opcion)
     con.execute(f"update {B}.avisos set estado = %s, caso = %s, decidido_por = %s, decidido_dia = %s, motivo = %s where id = %s",

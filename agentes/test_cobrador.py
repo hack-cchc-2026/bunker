@@ -65,6 +65,17 @@ class Cobrador(unittest.TestCase):
         self.assertEqual(a["caso"]["opcion"]["datos"]["facturas"], ["Factura 102"])
         self.assertIsNone(k.revisar(self.con, ID, D(28)))
 
+    def test_lo_vencido_no_avisa_de_nuevo_cada_dia(self):
+        self.hasta_la_promesa()
+        self.cartola(CABLES, B87, ABONO, hoy=D(28))
+        k.revisar(self.con, ID, D(28))
+        for dia in range(29, 32):
+            self.assertIsNone(k.revisar(self.con, ID, D(dia)), dia)
+        self.assertIn("sueldos del 29-01-2027", self.avisos()[-1]["mensaje"])
+        self.cartola("m4;2027-01-31;Factura 101;1000000\n", hoy=D(31))  # cambió algo: sí avisa, con la fecha original
+        a = k.revisar(self.con, ID, D(31))
+        self.assertIn("Faltan $3.000.000 para los sueldos del 29-01-2027", a["mensaje"])
+
     def test_si_paga_todo_no_molesta(self):
         self.hasta_la_promesa()
         self.cartola(CABLES, B87, ABONO.replace("6000000", "28000000"), hoy=D(28))
