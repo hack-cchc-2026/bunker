@@ -34,7 +34,7 @@ const peor = v => v.indexOf(Math.min(...v.slice(1)), 1);   // el primer mes ya e
 
 // fijas: [nombre, color, meses, clase]. con: la serie que cambia al elegir. eje: todas las opciones, para que la escala no se mueva.
 function grafico(id, titulo, alto, fijas, con, eje = []) {
-  const A = angosto.matches ? 400 : 660, H = alto, iz = 58, de = 14, ar = 22, ab = 28;
+  const A = angosto.matches ? 400 : innerWidth < 1700 ? 500 : 660, H = alto, iz = 58, de = 14, ar = 22, ab = 28;
   const quietas = fijas.map(([nombre, color, meses, clase]) => ({nombre, color, clase, v: serie(meses)}));
   const v = con && serie(con[1]), todos = [...quietas.flatMap(d => d.v), ...(v ?? []), ...eje.flatMap(serie), 0];
   const alta = Math.max(...todos), baja = Math.min(...todos);
