@@ -9,9 +9,10 @@ from bunker_shared.contratos import en_palabras
 GERENTE = "Gerente general"
 SEVERIDAD = {"critica": 0, "media": 1, "baja": 2}
 MACRO = {  # palabra de la pregunta -> cifras del informe
-    "material": ["materiales_vs_uf"], "precio": ["materiales_vs_uf"], "sueldo": ["sueldos_reales"], "venta": ["ventas_pais", "meses_stock_pais"],
+    "material": ["materiales_vs_uf"], "sueldo": ["sueldos_reales"], "venta": ["ventas_pais", "meses_stock_pais"],
     "vivienda": ["terminadas_sin_vender", "meses_stock_pais", "inversion_vivienda_privada"], "inversion": ["inversion_total", "inversion_vivienda_privada"]}
 MACRO_GENERAL = ["terminadas_sin_vender", "materiales_vs_uf"]
+GENERAL = r"camara|cchc|informe|chilena|construccion|economia|economic\w+|macro\w*|mercado|sector|rubro|industria|dice|dicen|ultimo|segun|como|esta|estan|va|viene|anda|cuentame|sobre|pasa|hoy|ahora|ano|pais|chile|20\d\d|\w{1,3}"
 
 
 def abiertos(avisos):
@@ -95,7 +96,7 @@ def financiamiento(f, cambios=None, base=None, obra=None):
     tarjeta = {"tipo": "financiamiento", "datos": f}
     mejor = next((o for o in f["opciones"] if o["id"] == f["recomendada"]), None)
     caja = aguanta(f) if cambios or not obra else f"En {obra}, {_minuscula(aguanta(f))}"
-    supuesto = f"{_supuesto(cambios)}, " if cambios else ""
+    supuesto = _supuesto(cambios) + (f", en {obra}, " if obra else ", ") if cambios else ""
     if len(f["opciones"]) == 1:
         donde = supuesto or (f"En {obra}, " if obra else "")
         return f"{_mayuscula(f'{donde}no conviene pagar por adelantar la plata.')} {aguanta(f)}", tarjeta
@@ -134,6 +135,10 @@ def _supuesto(cambios):
 def _hablado(t):
     """$319.428.110 -> $319,4 millones"""
     return re.sub(r"\$([\d.]*\d)", lambda m: en_palabras(int(m[1].replace(".", ""))), t)
+
+
+def hablado(t):
+    return _hablado(_punto(t))
 
 
 def obra(avisos, semaforo):
@@ -199,7 +204,10 @@ def explicar(a):
 
 
 def macro(pregunta, informe):
-    ids = next((v for k, v in MACRO.items() if k in pregunta), MACRO_GENERAL)
+    temas = [k for k in MACRO if k in pregunta]
+    if not temas and any(not re.fullmatch(GENERAL, p) for p in re.findall(r"\w+", pregunta)):
+        return "Eso no lo encontré en los informes de la Cámara que leí. Tengo materiales, sueldos, ventas, viviendas e inversión.", None
+    ids = [i for k in [k for k in temas if k in ("material", "sueldo")] or temas[:1] for i in MACRO[k]] or MACRO_GENERAL
     cifras = [c for i in ids for c in informe["cifras"] if c["id"] == i]
     frases, anio = [], re.search(r"\b20\d\d\b", pregunta)
     for c in cifras:
