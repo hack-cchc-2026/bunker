@@ -68,7 +68,7 @@
     "severidad": "critica",
     "para": "Gerente de finanzas",
     "titulo": "Los problemas de la obra empeoran la falta de caja",
-    "texto": "Si todo lo confirmado se suma, la caja cruza la línea roja en enero de 2027 y el peor mes queda en −$321.500.000, $6.600.000 menos que sin estos problemas. No incluye 2 avisos sin cifra completa: podría ser peor.",
+    "texto": "Si todo lo confirmado se suma, la caja cruza la línea roja en enero de 2027 y el peor mes queda en −$350.400.000, $35.500.000 menos que sin estos problemas. Si algunos son el mismo problema o corren a la vez, quedaría en −$337.100.000. No incluye 2 avisos sin cifra completa: podría ser peor.",
     "motivo": "",
     "respaldo": "",
     "requiere_decision": true,
@@ -76,7 +76,7 @@
     "actualizado": "2026-12-19T12:05:00+00:00",
     "datos_al": "2026-12-19T09:00:00-03:00",
     "decision": null,
-    "huella": "589046ede4b031690921b3fc535b02ae81b54a3db746c21f958c56176fc07d55",
+    "huella": "d238e1bb5512ac9820f68dac997d41fbebca6c76dfc51334335a85fd76dbf2de",
     "canal_previsto": "WhatsApp",
     "plazo": "actuar a la brevedad",
     "enviado": false
@@ -164,19 +164,19 @@
    {
     "tenant_id": "constructora-demo",
     "obra_id": "edificio",
-    "clave": "planificacion/instalacion_electrica/atraso",
+    "clave": "planificacion/obra_gruesa/atraso",
     "severidad": "media",
     "para": "Administrador de obra",
-    "titulo": "La instalación eléctrica lleva entre 6 y 8 días de atraso",
-    "texto": "Acordar con el contratista eléctrico una fecha de recuperación y cuánta gente suma",
+    "titulo": "Obra gruesa, pisos 9 al 14: entre 7 y 13 días de atraso",
+    "texto": "Acordar cómo recuperar los días de obra gruesa, pisos 9 al 14 y confirmar la fecha de término de la obra",
     "motivo": "Cuesta plata o atrasa la obra",
-    "respaldo": "Sin segunda fuente para: planificacion/instalacion_electrica/avance",
+    "respaldo": "Calza con: Informe de la inspección técnica del 18-12-2026 (inventado)",
     "requiere_decision": true,
     "estado": "por_decidir",
     "actualizado": "2026-12-19T12:05:00+00:00",
     "datos_al": "2026-12-19T09:00:00-03:00",
     "decision": null,
-    "huella": "d44d034697f1dd759fd3521cd00e916e54c7c90f2dcbf84f082ec18ca710aefc",
+    "huella": "dfa83e2484fc4f79d58bacdc94023116ee10cc14be35557f57fede8f1bde9528",
     "canal_previsto": "correo",
     "plazo": "durante el día",
     "enviado": false
@@ -204,19 +204,19 @@
    {
     "tenant_id": "constructora-demo",
     "obra_id": "edificio",
-    "clave": "planificacion/pintura/atraso",
+    "clave": "planificacion/instalacion_electrica/atraso",
     "severidad": "baja",
     "para": "Administrador de obra",
-    "titulo": "La pintura de pasillos va 2 días atrás, sin mover la entrega",
-    "texto": "Revisarlo en la reunión semanal",
+    "titulo": "Instalación eléctrica, pisos 1 al 8: entre 6 y 22 días de atraso. El programa no la marca como crítica",
+    "texto": "Revisar el avance de instalación eléctrica, pisos 1 al 8 en la próxima reunión de obra",
     "motivo": "Sin urgencia ni plata: va en el resumen semanal",
-    "respaldo": "Calza con: Informe de la inspección técnica (inventado)",
+    "respaldo": "Calza con: Informe de la inspección técnica del 18-12-2026 (inventado)",
     "requiere_decision": false,
     "estado": "borrador",
     "actualizado": "2026-12-19T12:05:00+00:00",
     "datos_al": "2026-12-19T09:00:00-03:00",
     "decision": null,
-    "huella": "95db79fbecf8659441fbf024425bd09d3d42d270a1e1f8ea29d345ea31159abd",
+    "huella": "0ca8080b3badfaf2cb9b798a8ed64abe28197865a84269c059657d7a0cd5b60a",
     "canal_previsto": "resumen semanal",
     "plazo": "durante la semana",
     "enviado": false
@@ -364,14 +364,14 @@
     "que": "creado",
     "cargo": null,
     "motivo": null,
-    "huella": "589046ede4b031690921b3fc535b02ae81b54a3db746c21f958c56176fc07d55",
+    "huella": "d238e1bb5512ac9820f68dac997d41fbebca6c76dfc51334335a85fd76dbf2de",
     "contenido": {
      "motivo": "",
      "para": "Gerente de finanzas",
      "requiere_decision": true,
      "respaldo": "",
      "severidad": "critica",
-     "texto": "Si todo lo confirmado se suma, la caja cruza la línea roja en enero de 2027 y el peor mes queda en −$321.500.000, $6.600.000 menos que sin estos problemas. No incluye 2 avisos sin cifra completa: podría ser peor.",
+     "texto": "Si todo lo confirmado se suma, la caja cruza la línea roja en enero de 2027 y el peor mes queda en −$350.400.000, $35.500.000 menos que sin estos problemas. Si algunos son el mismo problema o corren a la vez, quedaría en −$337.100.000. No incluye 2 avisos sin cifra completa: podría ser peor.",
      "titulo": "Los problemas de la obra empeoran la falta de caja"
     }
    },
@@ -416,6 +416,25 @@
    {
     "tenant_id": "constructora-demo",
     "obra_id": "edificio",
+    "clave": "planificacion/obra_gruesa/atraso",
+    "cuando": "2026-12-19T12:05:00+00:00",
+    "que": "creado",
+    "cargo": null,
+    "motivo": null,
+    "huella": "dfa83e2484fc4f79d58bacdc94023116ee10cc14be35557f57fede8f1bde9528",
+    "contenido": {
+     "motivo": "Cuesta plata o atrasa la obra",
+     "para": "Administrador de obra",
+     "requiere_decision": true,
+     "respaldo": "Calza con: Informe de la inspección técnica del 18-12-2026 (inventado)",
+     "severidad": "media",
+     "texto": "Acordar cómo recuperar los días de obra gruesa, pisos 9 al 14 y confirmar la fecha de término de la obra",
+     "titulo": "Obra gruesa, pisos 9 al 14: entre 7 y 13 días de atraso"
+    }
+   },
+   {
+    "tenant_id": "constructora-demo",
+    "obra_id": "edificio",
     "clave": "contratos/multa/sin_confirmar",
     "cuando": "2026-12-19T12:05:00+00:00",
     "que": "creado",
@@ -435,6 +454,25 @@
    {
     "tenant_id": "constructora-demo",
     "obra_id": "edificio",
+    "clave": "planificacion/instalacion_electrica/atraso",
+    "cuando": "2026-12-19T12:05:00+00:00",
+    "que": "creado",
+    "cargo": null,
+    "motivo": null,
+    "huella": "0ca8080b3badfaf2cb9b798a8ed64abe28197865a84269c059657d7a0cd5b60a",
+    "contenido": {
+     "motivo": "Sin urgencia ni plata: va en el resumen semanal",
+     "para": "Administrador de obra",
+     "requiere_decision": false,
+     "respaldo": "Calza con: Informe de la inspección técnica del 18-12-2026 (inventado)",
+     "severidad": "baja",
+     "texto": "Revisar el avance de instalación eléctrica, pisos 1 al 8 en la próxima reunión de obra",
+     "titulo": "Instalación eléctrica, pisos 1 al 8: entre 6 y 22 días de atraso. El programa no la marca como crítica"
+    }
+   },
+   {
+    "tenant_id": "constructora-demo",
+    "obra_id": "edificio",
     "clave": "materiales/cemento/sobreconsumo",
     "cuando": "2026-12-19T12:05:00+00:00",
     "que": "creado",
@@ -449,44 +487,6 @@
      "severidad": "media",
      "texto": "Contar la bodega antes del próximo pedido y anotar en qué se usó la diferencia",
      "titulo": "Cemento: falta explicar 240 sacos, $1.248.000"
-    }
-   },
-   {
-    "tenant_id": "constructora-demo",
-    "obra_id": "edificio",
-    "clave": "planificacion/instalacion_electrica/atraso",
-    "cuando": "2026-12-19T12:05:00+00:00",
-    "que": "creado",
-    "cargo": null,
-    "motivo": null,
-    "huella": "d44d034697f1dd759fd3521cd00e916e54c7c90f2dcbf84f082ec18ca710aefc",
-    "contenido": {
-     "motivo": "Cuesta plata o atrasa la obra",
-     "para": "Administrador de obra",
-     "requiere_decision": true,
-     "respaldo": "Sin segunda fuente para: planificacion/instalacion_electrica/avance",
-     "severidad": "media",
-     "texto": "Acordar con el contratista eléctrico una fecha de recuperación y cuánta gente suma",
-     "titulo": "La instalación eléctrica lleva entre 6 y 8 días de atraso"
-    }
-   },
-   {
-    "tenant_id": "constructora-demo",
-    "obra_id": "edificio",
-    "clave": "planificacion/pintura/atraso",
-    "cuando": "2026-12-19T12:05:00+00:00",
-    "que": "creado",
-    "cargo": null,
-    "motivo": null,
-    "huella": "95db79fbecf8659441fbf024425bd09d3d42d270a1e1f8ea29d345ea31159abd",
-    "contenido": {
-     "motivo": "Sin urgencia ni plata: va en el resumen semanal",
-     "para": "Administrador de obra",
-     "requiere_decision": false,
-     "respaldo": "Calza con: Informe de la inspección técnica (inventado)",
-     "severidad": "baja",
-     "texto": "Revisarlo en la reunión semanal",
-     "titulo": "La pintura de pasillos va 2 días atrás, sin mover la entrega"
     }
    }
   ]

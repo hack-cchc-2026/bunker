@@ -68,11 +68,12 @@ class Vista(unittest.TestCase):
         self.ve("#detalle", "Dos fuentes no calzan", "1.240", "1.180", "Revisa cuál es la correcta antes de aprobar")
         self.pg.click("#lista a:has-text('Fierro')")
         self.ve(".decidir", "Resuelto", "ya no apareció")
-        self.como("Administrador de obra")
-        self.pg.click("#lista a:has-text('eléctrica')")
+        self.como("Administrador de contrato")
+        self.pg.click("#lista a:has-text('Multa')")
         self.ve(".respaldo", "Sin una segunda fuente", "Compruébalo antes de aprobar")
         expect(self.pg.locator(".respaldo")).to_have_css("opacity", "1")  # mando.css apaga la clase «falta» de los gráficos
-        self.pg.click("#lista a:has-text('pintura')")
+        self.como("Administrador de obra")
+        self.pg.click("#lista a:has-text('eléctrica')")
         self.ve(".decidir", "No hay nada que aprobar")
         expect(self.pg.locator("form.decidir")).to_have_count(0)
         for ancho in (1920, 1366, 390):

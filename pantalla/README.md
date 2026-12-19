@@ -26,7 +26,7 @@ Sube una planilla de Excel, muestra qué entendió Bunker o qué celda corregir,
 ## Avisos: `avisos.html` (T193, diseño sin conectar)
 Cómo vería cada cargo los avisos del backend por agentes (`backend/`): urgencia, recomendación, respaldo y decisión. **Muestra avisos inventados y ninguna otra pantalla la enlaza.**
 
-- Sigue el formato de `GET /v1/avisos`. Siete ejemplos de `avisos-ejemplo.json` son los que entrega `backend/levantar.py` con la obra de ejemplo; cuatro más, para mostrar otros casos, se guardaron con la misma bandeja. Todos los datos son inventados.
+- Sigue el formato de `GET /v1/avisos`. Nueve ejemplos de `avisos-ejemplo.json` son los que entrega `backend/levantar.py` con la obra de ejemplo; dos más muestran fuentes que no calzan y un problema resuelto. Todos los datos son inventados.
 - **Aprobar no envía nada,** y la pantalla lo dice. Rechazar exige un motivo. Solo decide el cargo indicado en el aviso.
 - **Se aprueba lo que se leyó:** si el aviso cambió (409), dice «Este aviso cambió, léelo de nuevo», muestra el nuevo y no guarda la decisión.
 - El historial sale de `GET /v1/registro` y guarda qué decía el aviso en cada paso.
