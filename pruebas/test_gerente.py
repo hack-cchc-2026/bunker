@@ -156,7 +156,7 @@ class Vista(unittest.TestCase):
                 expect(self.pg.locator("#correo")).to_contain_text("inventado")
                 expect(self.pg.locator(".obras li.cambio")).to_contain_text(re.compile(r"Edificio T3.*Antes: en orden", re.S))
                 expect(self.pg.locator(".cambio")).to_have_count(1)
-                expect(self.pg.locator("#anuncio")).to_contain_text("Edificio T3 cambió: en rojo")
+                expect(self.pg.locator("#anuncio")).to_contain_text("Edificio T3 cambió. En rojo")
                 self.ultimo("Revisé Edificio T3")
                 expect(boton).to_have_count(0)
                 self.assertEqual(self.pg.input_value("#texto"), "estaba escribiendo")
@@ -183,6 +183,8 @@ class Vista(unittest.TestCase):
         expect(self.pg.locator("#nuevo")).to_be_visible(timeout=9000)
         self.assertEqual(self.pg.evaluate("document.querySelector('#hilo').scrollTop"), 0)
         expect(self.pg.locator("#hilo details").first).to_have_attribute("open", "")
+        d["obras"] = [{**d["obras"][0], "razon": "Cambió la razón y no el color"}, *d["obras"][1:]]
+        expect(self.pg.locator(".obras li.cambio .antes")).to_have_text(re.compile(r"^Cambió a las"), timeout=9000)
         self.pg.click("#nuevo")
         expect(self.pg.locator("#hilo .alba").last).to_be_in_viewport()
         expect(self.pg.locator("#nuevo")).to_be_hidden()
@@ -235,6 +237,8 @@ class Vista(unittest.TestCase):
                 self.decir("apruébalo")  # «Sí» y «No» van lado a lado: el «No» nunca queda escondido
                 self.ultimo("¿Confirmas?")
                 self.assertEqual(self.pg.evaluate("new Set([...document.querySelectorAll('.decision button')].map(b => b.getBoundingClientRect().top)).size"), 1)
+                expect(self.pg.get_by_role("button", name="Sí, registrar")).to_be_in_viewport(ratio=1)
+                self.assertLessEqual(self.pg.evaluate("document.querySelector('.decision .botones').getBoundingClientRect().bottom - document.querySelector('#escribir').getBoundingClientRect().top"), 0)
                 self.decir("no")
                 self.ultimo("no decidí nada")
 

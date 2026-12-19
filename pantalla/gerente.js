@@ -24,16 +24,19 @@ const luz = c => LUZ[c] ?? c;
 const fila = o => `<li data-luz="${esc(o.color)}" data-obra="${esc(o.obra_id)}"><i aria-hidden="true"></i><b>${esc(o.nombre)}</b><em>${esc(luz(o.color))}</em>
   <p>${enMillones(punto(o.razon))}</p>${o.escalados ? `<small>${o.escalados === 1 ? 'Un aviso subió' : `${o.escalados} avisos subieron`} a ti porque nadie decidió a tiempo.</small>` : ''}
   ${cambios[o.obra_id] ? `<small class="antes">${cambios[o.obra_id]}</small>` : ''}</li>`;
-let colores = {}, nombres = {};
+let vistas = {};   // obra → cómo estaba en la vuelta anterior
 const quieto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 async function verObras() {
   let html, nuevas = [];
   try {
     const xs = await obras();
-    nuevas = xs.filter(o => colores[o.obra_id] && colores[o.obra_id] !== o.color);
-    for (const o of nuevas) cambios[o.obra_id] = `Antes: ${esc(luz(colores[o.obra_id]).toLowerCase())}. Cambió a las ${hora(Date.now())}.`;
-    if (nuevas.length) anunciar(nuevas.map(o => `${o.nombre} cambió: ${luz(o.color).toLowerCase()}.`).join(' '));
-    for (const o of xs) { colores[o.obra_id] = o.color; nombres[o.obra_id] = o.nombre; }
+    nuevas = xs.filter(o => { const v = vistas[o.obra_id]; return v && (v.color !== o.color || v.razon !== o.razon); });
+    for (const o of nuevas) {   // puede seguir en rojo y estar peor: si cambia la razón, también se avisa
+      const antes = vistas[o.obra_id].color;
+      cambios[o.obra_id] = `${antes === o.color ? '' : `Antes: ${esc(luz(antes).toLowerCase())}. `}Cambió a las ${hora(Date.now())}.`;
+    }
+    if (nuevas.length) anunciar(nuevas.map(o => `${o.nombre} cambió. ${luz(o.color)}: ${punto(o.razon)}`).join(' '));
+    for (const o of xs) vistas[o.obra_id] = o;
     html = xs.length ? `<h1 id="titular">${titular(xs)}</h1><ul>${xs.map(fila).join('')}</ul>`
       : '<h1 id="titular">Todavía no hay obras</h1><p class="nota">Cuando se revise la primera, aquí verás cómo está.</p>';
   } catch { html = '<h1 id="titular">No pudimos revisar tus obras</h1><p class="nota">No significa que estén bien: todavía no sabemos.</p>'; }
@@ -62,7 +65,7 @@ function verCorreo() {
   const html = c ? `<div class="sobre"><p>Llegó un correo<time datetime="${esc(c.recibido)}">${hora(c.recibido)}</time></p><b>${esc(c.de)}</b>${/inventad/i.test(c.de) ? '' : '<small>Ejemplo inventado</small>'}</div>
     <div class="carta"><h2>${esc(c.asunto)}</h2><p id="carta">${esc(String(c.texto).trim().replace(/\n\s*\n/g, '\n'))}</p>${llegados.length > 1 ? `<small>${llegados.length === 2 ? 'Antes llegó otro correo' : `Antes llegaron otros ${llegados.length - 1} correos`}.</small>` : ''}</div>
     <div class="leyo" data-leido="${Boolean(c.leido)}">${lectura(c)}
-      <p>${listos ? `<strong>${listos === 1 ? 'Un borrador listo' : `${listos} borradores listos`} para revisar</strong>` : c.leido ? esc([nombres[c.obra_id], falta(c)].filter(Boolean).join('. ')) : ''}</p>
+      <p>${listos ? `<strong>${listos === 1 ? 'Un borrador listo' : `${listos} borradores listos`} para revisar</strong>` : c.leido ? esc([vistas[c.obra_id]?.nombre, falta(c)].filter(Boolean).join('. ')) : ''}</p>
       <button type="button" data-plegar aria-controls="carta" aria-expanded="true">Ocultar el correo</button></div>`
     : boton || !llegados ? `<p>${esc(estado)}</p>${boton}` : '';
   if (s.dataset.html !== html) {
@@ -164,11 +167,14 @@ const aLaVista = () => { const m = $('#hilo').lastElementChild.getBoundingClient
 let destino = null;   // dónde dejó Bunker la conversación: si sigue ahí, la persona no se ha movido a leer otra cosa
 function mostrarUltimo(primera) {   // deja a la vista el comienzo de lo último que dijo Alba
   const hilo = $('#hilo'), m = hilo.lastElementChild;
-  const desde = m.previousElementSibling?.classList.contains('yo') ? m.previousElementSibling : m, sube = desde.getBoundingClientRect().top;
+  const desde = m.previousElementSibling?.classList.contains('yo') ? m.previousElementSibling : m, techo = propio() ? hilo.getBoundingClientRect().top : 0;
+  let sube = desde.getBoundingClientRect().top - techo - 18;
+  const botones = m.querySelector('.decision .botones');   // si hay que confirmar, «Sí» y «No» quedan a la vista aunque el texto sea largo
+  if (botones) sube = Math.max(sube, botones.getBoundingClientRect().bottom - (propio() ? $('#escribir').getBoundingClientRect().top : innerHeight - $('#escribir').offsetHeight) + 16);
   if (propio()) {
-    destino = Math.min(hilo.scrollTop + sube - hilo.getBoundingClientRect().top - 18, hilo.scrollHeight - hilo.clientHeight);
+    destino = Math.min(hilo.scrollTop + sube, hilo.scrollHeight - hilo.clientHeight);
     hilo.scrollTo({top: destino, behavior: primera ? 'auto' : suave()});
-  } else if (!primera) scrollTo({top: scrollY + sube - 18, behavior: suave()});
+  } else if (!primera) scrollTo({top: scrollY + sube, behavior: suave()});
   $('#nuevo').hidden = true;
 }
 // Solo se toca lo que cambió: lo que la persona tiene abierto, enfocado o seleccionado queda igual.
