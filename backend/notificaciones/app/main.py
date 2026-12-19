@@ -3,12 +3,12 @@ import os
 from typing import Literal
 
 from bunker_shared.agente import crear
-from bunker_shared.contratos import Aviso, Base
+from bunker_shared.contratos import Aviso, Base, Cargo
 from bunker_shared.seguridad import empresa, solo
 from fastapi import Depends, HTTPException
 from pydantic import Field
 
-from .bandeja import Bandeja, YaDecidido
+from .bandeja import Bandeja, Cambio, OtroCargo, YaDecidido
 
 app = crear("notificaciones")
 bandeja = Bandeja(os.environ.get("BUNKER_BANDEJA", ":memory:"))
@@ -19,7 +19,8 @@ class Decision(Base):
     obra_id: str
     clave: str
     decision: Literal["aprobado", "rechazado"]
-    cargo: str = Field(min_length=2, max_length=80)
+    huella: str = Field(min_length=64, max_length=64)  # la que venía con el aviso que la persona leyó
+    cargo: Cargo
     motivo: str = Field(default="", max_length=400)
 
 
@@ -45,12 +46,20 @@ def listar(tenant: str = Depends(empresa)):
     return [{**a, "canal_previsto": CANAL[a["severidad"]][0], "plazo": CANAL[a["severidad"]][1], "enviado": False} for a in bandeja.listar(tenant)]
 
 
+@app.get("/v1/registro")
+def registro(tenant: str = Depends(empresa)):
+    """Qué pasó con cada aviso, quién decidió y qué decía en ese momento."""
+    return bandeja.registro(tenant)
+
+
 @app.post("/v1/avisos/decision")
 def decidir(d: Decision, tenant: str = Depends(empresa)):
     try:
-        bandeja.decidir(tenant, d.obra_id, d.clave, d.decision, d.cargo, d.motivo)
+        bandeja.decidir(tenant, d.obra_id, d.clave, d.huella, d.decision, d.cargo, d.motivo)
     except LookupError as e:
         raise HTTPException(404, str(e)) from None
-    except YaDecidido as e:
+    except OtroCargo as e:
+        raise HTTPException(403, str(e)) from None
+    except (YaDecidido, Cambio) as e:
         raise HTTPException(409, str(e)) from None
     return {"estado": d.decision, "enviado": False}

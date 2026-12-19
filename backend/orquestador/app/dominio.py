@@ -57,7 +57,7 @@ def _a_la_vez(funcion, cosas):
 
 def revisar_obra(vecinos, disparador="diario"):
     """Siempre revisa todo. Si un agente respondiera «sin cambios», su problema saldría de la cuenta y la caja parecería mejor."""
-    sin_revisar, hallazgos, estados = {}, [], {}
+    sin_revisar, hallazgos, estados, datos_al = {}, [], {}, {}
     for nombre, r in _a_la_vez(lambda n: vecinos.correr(n, disparador), vecinos.conectados()):
         if isinstance(r, FallaVecino):
             estados[nombre], sin_revisar[nombre] = "error", str(r)
@@ -66,6 +66,7 @@ def revisar_obra(vecinos, disparador="diario"):
         if r.estado != "ok":
             sin_revisar[nombre] = r.mensaje or "Respondió sin revisar"
         hallazgos += r.hallazgos
+        datos_al[nombre] = r.datos_al
 
     filas, confirmados = [], []
     for h, v in _a_la_vez(vecinos.contrastar, hallazgos):
@@ -84,7 +85,7 @@ def revisar_obra(vecinos, disparador="diario"):
         meta = None
         sin_revisar.setdefault("caja", "No se pudo proyectar la caja")
 
-    avisos = armar_avisos(vecinos.tenant, vecinos.obra, filas, meta, sin_revisar, len(efecto["sin_cuantificar"]))
+    avisos = armar_avisos(vecinos.tenant, vecinos.obra, filas, meta, sin_revisar, len(efecto["sin_cuantificar"]), datos_al)
     entregas = [{"clave": a.clave, "estado": "no_entregado" if isinstance(r, FallaVecino) else r["estado"]}
                 for a, r in _a_la_vez(vecinos.avisar, avisos)]
     # Un problema que ya no aparece se cierra solo, pero únicamente si su agente alcanzó a revisar.
@@ -97,21 +98,21 @@ def revisar_obra(vecinos, disparador="diario"):
             "hallazgos": filas, "efecto_conjunto": efecto, "meta": meta, "avisos": entregas}
 
 
-def armar_avisos(tenant, obra, filas, meta, sin_revisar, sin_cifra=0):
+def armar_avisos(tenant, obra, filas, meta, sin_revisar, sin_cifra, datos_al):
     nuevo = lambda clave, **x: Aviso(clave=clave, tenant_id=tenant, obra_id=obra, **x)
     avisos = []
     for f in filas:
         h, v = f["hallazgo"], f["veredicto"]
         texto = f"{h.accion_recomendada}. Motivo del aviso: {f['motivo'].lower()}. Respaldo: {v.detalle if v else 'sin revisar por el supervisor'}."
         avisos.append(nuevo(h.id, severidad="media" if v and v.resultado == "contradicha" and h.severidad == "baja" else h.severidad,
-                            para=h.decide, titulo=h.titulo, texto=texto, requiere_decision=f["decision"] == "escalar"))
+                            para=h.decide, titulo=h.titulo, texto=texto, requiere_decision=f["decision"] == "escalar", datos_al=datos_al.get(h.causa)))
     if meta and not meta["cumple"] and meta["empeora_clp"] > 0:
         extra = ""
         if meta["mejor_caso_clp"] != meta["peor_saldo_clp"]:
             extra += f" Si algunos son el mismo problema o corren a la vez, quedaría en {pesos(meta['mejor_caso_clp'])}."
         if sin_cifra:
             extra += f" No incluye {sin_cifra} {'aviso' if sin_cifra == 1 else 'avisos'} sin cifra completa: podría ser peor."
-        avisos.append(nuevo("meta/caja", severidad="critica", para="Gerente de finanzas", requiere_decision=True,
+        avisos.append(nuevo("meta/caja", severidad="critica", para="Gerente de finanzas", requiere_decision=True, datos_al=min(filter(None, datos_al.values()), default=None),
                             titulo="Los problemas de la obra empeoran la falta de caja",
                             texto=f"Si todo lo confirmado se suma, la caja cruza la línea roja en {mes(meta['cruza_en'])} y el peor mes queda en "
                                   f"{pesos(meta['peor_saldo_clp'])}, {pesos(meta['empeora_clp'])} menos que sin estos problemas.{extra}"))
