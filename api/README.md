@@ -79,7 +79,7 @@ Si falta el dato real de una partida con monto en el mes, es un error: no se tom
 `mercado.py` lee el Banco Central y mindicador.cl, revisa cada dato con `riesgo/curar.py`, calcula el efecto con `motor/macro.py` y **propone**. La caja cambia solo si una persona aprueba.
 
 - **Un dato dudoso no mueve nada**, ni pidiéndolo por su nombre: fuera de rango, con un salto anormal, distinto en la segunda fuente, con más de 4 días o sin respuesta. La respuesta trae el motivo.
-- Solo el dólar tiene segunda fuente. El cobre y la tasa se revisan por rango, fecha y salto.
+- El dólar, el cobre y la tasa se leen en el Banco Central y se comparan con mindicador.cl. Esa página republica los mismos datos: sirve de respaldo, no como segunda opinión.
 - Lo aprobado queda como nuevo supuesto: repetirlo no suma la misma alza dos veces. Los meses cerrados y la planilla original no cambian.
 - Si la caja cambió después de proponer, responde 409.
 - Solo mira lo que la obra trae entre sus supuestos. Una obra cargada desde Excel parte sin ellos.
