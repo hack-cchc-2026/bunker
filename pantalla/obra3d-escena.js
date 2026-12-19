@@ -8,19 +8,19 @@ const limite = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const suave = x => x * x * (3 - 2 * x);
 
 // El color sale del estado de la tarea, y nunca va solo: ámbar lleva rayas finas y rojo, rayas gruesas.
-function material(rugoso, mezcla, brillo) {
+function material(rugoso, mezcla, brillo, tono = 1) {
   const m = new T.MeshStandardMaterial({roughness: rugoso, metalness: 0});
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, {uV: {value: new T.Color(VERDE)}, uA: {value: new T.Color(AMBAR)}, uR: {value: new T.Color(ROJO)}, uMezcla: {value: mezcla}, uBrillo: {value: brillo}});
+    Object.assign(s.uniforms, {uV: {value: new T.Color(VERDE)}, uA: {value: new T.Color(AMBAR)}, uR: {value: new T.Color(ROJO)}, uMezcla: {value: mezcla}, uBrillo: {value: brillo}, uTono: {value: tono}});
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aDato; varying vec2 vDato; varying vec3 vLugar;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvDato=aDato; vLugar=(instanceMatrix*vec4(position,1.)).xyz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vDato; varying vec3 vLugar; uniform vec3 uV,uA,uR; uniform float uMezcla,uBrillo; vec3 tinte;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vDato; varying vec3 vLugar; uniform vec3 uV,uA,uR; uniform float uMezcla,uBrillo,uTono; vec3 tinte;')
       .replace('#include <color_fragment>', `#include <color_fragment>
         float am=clamp(vDato.x,0.,1.), ro=clamp(vDato.x-1.,0.,1.);
         tinte=mix(mix(uV,uA,am),uR,ro);
-        float d=(vLugar.x+vLugar.y-vLugar.z)*1.25, w=fwidth(d)*1.2, f=abs(fract(d)-.5)*2.;
+        float d=(vLugar.x+vLugar.y-vLugar.z)*.82, w=fwidth(d)*1.2, f=abs(fract(d)-.5)*2.;
         float raya=smoothstep(mix(.74,.5,ro)-w,mix(.74,.5,ro)+w,f)*am;
-        tinte=mix(tinte,tinte*mix(.42,.2,ro),raya);
+        tinte=mix(tinte,tinte*mix(.42,.2,ro),raya)*uTono*mix(.72,1.08,clamp(vLugar.y/16.,0.,1.));
         diffuseColor.rgb=mix(tinte,vec3(.33,.36,.36),uMezcla)*(1.+min(vDato.y,0.)*.86);`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=tinte*(uBrillo*(1.+min(vDato.y,0.))+max(vDato.y,0.)*.55);');
   };
@@ -31,7 +31,7 @@ function fantasma() {
   return new T.ShaderMaterial({transparent: true, depthWrite: false, uniforms: {uC: {value: new T.Color(PLAN)}, uPx: {value: 1}},
     vertexShader: 'attribute vec2 aDato; varying vec2 vUv,vDato; void main(){vUv=uv;vDato=aDato;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}',
     fragmentShader: `varying vec2 vUv,vDato; uniform vec3 uC; uniform float uPx;
-      void main(){vec2 e=min(vUv,1.-vUv)/fwidth(vUv); float l=1.-smoothstep(.9*uPx,1.9*uPx,min(e.x,e.y)); float a=max(l*vDato.x,vDato.y); if(a<.004)discard; gl_FragColor=vec4(uC,a);}`});
+      void main(){vec2 e=min(vUv,1.-vUv)/fwidth(vUv); float l=1.-smoothstep(1.4*uPx,2.4*uPx,min(e.x,e.y)); float a=max(l*vDato.x,vDato.y); if(a<.004)discard; gl_FragColor=vec4(uC,a);}`});
 }
 
 export function crear(lienzo, datos) {
@@ -45,7 +45,7 @@ export function crear(lienzo, datos) {
 
   // Las piezas: a qué tarea pertenecen, en qué orden se construyen y dónde van.
   const caja = new T.BoxGeometry(1, 1, 1).translate(0, .5, 0), grupos = {concreto: [], redes: [], muro: [], vidrio: []}, sombra = [];
-  const pieza = (g, tarea, parte, total, x, y, z, sx, sy, sz) => grupos[g].push({tarea, parte, total, x, y, z, sx, sy, sz});
+  const pieza = (g, tarea, parte, total, x, y, z, sx, sy, sz, juntas = [tarea]) => grupos[g].push({tarea, parte, total, x, y, z, sx, sy, sz, juntas});
   const borde = []; // el perímetro, partiendo por el frente
   for (let i = 0; i < NX; i++) borde.push([(i + .5) * DX - ANCHO / 2, FONDO / 2, DX, 0]);
   for (let i = NZ - 1; i >= 0; i--) borde.push([ANCHO / 2, (i + .5) * DZ - FONDO / 2, DZ, 1]);
@@ -74,7 +74,7 @@ export function crear(lienzo, datos) {
         const juntas = datos.tareas.filter(o => o.partida === t.partida && o.pisos[0] <= p && o.pisos[1] >= p), lugar = juntas.indexOf(t), alto = (ALTO - .06) / juntas.length;
         borde.forEach(([x, z, largo, lado], k) => {
           const h = lado % 2 === 0, f = {x: x + (h ? 0 : Math.sign(x) * .09), y: y + .03 + lugar * alto, z: z + (h ? Math.sign(z) * .09 : 0), sx: h ? largo - .1 : .14, sy: alto - .05, sz: h ? .14 : largo - .1};
-          pieza(lugar || juntas.length === 1 ? 'vidrio' : 'muro', t.id, va * borde.length + k, pisos * borde.length, f.x, f.y, f.z, f.sx, f.sy, f.sz);
+          pieza(lugar || juntas.length === 1 ? 'vidrio' : 'muro', t.id, va * borde.length + k, pisos * borde.length, f.x, f.y, f.z, f.sx, f.sy, f.sz, juntas.map(o => o.id));
           sombra.push({tarea: t.id, parte: va * borde.length + k, total: pisos * borde.length, ...f, fuerza: .8});
         });
       }
@@ -85,7 +85,7 @@ export function crear(lienzo, datos) {
     const m = new T.InstancedMesh(geo, mat, Math.max(1, piezas.length)); m.count = piezas.length; m.frustumCulled = false; m.instanceMatrix.setUsage(T.DynamicDrawUsage); escena.add(m);
     return mallas[clave] = {m, piezas, dato};
   };
-  nuevo('concreto', grupos.concreto, material(.85, .5, .1)); nuevo('redes', grupos.redes, material(.45, .05, .3)); nuevo('muro', grupos.muro, material(.6, .08, .2)); nuevo('vidrio', grupos.vidrio, material(.28, 0, .26));
+  nuevo('concreto', grupos.concreto, material(.85, .6, .08)); nuevo('redes', grupos.redes, material(.45, .05, .3)); nuevo('muro', grupos.muro, material(.6, .1, .14, .62)); nuevo('vidrio', grupos.vidrio, material(.28, 0, .26));
   for (const k of ['concreto', 'redes', 'muro', 'vidrio']) mallas[k].m.castShadow = mallas[k].m.receiveShadow = true;
   const gris = fantasma(); nuevo('sombra', sombra, gris).m.renderOrder = 2;
   // La silueta del edificio terminado: se ve siempre, muy tenue.
@@ -133,8 +133,8 @@ export function crear(lienzo, datos) {
           const real = limite(v.real[p.tarea] * p.total - p.parte), t = tareas[p.tarea];
           if (espectro) {
             const f = limite(v.plan[p.tarea] * p.total - p.parte) * (1 - real) * p.fuerza * (t.foco < 0 ? 1 + t.foco * .85 : 1);
-            const s = f > .01 ? 1 : 0; m.setMatrixAt(i, M.compose(V.set(p.x, p.y, p.z), Q, E.set(p.sx * s, p.sy * s, p.sz * s))); dato.setXY(i, f * .85, f * .13);
-          } else { const s = suave(real) * (1 - t.oculta); m.setMatrixAt(i, M.compose(V.set(p.x, p.y, p.z), Q, E.set(s ? p.sx : 0, p.sy * s, s ? p.sz : 0))); dato.setXY(i, t.color, t.foco); }
+            const s = f > .01 ? 1 : 0; m.setMatrixAt(i, M.compose(V.set(p.x, p.y, p.z), Q, E.set(p.sx * s, p.sy * s, p.sz * s))); dato.setXY(i, f, f * .2);
+          } else { const s = suave(real) * (1 - t.oculta); m.setMatrixAt(i, M.compose(V.set(p.x, p.y, p.z), Q, E.set(s ? p.sx : 0, p.sy * s, s ? p.sz : 0))); dato.setXY(i, v.foco ? t.color : Math.max(...p.juntas.map(q => tareas[q].color)), t.foco); }
         });
         m.instanceMatrix.needsUpdate = dato.needsUpdate = true;
       }

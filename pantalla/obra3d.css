@@ -21,20 +21,22 @@ html{font-size:min(.5208333vw,.9259259vh)}
 #quien{position:absolute;left:20rem;top:2.6rem;font-weight:600;color:#fff;line-height:1.2}#pago{display:block;font-style:normal;color:var(--verde)}#pago.no{color:#ff8a75}#pago.lento{color:var(--ambar)}
 #banco{position:absolute;left:32.4rem;top:13.6rem;font-size:2.4rem;font-weight:600;color:#b5dcff;opacity:0;white-space:nowrap}
 .cifra-grande{color:#fff}.cifra-grande b{font:700 11.6rem/.92 BC;font-variant-numeric:tabular-nums;letter-spacing:-.01em}.cifra-grande small{display:block;font-size:2.8rem;color:#c4d6d0;font-weight:600}.cifra-grande span{font:700 3.6rem/1 BC;margin-left:.8rem}
-#caja{position:absolute;left:6rem;top:54rem;white-space:nowrap}.falta{color:#ff6a57}.falta small{color:#ff9d8f}
+#caja{position:absolute;left:6rem;top:52.8rem;white-space:nowrap}.falta{color:#ff6a57}.falta small{color:#ff9d8f}
+
+#linea{position:absolute;left:6rem;top:67rem;font-size:2.6rem;color:#b5dcff;white-space:nowrap}#frase.larga{font-size:4.2rem}
 
 /* El edificio */
 #edificio{left:48rem;top:9rem;width:96rem;height:71rem;pointer-events:none}#plano{position:absolute;left:8rem;top:3rem;width:66rem;height:67rem}
 #senal{position:absolute;right:0;top:0;display:flex;align-items:center;gap:1.2rem;font:700 3.8rem/1 BC;color:var(--nivel);transition:color .6s}
 #senal::before{content:"";width:2.6rem;height:2.6rem;background:currentColor;border-radius:50%}[data-nivel="1"] #senal::before{border-radius:0;clip-path:polygon(50% 0,100% 100%,0 100%)}[data-nivel="2"] #senal::before{border-radius:0}
-#regla{position:absolute;right:0;top:9rem;bottom:1rem;width:15rem}
+#regla{position:absolute;right:1.6rem;top:9rem;bottom:1rem;width:15rem}
 #regla::before{content:"";position:absolute;left:0;top:0;bottom:0;width:.4rem;background:#31504a}
-#regla .hueco{position:absolute;left:0;width:2.4rem;background:repeating-linear-gradient(-45deg,var(--nivel) 0 .6rem,transparent .6rem 1.2rem);border:.2rem solid var(--nivel);border-width:.2rem 0}
+#regla .hueco{position:absolute;left:0;width:2.4rem;background:repeating-linear-gradient(-45deg,var(--nivel) 0 .6rem,transparent .6rem 1.2rem);border:.2rem solid var(--nivel);border-width:.2rem 0;border-top-color:var(--plan)}
 #regla p{position:absolute;left:3.6rem;transform:translateY(-50%);white-space:nowrap;line-height:1}#regla small{display:block;font-size:2.6rem;font-weight:600}#regla b{font:700 5.2rem/1 BC;font-variant-numeric:tabular-nums}
-#regla p::before{content:"";position:absolute;left:-3.6rem;top:50%;width:3rem;border-top:.4rem solid}.del-plan{color:var(--plan)}.del-real{color:var(--nivel)}
+.del-plan{color:var(--plan)}.del-real{color:var(--nivel)}
 
 /* Las multas, el rescate y la carta */
-#multas{left:148rem;top:11rem;width:38rem}#multa{white-space:nowrap;color:#5f7a73;transition:color .5s}#multa b{font-size:17rem}#multa small{color:#93aca5}
+#multas{left:148rem;top:11rem;width:38rem}#multa{white-space:nowrap;color:#5f7a73;transition:color .5s}#multa b{font-size:15.4rem}#multa small{color:#93aca5}
 #multas.corre #multa{color:var(--rojo);text-shadow:0 0 5rem rgb(255 68 51/.5)}#multas.corre #multa small{color:#ffb5aa}
 #multas.baja #multa{color:#fff;text-shadow:none}
 #condicion{font-weight:600;font-size:3rem;line-height:1.15;color:#fff;border-left:.5rem solid var(--verde);padding-left:1.4rem;margin:.6rem 0 1.4rem}
@@ -60,9 +62,9 @@ html{font-size:min(.5208333vw,.9259259vh)}
 #cancha{position:absolute;left:27rem;right:6rem;top:0;bottom:1.4rem;touch-action:pan-y;cursor:ew-resize;user-select:none;-webkit-user-select:none}
 #meses{height:4.4rem;position:relative}#meses span{position:absolute;top:.7rem;font-size:2.4rem;color:#a9c0b9;white-space:nowrap;padding-left:.8rem}#meses span::before{content:"";position:absolute;left:0;top:0;height:19rem;border-left:.1rem solid #24423b}
 #filas{position:absolute;inset:4.4rem 0 0;display:grid}.fila{position:relative}.primera:not(:first-child){border-top:.1rem solid #2c4b44}.apagada{opacity:.22!important}
-.fila>*{position:absolute}.b-plan{top:14%;height:30%;border:.2rem solid var(--plan);opacity:.75;background:rgb(207 228 255/.08)}.critica.b-plan{border-width:.4rem;opacity:1}
+.fila>*{position:absolute}.b-plan{top:8%;height:34%;border:.2rem solid var(--plan);opacity:.75;background:rgb(207 228 255/.08)}.critica.b-plan{border-width:.4rem;opacity:1}
 .b-plan.critica::after{content:"";position:absolute;right:-.9rem;top:50%;width:1.5rem;height:1.5rem;background:#fff;transform:translateY(-50%) rotate(45deg)}
-.b-real{top:52%;height:36%;background:var(--c)}.b-cola{top:52%;height:36%;background:repeating-linear-gradient(-45deg,var(--c) 0 .3rem,transparent .3rem 1.1rem);border:.2rem solid var(--c);border-left:0;transition:opacity .6s}
+.b-real{top:50%;height:44%;background:var(--c)}.b-cola{top:50%;height:44%;background:repeating-linear-gradient(-45deg,var(--c) 0 .3rem,transparent .3rem 1.1rem);border:.2rem solid var(--c);border-left:0;transition:opacity .6s}
 .fila [data-e="0"]{--c:var(--verde)}.fila [data-e="1"]{--c:var(--ambar)}.fila [data-e="2"]{--c:var(--rojo)}
 .b-real[data-e="1"]{background-image:repeating-linear-gradient(-45deg,rgb(0 0 0/.4) 0 .3rem,transparent .3rem 1.3rem)}.b-real[data-e="2"]{background-image:repeating-linear-gradient(-45deg,rgb(60 0 0/.6) 0 .7rem,transparent .7rem 1.4rem)}
 .obra3d .b-toque{top:4%;height:92%;min-height:0;padding:0;background:none;border:.2rem solid transparent;cursor:pointer}.obra3d .b-toque:hover{border-color:#6c8f86;background:none}.obra3d .b-toque[aria-pressed=true]{border-color:#fff;box-shadow:0 0 2.4rem rgb(255 255 255/.45)}
@@ -80,14 +82,14 @@ dialog h2{font:700 4.4rem/1.1 BC;margin-bottom:1.6rem}dialog ul{padding-left:1.1
 .obra3d main{position:relative;left:0;top:0;transform:none;width:100%;height:auto;display:grid;grid-template-columns:1fr 1fr;padding-bottom:20px}.obra3d main>*{position:relative;inset:auto}
 .obra3d main>:is(header,#edificio,#frase,#mandos,#claves,#gantt){grid-column:1/-1}.obra3d main>.oculto{position:absolute}
 .obra3d main>header{padding:8px 14px;display:block;width:100%}.marca b{font-size:26px;margin-right:8px}.obra3d button{font-size:16px;min-height:44px;padding:8px 12px}#ver-supuestos{width:100%;margin-top:6px}
-#edificio{width:auto;height:390px;order:1}#plano{left:20px;top:30px;width:calc(100% - 130px);height:350px}#senal{font-size:24px;right:14px;gap:8px}#senal::before{width:16px;height:16px}#regla{right:14px;top:50px;bottom:14px;width:72px}#regla b{font-size:30px}#regla small{font-size:15px}#regla p{left:22px}#regla p::before{left:-22px;width:18px;border-width:3px}#regla .hueco{width:14px}
+#edificio{width:auto;height:390px;order:1}#plano{left:20px;top:30px;width:calc(100% - 130px);height:350px}#senal{font-size:24px;right:14px;gap:8px}#senal::before{width:16px;height:16px}#regla{right:14px;top:50px;bottom:14px;width:72px}#regla b{font-size:30px}#regla small{font-size:15px}#regla p{left:22px}#regla .hueco{width:14px}
 #frase{order:2;width:auto;height:72px;font-size:29px;white-space:normal;padding:0 14px;text-wrap:balance}
-#multas{order:3;width:auto;padding:0 14px 0 8px}#plata{order:3;width:auto;height:290px}#multa b{font-size:64px}.cifra-grande b{font-size:54px}.cifra-grande span{font-size:20px}.cifra-grande small{font-size:16px}
+#multas{order:3;width:auto;padding:0 14px 0 8px}#plata{order:3;width:auto;height:300px}.cifra-grande b,#multa b{font-size:54px}.cifra-grande span{font-size:20px}.cifra-grande small{font-size:16px}
 #caja{left:14px;top:200px}#quien{left:88px;top:6px;font-size:16px}#atraso{font-size:17px}#atraso b{font-size:28px}#condicion{font-size:17px;padding-left:8px;border-width:3px}#rescatar{font-size:25px;min-height:64px;margin-top:14px}#multas.hecho #rescatar{font-size:19px;min-height:46px;margin-top:10px}
 #ver-carta{padding:10px;margin-top:10px;gap:5px}#ver-carta strong{font-size:18px}#hoja{height:24px;background-size:auto}
 #mensaje{order:0;position:absolute!important;left:14px;right:14px;top:250px;width:auto;padding:18px;z-index:2}#mensaje h2{font-size:28px}#mensaje p{font-size:18px;margin:8px 0}#mensaje b{font-size:24px}
 #mandos{order:4;padding:12px 14px 0}#mandos button{flex:1}#claves{order:5;padding:12px 14px;font-size:15px;gap:16px}
-#banco{left:145px;top:54px;font-size:14px}#condicion small,#tarifa{font-size:15px}
+#linea{left:14px;top:276px;font-size:14px}#frase.larga{font-size:23px}#banco{left:145px;top:54px;font-size:14px}#condicion small,#tarifa{font-size:15px}
 #gantt{order:6;height:280px;width:100%}#nombres{left:14px;top:40px;width:88px;font-size:15px;line-height:1.1}#cancha{left:104px;right:16px}#meses{height:40px}#meses span{font-size:15px;top:9px;padding-left:4px}#meses span::before{height:240px}#filas{inset:40px 0 0}#fecha{width:44px;margin-left:-22px}#fecha output{font-size:18px;line-height:30px;padding:0 10px;top:4px}
 .obra3d dialog{padding:20px;font-size:17px;width:calc(100vw - 20px);max-width:none}dialog h2{font-size:25px}.sello-borrador{font-size:19px}#texto-carta{padding:14px}#falla{font-size:20px}}
 @media(prefers-reduced-motion:reduce){.obra3d *,.obra3d *::before{animation:none!important;transition:none!important}}
