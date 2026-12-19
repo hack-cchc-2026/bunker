@@ -103,6 +103,7 @@ async function montar(lienzo) {
 }
 
 function selector(cambiar) {
+  document.head.append(Object.assign(document.createElement('link'), {rel: 'stylesheet', href: `${RUTA}figuras.css`}));
   const caja = document.createElement('div'); caja.id = 'figuras'; caja.setAttribute('role', 'group'); caja.setAttribute('aria-label', 'Figura de Alba');
   FIGURAS.forEach((nombre, i) => {
     const b = document.createElement('button'), n = i + 1; b.type = 'button'; b.title = nombre; b.setAttribute('aria-label', nombre); b.setAttribute('aria-pressed', n === elegida());
@@ -110,7 +111,8 @@ function selector(cambiar) {
     b.onclick = async () => { try { if (!await cambiar(n)) return; } catch (e) { return console.warn('No cargó esa figura', e); } try { localStorage.setItem('alba-figura', n); } catch {} caja.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); };
     caja.append(b);
   });
-  $('#presencia').append(caja);
+  // En el centro de mando va sobre la figura; en otras pantallas, en una fila justo debajo.
+  const marco = $('#presencia'); if (marco) marco.append(caja); else { caja.className = 'fila'; lienzo.after(caja); }
 }
 
 const lienzo = globalThis.document && $('#avatar');

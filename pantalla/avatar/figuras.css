@@ -1,0 +1,6 @@
+/* Selector de figura de Alba. Lo carga avatar.js, así sirve en cualquier pantalla. */
+#figuras{position:absolute;right:20px;top:20px;display:grid;gap:8px}
+#figuras.fila{position:static;display:flex;justify-content:center;margin:8px 0}
+#alba #figuras button{width:44px;height:44px;min-width:0;min-height:0;padding:0;border-radius:50%;border:2px solid #7d968f;background:#10231f center/cover;opacity:.6;transition:opacity .2s,border-color .2s}
+#alba #figuras button:hover,#alba #figuras button:focus-visible{opacity:1}
+#alba #figuras button[aria-pressed=true]{opacity:1;border-color:#00a383}
