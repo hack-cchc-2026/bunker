@@ -211,6 +211,7 @@ class Voz(UnOrigen):
         self.assertNotRegex(dicho(), r"undefined|\[object|TypeError|NotAllowed|Failed to fetch|WebSocket|\b50\d\b")
         self.assertEqual(self.errores, [], "Nada queda como error sin atender")
         expect(pg.locator("#alba-texto")).to_be_editable()
+        expect(pg.locator("#alba-texto")).to_be_visible()
         return dicho()
 
     def test_sin_permiso_de_microfono_lo_dice(self):

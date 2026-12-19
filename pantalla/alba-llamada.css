@@ -12,5 +12,6 @@
 .llamada-texto li{padding:9px 12px;border-radius:12px;overflow-wrap:anywhere}.llamada-texto b{display:block;font-size:13px;font-weight:600;opacity:.85}
 .llamada-texto .alba{background:#15315a;color:#fff;margin-right:14px}.llamada-texto .tu{background:#e8f2ff;color:#0b1f3a;margin-left:14px}
 /* Mientras conversa hay una sola Alba: se guardan los otros botones de voz, y escribir sigue disponible */
+.en-llamada #alba-form{display:grid;gap:8px}
 .en-llamada :is(#alba-inicio,#alba-vivo,#alba-mic,#alba-callar,#alba-voz){display:none!important}
 @media(prefers-reduced-motion:reduce){.llamada-luz{animation:none!important}}

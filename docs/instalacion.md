@@ -69,7 +69,7 @@ Abre **http://127.0.0.1:19006/mando.html**. Es el centro de mando: a la izquierd
 2. Abre «Prefiero escribir los días», deja 75 y aprieta «Ver qué pasa». Con un modelo conectado también puedes usar el correo de ejemplo.
 3. Bunker responde: falta caja desde enero de 2027 y en marzo faltan **$315 millones**. Recomienda un calendario a 45 días.
 4. Escribe un nombre y aprueba. Queda un mensaje listo. Nada se envía y la caja no cambia.
-5. Escribe tu nombre otra vez y aprieta «Aceptaron». Recién ahí cambia la proyección: la caja no baja de $190 millones.
+5. Escribe tu nombre otra vez y aprieta «Aceptaron». Recién ahí cambia la proyección: en la cuenta mensual, el peor mes queda en $190 millones. [Qué significa](cifras.md#el-límite-de-los-45-días).
 
 **Alba funciona sin claves.** Sin un servicio de voz usa la del navegador y, si no hay, muestra subtítulos. Sin 3D, muestra una esfera. También puedes escribirle en vez de hablar. Para darle otra voz, mira [alba/](../alba/README.md#voz).
 
@@ -104,6 +104,7 @@ Abre http://127.0.0.1:19006/cargar.html, baja la plantilla, llénala y súbela. 
 - Montos en millones de pesos. Si en un mes no hay plata, escribe 0: una celda vacía se toma como un dato que falta.
 - Siempre crea una obra nueva. Si ya existe una con ese nombre y rol, la rechaza.
 - Para que Bunker compare también la caja de un contratista, carga otra planilla con el mismo nombre de obra y rol `contratista`.
+- La planilla no trae los estados de pago. Para que Bunker lea correos y detecte atrasos en esa obra, anota cada uno por la API: `POST /proyectos/{id}/cobros`, en http://127.0.0.1:19007/docs. Sin eso, igual puedes escribir los días en la pantalla.
 
 Sin pantalla: `cd api && python planilla.py` muestra los comandos.
 
@@ -165,14 +166,37 @@ Es para usar las consultas directas, sin pantalla. Con `BUNKER_LOGIN=1` no rige.
 
 Los permisos se explican en [api/README.md](../api/README.md#permisos). Define `BUNKER_LLAVES` igual en las terminales 1 y 2. **La pantalla no envía la llave:** si las activas, deja de funcionar. Para usar la pantalla con personas identificadas, entra con correo y clave.
 
+## Opcional: probar lo que todavía no está conectado
+Estas piezas no aparecen en la pantalla ni cambian la demo. Córrelas en una terminal, desde la carpeta `bunker`, con `source .venv/bin/activate`. Los datos de ejemplo son inventados; los de economía son reales.
+
+**El cobrador** sigue una promesa de pago. Guarda en su propio esquema, así que usa una base aparte:
+```bash
+createdb bunker_cobrador
+(cd agentes && BUNKER_DB="dbname=bunker_cobrador" python cobrador.py ejemplos/cartola --ejemplo --ensayo-desde 2027-01-28)
+```
+Avisa que un cliente prometió pagar ese día y faltan $22 millones, y recomienda una salida. No envía nada.
+
+**La proyección económica** lee el Banco Central, así que necesita internet. No guarda nada:
+```bash
+(cd riesgo && python proyeccion.py)
+```
+
+**El lector de contratos** necesita `tesseract` con español, `poppler-utils` y [el modelo conectado](#opcional-conectar-la-inteligencia-artificial). En Debian y Ubuntu: `sudo apt install tesseract-ocr tesseract-ocr-spa poppler-utils`.
+```bash
+(cd agentes && python contrato.py ejemplos/contrato-ejemplo.pdf)
+```
+El contrato de ejemplo dice dos plazos distintos a propósito: debe pedir que una persona lo revise.
+
+Límites de cada una: [agentes/](../agentes/README.md) y [datos económicos](fuentes-macro.md). El gestor de riesgo tiene [su propia guía](gestor-de-riesgo.md).
+
 ## Correr las pruebas
 Usa una base aparte, porque las pruebas escriben en ella. Si falta `BUNKER_DB` o está vacía, las pruebas que requieren Postgres se omiten (`skipped`). Si ya está definida, verifica que apunte a la base de pruebas antes de correrlas.
 ```bash
 createdb bunker_pruebas
 export BUNKER_DB="dbname=bunker_pruebas"
-for carpeta in api motor agentes modelo riesgo alba; do (cd $carpeta && python -m unittest); done
+for carpeta in api motor agentes modelo riesgo alba scripts casos; do (cd $carpeta && python -m unittest); done
 ```
-Cada carpeta termina en `OK`. No llaman a la inteligencia artificial.
+Cada carpeta termina en `OK`. No llaman a la inteligencia artificial. Sin `tesseract` y `poppler-utils`, la lectura del contrato escaneado se salta (`skipped`).
 
 **El guion completo de la demo, con cada cifra**, se prueba aparte, desde la carpeta `bunker`. Levanta su propia base y sus servicios, y los borra al terminar:
 ```bash

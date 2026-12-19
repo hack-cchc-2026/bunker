@@ -5,7 +5,7 @@ import * as G from './alba-guion.js';
 import {API, AGENTES, OBRA, sesion, pedir as leer} from './sesion.js';
 
 const $ = s => document.querySelector(s);
-let activa = false, visto = null, escuchando = null, turno = 0, enVivo = false, ultima = null, calculando = false;
+let activa = false, visto = null, escuchando = null, turno = 0, enVivo = false, ultima = null, calculando = false, pregunteDias = false, pregunta = 0;
 
 export async function caso() {
   const id = encodeURIComponent(OBRA);
@@ -54,7 +54,13 @@ async function decir(t) {
   if (n === turno) { $('#alba').dataset.estado = 'lista'; enfocar(null); }
 }
 
-async function calcular(dias, c) {
+async function calcular(dias, c, n) {
+  if ($('#consejo').inert) {   // hay un cálculo en curso y la pantalla ignoraría este: se espera, y vale lo último que preguntó
+    decir(G.FRASES.calculando);
+    while ($('#consejo').inert) { await new Promise(r => setTimeout(r, 100)); if (n !== pregunta) return; }
+    c = await caso(); if (n !== pregunta) return;
+    visto = c.clave;
+  }
   if (c.p?.seguimiento === 'espera_respuesta' && !$('#evento')) return decir(G.FRASES.esperaRespuesta);
   if (c.p?.seguimiento === 'espera_decision' && c.p.evento.dias_pago === dias) return decir(G.estado(c.obra, c.p, c.quien));
   if (firmando()) return decir(G.FRASES.firmando);
@@ -69,15 +75,21 @@ async function calcular(dias, c) {
 
 async function atender(texto) {
   texto = texto.trim(); if (!texto) return;
+  const n = ++pregunta;   // si pregunta otra cosa antes de la respuesta, la anterior ya no se dice
   activar(); voz.callar(); $('#alba-oido').textContent = `«${texto}»`; $('#alba').dataset.estado = 'piensa';
   try {
-    const orden = G.entender(texto) ?? await preguntarModelo(texto);
+    // Si Alba acaba de preguntar a cuántos días, «a 75» basta como respuesta.
+    const dicho = G.entender(texto), respuesta = pregunteDias && !dicho && G.diasEn(texto); pregunteDias = dicho?.accion === 'dudar';
+    const orden = dicho ?? (respuesta ? {accion: 'atraso', dias: respuesta} : await preguntarModelo(texto));
+    if (n !== pregunta) return;
     if (orden?.accion === 'callar') { $('#alba').dataset.estado = 'lista'; return enfocar(null); }
     if (!orden) return decir(G.FRASES.noEntendi);
-    const c = await caso(), {accion, dias} = orden; visto = c.clave;
+    const c = await caso(), {accion, dias} = orden; if (n !== pregunta) return;
+    visto = c.clave;
     if (accion === 'ayuda') return decir(G.FRASES.ayuda);
     if (accion === 'estado') return decir(G.estado(c.obra, c.p, c.quien));
-    if (accion === 'atraso') return calcular(dias, c);
+    if (accion === 'dudar') return decir(G.FRASES.dudar(orden.plazos));   // dos plazos en la frase: pregunta, no adivina
+    if (accion === 'atraso') return await calcular(dias, c, n);
     if (!c.p) return decir(G.FRASES.sinCaso);
     if (accion === 'decidir') return decir(sesion ? G.FRASES.decidir.replace('Escribe tu nombre y usa el botón', 'Usa el botón: queda a tu nombre') : G.FRASES.decidir);
     if (accion === 'comparar') return decir(G.comparar(c.p));
@@ -86,7 +98,7 @@ async function atender(texto) {
     const id = accion === 'recomendada' ? c.p.recomendada : accion;
     if (id && firmando() && $('input[name=opcion]:checked')?.value !== id) return decir(G.FRASES.firmando);
     return decir(id ? G.opcion(c.p, id) : G.estado(c.obra, c.p, c.quien));
-  } catch (e) { console.warn(e); decir('No pude leer los datos de la obra. Revisa la conexión.'); }
+  } catch (e) { console.warn(e); if (n === pregunta) decir('No pude leer los datos de la obra. Revisa la conexión.'); }
 }
 // Solo si las reglas no bastan. El modelo elige una acción de la lista; no escribe lo que Alba dice.
 async function preguntarModelo(texto) {
@@ -121,7 +133,7 @@ function activar() {
 }
 $('#alba-partir').onclick = () => { if (activar()) atenderEstado(); };
 const atenderEstado = async () => { try { const c = await caso(); visto = c.clave; decir('Hola, soy Alba, tu analista financiera. ' + G.estado(c.obra, c.p, c.quien)); } catch { decir('No pude leer los datos de la obra.'); } };
-$('#alba-callar').onclick = () => { if (enVivo) pararVivo(); turno++; voz.callar(); escuchando?.abort(); $('#alba').dataset.estado = 'lista'; enfocar(null); };
+$('#alba-callar').onclick = () => { if (enVivo) pararVivo(); turno++; pregunta++; voz.callar(); escuchando?.abort(); $('#alba').dataset.estado = 'lista'; enfocar(null); };
 addEventListener('pagehide', () => $('#alba-callar').onclick()); // la voz del navegador sigue hablando si no se corta
 $('#alba-form').onsubmit = ev => { ev.preventDefault(); const c = $('#alba-texto'); atender(c.value); c.value = ''; };
 
@@ -163,7 +175,7 @@ function seguirOyendo() {
 }
 function oido(texto, final) {
   const habla = $('#alba').dataset.estado === 'habla' || Date.now() - callada < 700;
-  if (habla && !/alba.*(para|calla|silencio|basta)/i.test(texto)) return;   // no se escucha a sí misma
+  if (habla && !/(alba|alma|alva|al va).*(para|calla|silencio|basta)/i.test(texto)) return;   // no se escucha a sí misma
   $('#alba-dicho').textContent = texto.trim().slice(-150); $('#alba-resto').textContent = ''; aviso('Te sigo. Di «Alba» para preguntarle.');
   const pregunta = G.paraAlba(texto);
   if (pregunta) { if (final) { ultima = null; atender(pregunta).then(() => { if (enVivo) $('#alba').dataset.estado = 'escucha'; }); } return; }

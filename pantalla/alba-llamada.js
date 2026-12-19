@@ -54,7 +54,8 @@ export function iniciar({elemento, obra = OBRA, mostrar = alba.senalar}) {
     poner('conectando');
     // Lo que llegue de una conversación ya cortada se descarta.
     const vigente = f => (...a) => { if (n === turno) return f(...a); };
-    const falla = texto => { soltar(); poner('error'); avisar(texto); };
+    // El aviso manda a seguir por texto: el campo para escribir tiene que quedar a la vista.
+    const falla = texto => { soltar(); poner('error'); avisar(texto); $('#alba')?.classList.add('activa'); };
     try {
       if (!porEscrito && !navigator.mediaDevices?.getUserMedia) {
         avisar('El micrófono necesita HTTPS o abrir la página como localhost. Mientras, conversemos por escrito.');
