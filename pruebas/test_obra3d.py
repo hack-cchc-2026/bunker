@@ -2,6 +2,7 @@
 
 Solo necesita la carpeta pantalla/: se sirve con las mismas reglas de seguridad que la puerta. Con BUNKER_CAPTURAS=<carpeta> guarda las fotos.
 """
+import itertools
 import json
 import os
 import re
@@ -50,10 +51,17 @@ class Archivos(unittest.TestCase):
             self.assertNotRegex(codigo, rf"(?<![\d.]){re.escape(str(n))}(?!\d)")
 
     def test_no_pide_nada_a_internet_y_trae_su_licencia(self):
-        for nombre in ("obra3d.html", "obra3d.css", "obra3d.js", "obra3d-pedido.js", "obra3d-escena.js"):
+        for nombre in ("obra3d.html", "obra3d.css", "obra3d.js", "obra3d-pedido.js", "obra3d-escena.js", "obra3d-obras.js"):
             texto = (RAIZ / "pantalla" / nombre).read_text(encoding="utf-8").replace("http://www.w3.org/2000/svg", "")
             self.assertNotRegex(texto, r"https?://|innerHTML|\beval\b", nombre)
         self.assertIn("MIT", (RAIZ / "pantalla/obra3d/LICENSE").read_text(encoding="utf-8"))
+
+OTRAS = {  # nombre, quién paga y sus partidas
+    "puente": ("Puente de acceso a un loteo", "Inmobiliaria", ["Fundaciones", "Pilas", "Vigas", "Tablero", "Terminaciones"]),
+    "hospital": ("Hospital privado", "Clínica privada", ["Fundaciones", "Estructura", "Redes clínicas", "Terminaciones", "Equipamiento"]),
+    "colegio": ("Colegio particular", "Colegio particular", ["Fundaciones", "Estructura", "Techumbre", "Terminaciones", "Patio"]),
+    "galpon": ("Galpón industrial", "Empresa industrial", ["Fundaciones", "Marcos", "Techo", "Cierres", "Terminaciones"]),
+}
 
 
 @unittest.skipUnless(sync_playwright and CHROME, "Falta playwright o Chrome para probar la pantalla")
@@ -357,7 +365,8 @@ class Obra(unittest.TestCase):
 
     def test_los_ejemplos_se_abren_con_un_clic_o_con_el_teclado(self):
         esperado = (("Edificio de 20 pisos a 90 días", "edificio-20", "90", ""), ("Condominio de 40 casas", "casas-36", "75", "Te muestro 36 casas, lo más parecido que tengo calculado."),
-                    ("Un hospital", "seis-pisos", "75", "No tengo un modelo de hospital. Te muestro un edificio de 6 pisos"), ("Un puente", "edificio-10", "75", "No simulo puentes. El problema del pago tardío"))
+                    ("Simula un hospital a 60 días", "hospital", "60", ""), ("Simula un puente, me pagan a 90 días", "puente", "90", ""),
+                    ("Un colegio a 90 días", "colegio", "90", ""), ("Simula un galpón a 90 días", "galpon", "90", ""))
         for i, (frase, obra, dias, dice) in enumerate(esperado):
             for ancho, alto in ((1366, 768), (390, 844)):
                 with self.subTest(frase=frase, ancho=ancho):
@@ -393,6 +402,13 @@ class Obra(unittest.TestCase):
                 self.assertNotRegex(self.pg.evaluate("document.body.innerText"), r"\b0 días|\b1 días")
                 self.pg.close()
 
+    def test_un_financiamiento_bajo_un_millon_no_dice_cero(self):
+        for obra in ("hospital", "colegio"):
+            self.abrir(f"?proyecto={obra}&dias=60&momento=rescate", 390, 844)
+            self.assertRegex(self.texto(".con em"), r"^menos de 1 de financiamiento y \d+ de multas$")
+            self.assertEqual(self.revisar(390), ([], []))
+            self.pg.close()
+
     def test_describir_la_obra(self):
         for frase, obra, dias, dice in (("edificio de 9 pisos, me pagan a tres meses", "Edificio de 10 pisos", "90", "Te muestro 10 pisos, lo más parecido que tengo calculado."),
                                         ("treinta y seis casas", "Conjunto de 36 casas", "75", "Sin plazo de pago, uso 75 días."), ("edificio de 4 pisos a 60 días", "Edificio de 4 pisos", "60", "")):
@@ -413,7 +429,7 @@ class Obra(unittest.TestCase):
         with self.pg.expect_navigation():
             self.pg.click("#describir button[type=submit]")
         self.pg.wait_for_selector("body[data-listo]", timeout=60000)
-        self.assertIn("No tengo un modelo de hospital. Te muestro un edificio de 6 pisos", self.texto("#respuesta"))
+        self.assertEqual((self.pg.evaluate("document.querySelector('#proyecto').value"), self.texto("#respuesta")), ("hospital", "Es un ejemplo inventado: un hospital privado. Sin plazo de pago, uso 75 días."))
         self.pg.close()
         self.abrir("?describe=hola&momento=sin-actuar")
         self.assertEqual(self.pg.evaluate("document.querySelector('#proyecto').value"), "edificio-10")
@@ -451,6 +467,44 @@ class Obra(unittest.TestCase):
         self.assertEqual(self.fallas, [])
         self.abrir("?proyecto=t3&momento=sin-actuar", listo="3d")
         self.assertNotIn("techo", {k for k, n in self.pg.evaluate("window.obra3d.escena().piezas()").items() if n})
+
+    def test_cada_obra_propia_se_ve_entera_con_sus_partidas_y_supuestos(self):
+        """Forma, partidas, quién paga, supuestos y nada encima de nada, en los tres tamaños y en tres momentos."""
+        for clave, (nombre, paga, partidas) in OTRAS.items():
+            datos = json.loads((RAIZ / f"pantalla/obra3d-datos-grilla-{clave}.json").read_text(encoding="utf-8"))["75"]
+            for ancho, alto in ((1920, 1080), (1366, 768), (390, 844)):
+                for momento in ("segundo=2", "momento=sin-actuar", "momento=rescate&segundo=5", "momento=rescate"):
+                    with self.subTest(clave=clave, ancho=ancho, momento=momento):
+                        self.abrir(f"?proyecto={clave}&dias=75&{momento}", ancho, alto, "3d", reduced_motion="reduce" if momento == "momento=sin-actuar" else "no-preference")
+                        self.asentar()
+                        self.assertEqual(self.pg.evaluate("document.querySelector('#proyecto').selectedOptions[0].text"), nombre)
+                        self.assertTrue(self.texto("#quien").startswith(paga))
+                        self.assertEqual(self.pg.locator("#nombres span").all_inner_texts(), [*partidas, "Ruta crítica"])
+                        self.assertEqual(self.revisar(ancho), ([], []))
+                        cajas = {s: b for s in ("#proyecto", "#plazo", "#frase-obra", "#ejemplos summary", "#ver-supuestos", "#sin-alba", "#quien", "#senal", "#avance", "#atraso", "#cuentas", "#letra", "#condicion", "#rescatar", "#mensaje", "#ver-carta",
+                                                        "#resumen", "#linea", "#caja", "#mandos", "#claves", "#gantt")  # la frase la mira revisar, por sus letras
+                                  if self.pg.locator(s).is_visible() and (b := self.pg.locator(s).bounding_box())}
+                        for (s, a), (z, b) in itertools.combinations(cajas.items(), 2):
+                            self.assertFalse(a["x"] + 1 < b["x"] + b["width"] and b["x"] + 1 < a["x"] + a["width"] and a["y"] + 1 < b["y"] + b["height"] and b["y"] + 1 < a["y"] + a["height"], (s, z))
+                        b, lado = self.pg.evaluate("window.obra3d.escena().bordes()"), cajas["#senal"]["x"] if ancho > 900 else ancho
+                        self.assertGreater(b["izquierda"], 0)
+                        self.assertLessEqual(b["derecha"], lado)
+                        self.assertLess(b["abajo"], self.pg.locator("#frase").bounding_box()["y"])
+                        self.assertEqual(self.pg.evaluate("window.obra3d.escena().colores()"), self.pg.evaluate("window.obra3d.vista().nivel"))
+                        self.assertLess(self.pg.evaluate("window.obra3d.escena().info.render.calls"), 60)
+                        self.assertEqual(self.fallas, [])
+                        self.foto(f"{clave}-{momento.replace('momento=', '').replace('&segundo=', '-').replace('=', '-')}-{ancho}")
+                        if momento == "momento=rescate":
+                            self.pg.click("#ver-supuestos")
+                            leidos = self.pg.evaluate("[...document.querySelectorAll('#ficha div')].map(d => [...d.children].map(x => x.textContent))")
+                            self.assertEqual(leidos, datos["ficha"]["datos"])
+                            self.assertEqual(self.pg.locator("#reparto dt").all_inner_texts(), [n for n, _ in datos["ficha"]["reparto"]])
+                            self.assertIn("supuestos inventados", self.texto(".aviso-inventado"))
+                            d = self.pg.locator("#supuestos").bounding_box()
+                            self.assertTrue(d["x"] >= 0 and d["x"] + d["width"] <= ancho and d["y"] >= 0 and d["y"] + d["height"] <= alto)
+                            self.assertFalse(self.pg.evaluate("(d => d.scrollWidth > d.clientWidth)(document.querySelector('#supuestos'))"))
+                            self.foto(f"{clave}-supuestos-{ancho}")
+                        self.pg.close()
 
     def test_la_apertura_para_donde_mas_se_separan_el_plan_y_lo_real(self):
         self.abrir("?momento=sin-actuar")

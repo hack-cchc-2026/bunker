@@ -214,8 +214,8 @@ class Escenario:
 en_dias = lambda n: f"{n} día" if n == 1 else f"{n} días"
 
 
-def carta(dias, entrega_plan, hoy, avisado, nombre):
-    return {"para": "[Nombre y cargo], inmobiliaria del Edificio T3".replace("Edificio T3", nombre), "asunto": f"{nombre}: solicitud de aumento de plazo de {en_dias(dias)}",
+def carta(dias, entrega_plan, hoy, avisado, nombre, para=None):
+    return {"para": f"[Nombre y cargo], {para or f'inmobiliaria del {nombre}'}", "asunto": f"{nombre}: solicitud de aumento de plazo de {en_dias(dias)}",
             "texto": f"""[Ciudad], {hablada(hoy)}
 
 Estimados:
@@ -231,6 +231,24 @@ Adjuntaremos el programa actualizado. Agradecemos una respuesta por escrito ante
 Saluda atentamente,
 [Nombre y cargo]
 [Constructora]"""}
+
+
+GASTOS = {"p_hormigon": "Hormigón", "p_acero": "Acero", "p_terminaciones": "Terminaciones", "p_mano_obra": "Mano de obra", "p_subcontratos": "Subcontratos", "p_electrico": "Electricidad"}
+
+
+def ficha(otro, valor, entrega, meses, pago, tareas):
+    """«Supuestos de esta simulación»: lo que entró al cálculo, en palabras. Sale de los mismos valores, para que no se contradigan."""
+    numero = lambda n: f"{round(n, 2):g}".replace(".", ",")
+    uf_dia, tope = valor["contrato_uf"] * valor["multa"] / 100, valor["contrato_uf"] * valor["tope_multa"] / 100
+    partidas = (otro or {}).get("partidas")
+    reparto = [(p["nombre"], p["pct"]) for p in partidas.values()] if partidas else [(n, valor[k]) for k, n in GASTOS.items()]
+    reparto += [("Gastos generales", valor["p_generales"])]
+    reparto += [("Margen previsto", 100 - sum(x for _, x in reparto))]
+    largo = otro["tamano"] if partidas else f"{otro['pisos']} casas, en {len({t['pisos'][0] for t in tareas.values()})} etapas" if otro and otro["tipo"] == "casas" else f"{otro['pisos'] if otro else PISOS} pisos"
+    return {"datos": [["Tamaño", largo], ["Plazo de obra", f"{meses} meses, hasta el {hablada(entrega)}"], ["Presupuesto", f"{miles(valor['contrato_uf'])} UF sin IVA"],
+                      ["Caja inicial", f"{miles(valor['caja_constructora_uf'])} UF"], ["Pago pactado", f"A {pago['dias_pactados']} días"], ["Pago avisado", f"A {pago['dias_avisados']} días"],
+                      ["Multa por atraso", f"{numero(uf_dia)} UF por día, con tope de {miles(tope)} UF"]],
+            "reparto": [[n, round(x, 2)] for n, x in reparto]}
 
 
 def caso(avisado=DIAS_AVISADOS, proyecto=None):
@@ -333,7 +351,7 @@ def simular(avisado=DIAS_AVISADOS, proyecto=None):
                 "caja_falta_clp": faltaria(k, d), "pago": "atrasado" if d >= hoy else "al_dia", "flujo": entra(k, d),
                 **({"linea_disponible_clp": disponible(d)} if k == "rescate" else {})}
 
-    cortes = {dia(inicio, n) for n in range(0, (fin - inicio).days + 1, 14 if otro and otro.get("escala") else 7)} | {dia(hoy, -1), hoy, dia(plata, -1), plata, entrega, fin} | {e.entrega for e in casos.values()}
+    cortes = {dia(inicio, n) for n in range(0, (fin - inicio).days + 1, 14 if otro and (otro.get("escala") or otro.get("partidas")) else 7)} | {dia(hoy, -1), hoy, dia(plata, -1), plata, entrega, fin} | {e.entrega for e in casos.values()}
     for m in range(1, 60):  # el motor cierra por mes: ahí la cifra es exacta. El flujo cambia el día 1
         cortes |= {d for d in (motor.fecha_de(p, m), fin_de_mes(p, m)) if d <= fin}
     dias = [{"fecha": d.isoformat(), "plan": {t["id"]: round(interpolar(curva(t, hoy), (d - hoy).days), 4) for t in tareas.values()},
@@ -365,7 +383,8 @@ def simular(avisado=DIAS_AVISADOS, proyecto=None):
                     "mensaje": f"La obra retoma su ritmo. Nueva entrega: {hablada(casos['rescate'].entrega)}.",
                     "costo_clp": mejor["costo_clp"], "multa_sin_uf": multa(propio + pide), "multa_con_uf": multa(propio),
                     "condicion": f"Solo si aceptan {en_dias(pide)} más, la multa baja de {miles(multa(propio + pide))} a {miles(multa(propio))} UF. Aún no responde." if pide_plazo else "No hace falta pedir más plazo."},
-        "carta": carta(pide, entrega, hoy, avisado, nombre) if pide_plazo else None,
+        "carta": carta(pide, entrega, hoy, avisado, nombre, otro and otro.get("mandante", {}).get("para")) if pide_plazo else None,
+        "ficha": ficha(otro, valor, entrega, mes_de(entrega), datos["pago"], tareas),
         "supuestos": [
             "Todo es inventado: la obra, el programa y las cifras.",
             f"Unos {cuanto} de atraso, con una regla simple: se avanza lo que se puede pagar.",
@@ -397,6 +416,11 @@ def simular(avisado=DIAS_AVISADOS, proyecto=None):
     salida["supuestos"] = [x for x in salida["supuestos"] if not x.startswith(fuera)] + [
         f"El contrato, el presupuesto, el programa, la caja y la línea de este proyecto son propios. La caja parte con {miles(valor['caja_constructora_uf'])} UF y el contrato es de {miles(precio)} UF.",
         "La plata de cada mes sale del mismo modelo del Edificio T3 y las salidas, del agente de financiamiento."]
+    if partidas := otro.get("partidas"):
+        dueno = otro["mandante"]
+        salida |= {"partidas": {k: p["nombre"] for k, p in partidas.items()}, "parte": otro["parte"], "mandante": dueno["nombre"]}
+        salida["supuestos"] = [x.replace("la inmobiliaria", dueno["texto"]) for x in salida["supuestos"]]
+        salida["supuestos"].insert(1, f"Es una obra privada: paga {dueno['texto']}. Cada partida se gasta pareja entre el inicio y el término de sus tareas.")
     if otro.get("escala"):
         base = proyectos_3d.PROYECTOS[otro["escala"]]
         salida["supuestos"].append(f"Es una escala de «{base['nombre']}»: contrato, caja inicial y línea crecen en proporción al tamaño, el presupuesto en % es el mismo y la obra dura {otro['meses']} meses.")
@@ -425,6 +449,6 @@ if __name__ == "__main__":
         for proyecto in proyectos_3d.PROYECTOS:
             archivo(plazo, proyecto).write_text(texto(simular(plazo, proyecto)), encoding="utf-8")
         print(f"Listo: pago a {plazo} días")
-    for clave in proyectos_3d.CLAVES:
+    for clave in (*proyectos_3d.CLAVES, *proyectos_3d.OTRAS):
         archivo_grilla(clave).write_text(grilla(clave), encoding="utf-8")
-    print(f"Listo: {len(proyectos_3d.CLAVES)} obras de la grilla")
+    print(f"Listo: {len(proyectos_3d.CLAVES)} obras de la grilla y {len(proyectos_3d.OTRAS)} con partidas propias")

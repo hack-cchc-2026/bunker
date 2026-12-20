@@ -1,10 +1,11 @@
 """Pedir una simulación en 3D desde la conversación, sin robarle preguntas a lo que Alba ya contesta."""
+import json
 import re
 import time
 import unittest
 from pathlib import Path
 
-from app import relato, simular
+from app import propias, relato, simular
 from app.conversar import Asistente
 
 from . import test_frases
@@ -17,9 +18,11 @@ simula un edificio de 10 pisos con factoring|simula la construcción de una torr
 ¿qué tal un condominio de 18 casas?|quiero construir un edificio de 8 pisos|simula un edificio en La Florida, me pagan a 60 días|muéstrame dos torres de 12 pisos|simula un edificio frente a un hospital
 quiero un edificio de 10 pisos|¿qué pasa si construyo un edificio de 12 pisos?|¿qué pasaría con un conjunto de 30 casas si me pagan a 90 días?|edificio de 10 pisos|¿qué pasa si me pagan a 90 días en un edificio de 10 pisos?
 ¿cuánto me faltaría con un edificio de 10 pisos?|simula una casa con piscina|¿puedes mostrarme una casa de dos pisos?|¿y si tuviera 20 pisos?|oye, muéstrame cómo sería un condominio de 20 casas""".replace("\n", "|").split("|")
-PARECIDAS = """¿Y si fuera un hospital?|simula un hospital|muéstrame un puente en 3D|un colegio en 3D|simula un galpón|quiero probar con un colegio|¿se puede con un hotel?|¿y si fuera un mall?|muéstrame una carretera|simula un iglú|simula un estadio para 40.000 personas
+PARECIDAS = """¿se puede con un hotel?|¿y si fuera un mall?|muéstrame una carretera|simula un iglú|simula un estadio para 40.000 personas
 simula una planta solar|¿cómo sería un jardín infantil?|un observatorio en 3D|simula un centro comercial de 3 pisos|¿puedes simular un aeropuerto?|simula una piscina
-¿y si mi obra fuera un hotel de 8 pisos?|y para un colegio?|¿y con un puente?|un hospital|simula una línea de metro|simula el hospital de Temuco|¿me puedes simular una obra vial?|simula una bodega para un banco""".replace("\n", "|").split("|")
+¿y si mi obra fuera un hotel de 8 pisos?|simula una línea de metro|¿me puedes simular una obra vial?|simula una bodega para un banco""".replace("\n", "|").split("|")
+COMPARTIDAS = json.loads((Path(__file__).resolve().parents[3] / "pruebas" / "frases-obras.json").read_text(encoding="utf-8"))  # las mismas que prueba el 3D
+PROPIAS = "¿Y si fuera un hospital?|simula un hospital|un colegio en 3D|simula un galpón|quiero probar con un colegio|y para un colegio?|un hospital|simula una clínica a 60 días|¿y si fuera una escuela?".split("|")
 EJEMPLOS = "¿cómo va el edificio de seis pisos?|¿cómo van las 24 casas?|¿Cómo está el conjunto de 24 casas?|muéstrame las 24 casas en 3D|muéstrame el edificio de seis pisos|¿qué pasa con el edificio de 10 pisos?".split("|")
 NO_PIDEN = """¿cómo va el Edificio Norte?|muéstrame el Edificio Norte|muéstrame el edificio norte en 3D|¿cuánto falta en los pisos 9 al 14?|¿y si me pagan a 90 días?|¿y a 60 días?|simula factoring al 2 %|simula que me pagan a 60 días|simula el banco al 2 %
 simula factoring al 2 % en un edificio de 10 pisos|muéstrame el contrato|muéstrame el contrato del edificio de 10 pisos|muéstrame cuánto falta en el edificio de 10 pisos|muéstrame los borradores|muéstrame el Edificio T3 en 3D|muéstrame el T3
@@ -54,6 +57,24 @@ class Simular(unittest.TestCase):
                     self.assertEqual(a.paso, {"como": "reglas", "tema": "simulacion"})
                     self.assertEqual(relato.de_respuesta(a.paso, m, [], 0)[-1]["datos"]["tarjeta"], "simulacion")
 
+    def test_abre_el_ejemplo_propio_solo_si_lo_piden(self):
+        for x in (*COMPARTIDAS, *({"frase": f, "alba": "propia"} for f in PROPIAS)):
+            with self.subTest(x["frase"]):
+                r = simular.pedido(x["frase"])
+                if x["alba"] is None:
+                    self.assertIsNone(r)
+                    continue
+                c = propias.cual(x["frase"])
+                dice = {"abre": simular.AVISA, "parecido": f"{simular.AVISA} {simular.PARECIDO}"}.get(x["alba"])
+                if x["alba"] == "propia":
+                    dice = f"{simular.AVISA} {simular.PROPIA[c['obra']]}" + (simular.PARECIDA if x.get("clase") else "") + (f" Dejé fuera {x['fuera']}." if "fuera" in x else "")
+                elif x["alba"] == "ese":
+                    dice = propias.no_simulo(c)
+                    self.assertRegex(dice, r"^No simulo es[ea] \w+\. Te muestro un ejemplo inventado: un ")
+                self.assertNotRegex(dice, r"\d")
+                self.assertEqual(r, (dice, {"tipo": "simulacion", "datos": {"frase": x["frase"]}}))
+                self.assertEqual(x["alba"] == "propia", "El ejemplo es" in r[0])
+
     def test_no_le_quita_preguntas_a_lo_de_siempre(self):
         doc = (Path(__file__).resolve().parents[3] / "docs" / "preguntas-gerente.md").read_text(encoding="utf-8")
         ensayo = re.findall(r"¿[^?\n]+\?", doc)
@@ -78,11 +99,22 @@ class Simular(unittest.TestCase):
         self.assertEqual(self.frase(), "simula un edificio de 12 pisos si me pagan a 60 días")
 
     def test_una_frase_rara_no_demora(self):
-        for parte in ("un ", "muestrame un ", "y un casa ", "de un nuevo ", "en 3d ", "y a 60 dias ", "treinta y un "):
+        for parte in ("un ", "muestrame un ", "y un casa ", "un puente de ", "me pagan a un puente con ", "a 90 dias de un hospital ", "y mil ","de un nuevo ", "en 3d ", "y a 60 dias ", "treinta y un "):
             for antes in (None, "simula 24 casas"):
                 inicio = time.monotonic()
                 simular.pedido("simula " + parte * 80 + "zzz", antes)
                 self.assertLess(time.monotonic() - inicio, 1, parte)
+
+    def test_una_frase_larga_no_congela_a_alba(self):
+        partes = json.loads((Path(__file__).resolve().parents[3] / "pruebas" / "frases-largas.json").read_text(encoding="utf-8"))  # las mismas que prueba el 3D
+        for parte in partes:
+            for inicio in ("", "simula "):
+                for fin in ("", " xx un puente"):
+                    frase = inicio + (parte * 80)[:simular.LARGO - len(inicio) - len(fin)] + fin
+                    for antes in (None, "simula 24 casas"):
+                        antes_de = time.perf_counter()
+                        simular.pedido(frase, antes)
+                        self.assertLess(time.perf_counter() - antes_de, .2, frase)
 
     def test_si_pregunta_por_su_obra_se_acabo_la_simulacion(self):
         for frases in (("¿cómo va el T3?",), ("¿y a 60 días en mi obra?",), ("¿y en el Edificio Norte?",), ("¿Factoring o caja propia?",), ("¿Factoring o caja propia?", "¿y a 60 días?"), ("¿cómo va el T3?", "¿y si me pagan a 60 días?")):

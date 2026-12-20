@@ -187,6 +187,72 @@
   "asunto": "Edificio T3: solicitud de aumento de plazo de 11 días",
   "texto": "[Ciudad], 19 de diciembre de 2026\n\nEstimados:\n\nRecibimos su aviso: los estados de pago del Edificio T3 se pagarán a 75 días y no a 30, como se pactó.\n\nEse cambio nos obliga a reprogramar la obra.\n\nPor eso solicitamos un aumento de plazo de 11 días corridos [revisar con el contrato]. La fecha de entrega pasaría del 31 de agosto de 2027 al 11 de septiembre de 2027.\n\nAdjuntaremos el programa actualizado. Agradecemos una respuesta por escrito antes del [fecha] y quedamos disponibles para revisarlo en una reunión.\n\nSaluda atentamente,\n[Nombre y cargo]\n[Constructora]"
  },
+ "ficha": {
+  "datos": [
+   [
+    "Tamaño",
+    "14 pisos"
+   ],
+   [
+    "Plazo de obra",
+    "18 meses, hasta el 31 de agosto de 2027"
+   ],
+   [
+    "Presupuesto",
+    "150.000 UF sin IVA"
+   ],
+   [
+    "Caja inicial",
+    "3.000 UF"
+   ],
+   [
+    "Pago pactado",
+    "A 30 días"
+   ],
+   [
+    "Pago avisado",
+    "A 75 días"
+   ],
+   [
+    "Multa por atraso",
+    "75 UF por día, con tope de 7.500 UF"
+   ]
+  ],
+  "reparto": [
+   [
+    "Hormigón",
+    10
+   ],
+   [
+    "Acero",
+    7
+   ],
+   [
+    "Terminaciones",
+    14
+   ],
+   [
+    "Mano de obra",
+    20
+   ],
+   [
+    "Subcontratos",
+    25
+   ],
+   [
+    "Electricidad",
+    6
+   ],
+   [
+    "Gastos generales",
+    9
+   ],
+   [
+    "Margen previsto",
+    9
+   ]
+  ]
+ },
  "supuestos": [
   "Todo es inventado: la obra, el programa y las cifras.",
   "Unos 3 meses de atraso, con una regla simple: se avanza lo que se puede pagar.",
