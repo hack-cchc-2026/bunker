@@ -77,6 +77,7 @@ Las respuestas de la segunda demo están en [arquitectura y decisiones](docs/arq
 | Dónde se usa | Qué |
 |---|---|
 | **Demo principal, en la pantalla** | Llegada del correo de ejemplo, revisión de los cinco agentes, semáforo de obras, conversación con Alba, comparación de salidas, aprobación con confirmación, borradores y obra en 3D con su carta Gantt, a 60, 75 y 90 días |
+| **Demo principal, en la oficina de los agentes** | Qué hizo cada agente en cada revisión, paso a paso. Aparte, una obra de ejemplo con historia: llega una medición, se calcula una versión nueva del atraso y queda esperando a una persona. Si dos documentos no calzan, avisa y no corrige. Lee fichas ya preparadas, no PDF ni planillas. [Cómo funciona](docs/arquitectura-pronostico.md) |
 | **Segunda demo, en la pantalla** | Leer el correo, detectar el atraso, comparar las cuatro salidas, decidir, anotar la respuesta y pasar al plan B. También el cierre de mes, la carga de una obra desde Excel, el ingreso con clave y Alba |
 | **Segunda demo, solo por la API** | Los avisos del Vigía, actualizar el dólar, el cobre y la tasa, y simular las ventas |
 | **Solo desde la terminal, sin conectar** | El cobrador de promesas de pago, el lector de contratos escaneados, la proyección económica a 11 meses, el gestor de riesgo, la combinación de medidas y el cálculo del retorno de un piloto |
