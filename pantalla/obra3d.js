@@ -240,6 +240,7 @@ async function iniciar() {
   if (document.body.classList.contains('fondo') && parent !== self) {   // de fondo del chat: con la carta o los supuestos abiertos, la obra pasa adelante para que el chat no los tape
     const avisar = () => parent.document.body.classList.toggle('obra-adelante', Boolean($('dialog[open]')));
     for (const d of document.querySelectorAll('dialog')) new MutationObserver(avisar).observe(d, {attributes: true, attributeFilter: ['open']});
+    $('#rescatar').addEventListener('click', () => parent.postMessage({bunker: 'rescate', obra: caso ? 'el Colegio' : 'el Edificio T3', dias: caso || Number(p.get('dias') ?? 75) === 75 ? null : Number(p.get('dias'))}, location.origin), {once: true});   // Alba cuenta el rescate mientras se ve
     avisar(); addEventListener('pagehide', () => parent.document.body.classList.remove('obra-adelante'));
   }
   $('#copiar').onclick = async () => {

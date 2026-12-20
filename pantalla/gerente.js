@@ -313,6 +313,13 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-demo]'); if (!b) return;
   abrirDemo(b.dataset.demo); mostrarUltimo(true); $('#texto').focus({preventScroll: true});
 });
+// «Rescatar la obra» también se lo pide a Alba: ella dice qué se hace, cuánto cuesta y qué sigue, sin volver a partir la animación.
+addEventListener('message', async e => {
+  if (e.origin !== location.origin || e.data?.bunker !== 'rescate' || e.source !== $('#demo iframe')?.contentWindow) return;
+  document.body.classList.remove('demo-full');   // a pantalla completa no se vería lo que contesta
+  for (let i = 0; ocupada && i < 60; i++) await new Promise(r => setTimeout(r, 500));   // si todavía contesta lo anterior, espera su turno
+  if (enDemo()) enviar(`Rescata ${e.data.obra}${e.data.dias ? ` con pago a ${Number(e.data.dias)} días` : ''}`);
+});
 // Como «Ver agentes»: la obra va al lado del chat. A pantalla completa, el chat queda en una burbuja.
 document.addEventListener('click', e => {
   const modo = e.target.closest('[data-demo-modo]')?.dataset.demoModo; if (!modo) return;
