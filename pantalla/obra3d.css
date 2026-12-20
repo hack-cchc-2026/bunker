@@ -111,3 +111,15 @@ body:not(.completo) :is(#bajar-gantt,#abrir-gantt){display:none}#abrir-gantt{bac
 @media(max-width:900px){#hoy{top:40px;bottom:0;border-left-width:3px}#hoy span{font-size:14px;line-height:20px;padding:0 6px}}
 /* Con tu Gantt, el cierre compara fechas de término */
 .con-gantt #cuentas b{font-size:6rem;line-height:1.05;white-space:nowrap}@media(max-width:700px){.con-gantt #cuentas b{font-size:34px}}
+
+/* Dentro de la conversación con Alba: caja, obra, atraso y el botón. Lo demás se ve en grande. */
+.incrustada :is(.marca a,#elegir,#sin-alba,#describir,#resumen,#linea,#banco,#claves,#gantt,#letra,#pregunta,#final,#cuentas em){display:none!important}
+@media(min-width:901px){html:has(.incrustada){font-size:calc(100vw/118)}.obra3d.incrustada main{width:118rem;height:66rem}.incrustada main>header{inset:1.4rem 3rem auto}.incrustada .marca span{font:700 3.6rem/1 BC;color:#fff}.incrustada #ver-supuestos{min-height:4.4rem;padding:.4rem 1.4rem;font-size:2.2rem}
+.incrustada #plata{left:-1.6rem;top:8rem;transform:scale(.62);transform-origin:0 0}.incrustada #quien{font-size:4rem;top:1.4rem}.incrustada .cifra-grande small{font-size:3.8rem}.incrustada .cifra-grande span{font-size:4.2rem}
+.incrustada #edificio{left:35rem;top:7rem;width:41rem;height:49rem}.incrustada #plano{left:4rem;top:2rem;width:33rem;height:45rem}
+.incrustada #lado{left:79rem;top:9rem;width:36rem}.incrustada #senal{font-size:4.8rem;gap:1.2rem}.incrustada #senal::before{width:3rem;height:3rem}.incrustada #avance{font-size:3.5rem}.incrustada #atraso{margin-top:2.4rem;font-size:3.2rem}.incrustada #atraso b{font-size:15rem}
+.incrustada #acciones{margin-top:2.8rem}.incrustada #rescatar{font-size:4.2rem;min-height:8.4rem}.incrustada #mensaje{font-size:3.6rem;min-height:8.4rem}
+.incrustada #cuentas{grid-template-columns:1fr;gap:1.4rem;margin-top:1.4rem}.incrustada #cuentas p{padding-top:.6rem;border-top-width:.4rem}.incrustada #cuentas small{font-size:2.3rem}.incrustada #cuentas small br{display:none}.incrustada #cuentas b{font-size:7.4rem}.incrustada #cuentas span{font-size:2.4rem}
+.incrustada #condicion{display:none}.incrustada.cerrado #acciones{grid-template-columns:1fr;margin-top:1.4rem}.incrustada #ver-carta{padding:.8rem 1.4rem;grid-template-columns:auto 1fr;align-items:center;gap:1.4rem}.incrustada #ver-carta strong{font-size:2.4rem}.incrustada #hoja{display:none}
+.incrustada #frase{left:3rem;width:74rem;top:57rem;font-size:4.4rem}.incrustada #frase:is(.media,.larga){font-size:3.7rem}.incrustada #frase.doble{left:3rem;width:74rem;font-size:3.1rem}.incrustada #mandos,.incrustada.cerrado #mandos{left:auto;right:3rem;top:58rem}.incrustada.cerrado #mandos{visibility:visible}.incrustada.cerrado #tocar{display:none}.incrustada #mandos button{min-height:5rem;font-size:2.2rem}}
+@media(max-width:900px){.incrustada #plata{display:none}.incrustada.obra3d main>header{padding:8px 14px}.incrustada .marca span{font:700 22px/1.2 BC}.incrustada.obra3d #condicion{font-size:16px}}

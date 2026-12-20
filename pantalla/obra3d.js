@@ -17,6 +17,8 @@ const LENTO = matchMedia('(prefers-reduced-motion: reduce)'), ANGOSTO = matchMed
 const OTROS_PLAZOS = ['60', '90']; // cada uno es un archivo aparte
 const PROYECTOS = {t3: 'Edificio T3', 'seis-pisos': 'Edificio de 6 pisos', casas: 'Conjunto de 24 casas', ...Object.fromEntries(Object.entries(OTRAS).map(([k, x]) => [k, x.nombre]))};
 
+const INCRUSTADA = new URLSearchParams(location.search).has('incrustada');   // dentro de la conversación con Alba
+document.body.classList.toggle('incrustada', INCRUSTADA);
 async function iniciar() {
   const p = new URLSearchParams(location.search), frase = p.get('describe'), pide3d = frase === null ? null : entender(frase), elige = pide3d ? pide3d.proyecto ?? 't3' : p.get('proyecto'), pedido = pide3d ? pide3d.dias ?? null : p.get('dias'), decidido = p.get('momento') === 'rescate' && p.get('decidido') === '1',
     deGrilla = elige !== null && Object.hasOwn(DE_GRILLA, elige), cual = deGrilla || (elige !== null && Object.hasOwn(PROYECTOS, elige)) ? elige : 't3', dias3 = PLAZOS.includes(pedido) ? pedido : PLAZOS[1],
@@ -242,7 +244,8 @@ async function iniciar() {
   // ---- Partida: sin nada, se detiene hoy; ?momento=inicio sigue sola hasta que la obra se frena; sin-actuar y rescate llegan directo a la imagen final.
   // Con &segundo=7 queda detenida en ese segundo de la secuencia: sirve para ensayar y para las fotos. ----------------------------------------------
   const momento = p.get('momento');
-  correr(momento === 'inicio' || momento === 'sin-actuar' || momento === 'rescate' ? ABRIR : ENTRADA); if (momento === 'sin-actuar' || momento === 'rescate') saltar(); if (decidido && !D.alcanza) correr(evitado); else if (momento === 'rescate') { rescate(); saltar(); }
+  correr(momento === 'inicio' || momento === 'sin-actuar' || momento === 'rescate' ? ABRIR : ENTRADA); if ((momento === 'sin-actuar' && !INCRUSTADA) || momento === 'rescate') saltar();   // en la conversación se ve andar
+  if (decidido && !D.alcanza) correr(evitado); else if (momento === 'rescate') { rescate(); saltar(); }
   if (p.has('segundo')) { correr(D.alcanza ? ABRIR : decidido ? evitado : momento === 'rescate' ? rescatar(parada) : ABRIR); if (seq) { seg = limite(Number(p.get('segundo')) || 0, 0, seq.dura); seq.en(seg); pausa = true; } } pintar();
   if (p.get('3d') !== 'no') try {
     const {crear} = await import('./obra3d-escena.js'), E = crear($('#lienzo'), D), medir = () => { const alto = elige !== null && ANGOSTO.matches; $('#lienzo').style.height = alto ? `${Math.round($('#hueco').getBoundingClientRect().bottom + scrollY)}px` : ''; E.medir($('#hueco')); // en el teléfono, con el selector, la obra parte más abajo

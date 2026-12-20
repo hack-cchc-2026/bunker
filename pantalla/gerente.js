@@ -283,6 +283,22 @@ async function copiar(boton) {
 }
 // Una simulación, que no es una de sus obras. La frase solo viaja en la dirección: la lee la página del 3D.
 const simulacion = ({frase}, ultima) => `<a class="boton${ultima ? ' ver3d' : ''}" href="obra3d.html?describe=${esc(encodeURIComponent(frase ?? ''))}">Ver la simulación en 3D</a>`;
+// La animación de una obra, dentro de la conversación: la misma página del 3D, sin menú ni carta Gantt. Solo hay una andando a la vez.
+const ANIMADAS = {t3: ({dias}) => `obra3d.html?${[60, 90].includes(dias) ? `dias=${dias}&` : ''}momento=sin-actuar`, colegio: () => 'obra3d.html?caso=colegio&momento=sin-actuar'};
+const marco = ruta => `<div class="animacion"><iframe src="${esc(ruta)}&amp;incrustada=1" title="La obra en 3D: qué pasa si nadie decide y cómo rescatarla"></iframe></div>`;
+const verDeNuevo = ruta => `<button type="button" class="boton" data-animacion="${esc(ruta)}">Ver de nuevo</button>`;
+function animacion(d, ultima) {
+  if (d.caso === 'mirador') return `<a class="boton${ultima ? ' ver3d' : ''}" href="#/obras/mirador/demo">Mover los números de Mirador</a>`;
+  const ruta = Object.hasOwn(ANIMADAS, d.caso) ? ANIMADAS[d.caso](d) : '';
+  return ruta ? `${ultima ? marco(ruta) : verDeNuevo(ruta)} <a class="boton" href="${esc(ruta)}">Ver en grande</a>` : '<a class="boton" href="obra3d.html?proyecto=t3">Ver la obra en 3D</a>';
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-animacion]'); if (!b) return;
+  for (const m of document.querySelectorAll('#hilo .animacion')) m.outerHTML = verDeNuevo(m.firstElementChild.getAttribute('src').replace('&incrustada=1', ''));
+  b.outerHTML = marco(b.dataset.animacion);
+});
+// Por dentro mide siempre 1000 x 560 y se achica entera: así se ve igual en cualquier ancho. En el teléfono se ordena en una columna.
+new ResizeObserver(([x]) => $('#hilo').style.setProperty('--achica', Math.min(960, x.contentRect.width) / 1000)).observe($('#hilo'));
 const crear_obra = (_, ultima) => `<a class="boton${ultima ? ' ver3d' : ''}" href="crear-obra.html">Crear una obra</a>`;
 const enteras = junto;
 // Un caso malo, simulado: cómo cambia la caja, qué ya no sirve del plan anterior y qué hacer primero.
@@ -307,13 +323,14 @@ function adverso(d) {
     ${d.escenarios ? `<h3>Si sigue subiendo</h3><table class="a-alzas"><thead><tr><th scope="col">Alza</th><th scope="col">Pagas de más</th><th scope="col">Tu caja en el peor mes</th></tr></thead><tbody>${d.escenarios.map(e => `<tr class="${e.pct === d.pct ? 'esta' : ''}"><th scope="row">${pct(e.pct)}</th><td>${millones(e.extra_clp)}</td><td class="${e.alcanza ? '' : 'falta'}">${caja(e.peor_saldo_clp)}</td></tr>`).join('')}</tbody></table>` : ''}
     <p class="letra">${d.contexto ? `${junto(d.contexto)} ` : ''}${junto(d.limite)}</p>`;
 }
-const DIBUJO = {financiamiento, aviso, macro, borradores, simulacion, crear_obra, adverso};   // el semáforo no se repite: está siempre a la vista
+const DIBUJO = {financiamiento, aviso, macro, borradores, simulacion, animacion, crear_obra, adverso};   // el semáforo no se repite: está siempre a la vista
 function tarjeta(t, ultima, sola, en3d) {
   if (t?.correo) return envio(t.correo) + tarjeta({...t, correo: null}, ultima, sola, en3d);   // siempre a la vista, también cuando la tarjeta se pliega
+  if (t?.animacion) return tarjeta({...t, animacion: null}, ultima, sola, en3d) + tarjeta({tipo: 'animacion', datos: t.animacion}, ultima, sola, en3d);   // debajo de la tarjeta de siempre
   if (!t || !DIBUJO[t.tipo]) return '';
   if (sola && ultima && t.tipo === 'financiamiento') return `<div class="tarjeta t-financiamiento">${primerAviso(t.datos, en3d)}</div>`;
   const cuerpo = DIBUJO[t.tipo](t.datos, ultima, en3d);
-  return ultima ? `<div class="tarjeta t-${t.tipo}">${cuerpo}</div>` : `<details class="tarjeta t-${t.tipo}"><summary>${t.tipo === 'borradores' ? 'Ver los borradores. No se han enviado' : t.tipo === 'simulacion' ? 'Ver la simulación' : 'Ver el detalle'}</summary>${cuerpo}</details>`;
+  return ultima ? `<div class="tarjeta t-${t.tipo}">${cuerpo}</div>` : `<details class="tarjeta t-${t.tipo}"><summary>${t.tipo === 'borradores' ? 'Ver los borradores. No se han enviado' : t.tipo === 'simulacion' ? 'Ver la simulación' : t.tipo === 'animacion' ? 'Ver la obra en 3D' : 'Ver el detalle'}</summary>${cuerpo}</details>`;
 }
 // La primera frase es la respuesta; el resto la explica.
 function frases(texto) {
@@ -339,7 +356,7 @@ function mostrarUltimo(primera) {   // deja a la vista el comienzo de lo último
   const hilo = $('#hilo'), m = hilo.lastElementChild;
   const desde = m.previousElementSibling?.classList.contains('yo') ? m.previousElementSibling : m, techo = propio() ? hilo.getBoundingClientRect().top : $('body>header').offsetHeight;
   let sube = desde.getBoundingClientRect().top - techo - 18;
-  const botones = m.querySelector('.decision .botones');   // si hay que confirmar, «Sí» y «No» quedan a la vista aunque el texto sea largo
+  const botones = m.querySelector('.decision .botones, .animacion');   // «Sí» y «No», o la obra en 3D, quedan a la vista aunque el texto sea largo
   if (botones) sube = Math.max(sube, botones.getBoundingClientRect().bottom - (propio() ? $('#escribir').getBoundingClientRect().top : innerHeight - $('#escribir').offsetHeight) + 16);
   if (propio()) {
     destino = Math.min(hilo.scrollTop + sube, hilo.scrollHeight - hilo.clientHeight);
