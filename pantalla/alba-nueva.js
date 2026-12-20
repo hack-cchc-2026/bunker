@@ -121,7 +121,8 @@ mic.onclick = () => {
     if (previo || $('#hilo>article:last-child .decision .botones')) { oido.textContent = 'Te escuché. Revisa lo escrito y toca Enviar.'; caja.focus(); return; }
     oido.textContent = ''; $('#escribir').requestSubmit();
   };
-  mic.setAttribute('aria-pressed', 'true'); document.body.classList.add('oyendo'); oido.textContent = 'Te escucho…'; voz.estado = 'oye'; o.start(); medirVoz();
+  mic.setAttribute('aria-pressed', 'true'); document.body.classList.add('oyendo'); oido.textContent = 'Te escucho…'; voz.estado = 'oye';
+  try { o.start(); medirVoz(); } catch { fallo = 'No pude abrir el micrófono. Escríbeme.'; o.onend(); }
 };
 function moverVoz(t) {
   const meta = voz.estado === 'oye' ? medidor ? medidor.leer() : .35 + .25 * Math.sin(t * 7) * Math.sin(t * 2.3) : voz.estado === 'habla' ? voz.meta = Math.max(.25, voz.meta * .965) : 0;
