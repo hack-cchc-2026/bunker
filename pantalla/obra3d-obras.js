@@ -61,6 +61,8 @@ function colegio() {
     terminaciones: p => { const q = pab(p), paso = q.largo / q.n; return pisos.flatMap(f => Array.from({length: q.n}, (_, k) => { const u = ((k + .5) / q.n - .5) * q.largo, y = .2 + f * PISO; return [ // sala: antepecho, ventana y puerta; afuera, la baranda del corredor
       pon(q, 'muro', u + .3, q.fondo / 2, y, paso - .9, .45, .1), pon(q, 'vidrio', u + .3, q.fondo / 2, y + .45, paso - .9, PISO - .66, .1), pon(q, 'muro', u - paso / 2 + .45, q.fondo / 2, y, .5, PISO - .25, .12), pon(q, 'vidrio', u, -q.fondo / 2, y + .1, paso - .25, PISO - .3, .1),
       ...(f ? [pon(q, 'vidrio', u, q.fondo / 2 + .82, y + .42, paso, .07, .07), pon(q, 'vidrio', u, q.fondo / 2 + .82, y + .2, paso, .07, .07)] : [])]; }).flat()); },
+    // Las del caso Colegio, que trae otro programa. Las carpetas y la revisión final son trabajo de oficina: no se dibujan.
+    redes: p => { const q = pab(p); return pisos.flatMap(f => Array.from({length: q.n}, (_, k) => pon(q, 'redes', ((k + .5) / q.n - .5) * q.largo, -.5, .2 + f * PISO + .78, q.largo / q.n, .16, .3))); }, carpetas: () => [], revision: () => [],
     patio: p => p === 1 ? [['muro', 2.2, 0, 2.6, 9.4, .08, 6.2], ...LADOS.flatMap(s => [['vidrio', 2.2 + s * 4.3, .08, 2.6, .1, .03, 5.4], ['vidrio', 2.2, .08, 2.6 + s * 2.7, 8.6, .03, .1]]), ['vidrio', 2.2, .08, 2.6, .1, .03, 5.4]]
       : [...LADOS.flatMap(s => [['redes', 2.2 + s * 4.1, .08, 2.6, .14, 1.7, .14], ['vidrio', 2.2 + s * 3.95, 1.2, 2.6, .08, .75, 1.2]]), ['redes', -2.7, 0, 6.4, .12, 3.4, .12], ['vidrio', -2.1, 2.65, 6.4, 1.15, .7, .06], // aros y bandera
         ...Array.from({length: 8}, (_, k) => ['redes', -2 + k * 1.28, 0, 7.1, .1, .8, .1]), ['vidrio', 2.5, .72, 7.1, 9.2, .08, .08], ['vidrio', 2.5, .35, 7.1, 9.2, .08, .08]],
