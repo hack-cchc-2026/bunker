@@ -542,6 +542,73 @@ class Oficina(unittest.TestCase):
         self.assertEqual(self.pg.evaluate(foto), normal)
         self.assertEqual(self.fallas, [])
 
+    def tocar(self, quien):
+        """Un clic sobre el personaje, no sobre su nombre: está justo debajo de su etiqueta."""
+        c = self.pg.locator(f"#sala-obra [data-quien={quien}]").bounding_box()
+        self.pg.mouse.click(c["x"] + c["width"] / 2, c["y"] + c["height"] + 22)
+
+    def test_tocar_a_un_personaje_muestra_su_rol_y_lo_que_hizo(self):
+        self.levantar()
+        self.b.correo("Pagaremos a 75 días.")
+        self.b.decir("¿Factoring o caja propia?")
+        self.abrir()
+        ficha, oficina = self.pg.locator("#ficha"), self.pg.locator("#oficina")
+        anotado = {}
+        for e in self.pg.evaluate("fetch('/v1/eventos', {headers: {'X-Bunker-Pantalla': '1'}}).then(r => r.json())")["eventos"]:
+            if e["resumen"]:
+                anotado[e["quien"]] = e["resumen"]
+        for disfraz in (False, True):
+            if disfraz:
+                self.pg.keyboard.type("habbo")
+                expect(self.pg.locator("body")).to_have_attribute("data-disfraz", "si")
+            for quien in ("caja", "financiamiento", "contratos", "materiales", "planificacion", "buzon", "orquestador", "supervisor", "notificaciones", "historico", "alba", "gerente"):
+                with self.subTest(quien=quien, disfraz=disfraz):
+                    self.tocar(quien)
+                    expect(ficha).to_be_visible()
+                    expect(ficha.locator("h2")).to_have_text(self.pg.locator(f"#sala-obra [data-quien={quien}] b").inner_text())
+                    if quien in anotado and quien != "alba":
+                        expect(ficha).to_contain_text(re.sub(r"\s+", " ", anotado[quien])[:40])
+                    if quien in ("caja", "financiamiento", "contratos", "materiales", "planificacion"):
+                        expect(ficha).to_contain_text("sin IA")
+                    f, o, suya = ficha.bounding_box(), oficina.bounding_box(), self.pg.locator(f"#sala-obra [data-quien={quien}]").bounding_box()
+                    self.assertLessEqual(f["x"] + f["width"], o["x"] + o["width"])  # no tapa el relato
+                    self.assertTrue(suya["x"] + suya["width"] <= f["x"] or f["x"] + f["width"] <= suya["x"] or suya["y"] + suya["height"] <= f["y"], "la ficha tapa a quien se tocó")
+                    self.pg.keyboard.press("Escape")
+                    expect(ficha).to_be_hidden()
+        self.tocar("caja")
+        self.pg.locator("#cerrar").click()
+        expect(ficha).to_be_hidden()
+        self.tocar("caja")
+        self.pg.locator("#titulo").click()  # tocar afuera
+        expect(ficha).to_be_hidden()
+        self.tocar("caja")
+        self.pg.locator("#sala-obra .puerta").click()
+        self.sala("economia")
+        expect(ficha).to_be_hidden()
+        self.pg.locator("[data-quien=chile]").click()
+        expect(ficha.locator("h2")).to_have_text("Chile")
+        self.assertEqual(self.fallas, [])
+
+    def test_la_ficha_dice_si_no_ha_hecho_nada_y_muestra_el_texto_como_texto(self):
+        self.levantar()
+        malo = {"quien": "caja", "que": "reviso", "estado": "ok", "resumen": "<img src=x onerror=alert(1)>", "momento": "2026-12-20T03:00:00+00:00", "ms": 5, "datos": {"cuantos": 1}, "vuelta": None, "obra": None}
+        self.pg = self.navegador.new_page(viewport={"width": 390, "height": 844})
+        self.addCleanup(self.pg.close)
+        self.pg.route("**/v1/eventos", lambda r: r.fulfill(json={"eventos": [malo], "sin_respuesta": []}))
+        self.pg.goto(f"{self.b.urls['puerta']}/agentes.html")
+        expect(self.pg.locator("body[data-lista=si]")).to_have_count(1, timeout=15000)
+        expect(self.pg.locator("#ahora")).to_have_text("En vivo: esperando", timeout=20000)
+        ficha = self.pg.locator("#ficha")
+        self.pg.evaluate("""() => { window.toca = id => { const c = document.querySelector('#sala-obra canvas'), r = c.getBoundingClientRect(); for (let y = r.top + 4; y < r.bottom; y += 6) for (let x = r.left + 4; x < r.right; x += 6) { c.dispatchEvent(new MouseEvent('click', {clientX: x, clientY: y, bubbles: true})); if (!document.querySelector('#ficha').hidden && document.querySelector('#ficha h2').textContent === id) return true; } return false; }; }""")
+        self.assertTrue(self.pg.evaluate("toca('Caja')"))
+        expect(ficha).to_contain_text("<img src=x")
+        expect(ficha.locator("img")).to_have_count(0)
+        for parte in ("#ficha h2", "#cerrar"):  # nada tapa el título ni el botón
+            self.assertTrue(self.pg.evaluate("s => { const e = document.querySelector(s), r = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(r.left + 8, r.top + r.height / 2)); }", parte), parte)
+        self.assertLessEqual(self.pg.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
+        self.assertTrue(self.pg.evaluate("toca('Materiales')"))
+        expect(ficha).to_contain_text("Todavía no ha hecho nada")
+
     def test_si_falta_un_dibujo_extra_la_oficina_sigue(self):
         self.levantar()
         self.abrir()

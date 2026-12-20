@@ -30,7 +30,7 @@ const etiquetas = Object.fromEntries(Object.entries(NOMBRE).map(([id, n]) => {
   e.append(nodo('b', n), nodo('span', REPOSO(id))); $(enEconomia ? '#sala-economia .etiquetas' : '#sala-obra .etiquetas').append(e); return [id, e];
 }));
 const salas = {}, sala = id => salas[id in ECONOMIA.PUESTOS ? 'economia' : 'obra'];
-let escena, obras = {}, historias = [], ultima = [], vistas = null, tocando = false, apurado = false;
+let enFicha = null, anotado = [], escena, obras = {}, historias = [], ultima = [], vistas = null, tocando = false, apurado = false;
 const cola = [], abiertas = new Map();
 
 // ---- De eventos a historias. Una historia es un pedido completo: un correo, una pregunta o Alba hablando primero.
@@ -54,6 +54,7 @@ const apurar = [];
 function poner(id, estado, texto, chico) {
   const e = etiquetas[id]; e.dataset.estado = estado; e.children[1].textContent = junto(texto);
   e.children[2]?.remove(); if (chico) { const s = nodo('small', chico.texto); if (chico.duda) s.dataset.duda = ''; e.append(s); }
+  if (id === enFicha) pintarPerfil();
   sala(id).poner(id, {trabaja: estado === 'trabaja', duerme: estado === 'quieto' && id in OBRA.PUESTOS && !DESPIERTOS.includes(id), luz: id === 'visita' ? null : COLOR[estado] ?? null});
 }
 const gesto = (id, pose) => sala(id).poner(id, {pose: pose === 'descansa' && sala(id) === salas.economia && id !== 'economia' ? 'parado' : pose});
@@ -252,7 +253,7 @@ const verSeguir = () => { $('#seguir').hidden = !tocando || siguiendo; };
 function ubicar() {
   $('#oficina').dataset.sala = donde;
   for (const s in VECINA) $(`#sala-${s}`).inert = s !== donde;
-  if (donde !== 'economia') cerrarFicha();
+  cerrarFicha();
 }
 async function mostrar(nueva) {
   if (nueva === donde) return;
@@ -274,17 +275,65 @@ for (const s in VECINA) {
 $('#seguir').onclick = () => { siguiendo = true; verSeguir(); camara(foco); $('#repetir').focus(); };
 addEventListener('popstate', () => navegar(location.hash === '#economia' ? 'economia' : 'obra', {atras: true}));
 
-// ---- La ficha de cada personaje de Economía: valor, fecha y fuente.
+// ---- La ficha de cada personaje. En Economía: valor, fecha y fuente. En la obra: su rol, qué hace ahora y lo último que anotó.
 let datos = {}, abrio = null;
-function cerrarFicha() { if ($('#ficha').hidden) return; const volver = $('#ficha').contains(document.activeElement); $('#ficha').hidden = true; if (volver) abrio?.focus({preventScroll: true}); }
+function cerrarFicha() { if ($('#ficha').hidden) return; const volver = $('#ficha').contains(document.activeElement); $('#ficha').hidden = true; enFicha = null; if (volver) abrio?.focus({preventScroll: true}); }
 function abrirFicha(id) {
   const d = datos[id]; if (!d) return;
+  $('#sala-economia').append($('#ficha')); delete $('#ficha').dataset.lado; enFicha = null;
   abrio = etiquetas[id]; $('#ficha h2').textContent = NOMBRE[id]; $('#ficha-frase').textContent = junto(d.frase); $('#ficha dl').replaceChildren(...d.cifras.map(c => {
     const x = nodo('div'), a = nodo('a', c.fuente); Object.assign(a, {href: c.url, target: '_blank', rel: 'noopener'});
     const dd = nodo('dd'); dd.append(nodo('strong', c.valor), nodo('span', [c.detalle, c.fecha].filter(Boolean).join(' · ')), a); x.append(nodo('dt', c.nombre), dd); return x;
   }));
-  $('#ficha').hidden = false; $('#ficha').scrollTop = 0; $('#cerrar').focus({preventScroll: true});
+  $('#ficha').hidden = false; $('#ficha').scrollTop = 0; $('#ficha').scrollIntoView({block: 'nearest'}); $('#cerrar').focus({preventScroll: true});
 }
+const ROL = {   // lo que hace y hasta dónde llega. Igual que en backend/README.md
+  caja: ['Calcula cuándo falta plata en la obra, cuánta y qué salida conviene.', 'Solo avisa: no mueve plata. Son reglas, sin IA.'],
+  financiamiento: ['Si pagan tarde, compara poner caja propia, usar la línea del banco o hacer factoring, con el costo de cada una.', 'Compara y recomienda: no contrata nada. Son reglas, sin IA.'],
+  contratos: ['Revisa pagos, retenciones y plazos contra lo que dice el contrato.', 'Solo avisa: no firma ni reclama. Son reglas, sin IA.'],
+  materiales: ['Compara guías, bodega y avance. Avisa si hay material de más o si se va a acabar.', 'Solo avisa: no compra. Son reglas, sin IA.'],
+  planificacion: ['Compara el avance de cada partida con el programa de la obra y calcula los días de atraso.', 'Solo avisa: no cambia el programa. Son reglas, sin IA.'],
+  buzon: ['Lee en el correo a cuántos días van a pagar, guarda el dato y pide la revisión.', 'Si tiene dudas, no adivina: lo revisa una persona. No contesta correos.'],
+  orquestador: ['Reparte el trabajo entre los cinco agentes y junta lo que encuentran.', 'Los agentes no hablan entre sí: todo pasa por aquí. No decide por el gerente.'],
+  supervisor: ['Compara cada dato que citan los agentes con una segunda fuente.', 'Si no hay otra fuente, lo dice. Solo revisa lo que un agente avisó.'],
+  notificaciones: ['Deja los avisos en la bandeja y guarda lo que decide el gerente.', 'Son borradores: no envía nada.'],
+  historico: ['Guarda las versiones de la obra de ejemplo y avisa si algo no calza.', 'No corrige ni aprueba.'],
+  alba: ['Le habla al gerente: avisa, responde y pide confirmar antes de registrar.', 'No calcula, no envía y no paga. La IA le ayuda solo cuando sus reglas no bastan para entender la pregunta.'],
+  gerente: ['Recibe el aviso de Alba y decide.', 'No es un agente: es la persona. Sin su sí, nada queda aprobado.'],
+};
+// Lo que cada uno anotó, en una frase. Si el evento ya trae su resumen, se muestra ese; si no dice nada, no aparece.
+const total = ({confirmada: si, contradicha: no, sin_contraste: sin, sin_revisar: falta}) => [si && cuantos(si, 'confirmado', 'confirmados'), no && cuantos(no, 'contradicho', 'contradichos'), sin && `${sin} sin segunda fuente`, falta && `${falta} sin revisar`].filter(Boolean).join(', ');
+const HIZO = {reparte: d => `Les pidió revisar la obra a ${d.agentes.length} agentes`, contrasto: d => `Comparó los avisos: ${total(d.total)}`, guardo: d => `Dejó ${cuantos(d.cuantos, 'aviso', 'avisos')} en la bandeja`,
+  recibio: (d, id) => id === 'buzon' ? 'Recibió un correo' : '', fin: (d, id) => id !== 'alba' ? '' : d.borradores ? `Dejó ${cuantos(d.borradores, 'borrador', 'borradores')} para el gerente` : d.pide_confirmar ? 'Le pidió al gerente que confirme' : 'Le respondió al gerente'};
+const DEL_GERENTE = {recibio: 'Le escribió a Alba', decidio: 'Registró una decisión'};
+function loQueHizo(id) {
+  const suyos = id === 'gerente' ? anotado.filter(e => e.quien === 'alba' && e.que === 'recibio' || e.que === 'decidio' && e.estado === 'ok').map(e => ({...e, ms: null, texto: DEL_GERENTE[e.que]}))
+    : anotado.filter(e => e.quien === id).map(e => ({...e, texto: e.resumen || (e.estado === 'falla' ? 'No pudo terminar' : HIZO[e.que]?.(e.datos, id))}));
+  return suyos.filter(e => e.texto).slice(-2).reverse();
+}
+function pintarPerfil() {
+  const id = enFicha, fila = (nombre, fuerte, chico) => { const x = nodo('div'), dd = nodo('dd'); dd.append(nodo('strong', fuerte)); if (chico) dd.append(nodo('span', chico)); x.append(nodo('dt', nombre), dd); return x; };
+  const [, ahora, mas] = etiquetas[id].children, hechos = loQueHizo(id);
+  $('#ficha h2').textContent = NOMBRE[id]; $('#ficha-frase').textContent = ROL[id][0];
+  $('#ficha dl').replaceChildren(fila('Hasta dónde llega', '', ROL[id][1]), fila('Ahora', ahora.textContent, mas?.textContent),
+    ...hechos.length ? hechos.map((e, i) => fila(i ? 'Antes' : 'Lo último que hizo', e.texto, [hora(e.momento), obras[e.obra], e.ms != null && `demoró ${segundos(e.ms)}`].filter(Boolean).join(' · '))) : [fila('Lo último que hizo', 'Todavía no ha hecho nada')]);
+}
+function abrirPerfil(id) {
+  if (!ROL[id]) return;
+  laHistoria.cerrar(); $('#sala-obra').append($('#ficha')); enFicha = id; abrio = $('#repetir'); pintarPerfil();
+  const o = $('#oficina').getBoundingClientRect(), e = etiquetas[id].getBoundingClientRect();
+  $('#ficha').dataset.lado = e.left + e.width / 2 > o.left + o.width / 2 ? 'izquierdo' : 'derecho';   // no tapa a quien se tocó
+  $('#ficha').hidden = false; $('#ficha').scrollTop = 0; $('#ficha').scrollIntoView({block: 'nearest'}); $('#cerrar').focus({preventScroll: true});
+}
+{
+  const c = $('#sala-obra canvas'), bajo = e => {
+    const r = c.getBoundingClientRect(), porNombre = Object.keys(ROL).find(id => { const x = etiquetas[id]?.getBoundingClientRect(); return x?.width && !etiquetas[id].matches('.fuera, .visita') && e.clientX >= x.left && e.clientX <= x.right && e.clientY >= x.top && e.clientY <= x.bottom; });
+    return porNombre ?? salas.obra?.quien(e.clientX - r.left, e.clientY - r.top);
+  };
+  c.onclick = e => { const id = bajo(e); if (id) abrirPerfil(id); }; c.onmousemove = e => { c.style.cursor = bajo(e) ? 'pointer' : ''; };
+}
+addEventListener('pointerdown', e => { if (!e.target.closest?.('#ficha')) cerrarFicha(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) cerrarFicha(); });
 $('#cerrar').onclick = cerrarFicha; $('#ficha').onkeydown = e => { if (e.key === 'Escape') cerrarFicha(); };
 for (const id in ECONOMIA.PUESTOS) if (id !== 'visita') etiquetas[id].onclick = () => abrirFicha(id);
 {
@@ -403,7 +452,7 @@ async function mirar() {
   try {
     const {eventos, sin_respuesta: faltan} = await pedir('eventos');
     conexion = faltan.length ? `Sin registro de: ${faltan.map(f => NOMBRE[f === 'asistente' ? 'alba' : f]).join(', ')}` : ''; tono = 'falla';
-    historias = armar(eventos);
+    anotado = eventos; historias = armar(eventos);
     if (historias.some(h => h.obra && !obras[h.obra])) try { obras = Object.fromEntries((await pedir('semaforo')).map(o => [o.obra_id, o.nombre])); } catch { /* sin el nombre, el relato se entiende igual */ }
     const listas = historias.filter(h => h.fin);
     // Los enlaces al 3D dependen de la conversación, que el registro no trae. Se lee solo si Alba dejó una simulación o unos borradores, y una vez por historia.
@@ -432,6 +481,7 @@ async function mirar() {
       if (h.fin) { vistas.add(h.id); abiertas.delete(h.id); cola.push(h); if (corre?.historia === h.tipo) corre.listo = true; } else if (!abiertas.has(h.id)) abiertas.set(h.id, {tipo: h.tipo, desde: Date.now()});
     }
     if (cola.length) { tocar(); apurarSiHayOtra(); }
+    if (enFicha) pintarPerfil();
     if (pedida) { pedida.leido = true; siTermino(); }
   } catch { conexion = 'Sin conexión con Bunker. Reintentando…'; tono = 'falla'; }
   ahora(); setTimeout(mirar, 1000);
