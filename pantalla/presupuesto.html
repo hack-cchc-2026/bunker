@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es-CL">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Control presupuestario · Bunker</title>
+    <link rel="stylesheet" href="presupuesto.css">
+    <link rel="stylesheet" href="barra.css">
+    <script type="module" src="barra.js"></script>
+    <script type="module" src="presupuesto.js"></script>
+  </head>
+  <body>
+    <header><b>Bunker</b></header>
+    <main>
+      <div class="linea">
+        <div><small>CONTROL DE OBRA &nbsp; / &nbsp; CLP</small><h1>Presupuesto</h1></div>
+        <div
+          class="acciones"><select id="obra" aria-label="Obra"></select><button id="crear">Nueva obra</button><button class="principal" id="agregar">+ Registrar corte</button></div>
+      </div>
+      <p id="ambito"></p>
+      <div role="status" id="estado">Cargando presupuesto…</div>
+      <section id="panel"></section>
+      <dialog id="editor">
+        <form id="formulario">
+<div class="linea"><h2 id="titulo"></h2><button type="button" id="cerrar" aria-label="Cerrar">×</button></div>
+<div id="campos"></div><p role="alert" id="error"></p>
+<button class="principal" id="guardar">Guardar</button></form>
+      </dialog>
+    </main>
+  </body>
+</html>

@@ -21,6 +21,7 @@ from fastapi.responses import FileResponse, RedirectResponse, Response
 from pydantic import Field
 
 from . import archivos, gantt, gantt_ver, historia, obra_3d, obra_descrita, planos, programa
+from . import presupuesto
 
 app = crear("puerta", docs_url=None, redoc_url=None, openapi_url=None)
 # Un nombre ajeno que apunte a esta máquina no puede hacerse pasar por la pantalla.
@@ -34,6 +35,7 @@ ARCHIVOS = {"obras-estado.html", "obras-estado.css", "obras-estado.js", "obras-e
             "obra3d.html", "obra3d.css", *(x.name for patron in ("obra3d*.js", "obra3d-datos*.json") for x in PANTALLA.glob(patron)),
             "agentes.html", "agentes.css", "agentes.js", "agentes-economia.json", "agentes-oficina.js", "agentes-historia.js", "oficina/LICENSE", *(f"oficina/{x.name}" for x in (PANTALLA / "oficina").glob("*.png")),
             *(f"mockup/{x.name}" for x in (PANTALLA / "mockup").iterdir()), "obra3d/three.module.min.js", "obra3d/three.core.min.js", "obra3d/LICENSE"}
+ARCHIVOS.update({"presupuesto.html", "presupuesto.js", "presupuesto.css", "presupuesto-modelo.js", "presupuesto-graficos.js"})
 mercado.partir()
 ARRANQUE = uuid.uuid4().hex  # cambia cada vez que la demo parte: así la pantalla sabe que ya es la nueva
 REGLAS = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'self'"  # las secciones se abren dentro de la aplicación
@@ -382,6 +384,16 @@ def inicio():
 def portada():
     """La vista de Alba, con una dirección corta. La anterior, /alba-nueva.html, sigue funcionando."""
     return FileResponse(PANTALLA / "alba-nueva.html")
+
+
+@app.get("/v1/presupuesto", dependencies=[Depends(misma_pagina)])
+def leer_presupuesto(suya: str | None = Depends(cuenta)):
+    return presupuesto.operar(suya or ("estatal" if ESTATAL else "demo"))
+
+
+@app.put("/v1/presupuesto", dependencies=[Depends(misma_pagina)])
+def guardar_presupuesto(datos: presupuesto.Cartera, suya: str | None = Depends(cuenta)):
+    return presupuesto.operar(suya or ("estatal" if ESTATAL else "demo"), datos)
 
 
 @app.get("/{archivo:path}", include_in_schema=False)
