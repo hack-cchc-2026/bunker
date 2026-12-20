@@ -1,7 +1,8 @@
-/* Los tres casos de la presentación, justo encima de la caja de texto. */
+/* Tres sugerencias, justo encima de la caja de texto. */
 #casos-chat{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
 #casos-chat button{min-height:44px;padding:8px 16px;border:1px solid #A75022;border-radius:22px;background:#fff;color:#8A3F18;font:600 16px/1.2 B,Arial;cursor:pointer}
 #casos-chat button:hover{background:#FBEFE6}#casos-chat button:disabled{opacity:.55;cursor:wait}
 @media(max-width:700px){#casos-chat{gap:6px}#casos-chat button{flex:1 1 0;padding:6px 8px;font-size:15px}}
-/* Con la obra de fondo, la conversación es una columna angosta: los tres caben en una línea. */
+/* Con la obra de fondo, la conversación es una columna angosta: las tres caben en una línea. */
 body.en-demo #casos-chat{flex-wrap:nowrap;gap:6px}body.en-demo #casos-chat button{flex:1 1 0;min-width:0;padding:6px 8px;font-size:15px}
+#casos-chat[aria-busy] button{opacity:.55}

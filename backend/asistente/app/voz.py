@@ -89,6 +89,42 @@ def rescate(texto):
     return m and RESCATE["colegio" if m[1] == "colegio" else "t3"]
 
 
+SUGERENCIAS = """Eres quien sugiere los próximos mensajes en un chat entre el gerente de una constructora y Alba, la asistente que cuida la caja de sus obras. Propón exactamente 3 mensajes que al gerente le conviene mandar ahora, según lo último que se habló.
+- Escríbelos como los escribiría el gerente, en español de Chile, de 3 a 8 palabras, completos y naturales. Las preguntas parten con «¿»; los pedidos, con un verbo. Ejemplos del tono: «¿Por qué pierdo plata en Mirador?», «¿Y si pagan a 90 días?», «Compara factoring y banco», «Prepara un correo a la inmobiliaria». Nombra la obra cuando cambies de obra.
+- Que sean distintos entre sí y que avancen: profundizar en lo último, una acción concreta (por ejemplo «Prepara un correo a la inmobiliaria») y otra obra o tema que falte ver.
+- No repitas algo que ya preguntó. Alba solo puede explicar con los DATOS, comparar salidas y preparar correos en borrador: no pidas gráficos, reuniones, llamadas, avisos ni pagos, ni que apruebe, firme o envíe algo. Si pides un correo, usa la palabra «correo» y di a quién.
+- No escribas cifras que no estén en los DATOS. Solo existen Mirador, Colegio y Edificio T3.
+- Responde solo las 3 líneas, sin números, viñetas ni comillas."""
+_sugeridas = {}
+
+
+def sugerir(alba):
+    """Tres mensajes para seguir la conversación, escritos por el modelo. Lista vacía si no hay de qué hablar o si el modelo falla."""
+    ms = [m for m in alba.m.mensajes(alba.tenant, 9) if m["texto"]]
+    if not encendida() or not (conexion := conexiones.modelo()):
+        return []
+    clave = (alba.tenant, ms[-1]["id"] if ms else 0)
+    if clave in _sugeridas:
+        return _sugeridas[clave]
+    url, llave, cual = conexion
+    try:
+        datos = sabido(alba)
+    except FallaVecino:
+        return []
+    charla = "\n".join(f"{'Gerente' if m['de'] == 'gerente' else 'Alba'}: {m['texto'][:600]}" for m in ms)
+    dicho = _pedir(url, llave, {**cual, "messages": [{"role": "system", "content": f"{SUGERENCIAS}\n\nDATOS\n{datos}"}, {"role": "user", "content": f"CONVERSACIÓN\n{charla or 'Todavía no empieza: propone cómo partir por lo más urgente.'}"}]}, 12) or ""
+    ya = {entender.normal(m["texto"]) for m in ms}
+    salen = []
+    for x in (re.sub(r"^[\s\d.)•«\"-]+|[»\"\s]+$", "", x) for x in dicho.splitlines()):
+        if 4 <= len(x) <= 60 and not re.search(r"\b(aprueb|aprob|envia|avisame|firmal|pagal)", entender.normal(x)) and entender.normal(x) not in ya and x not in salen and not cifras(x) - cifras(datos + charla):
+            salen.append(x)
+    if len(salen) >= 2:  # si falló, se prueba de nuevo la próxima vez
+        if len(_sugeridas) > 200:
+            _sugeridas.clear()
+        _sugeridas[clave] = salen[:3]
+    return salen[:3]
+
+
 def encendida():
     return os.environ.get("BUNKER_LLM_REDACTA") == "1"
 
