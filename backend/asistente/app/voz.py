@@ -76,6 +76,19 @@ def escribir_correo(datos, antes, texto):
     return (m[1].strip(), m[2].strip()) if m and _sirve(dicho, datos + charla, antes, texto) else None
 
 
+# Lo mismo que muestra la obra en 3D al apretar «Rescatar la obra» (obra3d-datos.json y obra3d-datos-caso-colegio.json).
+RESCATE = {
+    "t3": "Con el banco y el factoring, el Edificio T3 retoma su ritmo. Cuesta $39,4 millones y la entrega queda para el 18 de septiembre de 2027. Antes yo pediría el pago a 45 días, que no cuesta nada. ¿Te preparo el correo para la inmobiliaria?",
+    "colegio": "Adelantando las carpetas de entrega, el Colegio recupera 20 días. Termina el 22 de abril en vez del 12 de mayo, y quedan 37 días de atraso por resolver. Lo aprueba el jefe de obra. ¿Te preparo el correo para pedírselo?",
+}
+
+
+def rescate(texto):
+    """«Rescata el Edificio T3», que manda el botón de la obra en 3D, o None si pide otra cosa."""
+    m = re.fullmatch(r"rescat\w+ (?:el |la )?(?:obra )?(edificio t ?3|t ?3|colegio)\W*", entender.normal(texto).strip())
+    return m and RESCATE["colegio" if m[1] == "colegio" else "t3"]
+
+
 def encendida():
     return os.environ.get("BUNKER_LLM_REDACTA") == "1"
 
@@ -180,6 +193,13 @@ class ConVoz(Asistente):
             if not self.e["pendiente"]:
                 self.e["ultimo"] = [a["obra_id"], clave]
 
+    def _acepta_correo(self, texto):
+        """Dijo que sí a «¿Te preparo el correo?», que fue lo último que le ofreció Alba."""
+        if not (entender.es_si(texto) or entender.acepta(texto)):
+            return False
+        ultimo = next((m["texto"] for m in reversed(self.m.mensajes(self.tenant, 5)) if m["de"] != "gerente"), "")
+        return re.search(r"prepar\w*[^.?¿]{0,30}\bcorreo\b[^?¿]{0,120}\?", ultimo, re.I) is not None
+
     def responder(self, texto, visto=None):
         if self.recien and encendida() and not self.en_ficha and not self.e["pendiente"] and saluda(texto):
             self.m.anotar(self.tenant, "gerente", texto)
@@ -190,7 +210,11 @@ class ConVoz(Asistente):
             self.m.anotar(self.tenant, "gerente", texto)
             self.pregunta, self.paso, self.revisiones, self.e["ofrece"] = texto, {"como": "reglas", "tema": "saludo"}, {}, None
             return self._decir(RESUMEN)
-        if encendida() and not self.en_ficha and not self.e["pendiente"] and pide_correo(texto):  # la pantalla abre el borrador con lo último que dijo Alba; nada se envía desde aquí
+        if encendida() and not self.en_ficha and not self.e["pendiente"] and (dicho := rescate(texto)):
+            self.m.anotar(self.tenant, "gerente", texto)
+            self.pregunta, self.paso, self.revisiones, self.e["ofrece"] = "", {"como": "reglas", "tema": "saludo"}, {}, None  # sin pregunta no hay animación nueva: sigue la que ya se ve
+            return self._decir(dicho)
+        if encendida() and not self.en_ficha and not self.e["pendiente"] and (pide_correo(texto) or self._acepta_correo(texto)):  # la pantalla abre el borrador con lo último que dijo Alba; nada se envía desde aquí
             self.m.anotar(self.tenant, "gerente", texto)
             self.pregunta, self.paso, self.revisiones, self.e["ofrece"] = "", {"como": "ia", "tema": "saludo"}, {}, None
             antes = [m for m in self.m.mensajes(self.tenant, 13) if m["texto"]][:-1]

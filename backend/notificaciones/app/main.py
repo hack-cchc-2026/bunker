@@ -149,7 +149,7 @@ _salidas: list[float] = []
 def mandar_borrador(b: Borrador, tenant: str = Depends(empresa)):
     if not (permitidos := correo.destinos()):
         return {"enviado": False, "motivo": "el envío de correos está apagado"}
-    if b.para.lower() not in permitidos:
+    if "*" not in permitidos and b.para.lower() not in permitidos:  # con «*» sale a la dirección que escriba la persona, siempre con el tope por hora
         return {"enviado": False, "motivo": "en la demo solo salen correos a direcciones autorizadas"}
     ahora = time.monotonic()
     _salidas[:] = [t for t in _salidas if ahora - t < 3600]

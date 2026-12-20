@@ -7,7 +7,7 @@ d.innerHTML = `<form method="dialog"><h2 id="t-correo">Borrador de correo</h2>
   <label>Asunto<input name="asunto" required></label>
   <label>Mensaje<textarea name="cuerpo" rows="9" required></textarea></label>
   <p class="nota">Léelo y cambia lo que quieras. Sale recién cuando aprietas Enviar.</p><p class="resultado" role="status"></p>
-  <div class="fila"><button type="submit" class="pri">Aprobar y enviar</button><button type="button" data-cerrar>Cerrar</button></div></form>`;
+  <div class="fila"><button type="submit" class="pri">Enviar</button><button type="button" data-cerrar>Cerrar</button></div></form>`;
 document.body.append(d);
 const f = d.querySelector('form'), {para, asunto, cuerpo} = f.elements;
 const dicho = a => [...a.querySelectorAll(':scope > .dice, :scope > p, :scope > .urgente p')].map(p => p.innerText.trim()).filter(Boolean);
@@ -16,10 +16,11 @@ let cual = '';   // uno por borrador abierto: apretar dos veces no lo manda dos 
 function abrir(datos) {
   para.value = datos?.para || PARA; asunto.value = datos?.asunto || ''; cuerpo.value = datos?.cuerpo || '';
   cual = [...crypto.getRandomValues(new Uint8Array(8))].map(n => n.toString(16).padStart(2, '0')).join('');
-  dice.textContent = datos?.cuerpo ? '' : 'Alba no alcanzó a escribirlo. Escríbelo tú o pídeselo de nuevo.'; delete dice.dataset.ok; boton.disabled = false; boton.textContent = 'Aprobar y enviar';
+  dice.textContent = datos?.cuerpo ? '' : 'Alba no alcanzó a escribirlo. Escríbelo tú o pídeselo de nuevo.'; delete dice.dataset.ok; boton.disabled = false; boton.textContent = 'Enviar';
   if (!d.open) d.showModal(); para.focus(); para.select();
 }
 hilo.addEventListener('click', e => { const b = e.target.closest('[data-correo]'); if (b) abrir(JSON.parse(b.dataset.correo)); });
+addEventListener('message', e => { if (e.origin === location.origin && e.data?.bunker === 'carta' && e.source === document.querySelector('#demo iframe')?.contentWindow) abrir({asunto: String(e.data.asunto), cuerpo: String(e.data.cuerpo)}); });   // la carta de la obra en 3D
 d.querySelector('[data-cerrar]').onclick = () => d.close();
 f.onsubmit = async e => {   // el navegador ya revisó que el destinatario sea un correo
   e.preventDefault(); if (boton.disabled) return;
