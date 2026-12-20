@@ -10,7 +10,8 @@ const PASOS = {camina: [[0, 1, 2, 1], .15], teclea: [[3, 4], .3], lee: [[5, 6], 
 // Quién se sienta dónde. `visita`: dónde se para quien llega a su puesto.
 const PUESTOS = {
   caja: {c: 1, f: 12, cara: 1, visita: [3, 14]}, financiamiento: {c: 4, f: 8, cara: 2}, contratos: {c: 8, f: 5, cara: 6}, materiales: {c: 11, f: 1, cara: 9},
-  planificacion: {c: 16, f: 7, cara: 3}, buzon: {c: 5, f: 16, cara: 8}, orquestador: {c: 11, f: 11, cara: 10, jefe: true, visita: [8, 12]},
+  planificacion: {c: 16, f: 7, cara: 3}, buzon: {c: 5, f: 16, cara: 8}, orquestador: {c: 12, f: 11, cara: 10, jefe: true, visita: [10, 12]},
+  historico: {c: 8, f: 12, cara: 3, polera: 255},
   gerente: {c: 11, f: 21, cara: 0, jefe: true, visita: [14, 22]}, alba: {c: 14, f: 18, cara: 4, visita: [12, 19]},
   notificaciones: {c: 17, f: 14, cara: 5, visita: [14, 15]}, supervisor: {c: 21, f: 11, cara: 7, visita: [18, 12]}};
 const CAJAS = {escritorio: ['DESK_FRONT', 2, 1], escritorioJefe: ['EXEC_DESK_FRONT', 3, 2], silla: ['CUSHIONED_CHAIR_FRONT', 1, 1], sillaJefe: ['EXEC_CHAIR_FRONT', 1, 1], pc: ['PC_RIGHT_OFF', 1, 1, 2],
@@ -20,9 +21,9 @@ const CAJAS = {escritorio: ['DESK_FRONT', 2, 1], escritorioJefe: ['EXEC_DESK_FRO
 const MUEBLES = [
   ['pizarra', -1, 2], ['cuadroLado', -1, 17], ['cuadroLado', -1, 6], ['cuadro', 7, -1], ['reloj', 5, -1], ['cuadro', 16, -1],
   ['tele', 5, 7], ['libros', 9, 4], ['gantt', 17, 6], ['libros', 22, 10], ['librosLado', 0, 18],
-  ['arbol', 8, 8], ['planta', 0, 14], ['arbol', 20, 4], ['planta2', 6, 12], ['agua', 7, 14], ['lampara', 9, 23], ['sofaLado', 1, 21], ['mesita', 3, 21], ['planta', 8, 20], ['planta2', 17, 22],
+  ['arbol', 8, 8], ['planta', 0, 14], ['arbol', 20, 4], ['planta2', 5, 12], ['agua', 8, 15], ['lampara', 9, 23], ['sofaLado', 1, 21], ['mesita', 3, 21], ['planta', 8, 20], ['planta2', 17, 22],
   ['arbol', 17, 18], ['sofa', 13, 23], ['basurero', 20, 13], ['planta', 23, 14], ['planta2', 13, 14], ['basurero', 2, 10]];
-const OBJETOS = {cajaFuerte: [2, 11], monedas: [5, 9, 12], pallet: [12, 0], ladrillos: [12, 1], buzonRojo: [6, 15], casillero: [18, 13], papeles: [22, 12, 12], telefono: [15, 19, 12]};
+const OBJETOS = {cajaFuerte: [2, 11], archivador: [9, 11], monedas: [5, 9, 12], pallet: [12, 0], ladrillos: [12, 1], buzonRojo: [6, 15], casillero: [18, 13], papeles: [22, 12, 12], telefono: [15, 19, 12]};
 const hueco = (c, f) => c < 0 || f < 0 || c >= LADO || f >= LADO || (c > 18 && f > 14);
 const piso = (c, f) => c < 9 && f > 13 ? 'loza' : c > 8 && f > 16 ? 'gerencia' : 'madera';
 // Vidrios: lado de arriba de la baldosa (fila fija) o lado izquierdo (columna fija). Los espacios son puertas.
@@ -35,8 +36,8 @@ export const OBRA = {PUESTOS, MUEBLES, OBJETOS, VIDRIOS, LADO, hueco, piso, anch
 export const ECONOMIA = {
   LADO: 15, ancho: 505, alto: 352, centro: [84, 84], altoExtra: 46, hueco: (c, f) => c < 0 || f < 0 || c >= 15 || f >= 15, piso: (c, f) => c + f < 14 ? 'loza' : 'publico', puerta: {x: -238, baldosa: [0, 13]},
   PUESTOS: {mundo: {c: 2, f: 12, cara: 1, dePie: true, mira: ABAJO, polera: 38}, chile: {c: 3, f: 8, cara: 6, dePie: true, mira: ABAJO, polera: 205, visita: [6, 8]}, comuna: {c: 7, f: 3, cara: 3, dePie: true, mira: ABAJO, polera: 160},
-    normas: {c: 12, f: 2, cara: 9, dePie: true, mira: ABAJO, polera: 285}, economia: {c: 11, f: 11, cara: 10, jefe: true, polera: 190}, visita: {c: 0, f: 13, cara: 4, dePie: true, mira: DERECHA, deVisita: true}},
-  MUEBLES: [['planta2', 14, 0], ['libros', 12, 8], ['agua', 14, 7], ['lampara', 5, 14], ['sofa', 6, 14], ['arbol', 14, 14], ['planta', 2, 14]],
+    normas: {c: 12, f: 2, cara: 9, dePie: true, mira: ABAJO, polera: 285}, economia: {c: 12, f: 11, cara: 10, jefe: true, polera: 190}, visita: {c: 0, f: 13, cara: 4, dePie: true, mira: DERECHA, deVisita: true}},
+  MUEBLES: [['planta2', 14, 0], ['libros', 12, 8], ['agua', 14, 7], ['lampara', 5, 14], ['sofa', 6, 14], ['arbol', 14, 11], ['planta', 2, 14]],
   VIDRIOS: [[5, 10, 'fila'], [6, 10, 'fila'], [7, 10, 'fila'], [10, 5, 'columna'], [10, 6, 'columna'], [10, 7, 'columna']], OBJETOS: {}};
 
 const lienzo = (w, h) => Object.assign(document.createElement('canvas'), {width: w, height: h});
@@ -75,6 +76,7 @@ const DIBUJOS = {   // cada uno en un cuadro de 32 × 48, con el vértice de atr
   ladrillos: g => { bloque(g, 14, 33, 8, 10, 6, teja); bloque(g, 20, 38, 7, 5, 5, teja); },
   buzonRojo: g => { bloque(g, 16, 35, 5, 5, 16, acero); bloque(g, 16, 18, 11, 9, 13, rojo); g.fillStyle = '#3b0f02'; g.fillRect(9, 16, 6, 2); g.fillStyle = '#fff'; g.fillRect(19, 20, 5, 3); },
   casillero: g => { bloque(g, 16, 31, 12, 13, 26, ['#5fe3bf', '#1f7a66', '#155a4b']); for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) { g.fillStyle = '#0c2c25'; g.fillRect(5 + x * 4, 14 + y * 7 + x * 2, 3, 4); g.fillStyle = (x + y) % 2 ? '#fffdf2' : '#ffd24a'; g.fillRect(5 + x * 4, 16 + y * 7 + x * 2, 3, 2); } },
+  archivador: g => { bloque(g, 16, 31, 13, 13, 25, ['#c9d3e6', '#8494b5', '#66759a']); for (let y = 0; y < 3; y++) { g.fillStyle = '#3a4663'; for (let i = 0; i < 11; i++) g.fillRect(4 + i, 18 + y * 8 + Math.floor(i / 2), 1, 1); g.fillStyle = '#ffd24a'; g.fillRect(8, 22 + y * 8, 4, 2); } },
   papeles: g => { bloque(g, 14, 33, 9, 8, 4, hoja); bloque(g, 15, 29, 9, 8, 3, hoja); g.fillStyle = '#008066'; g.fillRect(12, 27, 5, 2); bloque(g, 25, 36, 3, 3, 6, rojo); },
   telefono: g => { bloque(g, 16, 33, 9, 7, 3, ['#4d5a78', '#2d3650', '#222a40']); bloque(g, 15, 31, 4, 8, 3, ['#7c8cb0', '#46527a', '#333d5e']); g.fillStyle = '#5fe3bf'; g.fillRect(20, 33, 2, 1); },
 };

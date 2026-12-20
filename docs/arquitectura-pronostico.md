@@ -2,7 +2,7 @@
 
 Un atraso sirve si se sabe antes. Aquí, cuando llega un documento, Bunker vuelve a calcular cuándo termina la obra y cuánto cuesta el desvío, guarda una versión nueva y le dice a una persona qué mirar. **El cálculo es automático; la aprobación, nunca.**
 
-**Está construido y probado en `backend/`, con una empresa inventada. Viene apagado por defecto: no está en la pantalla ni cambia la demo.** Pruébalo con `python backend/mostrar_pronostico.py`.
+**Está construido y probado en `backend/`, con una empresa inventada. Viene apagado por defecto.** En la demo se ve trabajar sobre una obra aparte, también inventada, en `pantalla/agentes.html`, y no cambia las obras ni las cifras del gerente. Pruébalo con `python backend/mostrar_pronostico.py`.
 
 ## El ciclo
 
@@ -126,10 +126,17 @@ Quien carga el avance y su respaldo puede inventar los dos, y van a coincidir. P
 
 El mentor proponía publicar solo los cambios bajo el umbral. Lo dejamos para cuando haya identidad real y una segunda fuente.
 
+## Cómo se ve en la demo
+`levantar.py --demo` enciende `historico` y `economia` con el registro en una carpeta temporal, sin Drive, que se borra al apagar. Cada demo parte igual.
+- **La obra** es «Edificio Mirador», de otra empresa inventada (`constructora-historia`), con su propia llave. Por eso no entra en el semáforo, la caja ni las respuestas de Alba.
+- **Las tres versiones pasadas** pasan por el ciclo de verdad al partir. Su aprobación es parte de los datos de ejemplo: nadie las decidió, y la pantalla lo dice.
+- **Un botón** hace llegar la medición siguiente, y después un programa que no calza. Son documentos fijos (`backend/puerta/historia-ejemplo.json`): el navegador elige el paso y no puede mandar otra obra ni otro documento. Nadie puede aprobar desde ahí.
+- **«Ver de nuevo»** repite lo que respondió el backend, sin consultar a nadie.
+
 ## Qué falta
 **No está hecho**
 - **Leer los archivos de verdad.** Los documentos del ejemplo son fichas JSON, ya leídas. No se abre ningún `.mpp`, PDF ni planilla.
-- **La pantalla.** Todo esto se ve por la API y en la terminal.
+- **La pantalla para decidir.** La oficina de los agentes muestra la historia de la obra de ejemplo, pero ahí no se aprueba nada. Aprobar una versión se hace por la API o en la terminal.
 - **El reloj.** Un documento que llega por la API dispara el ciclo. La carpeta de entrada y la revisión diaria existen, pero alguien tiene que llamarlas: Drive no avisa solo.
 - **Materiales y financiamiento** no leen todavía obras versionadas.
 

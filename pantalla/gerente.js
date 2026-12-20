@@ -13,7 +13,7 @@ const hora = t => new Date(t).toLocaleTimeString('es-CL', {hour: '2-digit', minu
 const LUZ = {rojo: 'En rojo', amarillo: 'Con atención', sin_revisar: 'Sin revisar', verde: 'En orden'};
 const PREGUNTAS = ['¿Hago factoring o pongo caja propia?', '¿Y si me pagan a 60 días?', '¿Cómo van mis obras?', '¿Qué dice la Cámara?'];
 // Obras inventadas para probar con un clic: Alba contesta con el botón del 3D.
-const SIMULAR = ['Simula un edificio de 20 pisos a 90 días', 'Simula 40 casas', '¿Y si fuera un hospital?'];
+const SIMULAR = ['Simula un edificio de 20 pisos a 90 días', 'Simula 40 casas', 'Simula un puente', 'Simula un hospital', 'Simula un colegio', 'Simula un galpón'];
 
 function titular(xs) {
   const n = c => xs.filter(o => o.color === c).length;

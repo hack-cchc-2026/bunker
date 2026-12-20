@@ -108,7 +108,7 @@ class Oficina(unittest.TestCase):
                 self.assertEqual(self.fallas, [])
 
     def tapadas(self):
-        return self.pg.evaluate("""() => { const c = document.querySelector('#oficina').getBoundingClientRect(), r = [...document.querySelectorAll('.sala:not([inert]) :is(.etq:not(.fuera), .puerta span), #salas')].map(e => [e.dataset.quien || e.id || 'puerta', e.getBoundingClientRect()]);
+        return self.pg.evaluate("""() => { const c = document.querySelector('#oficina').getBoundingClientRect(), r = [...document.querySelectorAll('.sala:not([inert]) :is(.etq:not(.fuera), .puerta span), #salas')].map(e => [e.dataset.quien || e.id || 'puerta', e.getBoundingClientRect()]).filter(([, x]) => x.width);
                         return r.flatMap(([a, x], i) => [...(x.left < c.left || x.right > c.right || x.top < c.top ? [a + ' se sale'] : []), ...r.slice(i + 1).filter(([, y]) => x.left < y.right && y.left < x.right && x.top < y.bottom && y.top < x.bottom).map(([b]) => a + ' tapa a ' + b)]); }""")
 
     def test_aprobar_falla_y_repetir(self):
@@ -158,7 +158,7 @@ class Oficina(unittest.TestCase):
         self.levantar()
         for ancho, alto in ((1920, 1080), (1366, 768), (390, 844)):
             self.abrir(ancho, alto)
-            expect(self.pg.locator("[data-rapida]:visible")).to_have_count(3)
+            expect(self.pg.locator("[data-rapida]:visible")).to_have_count(4)
             self.assertLessEqual(self.pg.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
             if ancho > 980:
                 self.assertGreater(self.pg.locator("#relato").bounding_box()["height"], 150)
@@ -292,6 +292,7 @@ class Oficina(unittest.TestCase):
         for sala, otra in (("obra", "economia"), ("economia", "obra")):
             with self.subTest(sala=sala):
                 self.sala(sala)
+                self.assertEqual(self.tapadas(), [])
                 puerta = self.pg.locator(f"#sala-{sala} .puerta")
                 self.assertLess(puerta.bounding_box()["width"], self.pg.locator("#oficina").bounding_box()["width"] / 3)
                 if sala == "economia":
@@ -398,11 +399,96 @@ class Oficina(unittest.TestCase):
                 self.pg.locator("#sala-obra .puerta").click()
                 self.sala("economia")
 
+    def test_el_historico_anota_avisa_y_deja_la_decision_a_una_persona(self):
+        for ancho, alto in ((1920, 1080), (1366, 768), (390, 844)):
+            with self.subTest(ancho=ancho):
+                self.levantar()
+                self.abrir(ancho, alto)
+                relato, linea, historico = self.pg.locator("#relato"), self.pg.locator("#linea"), self.pg.locator("[data-quien=historico]")
+                boton = self.pg.locator("[data-rapida=historia]")
+                historico.click()
+                expect(linea.locator(".rotulo")).to_have_text("Obra de ejemplo, datos inventados")
+                expect(linea.locator("li")).to_have_count(3)
+                expect(linea).to_contain_text("nadie las decidió de verdad")
+                self.pg.keyboard.press("Escape")
+                expect(linea).to_be_hidden()
+                expect(historico).to_be_focused()
+
+                expect(boton).to_have_text("Llegó una medición de obra")
+                boton.dblclick()
+                expect(self.pg.locator("body[data-reproduce]")).to_have_count(1, timeout=20000)
+                parte = time.monotonic()
+                expect(self.pg.locator("#cuando")).to_contain_text("Obra de ejemplo, datos inventados")
+                expect(linea).to_be_visible(timeout=30000)  # al terminar se abre sola
+                print(f"\nHistoria en {ancho}: {time.monotonic() - parte:.1f} s")
+                self.assertLess(time.monotonic() - parte, 20)
+                expect(relato).to_contain_text(re.compile("supervisor guardó la versión 4.*calzan.*pidió leerlo.*calculó la versión 4.*histórico anotó.*de la versión 3 a la 4.*Nada se envía.*Espera a una persona.*sigue vigente la versión 3", re.S))
+                expect(linea.locator("li")).to_have_count(4)
+                expect(linea.locator("li[data-estado=a_revisar]")).to_have_text(re.compile("18-12-2026.*días de atraso.*Espera a una persona.*Versión 3 → 4.*Falta decidir", re.S))
+                expect(linea.locator("li[data-estado=vigente]")).to_contain_text(re.compile("Versión 2 → 3.*Aprobó: administrador de obra, de ejemplo"))
+                self.assertNotRegex(relato.inner_text() + linea.inner_text(), r"_uf|xlsx|mpp|gantt")
+                self.assertLessEqual(self.pg.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
+                self.assertGreaterEqual(linea.evaluate("e => Math.min(...[...e.querySelectorAll('p, time, span, strong, h2')].map(x => parseFloat(getComputedStyle(x).fontSize)))"), 14)
+                if ancho > 980:
+                    self.assertEqual(self.tapadas(), [])
+
+                expect(boton).to_have_text("Llegó otro programa, que no calza")
+                expect(boton).not_to_have_attribute("aria-disabled", "true", timeout=10000)
+                if ancho < 980:  # en el teléfono el historial se abre sobre los botones
+                    self.assertEqual(self.tapadas(), [])
+                    linea.get_by_role("button").click()
+                boton.click()
+                expect(linea).to_be_hidden(timeout=10000)
+                expect(linea.locator(".no-calza")).to_contain_text("programa del contratista", timeout=30000)
+                expect(linea).to_be_visible()
+                expect(linea.locator(".no-calza")).to_contain_text("avisa y no corrige")
+                expect(linea.locator("li")).to_have_count(4)  # no inventa una versión
+                expect(relato).to_contain_text(re.compile("no calza.*no corrige nada.*no calculó.*Espera a una persona", re.S))
+                if ancho > 980:
+                    self.assertEqual(self.tapadas(), [])
+
+                pidio = []
+                self.pg.on("request", lambda r: pidio.append(r.url) if "/v1/" in r.url and not r.url.endswith("/v1/eventos") else None)
+                linea.get_by_role("button").click()
+                self.pg.get_by_role("button", name="Ver de nuevo").click()
+                self.pg.get_by_role("button", name="Ir al final").click()
+                expect(linea).to_be_visible(timeout=20000)
+                self.assertEqual(pidio, [])
+                self.assertEqual(self.b.avisos(), [])  # nada del gerente cambió
+
+                self.abrir(ancho, alto)  # al recargar, lo último sigue ahí y no se anima solo
+                expect(self.pg.locator("#linea")).to_be_hidden()
+                self.pg.get_by_role("button", name="Ver de nuevo").click()
+                self.contado("Llegó un documento")
+                self.assertEqual(self.fallas, [])
+
+    def test_si_la_obra_de_ejemplo_no_responde_se_dice(self):
+        self.levantar()
+        self.abrir()
+        self.b.apagar("orquestador")
+        self.pg.locator("[data-rapida=historia]").click()
+        expect(self.pg.locator("#aviso")).to_have_text("La obra de ejemplo no respondió. Intenta de nuevo.", timeout=30000)
+        expect(self.pg.locator("#linea")).to_be_hidden()
+        self.assertEqual(self.pg.locator("[data-quien=historico]").get_attribute("data-estado"), "quieto")
+
+    def test_si_falla_una_fuente_o_los_avisos_se_dice_y_se_puede_reintentar(self):
+        self.levantar()
+        self.abrir()
+        self.b.apagar("economia")
+        self.b.apagar("notificaciones")
+        boton, relato = self.pg.locator("[data-rapida=historia]"), self.pg.locator("#relato")
+        boton.click()
+        self.contado("Llegó un documento")
+        expect(relato).to_contain_text(re.compile("No se pudieron entregar todos los avisos.*No se pudo calcular porque falló una fuente", re.S))
+        self.assertNotRegex(relato.inner_text(), "cuál documento vale|en la bandeja")
+        expect(boton).to_have_text("Llegó una medición de obra")  # el paso no quedó hecho
+
     def test_sin_datos_de_ejemplo_no_se_ofrece_el_correo(self):
         self.levantar(demo=False)
         self.abrir()
         self.pg.wait_for_timeout(1500)
         expect(self.pg.locator("[data-rapida]:visible")).to_have_text(["¿Factoring o caja propia?", "¿Cómo me afecta el alza de la TPM?"])
+        expect(self.pg.locator("[data-quien=historico]")).to_have_count(0)
 
     def test_sin_movimiento_el_relato_cuenta_lo_mismo(self):
         self.levantar()

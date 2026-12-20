@@ -17,6 +17,7 @@ import signal
 import socket
 import subprocess
 import sys
+import tempfile
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -28,6 +29,8 @@ import httpx  # noqa: E402
 from bunker_shared.cliente import FallaVecino, llamar  # noqa: E402
 
 DEMO, PILOTO, OBRA = "constructora-demo", "constructora-piloto", "edificio"
+HISTORIA = json.loads((AQUI / "puerta" / "historia-ejemplo.json").read_text(encoding="utf-8"))  # la obra con historia de la demo, en su propia empresa
+OPCIONALES = {"biblioteca": "Alba sigue sin mostrar documentos", "historico": "La oficina sigue sin la obra con historia", "economia": "La obra con historia no puede calcular"}
 
 
 def _reservar(donde=("127.0.0.1", 0)):
@@ -47,10 +50,14 @@ class Backend:
         self.carpetas = {"datos": "datos", "supervisor": "supervisor", "notificaciones": "notificaciones", "orquestador": "orquestador", "asistente": "asistente", "buzon": "buzon", "puerta": "puerta",
                          "biblioteca": "biblioteca"}
         self.carpetas |= {a["nombre"]: f"agente-{a['nombre']}" for a in catalogo}
+        self._temporal = None
+        if demo and not pronostico and not {"historico", "economia"} & set(sin):  # se borra al apagar: cada demo parte igual. Sin Drive
+            self._temporal = tempfile.TemporaryDirectory(prefix="bunker-demo-", ignore_cleanup_errors=True)
+            pronostico = Path(self._temporal.name) / "versiones.sqlite"
         if pronostico:  # ruta del registro. Suma dos servicios para las obras que guardan versiones. Sin esto, todo parte igual que siempre
             self.carpetas |= {"historico": "historico", "economia": "economia"}
             faltan = [v for v in ("BUNKER_DRIVE_LLAVE", "BUNKER_DRIVE_UNIDAD", "BUNKER_DRIVE_CARPETA") if not os.environ.get(v)]
-            if 0 < len(faltan) < 3:  # `datos` tampoco partiría; aquí se alcanza a leer por qué
+            if 0 < len(faltan) < 3 and not self._temporal:  # `datos` tampoco partiría; aquí se alcanza a leer por qué
                 raise RuntimeError(f"Google Drive está configurado a medias. Falta {' y '.join(faltan)}")
         self._versiones = pronostico
         self.carpetas = {n: c for n, c in self.carpetas.items() if n not in sin and (AQUI / c / "app" / "main.py").exists()}
@@ -58,6 +65,8 @@ class Backend:
         self.urls = {n: "http://{}:{}".format(*s.getsockname()) for n, s in self._puertos.items()}
         self._servicio = {n: secrets.token_urlsafe(32) for n in self.carpetas}
         empresas = empresas or (PILOTO if demo else DEMO, "constructora-dos")
+        if self._temporal and HISTORIA["empresa"] not in empresas:
+            empresas = (*empresas, HISTORIA["empresa"])
         self.empresa = empresas[0]  # la que ve la pantalla y la que se usa si no se dice otra
         self._empresa = {e: secrets.token_urlsafe(32) for e in empresas}
         # Con estas llaves `datos` sabe quién llama. Cada uno conoce solo la suya.
@@ -108,10 +117,12 @@ class Backend:
             e["BUNKER_PUERTA_NOMBRES"] = urlsplit(self.urls["puerta"]).hostname
             e["BUNKER_ORQUESTADOR_URL"] = self.urls["orquestador"]  # solo para leer el registro de eventos
             e["BUNKER_BUZON_URL"], e["BUNKER_DEMO"] = self.urls["buzon"], "1" if self._demo else "0"
+            if self._temporal:  # solo sirve para la empresa de ejemplo. La llave de la persona no llega aquí
+                e["BUNKER_LLAVE_HISTORIA"] = self.llave(HISTORIA["empresa"])
         if self._versiones:
             if nombre == "datos":
                 e["BUNKER_VERSIONES"] = str(self._versiones)
-                e |= {k: v for k, v in os.environ.items() if k.startswith("BUNKER_DRIVE_")}  # solo `datos` sabe dónde está la llave de Drive
+                e |= {k: v for k, v in os.environ.items() if k.startswith("BUNKER_DRIVE_") and not self._temporal}  # solo `datos` sabe dónde está la llave de Drive
             if nombre == "economia":  # fuente externa: la lee solo el supervisor, y no conoce a nadie
                 e["BUNKER_LLAVES"] = f"supervisor:{self._servicio['economia']}"
             if nombre in ("supervisor", "datos"):
@@ -135,13 +146,26 @@ class Backend:
                 try:
                     self._esperar(n)
                 except RuntimeError as falla:
-                    if n != "biblioteca":
+                    if n not in OPCIONALES or (n != "biblioteca" and not self._temporal):
                         raise
-                    print(f"Ojo: {falla}. Alba sigue sin mostrar documentos.", file=sys.stderr)
+                    print(f"Ojo: {falla}. {OPCIONALES[n]}.", file=sys.stderr)
+            if self._temporal:
+                try:
+                    self._contar_el_pasado()
+                except (FallaVecino, httpx.HTTPError, TypeError) as falla:
+                    print(f"Ojo: {falla}. {OPCIONALES['historico']} completa.", file=sys.stderr)
         except BaseException:
             self.__exit__()
             raise
         return self
+
+    def _contar_el_pasado(self):
+        """Las versiones pasadas de la obra de ejemplo, por el ciclo de verdad. Su aprobación es parte de los datos inventados: no es una decisión de nadie."""
+        empresa, obra = HISTORIA["empresa"], HISTORIA["obra_id"]
+        for p in HISTORIA["pasadas"]:
+            c = self.pronostico("POST", "/documentos", empresa, cuerpo={"obra_id": obra, "documentos": p["documentos"]})["ciclo"]
+            if c["por_revisar"]:
+                self.decidir_version(obra, c["por_revisar"]["id"], "aprobar", p["aprueba"]["cargo"], p["aprueba"]["motivo"], empresa=empresa)
 
     def _esperar(self, nombre, segundos=30):
         fin = time.monotonic() + segundos
@@ -167,6 +191,8 @@ class Backend:
     def __exit__(self, *_):
         for n in self._procesos:
             self.apagar(n)
+        if self._temporal:
+            self._temporal.cleanup()
 
     def revisar(self, empresa=None, obra=OBRA, **mas):
         return llamar("POST", self.urls["orquestador"] + "/v1/revisar", "orquestador", cuerpo={"obra_id": obra, **mas}, llave=self.llave(empresa), espera=60)
@@ -180,10 +206,10 @@ class Backend:
         c = self.pronostico("POST", "/documentos", cuerpo={"obra_id": obra, "documentos": documentos})["ciclo"]
         return self.decidir_version(obra, c["por_revisar"]["id"], "aprobar", cargo, "Programa, contrato y umbrales revisados")["ciclo"]
 
-    def decidir_version(self, obra, version_id, decision, cargo, motivo="", persona=None):
+    def decidir_version(self, obra, version_id, decision, cargo, motivo="", persona=None, empresa=None):
         """Como una persona, con su propia llave."""
         r = httpx.post(self.urls["orquestador"] + "/v1/pronostico/decision", json={"obra_id": obra, "version_id": version_id, "decision": decision, "cargo": cargo, "motivo": motivo}, timeout=90, trust_env=False,
-                       headers={"X-Bunker-Llave": self.llave(), "X-Bunker-Persona": persona or self._persona[self.empresa]})
+                       headers={"X-Bunker-Llave": self.llave(empresa), "X-Bunker-Persona": persona or self._persona[empresa or self.empresa]})
         if r.status_code >= 400:
             raise FallaVecino("orquestador", f"respondió {r.status_code}", r.status_code, r.json().get("detail"))
         return r.json()
