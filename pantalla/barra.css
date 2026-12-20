@@ -1,0 +1,12 @@
+/* La barra de secciones, como la del mockup. Cerrada deja ver los íconos; en el celular se esconde entera. */
+#barra#barra a{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 13px;border-radius:10px;color:#c9dbd5;background:none;text-decoration:none;font:400 17px/1.2 B,Arial;white-space:nowrap;border:0;box-shadow:none}#barra#barra a:hover{background:#14352f;color:#fff}#barra#barra a[aria-current]{background:#eef6f3;color:#04211a;font-weight:600}
+#barra svg{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#barras#barras#barras{flex:none;width:44px;min-height:44px;padding:0;display:grid;place-items:center;background:none;border:0;border-radius:10px;color:#fff;cursor:pointer}#barras#barras#barras:hover{background:#14352f}#barras svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+@media(min-width:981px){#barra#barra{position:fixed;left:0;top:0;bottom:0;width:64px;z-index:20;display:flex;flex-direction:column;gap:4px;padding:64px 9px 18px;background:#071315;border-right:1px solid #16302d;overflow:hidden auto}#barras#barras#barras{position:fixed;left:10px;top:8px;z-index:21}
+#barra#barra a{justify-content:center;padding:0}#barra a span{display:none}body.con-barra{padding-left:64px}
+.abierta #barra#barra{width:196px;padding-inline:12px}.abierta #barra#barra a{justify-content:flex-start;padding:0 13px}.abierta #barra a span{display:inline}body.con-barra.abierta{padding-left:196px}
+/* La obra en 3D es una lámina que crece con la pantalla: se achica lo que ocupa la barra. Abierta, la barra pasa por encima. */
+html:has(.obra3d.con-barra){font-size:min(calc((100vw - 64px)/192),.9259259vh)}body.obra3d.con-barra.con-barra{padding-left:0}.obra3d.con-barra main{left:calc(50% + 32px)}
+.vivo.con-barra>header>a{display:none}}
+@media(max-width:980px){body>header:has(#barra){flex-wrap:wrap}body:not(.abierta) #barra{display:none}#barra#barra{display:flex;flex-direction:column;gap:4px;order:9;flex:1 0 100%;width:100%}body:not(.abierta)>header>#barra#barra,body:not(.abierta)>#barra#barra{display:none}
+.obra3d>#barras#barras#barras{position:fixed;left:12px;bottom:12px;z-index:21;background:#071315;border:1px solid #2b4d49}.obra3d>#barra#barra{position:fixed;inset:auto 12px 64px;width:auto;z-index:20;padding:10px;border-radius:12px;background:#071315;border:1px solid #2b4d49}}

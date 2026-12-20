@@ -333,11 +333,3 @@ function ciudad() {
   if (quieto.matches) { reloj = 9; pintar(9); addEventListener('resize', () => pintar(reloj)); }
   else dibujo.setAnimationLoop(ms => { if (document.hidden) return; paso = Math.min(.05, (ms - antes) / 1000); reloj += paso; antes = ms; pintar(reloj); });
 }
-
-// La barra: lo que la demo aún no tiene se abre en el mockup, servido en la misma máquina.
-for (const a of $$('#barra [data-mockup]')) a.href = `${location.protocol}//${location.hostname}:19004/mockup-ui/mockup/${a.dataset.mockup}`;
-// Parte cerrada: solo los íconos. Las tres barras la abren y la cierran, y se recuerda.
-const barras = $('#barras'), abrirBarra = si => { document.body.classList.toggle('abierta', si); barras.setAttribute('aria-expanded', String(si)); dispatchEvent(new Event('resize')); };
-for (const a of $$('#barra a')) a.title = a.textContent;
-barras.onclick = () => { const si = !document.body.classList.contains('abierta'); abrirBarra(si); try { localStorage.setItem('bunker-barra', si ? '1' : ''); } catch { /* sin memoria */ } };
-try { if (!angosta.matches && localStorage.getItem('bunker-barra')) abrirBarra(true); } catch { /* sin memoria */ }
