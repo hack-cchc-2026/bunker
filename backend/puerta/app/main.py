@@ -13,7 +13,7 @@ from urllib.parse import quote
 from bunker_shared import mercado
 from bunker_shared.agente import crear
 from bunker_shared.cliente import FallaVecino, llamar
-from bunker_shared.contratos import Base, Direccion
+from bunker_shared.contratos import Base, Direccion, Valoracion
 from fastapi import BackgroundTasks, Depends, Header, HTTPException, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
@@ -125,6 +125,11 @@ def cargadas():
 @app.get("/v1/conversacion", dependencies=[Depends(misma_pagina)])
 def conversacion(suya: str | None = Depends(cuenta)):
     return pasar("GET", "ASISTENTE", "/v1/conversacion", "asistente", espera=40, cuenta=suya)
+
+
+@app.post("/v1/valoraciones", dependencies=[Depends(misma_pagina)])
+def valorar(v: Valoracion, suya: str | None = Depends(cuenta)):
+    return pasar("POST", "ASISTENTE", "/v1/valoraciones", "asistente", cuerpo=v.model_dump(), cuenta=suya)
 
 
 @app.post("/v1/mensajes", dependencies=[Depends(misma_pagina)])

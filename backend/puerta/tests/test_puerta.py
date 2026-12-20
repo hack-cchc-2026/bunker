@@ -26,6 +26,15 @@ class Puerta(unittest.TestCase):
         self.assertNotIn(LLAVE, r.text + str(r.headers))
         self.assertEqual(r.headers["cache-control"], "no-store")
 
+    def test_valorar_solo_desde_la_pantalla(self):
+        cuerpo = {"mensaje_id": 9, "voto": "no", "obra_id": "edificio"}
+        ruta = "/v1/valoraciones"
+        self.assertEqual(self.web.post(ruta, json=cuerpo).status_code, 403)
+        self.assertEqual(self.web.post(ruta, headers=PROPIA, json={**cuerpo, "empresa":"otra"}).status_code, 422)
+        self.assertEqual(self.web.post(ruta, headers=PROPIA, json=cuerpo).status_code, 200)
+        self.assertEqual(self.vecino.call_args.kwargs["cuerpo"], cuerpo)
+        self.assertEqual(self.vecino.call_args.args[1], "http://asistente" + ruta)
+
     def test_otra_pagina_no_puede_hablar_por_el_gerente(self):
         for r in (self.web.post("/v1/mensajes", json={"texto": "sí"}), self.web.get("/v1/conversacion"), self.web.get("/v1/semaforo"), self.web.get("/v1/correos"), self.web.get("/v1/eventos")):
             self.assertEqual(r.status_code, 403)

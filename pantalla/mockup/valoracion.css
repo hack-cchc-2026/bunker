@@ -1,0 +1,17 @@
+[role=log] .voto-alba, #hilo .voto-alba {
+  display:flex; align-self:flex-start; gap:4px; margin:5px 0 8px;
+}
+.voto-alba button[data-voto] {
+  display:inline-grid; place-items:center; width:34px; min-width:34px; height:34px;
+  padding:0; margin:0; border:1px solid transparent; border-radius:9px;
+  background:transparent; color:inherit; opacity:.72; cursor:pointer; box-shadow:none;
+}
+.voto-alba button[data-voto]:is(:hover,:focus-visible) {
+  opacity:1; background:color-mix(in srgb,currentColor 10%,transparent);
+}
+.voto-alba button[data-voto]:focus-visible { outline:2px solid currentColor; }
+.voto-alba svg { stroke:currentColor; fill:none; stroke-width:1.7; stroke-linejoin:round; }
+.voto-alba [data-voto=no] svg { transform:rotate(180deg); }
+.voto-alba button[data-voto][aria-pressed=true] { opacity:1; color:white; background:#226556; }
+.voto-alba button[data-voto=no][aria-pressed=true] { background:#974526; }
+@media print { .voto-alba { display:none !important; } }

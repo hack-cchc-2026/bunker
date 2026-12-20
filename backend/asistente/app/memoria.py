@@ -7,6 +7,9 @@ from datetime import datetime, timezone
 TABLAS = """
 create table if not exists mensajes (id integer primary key autoincrement, tenant_id text not null, de text not null, texto text not null, cuando text not null, tarjeta text);
 create index if not exists mensajes_empresa on mensajes (tenant_id, id);
+create table if not exists votos_alba (
+    mensaje_id integer primary key references mensajes(id), voto text not null check(voto in ('si','no')),
+    actualizado text not null);
 create table if not exists estado (tenant_id text primary key, valor text not null);
 """
 VACIO = {"contadas": [], "ultimo": None, "cambios": {}, "pendiente": None}
@@ -34,8 +37,20 @@ class Memoria:
 
     def mensajes(self, tenant, ultimos=100):
         with self._candado:
-            filas = self._con.execute("select * from mensajes where tenant_id = ? order by id desc limit ?", (tenant, ultimos)).fetchall()
-        return [{"id": f["id"], "de": f["de"], "texto": f["texto"], "cuando": f["cuando"], "tarjeta": json.loads(f["tarjeta"]) if f["tarjeta"] else None} for f in reversed(filas)]
+            filas = self._con.execute("select m.*, v.voto from mensajes m left join votos_alba v on v.mensaje_id = m.id where m.tenant_id = ? order by m.id desc limit ?", (tenant, ultimos)).fetchall()
+        return [{**({"voto": f["voto"]} if f["voto"] else {}), "id": f["id"], "de": f["de"], "texto": f["texto"], "cuando": f["cuando"], "tarjeta": json.loads(f["tarjeta"]) if f["tarjeta"] else None} for f in reversed(filas)]
+
+    def valorar(self, hilo, mensaje_id, voto):
+        with self._candado, self._con:
+            if not self._con.execute("select 1 from mensajes where tenant_id=? and id=? and de='asistente'",
+                                     (hilo, mensaje_id)).fetchone():
+                return False
+            if voto is None:
+                self._con.execute("delete from votos_alba where mensaje_id=?", (mensaje_id,))
+            else:
+                self._con.execute("insert or replace into votos_alba values (?,?,?)",
+                                  (mensaje_id, voto, datetime.now(timezone.utc).isoformat()))
+            return True
 
     def estado(self, tenant):
         with self._candado:
