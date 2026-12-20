@@ -295,21 +295,22 @@ function animacion(d, ultima) {
 }
 // La demo, si no hay otra tarjeta que leer antes. El semáforo no se dibuja: no cuenta.
 const demoSola = t => t?.tipo === 'animacion' ? rutaDemo(t.datos) : t?.animacion && !DIBUJO[t.tipo] ? rutaDemo(t.animacion) : '';
+const conAgentes = () => document.body.classList.contains('con-agentes');
 const enDemo = () => document.body.classList.contains('en-demo');
 function abrirDemo(ruta) {
-  if (document.body.classList.contains('con-agentes')) $('#ver-agentes').click();   // la obra necesita todo el ancho
   let demo = $('#demo');
   if (!demo) {
     demo = document.createElement('section'); demo.id = 'demo'; demo.setAttribute('aria-label', 'La obra en 3D');
     demo.innerHTML = '<iframe title="La obra en 3D: qué pasa si nadie decide y cómo rescatarla"></iframe><div class="demo-modos"><button type="button" data-demo-modo="full">Pantalla completa</button><button type="button" data-demo-modo="cerrar" aria-label="Cerrar la obra">✕</button></div><button type="button" id="burbuja-alba" data-demo-modo="lado" aria-label="Abrir el chat con Alba"><i class="cara" aria-hidden="true"></i><span>Alba</span></button>';
     $('#hilo').before(demo);
+    if (conAgentes() !== matchMedia('(min-width:981px)').matches) $('#ver-agentes')?.click();   // la obra arriba y los agentes trabajando abajo; en el celular solo cabe la obra
   }
   demo.querySelector('iframe').src = `${ruta}&incrustada=1&fondo=1`;
   document.body.classList.add('en-demo');
 }
 function cerrarDemo() {
   if (!enDemo()) return;
-  document.body.classList.remove('en-demo', 'demo-full'); $('#demo').remove(); mostrarUltimo(true);
+  document.body.classList.remove('en-demo', 'demo-full'); $('#demo').remove(); if (conAgentes()) $('#ver-agentes').click(); mostrarUltimo(true);
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-demo]'); if (!b) return;
