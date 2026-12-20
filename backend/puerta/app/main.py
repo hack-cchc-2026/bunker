@@ -20,7 +20,7 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import FileResponse, RedirectResponse, Response
 from pydantic import Field
 
-from . import archivos, gantt, gantt_ver, historia, obra_3d, planos, programa
+from . import archivos, gantt, gantt_ver, historia, obra_3d, obra_descrita, planos, programa
 
 app = crear("puerta", docs_url=None, redoc_url=None, openapi_url=None)
 # Un nombre ajeno que apunte a esta máquina no puede hacerse pasar por la pantalla.
@@ -180,6 +180,12 @@ def gantt_de_la_simulacion(datos: str = Query(max_length=80), dias: str | None =
         raise HTTPException(404, "No existe")
     archivo = f"Carta Gantt {d['obra']}, pago a {d['pago']['avisado_dias']} días - simulación.xlsx", gantt.gantt_escribir.simulacion(d)
     return gantt_ver.ver(*archivo) if ver else excel(*archivo)
+
+
+@app.get("/v1/obra3d/describir", dependencies=[Depends(misma_pagina)])
+def describir_obra(frase: str = Query(max_length=160)):
+    """La forma del edificio que describe la frase, dicha por el modelo en volúmenes. Vacío si no se pudo: la página muestra la obra de siempre."""
+    return obra_descrita.describir(frase) or {"volumenes": []}
 
 
 @app.get("/v1/obra3d/archivos", dependencies=[Depends(misma_pagina)])

@@ -4,6 +4,7 @@
 // Con ?describe= se abre la obra de una frase, con las reglas de obra3d-pedido.js. Es lo mismo que escribirla en «Describe tu obra».
 // Con ?dias= se abre la simulación de otro plazo de pago, ya calculada por el mismo programa.
 import {conArchivos, entender, DE_GRILLA, LARGO, OTRAS, PLAZOS} from './obra3d-pedido.js';
+import {describir} from './obra3d-ia.js';
 import {volverDel3d} from './simulacion.js';
 import {ofrecerGantt} from './obra3d-gantt.js';
 const $ = s => document.querySelector(s), nodo = (tag, clase, texto) => { const n = document.createElement(tag); if (clase) n.className = clase; if (texto !== undefined) n.textContent = texto; return n; };
@@ -18,11 +19,11 @@ const OTROS_PLAZOS = ['60', '90']; // cada uno es un archivo aparte
 const PROYECTOS = {t3: 'Edificio T3', 'seis-pisos': 'Edificio de 6 pisos', casas: 'Conjunto de 24 casas', ...Object.fromEntries(Object.entries(OTRAS).map(([k, x]) => [k, x.nombre]))};
 
 async function iniciar() {
-  const p = new URLSearchParams(location.search), frase = p.get('describe'), pide3d = frase === null ? null : entender(frase), elige = pide3d ? pide3d.proyecto ?? 't3' : p.get('proyecto'), pedido = pide3d ? pide3d.dias ?? null : p.get('dias'), decidido = p.get('momento') === 'rescate' && p.get('decidido') === '1',
+  const p = new URLSearchParams(location.search), frase = p.get('describe'), reglas = frase === null ? null : entender(frase), deIA = reglas && await describir(frase, reglas), pide3d = deIA?.pide ?? reglas, elige = pide3d ? pide3d.proyecto ?? 't3' : p.get('proyecto'), pedido = pide3d ? pide3d.dias ?? null : p.get('dias'), decidido = p.get('momento') === 'rescate' && p.get('decidido') === '1',
     deGrilla = elige !== null && Object.hasOwn(DE_GRILLA, elige), cual = deGrilla || (elige !== null && Object.hasOwn(PROYECTOS, elige)) ? elige : 't3', dias3 = PLAZOS.includes(pedido) ? pedido : PLAZOS[1],
     plazo = cual === 't3' ? (OTROS_PLAZOS.includes(pedido) ? `-${pedido}` : '') : `-${cual}-${dias3}`,
     propios = p.get('archivos') && cual === 't3' ? await fetch(`/v1/obra3d/archivos?${new URLSearchParams({dias: p.get('dias') ?? 30, ...(p.get('gantt') && {gantt: p.get('gantt')})})}`, {headers: {'X-Bunker-Pantalla': '1'}, signal: AbortSignal.timeout(60_000)}).then(async r => r.ok ? r.json() : {falla: await r.json().then(x => typeof x.detail === 'string' ? `${x.detail}.` : '', () => '')}, () => ({falla: ''})) : null,
-    D = propios?.dias ? propios : deGrilla ? (await (await fetch(`obra3d-datos-grilla-${cual}.json`)).json())[dias3] : await (await fetch(`obra3d-datos${plazo}.json`)).json(), R = D.rescate, PARTIDAS = D.partidas ?? DE_EDIFICIO, propia = !!D.partidas; // propia: puente, hospital, colegio o galpón
+    D = propios?.dias ? propios : deGrilla ? (await (await fetch(`obra3d-datos-grilla-${cual}.json`)).json())[dias3] : await (await fetch(`obra3d-datos${plazo}.json`)).json(), R = D.rescate, PARTIDAS = D.partidas ?? DE_EDIFICIO, propia = !!D.partidas; if (deIA && !propia) D.volumenes = deIA.volumenes; // propia: puente, hospital, colegio o galpón
   const F = Object.fromEntries(Object.entries(D.fechas).map(([k, f]) => [k, dia(f)])), dias = D.dias.map(x => ({...x, t: dia(x.fecha)}));
   const t0 = dias[0].t, t1 = dias.at(-1).t, lleno = Math.max(...dias.flatMap(x => [x.sin_actuar.caja_clp, x.rescate.caja_clp])), cuantosPisos = t => t.pisos[1] - t.pisos[0] + 1, pisosTotal = D.tareas.reduce((s, t) => s + cuantosPisos(t), 0);
 
