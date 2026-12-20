@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="es-CL"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><title>Bunker: Alba</title><link rel="stylesheet" href="estilo.css"><link rel="stylesheet" href="mando.css"><link rel="stylesheet" href="avisos.css"><link rel="stylesheet" href="gerente.css"><link rel="stylesheet" href="recorrido.css"><link rel="stylesheet" href="alba-nueva.css"></head><body class="mando gerente noche">
+<canvas id="ciudad" aria-hidden="true"></canvas><div id="rotulos" aria-hidden="true"></div>
+<header><b>Bunker</b><a id="ver-obra" href="obra3d.html?proyecto=t3" aria-label="Ver la obra en 3D"><span>Ver <span class="largo">la obra </span>en 3D</span></a><a class="entrada" href="agentes.html?ver=ultima" aria-label="Ver a los agentes en vivo"><span class="hoja" aria-hidden="true"></span><span><span class="largo">Ver a los </span>agentes<span class="largo"> en vivo</span></span></a><a id="simulacion" href="obra3d.html" hidden>Simulación lista</a><p class="ejemplo">Datos inventados</p></header>
+<section id="correo" aria-label="Correo de la inmobiliaria" tabindex="-1" hidden></section>
+<p id="anuncio" class="oculto" role="status"></p>
+<main id="gerente">
+  <div class="lado"><section id="obras" class="obras" aria-labelledby="titular"><h1 id="titular">Tus obras</h1><p class="cargando" role="status">Revisando tus obras…</p></section>
+  <div id="lugar"></div>
+  <div id="simular" role="group" aria-labelledby="simular-titulo"><h2 id="simular-titulo">Simular una obra</h2></div></div>
+  <section class="charla" aria-label="Conversación con Alba">
+    <div id="hilo" role="log" aria-live="polite" tabindex="0" aria-label="Mensajes"><p class="cargando">Alba está revisando tus obras…</p></div>
+    <form id="escribir"><div id="sugerencias" role="group" aria-label="Preguntas frecuentes"></div><button type="button" id="nuevo" hidden>Alba te escribió. Ver el mensaje</button><p id="aviso" role="alert"></p>
+      <div class="caja-texto"><label for="texto" class="oculto">Escríbele a Alba</label><textarea id="texto" rows="1" maxlength="1200" placeholder="Pregúntale a Alba" autocomplete="off"></textarea><button class="pri">Enviar</button></div>
+      <p class="limite">Alba compara y registra lo que decides. No contrata, no paga y no envía nada.</p></form>
+  </section>
+</main>
+<script type="module" src="gerente.js"></script><script type="module" src="alba-nueva.js"></script></body></html>
