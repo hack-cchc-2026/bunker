@@ -1,6 +1,7 @@
 // Subirle un archivo a Alba, con el clip o arrastrándolo. El servidor lo lee; aquí se muestra qué entendió y nada cambia sin el «Sí» de la persona.
 // El archivo es de un tercero: su nombre y su texto entran siempre con textContent, nunca como HTML.
 import {enVivo} from './gerente-datos.js';
+import {gantt} from './alba-gantt.js';
 const $ = s => document.querySelector(s);
 const quieto = matchMedia('(prefers-reduced-motion: reduce)'), TOPE = 10 * 1024 * 1024;
 const nodo = (tipo, clase, texto, ...hijos) => { const n = document.createElement(tipo); if (clase) n.className = clase; if (texto) n.textContent = texto; n.append(...hijos.filter(Boolean)); return n; };
@@ -15,11 +16,11 @@ async function pedir(ruta, body, mas = {}) {
   return x;
 }
 
-const elige = Object.assign(nodo('input'), {type: 'file', id: 'archivo', accept: '.pdf,.txt,.md', hidden: true});
+const elige = Object.assign(nodo('input'), {type: 'file', id: 'archivo', accept: '.xlsx,.pdf,.txt,.md', hidden: true});
 const clip = Object.assign(nodo('button', '', '', dibujo(CLIP)), {type: 'button', id: 'clip', title: 'Subir un archivo', disabled: !enVivo});
 clip.setAttribute('aria-label', 'Subirle un archivo a Alba');
 ($('#mic') ?? $('.caja-texto .pri')).before(clip, elige);
-const suelta = nodo('div', 'suelta', '', nodo('p', '', 'Suéltalo aquí y Alba lo lee', nodo('small', '', 'PDF con texto, .txt o .md')));
+const suelta = nodo('div', 'suelta', '', nodo('p', '', 'Suéltalo aquí y Alba lo lee', nodo('small', '', 'Carta Gantt en Excel, PDF con texto, .txt o .md')));
 suelta.hidden = true; $('.charla').append(suelta);
 
 let leyendo = false;
@@ -27,7 +28,7 @@ const aviso = t => { $('#aviso').textContent = t; };
 // Deja a la vista el final, con sus botones. Si la tarjeta no cabe entera, su comienzo.
 const alFinal = art => {
   const h = $('#hilo'), propio = getComputedStyle(h).overflowY === 'auto', techo = (propio ? h.getBoundingClientRect().top : $('body>header').offsetHeight) + 16;
-  const inicio = (art.querySelector('.entendio') ?? art).getBoundingClientRect().top - techo, fin = art.getBoundingClientRect().bottom - $('#escribir').getBoundingClientRect().top + (propio ? 24 : 16), top = art.querySelector('.botones') ? fin : Math.min(inicio, fin);
+  const inicio = (art.querySelector('.entendio') ?? art).getBoundingClientRect().top - techo, fin = art.getBoundingClientRect().bottom - $('#escribir').getBoundingClientRect().top + (propio ? 24 : 16), top = art.querySelector('.botones') && !art.querySelector('.g-caja') ? fin : Math.min(inicio, fin);
   (propio ? h : window).scrollBy({top, behavior: quieto.matches ? 'auto' : 'smooth'});
 };
 // La persona dijo «Sí» y espera la respuesta: cuando Alba habla, se muestra. Si entretanto se puso a mirar otra cosa, solo se le avisa.
@@ -61,6 +62,7 @@ function tarjeta(t, art) {
   if (t.estado === 'no_se_lee') caja.append(nodo('h3', '', 'No pude leerlo'), nodo('p', '', `${punto(t.motivo)} No cambié nada.`));
   else if (t.estado === 'revisar') caja.append(nodo('h3', '', t.dias ? `Dice que pagarán a ${dias(t.dias)}` : 'Lo revisa una persona'), ...t.citas.map(cita), nodo('p', '', `${punto(t.motivo)} No cambié nada.`));
   else if (t.estado === 'contrato') contrato(t, caja);
+  else if (t.estado === 'gantt') gantt(t.gantt, caja, nodo);
   else pago(t, caja, art);
   return caja;
 }

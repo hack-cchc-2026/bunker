@@ -18,6 +18,9 @@ from bunker_shared.contratos import Base
 from fastapi import HTTPException
 from pydantic import Field
 
+from . import gantt
+from .gantt_leer import NoSeLee
+
 PESO, PAGINAS, LETRAS = 10 * 1024 * 1024, 60, 300_000
 SUBIDA, LECTURA = 30, 10  # segundos
 TEMAS = {"1-contratos": "Contratos", "2-pagos-y-caja": "Pagos y caja", "3-materiales": "Materiales", "4-programa": "Programa", "5-por-clasificar": "Por clasificar"}
@@ -25,9 +28,9 @@ PALABRAS = {"1-contratos": r"contrato|mandante|clausulas?|suma alzada|anexo|rete
             "2-pagos-y-caja": r"pag(?:o|os|ar|aremos|ara|aran)|estados? de pago|cobros?|caja|banco|credito|factoring|facturas?",
             "3-materiales": r"acero|fierros?|hormigon|cemento|materiales|proveedor(?:es)?|despachos?|orden de compra|guia de despacho",
             "4-programa": r"programa|carta gantt|gantt|hitos?|avances?|partidas?|ruta critica|plazo de la obra"}
-OTROS = ((b"PK\x03\x04", "un Excel, un Word u otro archivo comprimido"), (b"\xd0\xcf\x11\xe0", "un Excel o un Word antiguo"), (b"\x89PNG", "una imagen"), (b"\xff\xd8\xff", "una imagen"),
+OTROS = ((b"\x89PNG", "una imagen"), (b"\xff\xd8\xff", "una imagen"),
          (b"GIF8", "una imagen"), (b"RIFF", "una imagen o un audio"), (b"II*\x00", "una imagen"), (b"MM\x00*", "una imagen"), (b"{\\rtf", "un documento de texto con formato"))
-QUE_LEO = "Por ahora leo PDF con texto, .txt y .md"
+QUE_LEO = "Por ahora leo cartas Gantt en Excel (.xlsx), PDF con texto, .txt y .md"
 AGENTES = str(Path(__file__).resolve().parents[3] / "agentes")
 cupo = threading.BoundedSemaphore(2)  # abrir un PDF cuesta: de a dos, y el resto de la pantalla sigue andando
 guardados, candado = OrderedDict(), threading.Lock()
@@ -35,10 +38,6 @@ guardados, candado = OrderedDict(), threading.Lock()
 DIAS, POR_CIENTO = r"\d{1,3} (?:\([^)]{1,40}\) )?dias", r"\d+(?:[.,]\d+)? ?(?:%|por ciento|por mil|‰)(?: \([^)]{1,40}\))?"
 CONDICIONES = {"dias_pago": (r"\bmandante\b.*\bpag(?:ara|a)\b.*\bestados? de pago\b", r"subcontrat|anticip", DIAS), "retencion": (r"\bret(?:en|ien)\w+", r"anticip|subcontrat", POR_CIENTO),
                "multa": (r"\bmulta\b.*\bdia\b|\bdia\b.*\bmulta\b", r"tope|superar|exceder|maximo", POR_CIENTO)}
-
-
-class NoSeLee(Exception):
-    """Con el motivo que ve la persona."""
 
 
 class Decision(Base):
@@ -151,6 +150,11 @@ def condiciones(paginas, vigentes):
 
 def leer(nombre, datos, pasar):
     """La tarjeta que ve la persona. No cambia nada."""
+    if datos.startswith((b"PK\x03\x04", b"\xd0\xcf\x11\xe0")):  # el tipo se mira en el contenido, no en el nombre
+        try:
+            return tarjeta(nombre, "4-programa", "gantt", "", gantt=gantt.leer(nombre, datos))
+        except NoSeLee as e:
+            return tarjeta(nombre, "5-por-clasificar", "no_se_lee", str(e))
     if not cupo.acquire(blocking=False):
         raise HTTPException(429, "Estoy leyendo otros archivos. Intenta en un momento")
     try:
