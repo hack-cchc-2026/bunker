@@ -21,6 +21,7 @@ class Vecinos:
     def __init__(self, tenant, obra):
         self.tenant, self.obra, self.tipo_obra = tenant, obra, None
         self.tiempos = {}  # quién -> [(inicio, fin)], para el registro
+        self.llamados = []  # a qué agente llamó, en orden y cuánto tardó: es lo que se ve en el chat
 
     @contextmanager
     def _medir(self, quien):
@@ -69,9 +70,15 @@ class Vecinos:
     def _agente(self, nombre, ruta, **mas):
         if variable(nombre, "URL") not in os.environ:
             raise FallaVecino(f"agente {nombre}", "no está conectado")
+        inicio = time.time()
         with self._permiso(nombre) as (run_id, permiso):
-            return run_id, llamar("POST", os.environ[variable(nombre, "URL")] + ruta, f"agente {nombre}", cuerpo=self._cuerpo(run_id, **mas),
-                                  llave=os.environ[variable(nombre, "LLAVE")], permiso=permiso)
+            r = llamar("POST", os.environ[variable(nombre, "URL")] + ruta, f"agente {nombre}", cuerpo=self._cuerpo(run_id, **mas),
+                       llave=os.environ[variable(nombre, "LLAVE")], permiso=permiso)
+        ya = next((x for x in self.llamados if x["agente"] == nombre), None)
+        if not ya:
+            self.llamados.append(ya := {"agente": nombre, "veces": 0, "ms": 0})
+        ya["veces"], ya["ms"] = ya["veces"] + 1, ya["ms"] + round((time.time() - inicio) * 1000)
+        return run_id, r
 
     def correr(self, nombre, disparador):
         """Una salida que no cumple el contrato se rechaza entera: no se corrige sola."""
@@ -85,9 +92,15 @@ class Vecinos:
             raise FallaVecino(f"agente {nombre}", "respondió por otra corrida")
         return s
 
-    def proyectar(self, costo_clp=0, dias_atraso=0):
+    def proyectar(self, costo_clp=0, dias_atraso=0, **mas):
         with self._medir("meta"):
-            return self._agente("caja", "/v1/proyectar", costo_clp=costo_clp, dias_atraso=dias_atraso)[1]
+            return self._agente("caja", "/v1/proyectar", costo_clp=costo_clp, dias_atraso=dias_atraso, **mas)[1]
+
+    def alza(self, material, pct):
+        return self._agente("caja", "/v1/alza", material=material, pct=pct)[1]
+
+    def parada(self, dias):
+        return self._agente("planificacion", "/v1/parada", dias=dias)[1]
 
     def financiamiento(self, **cambios):
         return self._agente("financiamiento", "/v1/comparar", **cambios)[1]

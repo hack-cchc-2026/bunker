@@ -63,13 +63,27 @@ class Gantt(unittest.TestCase):
             foto(clave)
             ultima.locator("summary").click()
             expect(ultima.locator(".g-entendi")).to_contain_text("Carta Gantt")
+            self.assertEqual(ultima.locator(".cadena li").count(), 2)  # el Escritor recién aparece cuando la persona pide el archivo
+            ultima.get_by_role("button", name="Abrir archivo mejorado").click()
+            ventana = pg.locator("dialog.excel")
+            expect(ventana.locator(".x-hojas button")).to_have_count(3)
             with pg.expect_download() as baja:
-                ultima.get_by_role("button", name="Descargar Excel mejorado").click()
+                ventana.get_by_role("button", name="Descargar Excel").click()
+            vista, marcadas = ventana.locator("tr").nth(7).inner_text(), ventana.locator("tr:has(.cambio)").count()
+            foto(f"ventana-{clave}")
+            ventana.get_by_role("button", name="Cerrar").click()
+            expect(ventana).to_have_count(0)
+            expect(ultima.locator(".cadena li")).to_have_count(3)
+            if not CAPTURAS:  # sacar la foto cambia el alto de la página
+                expect(ultima.get_by_role("button", name="Abrir archivo mejorado")).to_be_in_viewport()  # al cerrar, sigue donde estaba
             self.assertEqual(baja.value.suggested_filename, nombre.replace(".xlsx", " - mejorada.xlsx"))
             datos = Path(baja.value.path()).read_bytes()
             if CAPTURAS:
                 (Path(CAPTURAS) / baja.value.suggested_filename).write_bytes(datos)
             self.assertEqual(load_workbook(io.BytesIO(datos)).sheetnames, ["Programa mejorado", "Qué cambió", "Resumen"])
+            h = load_workbook(io.BytesIO(datos)).worksheets[0]  # la ventana muestra lo mismo que se descarga
+            self.assertIn(h.cell(8, 2).value, vista)
+            self.assertEqual(marcadas, sum((h.cell(n, 5).value, h.cell(n, 6).value) != (h.cell(n, 7).value, h.cell(n, 8).value) for n in range(8, h.max_row + 1)))
             self.assertLessEqual(pg.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
         mala = {"obra": "<img src=x onerror=alert(1)>", "titulos": CARTAS[nombre]["titulos"], "partidas": [("<img src=x onerror=alert(1)>", "2026-11-01", "2027-02-01", 10, "", 5, None), ("=1+1", "2027-03-01", "2027-03-20", 0, "1", 5, None), ("Sin orden", "2027-03-01", "2027-02-20", 0, "1", 5, None)]}
         pg.set_input_files("#archivo", {"name": "mala.xlsx", "mimeType": "application/octet-stream", "buffer": excel(mala)})
@@ -99,6 +113,10 @@ class Gantt(unittest.TestCase):
                 boton.click()
             self.assertEqual(baja.value.suggested_filename, f"Carta Gantt {fin} - simulación.xlsx")
             self.assertEqual(load_workbook(io.BytesIO(Path(baja.value.path()).read_bytes())).sheetnames, ["Carta Gantt", "Barras", "Supuestos"])
+            pg.click("#abrir-gantt")
+            expect(pg.locator("dialog.excel .x-hojas button")).to_have_count(3)
+            self.assertLessEqual(pg.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
+            pg.locator("dialog.excel").get_by_role("button", name="Cerrar").click()
             if CAPTURAS:
                 (Path(CAPTURAS) / "3d.xlsx").write_bytes(Path(baja.value.path()).read_bytes())
 

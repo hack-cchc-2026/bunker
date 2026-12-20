@@ -208,7 +208,7 @@ class Frases(unittest.TestCase):
 
     def test_un_cambio_que_no_se_entiende_se_pregunta(self):
         for frase in ("¿Y si el banco me cobra 1,8?", "y si el banco me cobra un 2", "y si el factoring me cobra 3", "y si me pagan a 90 d", "y si me pagan al día", "y si no me pagan hasta abril", "¿qué hago si no me pagan nunca?",
-                      "y si consigo una línea de 400 millones", "y si el banco me sube el cupo a 350 millones", "si me pagan a 60 días y pongo 100 millones", "¿qué pasa si los materiales suben 10 %?", "¿qué pasa si me atraso un mes en la obra?"):
+                      "y si consigo una línea de 400 millones", "y si el banco me sube el cupo a 350 millones", "si me pagan a 60 días y pongo 100 millones", "¿qué pasa si me atraso un mes en la obra?"):
             self.empezar()
             r = self.hablar(frase)
             self.assertNotRegex(r, r"\$|75", frase)

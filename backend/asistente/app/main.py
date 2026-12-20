@@ -57,6 +57,14 @@ class Vecinos(Papeles):
         return self._llamar("orquestador", "consulto", "GET", os.environ["BUNKER_ORQUESTADOR_URL"] + "/v1/financiamiento", "el cálculo de la caja", reintentos=1,
                       espera=30, params={"obra_id": obra, **cambios})
 
+    def adverso(self, obra, golpe):
+        return self._llamar("orquestador", "consulto", "GET", os.environ["BUNKER_ORQUESTADOR_URL"] + "/v1/adverso", "el cálculo de la obra", reintentos=1,
+                            espera=30, params={"obra_id": obra, **golpe})
+
+    def alza(self, obra, material, pct):
+        return self._llamar("orquestador", "consulto", "GET", os.environ["BUNKER_ORQUESTADOR_URL"] + "/v1/alza", "el cálculo del alza", reintentos=1,
+                            espera=30, params={"obra_id": obra, "material": material, "pct": pct})
+
     def tpm(self):
         """El último cambio cargado de la TPM. Se anota al leerlo, para que quede antes del cálculo. Es un archivo, no un servicio."""
         registro.anotar(self.tenant, lambda: [evento("economia", "consulto", tpm.resumen(TPM), inicio=time.time(), indicador="TPM", antes_pct=TPM["antes_pct"], ahora_pct=TPM["ahora_pct"],
