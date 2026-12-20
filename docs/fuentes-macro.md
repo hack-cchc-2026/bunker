@@ -2,6 +2,8 @@
 
 **Regla:** las cifras se toman de la fuente oficial; no se escanean informes ni las lee una IA. Cada dato pasa por control de calidad (`riesgo/curar.py`) y una persona aprueba antes de que cambie la caja. Ver el estado de todas, ahora: `cd riesgo && python curar.py`.
 
+**En la demo principal:** el dólar, el cobre y la tasa se leen cada hora. El dólar y el cobre se actualizan en Macroeconomía, en la oficina de los agentes y en las respuestas de Alba; si la tasa cambia, la noticia la escribe una persona. Nada de esto cambia la caja.
+
 ## Automáticas, probadas el 19-12-2026
 | Dato | Fuente principal | Respaldo | Frecuencia | A quién mueve |
 |---|---|---|---|---|

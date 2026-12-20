@@ -26,9 +26,10 @@ class Mejora(ValueError):
 
 
 class CasosJson:
-    def __init__(self, carpeta):
-        self._carpeta = Path(carpeta)
-        self._avisos = {}  # (empresa, obra) -> último aviso de pago. Vive en memoria: los ejemplos no se tocan
+    def __init__(self, carpeta, guardados=None):
+        self._carpeta, self._guardados = Path(carpeta), guardados and Path(guardados)
+        # (empresa, obra) -> último aviso de pago. Vive en memoria, o en `guardados` si se da esa ruta: los ejemplos no se tocan
+        self._avisos = {tuple(k.split("/")): v for k, v in json.loads(self._guardados.read_text(encoding="utf-8")).items()} if guardados and self._guardados.exists() else {}
 
     def _obra(self, tenant, obra):
         if not all(NOMBRE.fullmatch(x) for x in (tenant, obra)) or not (self._carpeta / tenant / obra).is_dir():
@@ -59,6 +60,10 @@ class CasosJson:
             raise Mejora("Una persona debe confirmar que pagarán antes")
         self._avisos[tenant, obra] = {"dias_avisados": dias_avisados, "fecha_aviso": fecha_aviso.isoformat(), "documento": documento,
                                       "actualizado": datetime.now(ZoneInfo("America/Santiago")).isoformat(timespec="seconds")}
+        if self._guardados:
+            nuevo = self._guardados.with_suffix(".nuevo")
+            nuevo.write_text(json.dumps({"/".join(k): v for k, v in self._avisos.items()}, ensure_ascii=False), encoding="utf-8")
+            nuevo.replace(self._guardados)  # aparece entero o no aparece
 
     def plazo_vigente(self, tenant, obra):
         """{dias_avisados, fecha_aviso, actualizado}. `actualizado` es None si no ha llegado ningún aviso nuevo. None si la obra no tiene un pago."""

@@ -79,10 +79,25 @@ const NOTICIAS = [
   {id: 'ceec', v: '31-12-2026', corto: 'Crédito CEEC', titulo: 'El crédito tributario a constructoras termina este mes', ef: 'Prórroga sin confirmar', baja: 'Hay una prórroga propuesta, todavía sin confirmar. Afecta a viviendas con subsidio.', obras: [], ir: 'etapa'},
   {id: 'uf', v: '$41.574', corto: 'UF', titulo: 'UF al 18 de diciembre', ef: 'Protege contratos en UF', baja: 'Protege si el contrato está en UF, pero no cubre alzas mayores a la inflación.', obras: []},
   {id: 'dolar', v: '$1.012,7', corto: 'Dólar', titulo: 'Dólar al 18 de diciembre', ef: 'Encarece lo importado', baja: 'Sube los materiales importados y la maquinaria.', obras: ['edificio'], ir: 'caja', caso: 'aranceles'},
+  {id: 'cobre', v: 'US$ 5,25', corto: 'Cobre, la libra', titulo: 'Cobre al 18 de diciembre', ef: 'Encarece cables y cañerías', baja: 'Cuando sube, encarece la instalación eléctrica y la gasfitería.', obras: []},
   {id: 'ipc', v: '4,8 %', corto: 'Inflación, 12 meses', titulo: 'La inflación llegó a 4,8 % en 12 meses', ef: 'Sube costos en pesos', baja: 'Dato de noviembre de 2026. Sube los costos que se pagan en pesos.', obras: []},
   {id: 'remuneraciones', v: '+11,1 %', corto: 'Sueldos, anual', titulo: 'Los sueldos de la construcción suben 11,1 %', ef: 'Encarece mano de obra', baja: 'Dato corregido de abril de 2026; sin corregir, 6,7 %. Sube la mano de obra y los subcontratos.', obras: []},
   {id: 'credito_inmobiliarias', v: '90 %', corto: 'Crédito', titulo: 'La mayoría de los bancos no cambió sus condiciones para constructoras', ef: 'Sin cambios', baja: 'Tercer trimestre de 2026. Un 30 % fue más flexible con las inmobiliarias.', obras: []},
 ];
+let leido = '';
+// Dólar y cobre del día, si el servidor ya los leyó. La tasa solo se contrasta: si cambia, la noticia la escribe una persona.
+async function mercadoAlDia() {
+  const r = await fetch('/v1/mercado', {headers: {'X-Bunker-Pantalla': '1'}, signal: AbortSignal.timeout(5000)});
+  const m = r.ok ? await r.json() : {};
+  if (!m.leido) return;
+  const largo = (f) => new Date(`${f}T12:00`).toLocaleDateString('es-CL', {day: 'numeric', month: 'long'});
+  for (const [id, nom] of [['dolar', 'Dólar'], ['cobre', 'Cobre']]) {
+    const c = m.cifras[id], x = noticia(id);
+    if (c) { Object.assign(x, {v: c.valor, titulo: `${nom} al ${largo(c.fecha)}`}); Object.assign(D.variables[id], {fuente: c.url, nombreFuente: c.fuente}); }
+  }
+  leido = `Dólar y cobre se actualizan solos. Última lectura: ${largo(m.leido.slice(0, 10))}, ${m.leido.slice(11, 16)}.`;
+  if (location.hash.startsWith('#/macroeconomia')) pintar();
+}
 const noticia = (id) => NOTICIAS.find((x) => x.id === id);
 const matCifra = D.macro.cifras.find((c) => c.id === 'materiales_vs_uf');
 const detalle = (id) => id === 'materiales' ? {fuente: D.macro.informes[matCifra.hoy.informe].url, nombreFuente: `Cámara Chilena de la Construcción, página ${matCifra.hoy.pagina}`, inmobiliaria: 'Casi nulo a suma alzada, salvo que la constructora falle', constructora: 'Se come su margen: el precio está cerrado', contratista: 'Se come su margen si también cerró precio'} : D.variables[id];
@@ -283,7 +298,7 @@ function general() {
 }
 function macro() {
   const otras = NOTICIAS.filter((x) => !ECON.some((e) => e[0] === x.id));
-  return `<div class="cabeza"><div><h1>Macroeconomía</h1><p>Qué está pasando afuera y si te ayuda o te perjudica.</p></div></div><section class="hoja">${ECON.map(([id, c, t, d]) => `<a class="linea" href="#/macroeconomia/${id}"><span class="luz ${c}">${c === 'rojo' ? 'Mal' : 'Bien'}</span><span><b>${t}</b><small>${d}</small></span><span class="num val">${noticia(id).v}</span></a>`).join('')}</section>
+  return `<div class="cabeza"><div><h1>Macroeconomía</h1><p>Qué está pasando afuera y si te ayuda o te perjudica.</p>${leido ? `<p><small>${leido}</small></p>` : ''}</div></div><section class="hoja">${ECON.map(([id, c, t, d]) => `<a class="linea" href="#/macroeconomia/${id}"><span class="luz ${c}">${c === 'rojo' ? 'Mal' : 'Bien'}</span><span><b>${t}</b><small>${d}</small></span><span class="num val">${noticia(id).v}</span></a>`).join('')}</section>
   <details class="mas hoja"><summary>Ver otros datos</summary>${otras.map((x) => `<a class="linea" href="#/macroeconomia/${x.id}"><span></span><span><b>${x.titulo}</b><small>${x.ef}</small></span><span class="num val">${x.v}</span></a>`).join('')}</details>`;
 }
 function unaNoticia(id) {
@@ -436,4 +451,5 @@ addEventListener('hashchange', () => {
 { const s = location.hash.slice(2).split('/')[0]; if (s) abierto.add(s); }
 pintar();
 
+mercadoAlDia().catch(() => {});   // sin servidor queda lo cargado a mano
 if (self !== top) document.documentElement.classList.add('en-marco');   // dentro de la aplicación manda el menú de afuera

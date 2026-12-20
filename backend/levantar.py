@@ -5,7 +5,8 @@
   python backend/levantar.py --pantalla   revisa las tres obras de ejemplo y queda andando con la vista del gerente
                                           (BUNKER_PANTALLA=dirección:puerto para abrirla en otra parte)
   python backend/levantar.py --demo       como --pantalla, con otra empresa inventada (constructora-piloto): su Edificio T3 parte con pago
-                                          a 30 días y se puede hacer llegar el correo de ejemplo. Para volver al inicio, se escribe !clear en el chat de Alba
+                                          a 30 días y se puede hacer llegar el correo de ejemplo. Para volver al inicio, se escribe !clear en el chat de Alba.
+                                          Con BUNKER_GUARDAR=carpeta, la conversación, los avisos y el plazo avisado siguen ahí al volver a partir; !clear los borra
 
 Con BUNKER_EMPRESA=constructora-estatal, --demo atiende a la empresa de las cinco obras del Estado.
 
@@ -17,6 +18,7 @@ import os
 import secrets
 import signal
 import socket
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -43,6 +45,29 @@ def _reservar(donde=("127.0.0.1", 0)):
         s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)  # volver a partir sin esperar al sistema
     s.bind(donde)
     return s
+
+
+MEMORIA = {"notificaciones": ("BUNKER_BANDEJA", "bandeja.sqlite"), "asistente": ("BUNKER_CONVERSACION", "conversacion.sqlite"), "datos": ("BUNKER_PLAZOS", "plazos.json")}
+
+
+def preparar_memoria():
+    """{servicio: {variable: ruta}} de lo que sobrevive a un reinicio. Los tres van juntos: si Alba recordara una aprobación que la bandeja olvidó, mentiría."""
+    if not (carpeta := os.environ.get("BUNKER_GUARDAR")):
+        return {}
+    carpeta = Path(carpeta)
+    carpeta.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if (bandeja := carpeta / MEMORIA["notificaciones"][1]).exists():  # la obra con historia se vuelve a contar entera en cada partida
+        with sqlite3.connect(bandeja) as con:
+            for tabla in ("avisos", "registro", "obras", "envios"):
+                con.execute(f"delete from {tabla} where tenant_id = ?", (HISTORIA["empresa"],))
+        con.close()
+    return {n: {variable: str(carpeta / archivo)} for n, (variable, archivo) in MEMORIA.items()}
+
+
+def olvidar():
+    if carpeta := os.environ.get("BUNKER_GUARDAR"):
+        for _, archivo in MEMORIA.values():
+            (Path(carpeta) / archivo).unlink(missing_ok=True)
 
 
 class Backend:
@@ -81,6 +106,7 @@ class Backend:
             self._hacia_datos["biblioteca"] = secrets.token_urlsafe(32)  # solo para preguntar de quién es un permiso
         self._persona = {e: secrets.token_urlsafe(32) for e in empresas}  # con la que una persona aprueba una versión. La comprueban el supervisor y `datos`
         self._demo, self._reinicia = demo, demo and reinicia
+        self._guardar = preparar_memoria() if self._reinicia else {}
         self._salida = subprocess.DEVNULL if silencio else None
         self._procesos = {}
 
@@ -157,6 +183,9 @@ class Backend:
         if nombre == "notificaciones":  # el único que puede mandar un correo. Lee la llave del archivo: aquí va la ruta, no la llave
             e |= {k: os.environ[k] for k in ("BUNKER_CORREO", "BUNKER_CORREO_LLAVE_ARCHIVO") if k in os.environ}
             e["BUNKER_DATOS_INVENTADOS"] = "1"
+        e |= self._guardar.get(nombre, {})
+        if self._reinicia and nombre in ("puerta", "asistente"):
+            e["BUNKER_MERCADO"] = "1"  # solo la demo de verdad lee dólar, cobre y tasa: las pruebas no salen a internet
         if nombre in ("notificaciones", "asistente"):
             e["BUNKER_DATOS_VIGENTES_DIAS"] = "36500"  # los ejemplos tienen una fecha fija: no envejecen
         return e
@@ -333,6 +362,7 @@ def main():
         try:
             return con_pantalla(demo="--demo" in sys.argv)
         except Reinicio:
+            olvidar()
             os.execv(sys.executable, [sys.executable, "-B", *sys.argv])
     with Backend(silencio="--ver" not in sys.argv) as b:
         r = b.revisar()
