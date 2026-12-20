@@ -299,7 +299,7 @@ function abrirDemo(ruta) {
   let demo = $('#demo');
   if (!demo) {
     demo = document.createElement('section'); demo.id = 'demo'; demo.setAttribute('aria-label', 'La obra en 3D');
-    demo.innerHTML = '<iframe title="La obra en 3D: qué pasa si nadie decide y cómo rescatarla"></iframe>';
+    demo.innerHTML = '<iframe title="La obra en 3D: qué pasa si nadie decide y cómo rescatarla"></iframe><div class="demo-modos"><button type="button" data-demo-modo="full">Pantalla completa</button><button type="button" data-demo-modo="cerrar" aria-label="Cerrar la obra">✕</button></div><button type="button" id="burbuja-alba" data-demo-modo="lado" aria-label="Abrir el chat con Alba"><i class="cara" aria-hidden="true"></i><span>Alba</span></button>';
     $('#hilo').before(demo);
   }
   demo.querySelector('iframe').src = `${ruta}&incrustada=1&fondo=1`;
@@ -307,13 +307,20 @@ function abrirDemo(ruta) {
 }
 function cerrarDemo() {
   if (!enDemo()) return;
-  document.body.classList.remove('en-demo'); $('#demo').remove(); mostrarUltimo(true);
+  document.body.classList.remove('en-demo', 'demo-full'); $('#demo').remove(); mostrarUltimo(true);
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-demo]'); if (!b) return;
   abrirDemo(b.dataset.demo); mostrarUltimo(true); $('#texto').focus({preventScroll: true});
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarDemo(); });
+// Como «Ver agentes»: la obra va al lado del chat. A pantalla completa, el chat queda en una burbuja.
+document.addEventListener('click', e => {
+  const modo = e.target.closest('[data-demo-modo]')?.dataset.demoModo; if (!modo) return;
+  if (modo === 'cerrar') return cerrarDemo();
+  document.body.classList.toggle('demo-full', modo === 'full');
+  if (modo === 'lado') { mostrarUltimo(true); $('#texto').focus({preventScroll: true}); } else $('#burbuja-alba').focus({preventScroll: true});
+});
+document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (document.body.classList.contains('demo-full')) document.body.classList.remove('demo-full'); else cerrarDemo(); });
 const crear_obra = (_, ultima) => `<a class="boton${ultima ? ' ver3d' : ''}" href="crear-obra.html">Crear una obra</a>`;
 const enteras = junto;
 // Un caso malo, simulado: cómo cambia la caja, qué ya no sirve del plan anterior y qué hacer primero.
