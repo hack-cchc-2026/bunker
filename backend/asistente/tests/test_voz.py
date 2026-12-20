@@ -41,6 +41,14 @@ class Voz(unittest.TestCase):
         with patch.object(voz.conexiones, "modelo", return_value=None):
             self.assertIsNone(voz.pensar("x", [], "hola"))
 
+    def test_lo_calculado_con_tarjeta_sale_tal_cual(self):
+        calculado = ("Faltan $314,9 millones: la caja propia no alcanza.", {"tipo": "financiamiento", "datos": {}})
+        alba = voz.ConVoz.__new__(voz.ConVoz)
+        alba.e, alba.paso = {"pendiente": None}, {"como": "reglas", "tema": "financiamiento"}
+        with patch.dict(os.environ, {"BUNKER_LLM_REDACTA": "1"}), patch.object(voz.Asistente, "_contestar", return_value=calculado), patch.object(voz, "pensar") as pensar:
+            self.assertEqual(alba._contestar("En el Edificio T3 a 75 días, ¿factoring o caja propia?"), calculado)
+        pensar.assert_not_called()
+
     def test_apagada_por_defecto(self):
         with patch.dict(os.environ, clear=True):
             self.assertFalse(voz.encendida())
