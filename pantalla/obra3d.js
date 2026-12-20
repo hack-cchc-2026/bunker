@@ -237,6 +237,11 @@ async function iniciar() {
   addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey || $('dialog[open]') || e.target.closest('select,input,#ejemplos')) return; const k = e.key.toLowerCase(); if (k === 'r') repetir(); else if (k === 'f') saltar(); else if (k === 'd') rescate(); else if (k === 'escape' && S.foco) elegir(S.foco); else if (k === ' ' && !e.target.closest('button')) { e.preventDefault(); alternar(); } });
   $('#ver-supuestos').onclick = () => { $('#supuestos').showModal(); $('#supuestos').scrollTop = 0; }; $('#ver-carta').onclick = () => { pon($('#copiado'), ''); $('#carta').showModal(); $('#carta').scrollTop = 0; };
   for (const d of document.querySelectorAll('dialog')) { for (const b of d.querySelectorAll('.cerrar')) b.onclick = () => d.close(); d.onclick = e => { if (e.target === d) d.close(); }; }
+  if (document.body.classList.contains('fondo') && parent !== self) {   // de fondo del chat: con la carta o los supuestos abiertos, la obra pasa adelante para que el chat no los tape
+    const avisar = () => parent.document.body.classList.toggle('obra-adelante', Boolean($('dialog[open]')));
+    for (const d of document.querySelectorAll('dialog')) new MutationObserver(avisar).observe(d, {attributes: true, attributeFilter: ['open']});
+    avisar(); addEventListener('pagehide', () => parent.document.body.classList.remove('obra-adelante'));
+  }
   $('#copiar').onclick = async () => {
     const texto = `${D.carta.asunto}\n\n${D.carta.texto}`; let ok = false;
     try { await navigator.clipboard.writeText(texto); ok = true; } catch { const a = nodo('textarea', 'oculto'); a.value = texto; $('#carta').append(a); a.select(); ok = document.execCommand('copy'); a.remove(); } // sin https, el navegador no da la otra forma
