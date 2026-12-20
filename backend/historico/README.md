@@ -7,6 +7,6 @@ Mira todas las versiones de una obra. Escribe solo en su tabla de eventos: no pu
 - `GET /v1/traza?version_id=`: cada número, su fórmula y el documento exacto de donde salió.
 - `GET /v1/exposicion`: la plata en riesgo de la empresa, en UF, sumada por RUT.
 
-**Alertas:** dos documentos vigentes del mismo tipo, un anexo vigente de un contrato reemplazado, el mismo contenido con distinto nombre y una versión dañada. Las dos primeras frenan la publicación automática; las otras informan.
+**Alertas:** dos documentos vigentes del mismo tipo, un anexo vigente de un contrato reemplazado, el mismo contenido con distinto nombre y una versión dañada. Todas aparecen en los motivos del pronóstico que espera.
 
 Lo llama el orquestador, con un permiso de cinco minutos. [Arquitectura del pronóstico](../../docs/arquitectura-pronostico.md).

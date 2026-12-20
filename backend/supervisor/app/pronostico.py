@@ -1,7 +1,9 @@
-"""Arma las entradas, llama a estimar_desvio, pide la comprobación y decide si la versión vale sola o la revisa una persona.
+"""Arma las entradas, llama a estimar_desvio, pide la comprobación y dice qué mirar. Aprobar lo hace siempre una persona.
 
 Son tres pasos separados a propósito: el cálculo no sabe si sus datos están confirmados, la comprobación no ve el resultado, y aquí no se cambia ninguna cifra.
 """
+import json
+import re
 from datetime import date
 
 from bunker_shared.contratos import Evidencia
@@ -9,9 +11,9 @@ from bunker_shared.contratos import Evidencia
 from .documentos import CONFIANZA_MINIMA, MALOS
 from .estimar_desvio import estimar_desvio
 
-NADA = {"min": None, "max": None}
+AVANCE = re.compile(r"planificacion/[a-z0-9_]{1,60}/(avance_pct|termino_real)")
+SIN_MOTIVOS = "Cambio chico, dentro del umbral"
 UNICOS = ("contrato", "gantt", "presupuesto", "configuracion")
-QUE_FRENAN = ("alerta/dos_vigentes", "alerta/anexo_sin_contrato")  # la copia con otro nombre se informa, pero no cambia el cálculo
 
 
 class SinPronostico(Exception):
@@ -41,34 +43,51 @@ def evidencia(vigentes):
     gantt, contrato = uno["gantt"]["contenido"]["datos"], uno["contrato"]["contenido"]
     al, pacto = gantt["fecha_avance"], uno["contrato"]["fecha"]
     filas = [(f"planificacion/{p['id']}/avance_pct", p["avance_pct"], al) for p in gantt["partidas"] if p["inicio"] <= al or p["avance_pct"]]
+    filas += [(f"planificacion/{p['id']}/termino_real", p["termino_real"], al) for p in gantt["partidas"] if p.get("termino_real")]
     filas += [(f"contratos/plazo/{k}", contrato["plazo"][k], pacto) for k in ("fecha_termino", "precio_uf")]
     filas += [(f"contratos/condiciones/{k}", c["valor"], pacto) for k in ("multa", "tope_multa") if (c := contrato["datos"]["condiciones"].get(k)) and c["valor"] is not None]
     filas += [(f"anexo/{a['nombre']}/aumento_plazo_dias", a["contenido"]["datos"]["aumento_plazo_dias"], a["fecha"]) for a in anexos]
     return [Evidencia(tipo="documento", ref=r, valor=v, fecha=f) for r, v, f in filas]
 
 
-def reglas(vigentes):
-    """Contra qué se mide el desvío: las fechas del programa, el contrato y los aumentos de plazo. Correrlas haría desaparecer un atraso sin que la obra avance."""
-    uno, anexos = separar(vigentes)
-    contrato = uno["contrato"]["contenido"]
-    return {"programa": sorted([p["id"], p["inicio"], p["termino"], sorted(p.get("depende_de", []))] for p in uno["gantt"]["contenido"]["datos"]["partidas"]),
-            "contrato": {**{k: contrato["plazo"][k] for k in ("fecha_termino", "precio_uf")}, **{k: (contrato["datos"]["condiciones"].get(k) or {}).get("valor") for k in ("multa", "tope_multa")}},
-            "anexos": {a["nombre"]: a["contenido"]["datos"]["aumento_plazo_dias"] for a in anexos}}
+def base(vigentes, externos):
+    """Todo lo que entró en el cálculo, para poder compararlo campo por campo con la próxima versión. La `fecha` de un documento cambia en cada entrega y no entra en el cálculo: queda fuera."""
+    return {"economia": externos, **{f"{v['tipo']}/{v['nombre']}": {k: v[k] for k in ("contenido", "confianza", *(("fuente",) if v["tipo"] != "respaldo" else ()))} for v in vigentes if v["tipo"] not in ("pronostico", "sin_leer")}}
 
 
-QUE_REGLA = {"programa": "las fechas del programa", "contrato": "el plazo, el precio o la multa del contrato", "anexos": "los aumentos de plazo"}
+def _hojas(x, ruta=()):
+    """{ruta: valor} de cada dato suelto. Una lista de partidas se recorre por su id; aparte va su orden. Un vacío también cuenta."""
+    if isinstance(x, list):
+        ids = [y.get("id") if isinstance(y, dict) else None for y in x]
+        if all(isinstance(i, str) for i in ids) and len({*ids}) == len(ids) and ids:
+            return {(*ruta, "orden"): json.dumps(ids)} | {r: v for i, y in zip(ids, x) for r, v in _hojas(y, (*ruta, f"id {i}")).items()}
+        x = dict(enumerate(x))
+    if isinstance(x, dict) and x:
+        return {r: v for k, y in x.items() for r, v in _hojas(y, (*ruta, str(k))).items()}
+    return {ruta: json.dumps(x)}
 
 
-def referencia(vigente):
-    """Contra qué se mide el cambio: lo último que aprobó una persona, o la primera versión. Así, muchos cambios chicos seguidos también llegan al umbral."""
-    if vigente is None:
-        return {"version": None, "dias": {"min": 0, "max": 0}, "uf": {"min": 0, "max": 0}, "reglas": None}
-    if vigente["contenido"] is None:  # dañada: no hay contra qué medir, así que lo ve una persona
-        return {"version": vigente["version"], "dias": NADA, "uf": NADA, "reglas": None}
-    c = vigente["contenido"]
-    if vigente["aprobada_por_persona"] or not c["referencia"]["version"]:
-        return {"version": vigente["version"], "dias": c["calculo"]["desvio_dias"], "uf": c["calculo"]["costo_uf"]["total"], "reglas": c["reglas"]}
-    return c["referencia"]
+def _es_avance(ruta):
+    """Lo que cambia en cada medición, y el respaldo de esa medición. Cualquier otro cambio se nombra."""
+    documento, *campo = ruta
+    if documento.startswith("gantt/"):
+        return campo == ["contenido", "datos", "fecha_avance"] or (campo[:3] == ["contenido", "datos", "partidas"] and len(campo) == 5 and campo[4] in ("avance_pct", "termino_real"))
+    return documento.startswith("respaldo/") and campo[:2] == ["contenido", "respaldos"] and len(campo) == 3 and bool(AVANCE.fullmatch(campo[2]))
+
+
+def otros_cambios(antes, ahora):
+    """Documentos y campos que cambiaron fuera de la lista. Lo nuevo, lo quitado y lo desconocido cuentan."""
+    salida = []
+    for doc in sorted({*antes, *ahora}):
+        viejas, nuevas = (_hojas(x[doc], (doc,)) if doc in x else {} for x in (antes, ahora))
+        fuera = [r for r in sorted({*viejas, *nuevas}) if viejas.get(r) != nuevas.get(r) and not (_es_avance(r) and not (r[-1] == "termino_real" and r in viejas))]  # un término real ya aprobado no cambia solo
+        if doc.startswith("respaldo/") and not viejas:
+            fuera = [r for r in fuera if r[1:] != ("confianza",)]  # un informe nuevo que solo trae avances acompaña a la Gantt
+        if fuera:
+            campos = [" ".join(p for p in r[1:] if p not in ("contenido", "datos", "partidas")) for r in fuera]
+            que = "es nuevo" if not viejas else "ya no está" if not nuevas else ", ".join(campos[:3]) + (f" y {len(campos) - 3} más" if len(campos) > 3 else "")
+            salida.append(f"{doc} ({que})")
+    return salida
 
 
 def _salto(antes, ahora):
@@ -82,47 +101,63 @@ def comprobacion(veredicto):
     return {"resultado": "coincide", "detalle": f"{veredicto.detalle}. No se sabe quién cargó cada documento: coinciden, pero no es una segunda fuente verificada"}
 
 
-def excesos(calculo, ref, umbral, pacto):
-    """Lo que siempre decide una persona, aunque los documentos coincidan: pasar el umbral o cambiar aquello contra lo que se mide."""
+def saltos(antes, calculo, umbral, contra):
+    """Motivos por el tamaño del cambio. Sin cifra antes o después no se puede medir, y eso también es un motivo."""
     motivos = []
-    for que, salto, tope in (("días", _salto(ref["dias"], calculo["desvio_dias"]), umbral["umbral_dias"]), ("UF", _salto(ref["uf"], calculo["costo_uf"]["total"]), umbral["umbral_uf"])):
-        if salto is not None and salto > tope:
-            contra = f"la versión {ref['version']}" if ref["version"] else "el programa"
+    for que, viejo, ahora, tope in (("días", antes["desvio_dias"], calculo["desvio_dias"], umbral["umbral_dias"]), ("UF", antes["costo_uf"]["total"], calculo["costo_uf"]["total"], umbral["umbral_uf"])):
+        salto = _salto(viejo, ahora)
+        if salto is None:
+            motivos.append(f"Falta la cifra en {que}, antes o ahora, para comparar con {contra}")
+        elif salto > tope:
             motivos.append(f"Cambia {salto:g} {que} contra {contra}, y el umbral es {tope:g}".replace(".", ","))
-    if ref["version"] and ref["reglas"] is None:
-        motivos.append(f"No se puede leer la versión {ref['version']}, que es la vigente")
-    elif ref["version"] and (otras := [QUE_REGLA[k] for k in pacto if pacto[k] != ref["reglas"][k]]):
-        motivos.append(f"Cambian {' y '.join(otras)}, y eso mueve contra qué se mide el atraso")
     return motivos
 
 
-def dudas(calculo, veredicto, alertas, hoy=None, vigencia=31):
-    motivos = [] if veredicto.resultado == "confirmada" else [veredicto.detalle]
-    motivos += calculo["dudas"] + [a["detalle"] for a in alertas if a["clave"].startswith(QUE_FRENAN)]
-    if hoy and (hoy - date.fromisoformat(calculo["medido_el"])).days > vigencia:
+def fecha_del_respaldo(vigentes, medido):
+    """El informe que respalda los avances tiene que ser de la misma medición."""
+    informes = [v["fecha"] for v in vigentes if v["tipo"] == "respaldo" and not v["danado"] and any(AVANCE.fullmatch(r) for r in v["contenido"]["respaldos"])]
+    return [f"El avance se midió el {medido} y el informe que lo respalda es del {max(informes)}"] if informes and max(informes) != medido else []
+
+
+def que_mirar(leido, calculo, externos, veredicto, vigente, hoy, vigencia):
+    """Lo que debería mirar la persona antes de aprobar. No decide nada: todo pronóstico la espera, tenga o no motivos."""
+    vigentes, umbral, medido = leido["vigentes"], separar(leido["vigentes"])[0]["configuracion"]["contenido"]["datos"], calculo["medido_el"]
+    motivos = []
+    if vigente is None:
+        motivos.append(f"Es la primera versión: fija el programa, el contrato y los umbrales ({umbral['umbral_dias']:g} días y {umbral['umbral_uf']:g} UF)")
+    else:  # la vigente es siempre la última que aprobó una persona: muchos cambios chicos sin aprobar también llegan al umbral
+        antes = vigente["contenido"]
+        motivos += saltos(antes["calculo"], calculo, umbral, f"la versión {vigente['version']}, la última que aprobó una persona")
+        if otros := otros_cambios(antes["base"], base(vigentes, externos)):
+            motivos.append(f"Cambia algo más que el avance medido: {'; '.join(otros)}")
+        if medido < antes["calculo"]["medido_el"]:
+            motivos.append(f"La medición es anterior a la de la versión aprobada ({antes['calculo']['medido_el']})")
+    if veredicto.resultado != "confirmada":
+        motivos.append(veredicto.detalle)
+    motivos += fecha_del_respaldo(vigentes, medido)
+    if hoy and medido > hoy.isoformat():
+        motivos.append("El avance viene con una fecha futura")
+    if hoy and (hoy - date.fromisoformat(medido)).days > vigencia:
         motivos.append(f"El avance se midió hace más de {vigencia:g} días")
-    return motivos
+    return motivos + calculo["dudas"] + [a["detalle"] for a in leido["alertas"]]
 
 
 def armar(leido, calculo, externos, veredicto, hoy=None, vigencia=31):
-    """(cuerpo para `datos`, versión que ya dice lo mismo, motivo). Repetir el ciclo no crea versiones."""
+    """(cuerpo para `datos`, versión que ya dice lo mismo, motivo). Repetir el ciclo no crea versiones. El registro deja todo pronóstico `a_revisar`."""
     vigentes = leido["vigentes"]
-    uno, _ = separar(vigentes)
     vigente = next((v for v in vigentes if v["tipo"] == "pronostico"), None)
-    usados = [v for v in vigentes if v["tipo"] not in ("pronostico", "sin_leer")]
-    ref = referencia(vigente)
-    espera, pacto = [v for v in leido["por_revisar"] if v["tipo"] == "pronostico"], reglas(vigentes)
-    obligan = excesos(calculo, ref, uno["configuracion"]["contenido"]["datos"], pacto)
-    if not obligan and any(v["contenido"] is None or v["contenido"]["exige_persona"] for v in espera):  # otro documento no destraba lo que ya esperaba a una persona
-        obligan = ["Reemplaza a un pronóstico que ya esperaba a una persona"]
-    motivos = obligan + dudas(calculo, veredicto, leido["alertas"], hoy, vigencia)
-    contenido = {"calculo": calculo, "comprobacion": comprobacion(veredicto), "reglas": pacto, "exige_persona": bool(obligan), "externos": externos, "referencia": ref,
+    usados, espera = [v for v in vigentes if v["tipo"] not in ("pronostico", "sin_leer")], [v for v in leido["por_revisar"] if v["tipo"] == "pronostico"]
+    try:
+        motivos = que_mirar(leido, calculo, externos, veredicto, vigente, hoy, vigencia) or [SIN_MOTIVOS]
+    except MALOS:
+        motivos = ["No se pudo comparar con la última versión aprobada"]
+    contenido = {"calculo": calculo, "comprobacion": comprobacion(veredicto), "base": base(vigentes, externos), "externos": externos, "motivos": motivos,
                  "documentos": {f"{v['tipo']}/{v['nombre']}": {k: v[k] for k in ("id", "version", "hash_contenido", "fuente", "fecha")} for v in usados if v["tipo"] != "flujo_caja"}}
     igual = lambda v: v and v["contenido"] and all(v["contenido"][k] == contenido[k] for k in ("calculo", "comprobacion", "documentos", "externos"))
-    for v, motivo in (*((v, "Sigue esperando a una persona") for v in espera), *([] if espera else [(vigente, "")]), (leido["rechazado"], "Una persona ya rechazó este mismo cálculo")):
+    for v, motivo in (*((v, "Sigue esperando a una persona") for v in espera if v["contenido"] and v["contenido"]["motivos"] == motivos), *([] if espera else [(vigente, "")]), (leido["rechazado"], "Una persona ya rechazó este mismo cálculo")):
         if igual(v):
             return None, v, motivo
-    return {"tipo": "pronostico", "nombre": "pronostico", "contenido": contenido, "estado": "a_revisar" if motivos else "vigente", "sobre": vigente and vigente["id"],
+    return {"tipo": "pronostico", "nombre": "pronostico", "contenido": contenido, "estado": "a_revisar", "sobre": vigente and vigente["id"],
             "calculado_con": [v["id"] for v in usados], "reemplaza_a": [v["id"] for v in espera],
             "confianza": min(calculo["confianza"], CONFIANZA_MINIMA if veredicto.resultado == "confirmada" else CONFIANZA_MINIMA - 0.2),
             "fuente": "estimar_desvio", "fecha": calculo["medido_el"], "motivo": ". ".join(motivos)[:1000]}, None, ""

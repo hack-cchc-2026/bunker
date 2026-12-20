@@ -33,18 +33,23 @@ class Pronostico(unittest.TestCase):
 
     def test_el_ciclo_completo(self):
         c = self.llega(L["inicio"])
-        self.assertEqual((c["resultado"], c["vigente"]["version"], c["vigente"]["desvio_dias"], c["falto"], c["alertas"]), ("vigente", 1, {"min": 3, "max": 5}, [], []))
+        self.assertEqual((c["resultado"], c["vigente"], c["por_revisar"]["desvio_dias"], c["falto"], c["alertas"]), ("a_revisar", None, {"min": 2, "max": 5}, [], []))
+        self.assertIn("Es la primera versión: fija el programa, el contrato y los umbrales (10 días y 600 UF)", c["motivo"])
         self.assertEqual({n: x["estado"] for n, x in c["lecturas"].items()}, {"planificacion": "ok", "caja": "ok", "contratos": "ok"})
         self.assertEqual(c["lecturas"]["caja"]["costos"]["costo_real_uf"], 26400)
         # El mismo estimador y el agente de planificación cuentan igual los días de una partida
-        self.assertIn("entre 3 y 5 días", c["lecturas"]["planificacion"]["hallazgos"][0]["titulo"])
+        self.assertTrue(any("entre 2 y 5 días" in h["titulo"] for h in c["lecturas"]["planificacion"]["hallazgos"]))
 
-        c = self.llega(L["medicion_diciembre"])
-        self.assertEqual((c["resultado"], c["vigente"]["version"], c["vigente"]["desvio_dias"]), ("vigente", 2, {"min": 7, "max": 13}))
+        c = self.b.decidir_version(OBRA, c["por_revisar"]["id"], "aprobar", "Gerente general")["ciclo"]
+        self.assertEqual((c["resultado"], c["vigente"]["version"]), ("sin_cambios", 1))
+
+        c = self.llega(L["medicion_diciembre"])  # chica y coincide: igual espera a una persona
+        self.assertEqual((c["resultado"], c["vigente"]["version"], c["por_revisar"]["desvio_dias"], len(c["por_revisar"]["motivos"])), ("a_revisar", 1, {"min": 6, "max": 11}, 1))
+        self.assertIn("presupuesto/control-de-costos.xlsx (", c["motivo"])  # los costos no tienen otro documento que los respalde
         self.assertEqual(self.b.pronostico("POST", "/ciclo", params={"obra_id": OBRA})["resultado"], "sin_cambios")  # repetir no crea versiones
 
         c = self.llega(L["medicion_mala"])
-        self.assertEqual((c["resultado"], c["vigente"]["version"], c["por_revisar"]["version"], c["por_revisar"]["desvio_dias"]), ("a_revisar", 2, 3, {"min": 13, "max": 22}))
+        self.assertEqual((c["resultado"], c["vigente"]["version"], c["por_revisar"]["version"], c["por_revisar"]["desvio_dias"]), ("a_revisar", 1, 3, {"min": 12, "max": 20}))
         self.assertIn("el umbral es 10", c["motivo"])
         self.assertIn("pronostico/por_revisar", c["avisos"])
         aprobar = lambda **k: self.b.decidir_version(OBRA, c["por_revisar"]["id"], "aprobar", "Administrador de obra", **k)
@@ -67,13 +72,13 @@ class Pronostico(unittest.TestCase):
         antes, c = c["vigente"], self.llega(L["anexo_firmado"])
         nuevo = c["por_revisar"]
         self.assertEqual(nuevo["desvio_dias"], antes["desvio_dias"])
-        self.assertEqual((antes["dias_con_multa"], nuevo["dias_con_multa"]), ({"min": 13, "max": 22}, {"min": 1, "max": 10}))
+        self.assertEqual((antes["dias_con_multa"], nuevo["dias_con_multa"]), ({"min": 12, "max": 20}, {"min": 0, "max": 8}))
         self.assertLess(nuevo["costo_uf"]["multa"]["max"], antes["costo_uf"]["multa"]["max"])
 
         h = self.historial()
         self.assertEqual([(p["version"], p["estado"]) for p in h["pronosticos"]], [(1, "reemplazado"), (2, "reemplazado"), (3, "vigente"), (4, "a_revisar")])
-        aprobada = next(e for e in h["eventos"] if e["que"] == "aprobada")
-        self.assertEqual((aprobada["quien"], aprobada["de_version"], aprobada["a_version"]), ("Administrador de obra", "pronostico v2", "pronostico v3"))
+        aprobada = [e for e in h["eventos"] if e["que"] == "aprobada"][-1]
+        self.assertEqual((aprobada["quien"], aprobada["de_version"], aprobada["a_version"]), ("Administrador de obra", "pronostico v1, pronostico v2", "pronostico v3"))
 
         # Cada número llega a un documento del registro, con la misma huella
         huellas = {d["id"]: d["hash_contenido"] for d in h["documentos"]}
@@ -92,20 +97,21 @@ class Pronostico(unittest.TestCase):
         docs = copy.deepcopy(L["inicio"])
         gantt, informe = next(d for d in docs if d["tipo"] == "gantt"), next(d for d in docs if d["nombre"] == "informe-inspeccion.pdf")
         gantt["contenido"] |= informe["contenido"]  # la Gantt trae su propio «respaldo»
-        docs[docs.index(informe)] = gantt | {"tipo": "respaldo", "nombre": "informe.pdf", "fuente": "Otra fuente"}  # y llega otra vez, con otro nombre y otra fuente
+        copia = [gantt | {"tipo": "respaldo", "nombre": "informe.pdf", "fuente": "Otra fuente"} if d is informe else d for d in docs]  # y llega otra vez, con otro nombre y otra fuente
+        self.falla(422, lambda: self.llega(copia))
+        informe["fuente"] = gantt["fuente"]  # o el informe es de los mismos que hicieron la Gantt
         c = self.llega(docs)
         self.assertEqual((c["resultado"], c["vigente"], c["por_revisar"]["comprobacion"]), ("a_revisar", None, "sin_contraste"))
         self.assertIn("Sin segunda fuente para: planificacion/obra_gruesa/avance_pct", c["motivo"])
-        self.assertIn("mismo contenido con distinto nombre", c["alertas"][0])
 
-    def test_si_otra_fuente_dice_algo_distinto_no_se_publica(self):
+    def test_si_otra_fuente_dice_algo_distinto_se_dice(self):
         docs = copy.deepcopy(L["inicio"])
         next(d for d in docs if d["nombre"] == "informe-inspeccion.pdf")["contenido"]["respaldos"]["planificacion/obra_gruesa/avance_pct"] = 70
         c = self.llega(docs)
         self.assertEqual((c["resultado"], c["por_revisar"]["comprobacion"]), ("a_revisar", "contradicha"))
 
     def test_dos_gantt_vigentes_se_reportan_y_el_pronostico_anterior_sigue(self):
-        self.llega(L["inicio"])
+        self.b.primera_version(OBRA, L["inicio"])
         otra = copy.deepcopy(next(d for d in L["medicion_diciembre"] if d["tipo"] == "gantt")) | {"nombre": "otra-gantt.mpp"}
         c = self.llega([otra])
         self.assertEqual((c["resultado"], c["vigente"]["version"], c["lecturas"]["planificacion"]["estado"]), ("sin_version", 1, "error"))
@@ -115,20 +121,20 @@ class Pronostico(unittest.TestCase):
         self.assertIn(("resuelta", "historico"), [(e["que"], e["quien"]) for e in self.historial()["eventos"]])
 
     def test_sin_la_fuente_externa_no_se_publica_y_lo_anterior_sigue(self):
-        self.llega(L["inicio"])
+        self.b.primera_version(OBRA, L["inicio"])
         self.b.apagar("economia")
         c = self.llega(L["medicion_diciembre"])
         self.assertEqual((c["resultado"], c["vigente"]["version"]), ("sin_version", 1))
 
     def test_un_documento_malo_no_reemplaza_al_bueno(self):
-        self.llega(L["inicio"])
+        self.b.primera_version(OBRA, L["inicio"])
         mala = copy.deepcopy(next(d for d in L["inicio"] if d["tipo"] == "gantt"))
         mala["contenido"]["datos"]["partidas"][0]["depende_de"] = ["recepcion"]
         self.falla(422, lambda: self.llega([mala]))
         self.assertEqual([d["version"] for d in self.historial()["documentos"] if d["tipo"] == "gantt"], [1])
 
     def test_lo_que_una_persona_rechaza_no_vuelve_a_aparecer(self):
-        self.llega(L["inicio"])
+        self.b.primera_version(OBRA, L["inicio"])
         id = self.llega(L["medicion_mala"])["por_revisar"]["id"]
         c = self.b.decidir_version(OBRA, id, "rechazar", "Administrador de obra", "La medición está mal")["ciclo"]
         self.assertEqual((c["resultado"], c["motivo"], c["vigente"]["version"], c["por_revisar"]), ("sin_cambios", "Una persona ya rechazó este mismo cálculo", 1, None))
@@ -149,7 +155,8 @@ class Pronostico(unittest.TestCase):
         self.dejar("presupuesto-roto.json", L["inicio"][4] | {"contenido": {"datos": {"fecha_avance": "2026-12-01", "partidas": []}}})
         r = self.revisar_entrada()
         self.assertEqual((len(r["archivos"]), r["quedan"], r["falla"]), (9, 0, None))
-        self.assertEqual((r["ciclo"]["resultado"], r["ciclo"]["vigente"]["version"]), ("vigente", 1))
+        self.assertEqual((r["ciclo"]["resultado"], r["ciclo"]["por_revisar"]["version"]), ("a_revisar", 1))
+        self.b.decidir_version(OBRA, r["ciclo"]["por_revisar"]["id"], "aprobar", "Gerente general")
         esperan = {x["nombre"]: x["motivo"] for x in r["ciclo"]["sin_leer"]}
         self.assertEqual(esperan["plano-estructural.dwg"], "Bunker todavía no sabe leer archivos .dwg")
         self.assertIn("no se puede usar", esperan["presupuesto-roto.json"])
@@ -175,8 +182,8 @@ class Pronostico(unittest.TestCase):
             self.assertEqual(b.pronostico("GET", "/historial", params={"obra_id": OBRA})["documentos"], [])
 
     def test_la_exposicion_se_suma_por_empresa(self):
-        uno = self.llega(L["inicio"])["vigente"]["costo_uf"]["total"]["max"]
-        dos = self.llega(llegadas("bodega-mirador")["inicio"], "bodega-mirador")["vigente"]["costo_uf"]["total"]["max"]
+        uno = self.b.primera_version(OBRA, L["inicio"])["vigente"]["costo_uf"]["total"]["max"]
+        dos = self.b.primera_version("bodega-mirador", llegadas("bodega-mirador")["inicio"])["vigente"]["costo_uf"]["total"]["max"]
         r = self.b.pronostico("GET", "/exposicion", params={"obra_id": OBRA})
         self.assertEqual((r["rut_empresa"], r["total_uf"], len(r["obras"])), ("99.999.999-9", round(uno + dos, 1), 2))
 

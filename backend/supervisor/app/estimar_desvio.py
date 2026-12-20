@@ -9,6 +9,7 @@ from datetime import date, timedelta
 
 AVANCE_CON_RITMO = 10  # supuesto: con menos de 10 % de avance, el ritmo todavía no dice cuándo termina. Igual que agente-planificacion
 CONFIANZA, CONFIANZA_CON_DUDAS = 0.9, 0.5  # supuestos del equipo
+REDONDEO = 0.5  # puntos: lo que puede diferir un avance programado declarado sin fracción
 ID = re.compile(r"[a-z0-9_]{1,60}")
 
 
@@ -34,12 +35,10 @@ def leer_partidas(gantt):
         if not isinstance(id, str) or not ID.fullmatch(id) or id in partidas or termino < inicio:
             raise ValueError("Una partida viene sin id válido, repetida o termina antes de empezar")
         avance, plazo, corridos = _numero(x["avance_pct"], id, 100), (termino - inicio).days + 1, (medido - inicio).days
-        programado = x.get("avance_programado_pct")
-        if programado is None or medido >= termino:
-            programado = max(0, corridos) / plazo * 100
-        else:
-            _numero(programado, id, 100)
-        partidas[id] = {"id": id, "nombre": x["nombre"], "inicio": inicio, "termino": termino, "plazo": plazo, "avance": avance, "programado": programado, "espera": list(x.get("depende_de", [])),
+        programado, declarado = max(0, corridos) / plazo * 100, x.get("avance_programado_pct")  # siempre desde las fechas: lo declarado se compara, pero no se usa
+        if declarado is not None:
+            declarado = _numero(declarado, id, 100)
+        partidas[id] = {"id": id, "nombre": x["nombre"], "inicio": inicio, "termino": termino, "plazo": plazo, "avance": avance, "programado": programado, "declarado": declarado, "espera": list(x.get("depende_de", [])),
                         "terminada_el": date.fromisoformat(x["termino_real"]) if x.get("termino_real") and avance == 100 else None}
         if x.get("termino_real") and not inicio <= (real := date.fromisoformat(x["termino_real"])) <= medido:
             raise ValueError(f"{x['nombre']}: su término real es {'antes de empezar' if real < inicio else 'después de la fecha de medición'}")
@@ -124,6 +123,11 @@ def estimar_desvio(gantt, presupuesto, contrato, anexos, configuracion, externos
     if flojas:
         dudas.append(f"Con menos de {AVANCE_CON_RITMO} % de avance, el ritmo todavía dice poco: {', '.join(flojas)}")
 
+    distintas = [f"{x['nombre']} ({x['declarado']:g} % declarado y {min(100, x['programado']):.1f} % por fechas)".replace(".", ",") for x in partidas.values()
+                 if x["declarado"] is not None and abs(x["declarado"] - min(100, x["programado"])) > REDONDEO]
+    if distintas:
+        dudas.append(f"El avance programado declarado no es el que dan las fechas, y no se usa: {', '.join(distintas)}")
+
     # Plazo del contrato: un aumento de plazo mueve la fecha comprometida y la multa. No hace avanzar la obra.
     plazo, condiciones = contrato["plazo"], contrato["datos"]["condiciones"]
     aumentos = {n: _numero(a["aumento_plazo_dias"], n, 730) for n, a in anexos.items()}
@@ -153,7 +157,7 @@ def estimar_desvio(gantt, presupuesto, contrato, anexos, configuracion, externos
 
     fechas = {p["id"]: p for p in gantt["partidas"]}
     avance = {f"planificacion/{id}/{k}": fechas[id][k] for id in ruta or partidas for k in ("inicio", "termino", "avance_pct")}
-    hecho, previsto = ({f"planificacion/{id}/{k}": fechas[id][k] for id in partidas if fechas[id].get(k) is not None} for k in ("avance_pct", "avance_programado_pct"))
+    hecho, previsto = ({f"planificacion/{id}/{k}": fechas[id][k] for id in partidas for k in campos} for campos in (("avance_pct",), ("inicio", "termino")))
     montos = lambda *cuales: {f"costos/{k}": valor[k] for k in cuales}
     pacto = {"contratos/plazo/fecha_termino": plazo["fecha_termino"]} | {f"anexo/{n}/aumento_plazo_dias": d for n, d in aumentos.items()}
     cobro = {"contratos/plazo/precio_uf": precio} | {f"contratos/condiciones/{k}": c["valor"] for k, c in (("multa", multa), ("tope_multa", tope)) if c}
@@ -168,7 +172,7 @@ def estimar_desvio(gantt, presupuesto, contrato, anexos, configuracion, externos
         {"numero": "mes_extra_uf", "valor": extra, "como": "días de desvío ÷ 30 × costo de un mes más de obra", "usa": usa(avance, gasto)},
         {"numero": "materiales_uf", "valor": materiales, "como": "por comprar × alza sobre la UF × la mitad de lo que falta de plazo × peso", "usa": usa(compra, avance)},
         {"numero": "costo_uf", "valor": total, "como": "multa + mes extra + materiales", "usa": []},
-        {"numero": "spi", "valor": valor["spi"], "como": "EV ÷ PV: presupuesto × avance real, sobre presupuesto × avance programado", "usa": usa(montos("ev_uf", "pv_uf"), hecho, previsto)},
+        {"numero": "spi", "valor": valor["spi"], "como": "EV ÷ PV: presupuesto × avance real, sobre presupuesto × avance que tocaba según las fechas", "usa": usa(montos("ev_uf", "pv_uf"), hecho, previsto)},
         {"numero": "cpi", "valor": valor["cpi"], "como": "EV ÷ AC: presupuesto × avance real, sobre costo real", "usa": usa(montos("ev_uf", "ac_uf"), hecho)},
     ]
     rango = lambda par: dict(zip(("min", "max"), par))

@@ -69,7 +69,7 @@ def linea(versiones, estados):
     suyos = defaultdict(list)
     for e in estados:
         suyos[e["version_id"]].append({k: e[k] for k in ("que", "quien", "cuando", "motivo")})
-    return [{"id": v["id"], "version": v["version"], "estado": v["estado"], "creada": v["creada"], "confianza": v["confianza"], "comprobacion": v["contenido"]["comprobacion"]["resultado"],
+    return [{"id": v["id"], "version": v["version"], "estado": v["estado"], "creada": v["creada"], "confianza": v["confianza"], "comprobacion": v["contenido"]["comprobacion"]["resultado"], "motivos": v["contenido"]["motivos"],
              **{k: v["contenido"]["calculo"][k] for k in ("medido_el", "termino_programado", "termino_estimado", "desvio_dias", "fecha_comprometida", "dias_con_multa", "costo_uf", "valor_ganado", "accion")},
              "documentos": {n: d["version"] for n, d in v["contenido"]["documentos"].items()}, "cambios": suyos[v["id"]]} for v in versiones if v["tipo"] == "pronostico" and not v["danado"]]
 

@@ -34,6 +34,7 @@ create view if not exists con_estado as select v.*, (select estado from estados 
 CLAVES = {"versiones": (("id",), ("rut_empresa", "obra_id", "tipo", "nombre", "version")), "estados": (("n",),), "historico": (("n",),), "entradas": (("n",), ("rut_empresa", "obra_id", "archivo", "marca"))}
 TABLAS += "".join(f"create trigger if not exists {t}_sin_repetir before insert on {t} when " + " or ".join(f"exists (select 1 from {t} where {' and '.join(f'{k} = new.{k}' for k in clave)})" for clave in claves)
                   + " begin select raise(abort, 'Solo se agrega'); end;\n" for t, claves in CLAVES.items())
+CON_PERSONA = {"configuracion", "contrato"}
 SIN_LEER = "sin_leer"  # un archivo que Bunker no supo leer: se guarda y espera a una persona, pero no entra en ningún cálculo
 EN_JSON = ("original", "reemplaza_a", "calculado_con")
 
@@ -103,18 +104,25 @@ class Versiones:
     def ultimo_rechazado(self, rut, obra):
         return next(iter(self._filas("select * from con_estado where rut_empresa = ? and obra_id = ? and tipo = 'pronostico' and ultimo_cambio = 'rechazada' order by id desc limit 1", rut, obra)), None)
 
-    def aprobada_por_persona(self, version_id):
-        return bool(self._filas("select 1 from estados where version_id = ? and que = 'aprobada'", version_id))
-
     def todas(self, rut, obra=None):
         return self._filas("select * from con_estado where rut_empresa = ? and obra_id = coalesce(?, obra_id) order by id", rut, obra)
 
     def cambios(self, rut, obra=None):
         return self._filas("select e.* from estados e join versiones v on v.id = e.version_id where rut_empresa = ? and obra_id = coalesce(?, obra_id) order by n", rut, obra)
 
-    def configurada(self, rut, obra):
-        """Si la obra ya tuvo una configuración o un pronóstico, en cualquier estado. Desde ahí, cambiar los umbrales lo aprueba una persona."""
-        return bool(self._filas("select 1 from versiones where rut_empresa = ? and obra_id = ? and tipo in ('configuracion', 'pronostico') limit 1", rut, obra))
+    def ya_rigen(self, rut, obra):
+        """Los tipos que desde ahora solo cambia una persona: la configuración y el contrato, si la obra ya tuvo uno en cualquier estado, o si ya tuvo un pronóstico."""
+        tipos = {f["tipo"] for f in self._filas("select distinct tipo from versiones where rut_empresa = ? and obra_id = ?", rut, obra)}
+        return sorted(CON_PERSONA if "pronostico" in tipos else tipos & CON_PERSONA)
+
+    def todo(self, rut, obra=None):
+        """(versiones, cambios) del mismo instante: si otro ciclo escribe entre una lectura y la otra, habría cambios de una versión que no se leyó."""
+        with self._candado:
+            self._con.execute("begin")
+            try:
+                return self.todas(rut, obra), self.cambios(rut, obra)
+            finally:
+                self._con.execute("rollback")
 
     def procesados(self, rut, obra):
         return {(f["archivo"], f["marca"]) for f in self._filas("select archivo, marca from entradas where rut_empresa = ? and obra_id = ?", rut, obra)}
@@ -134,14 +142,12 @@ class Versiones:
         if calculado_con is not None and {v["id"] for v in vigentes if v["tipo"] not in (tipo, SIN_LEER)} != set(calculado_con):
             raise Choque("Los documentos cambiaron desde que se calculó")
 
-    def _freno(self, rut, obra, tipo, estado):
-        """Lo que nadie publica sin una persona, lo pida quien lo pida."""
-        if estado != "vigente":
-            return
-        if tipo == "configuracion" and self.configurada(rut, obra):
-            raise Choque("Un cambio de configuración lo aprueba una persona")
-        if tipo == "pronostico" and any(v["tipo"] == tipo and (v["danado"] or v["contenido"].get("exige_persona")) for v in self.por_revisar(rut, obra)):
-            raise Choque("Hay un pronóstico que espera a una persona")
+    def _freno(self, rut, obra, tipo, nombre, estado):
+        """Documentos que no entran directo, lo pida quien lo pida."""
+        if estado == "vigente" and tipo in self.ya_rigen(rut, obra):
+            raise Choque(f"Un cambio de {tipo} lo aprueba una persona")
+        if estado == "vigente" and any((v["tipo"], v["nombre"]) == (tipo, nombre) for v in self.por_revisar(rut, obra)):
+            raise Choque("El anterior con ese nombre espera a una persona")
 
     def agregar(self, rut, obra, autor, **nueva):
         return self.agregar_lote(rut, obra, autor, [nueva])[0]
@@ -164,6 +170,9 @@ class Versiones:
 
     def _agregar(self, rut, obra, autor, h, *, tipo, nombre, contenido, estado, reemplaza_a, sobre, calculado_con, anexo_de, confianza, fuente, fecha, original=None, entrada=None, motivo=""):
         """Inserta una fila nueva. `original`: dónde está el archivo del que se leyó, si se guardó. `sobre`: id de la vigente que leyó quien escribe, o None si no había. Devuelve (version, si es nueva)."""
+        if tipo == "pronostico":
+            estado = "a_revisar"  # sin excepciones, diga lo que diga quien lo manda. A vigente se llega solo por `decidir`, que pide la llave de una persona
+
         def hacer():
             r = insertar()
             if entrada:  # en la misma transacción: un archivo queda procesado solo si su versión quedó guardada
@@ -180,9 +189,10 @@ class Versiones:
             vigentes = self.vigentes(rut, obra)
             otros = {v["id"] for v in vigentes} & {*reemplaza_a} - {sobre}
             for v in [] if otros else [v for v in vigentes if v["tipo"] == tipo] + self.por_revisar(rut, obra):
-                if (v["tipo"], v["nombre"], v["hash_contenido"]) == (tipo, nombre, h) and lugar in (None, (v["original"] or {}).get("donde")):
+                # Un informe puede repetir los mismos avances en otra medición: ahí la fecha lo hace distinto
+                if (v["tipo"], v["nombre"], v["hash_contenido"]) == (tipo, nombre, h) and (tipo != "respaldo" or v["fecha"] == fecha) and lugar in (None, (v["original"] or {}).get("donde")):
                     return v, False
-            self._freno(rut, obra, tipo, estado)
+            self._freno(rut, obra, tipo, nombre, estado)
             reemplaza = sorted({*reemplaza_a, *([sobre] if sobre else [])})
             viejas = [self.una(rut, obra, i) for i in reemplaza]
             if any(v is None for v in viejas) or (anexo_de and self.una(rut, obra, anexo_de) is None):

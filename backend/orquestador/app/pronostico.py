@@ -1,6 +1,6 @@
 """El ciclo del pronóstico. Coordina y avisa con reglas, sin IA: no calcula, no lee versiones por su cuenta y no puede escribirlas.
 
-Llega un documento, o la hora de revisar → los agentes internos leen lo vigente → el supervisor calcula, comprueba y publica → el histórico anota → se vuelve a consultar con lo nuevo.
+Llega un documento, o la hora de revisar → los agentes internos leen lo vigente → el supervisor calcula y deja la versión esperando → el histórico anota → se avisa a la persona que la aprueba.
 """
 import os
 from typing import Any, Literal
@@ -15,6 +15,7 @@ from .dominio import _a_la_vez
 from .vecinos import Vecinos
 
 INTERNOS = ("planificacion", "caja", "contratos")  # los que hoy leen documentos versionados. Caja lee además los costos
+SIN_MOTIVOS = "Cambio chico, dentro del umbral"  # así lo dice el supervisor
 RESULTADO = {"confirmada": "coincide"}  # en estas obras no se sabe quién cargó cada documento: dos que calzan no son una segunda fuente verificada
 rutas = APIRouter(prefix="/v1/pronostico")
 
@@ -33,6 +34,8 @@ class ConVersiones(Vecinos):
 
 
 def vecinos_de(obra_id, tenant):
+    if "BUNKER_HISTORICO_URL" not in os.environ:  # apagado. Se mira antes que todo: no puede dejar ni un aviso
+        raise HTTPException(503, "El pronóstico con versiones está apagado")
     v = ConVersiones(tenant, obra_id)
     try:
         v.existe()
@@ -79,14 +82,14 @@ def armar_avisos(v, ahora, alertas, resultado, sin_leer=(), esperan=()):
     nuevo = lambda clave, **x: Aviso(clave=f"pronostico/{clave}", tenant_id=v.tenant, obra_id=v.obra, **x)
     avisos, rango = [], lambda r: f"{r['min']:g}" if r["min"] == r["max"] else f"entre {r['min']:g} y {r['max']:g}"
     if p := ahora["por_revisar"]:
-        motivo = p["cambios"][0]["motivo"]
-        avisos.append(nuevo("por_revisar", severidad="critica", para="Administrador de obra", requiere_decision=False, titulo=f"Un pronóstico nuevo espera tu revisión: {rango(p['desvio_dias'])} días de desvío",
+        motivo = ". ".join(p["motivos"])
+        avisos.append(nuevo("por_revisar", severidad="media" if p["motivos"] == [SIN_MOTIVOS] else "critica", para="Administrador de obra", requiere_decision=False, titulo=f"Un pronóstico nuevo espera tu revisión: {rango(p['desvio_dias'])} días de desvío",
                             texto=f"La versión {p['version']} no reemplaza a la vigente hasta que una persona la apruebe o la rechace.", motivo=motivo[:400]))
     if (p := ahora["vigente"]) and p["accion"]["externa"]:
         avisos.append(nuevo("carta", severidad="critica", para="Administrador de contrato", requiere_decision=True, titulo="Preparar la carta de aumento de plazo", texto=p["accion"]["texto"],
                             motivo=f"El pronóstico vigente da {rango(p['dias_con_multa'])} días con multa", respaldo=f"Pronóstico v{p['version']}, comprobación {p['comprobacion']}"))
     if resultado["resultado"] == "sin_version":
-        avisos.append(nuevo("sin_calcular", severidad="media", para="Administrador de obra", requiere_decision=False, titulo="No se pudo actualizar el pronóstico", texto=f"{resultado['motivo']}. El anterior sigue vigente."[:2000]))
+        avisos.append(nuevo("sin_calcular", severidad="media", para="Administrador de obra", requiere_decision=False, titulo="No se pudo actualizar el pronóstico", texto=(f"{resultado['motivo']}." + (f" Sigue vigente la versión {ahora['vigente']['version']}." if ahora["vigente"] else ""))[:2000]))
     if esperan:
         avisos.append(nuevo("documentos_por_revisar", severidad="media", para="Administrador de obra", requiere_decision=False, titulo=f"{len(esperan)} {'documento espera' if len(esperan) == 1 else 'documentos esperan'} tu revisión",
                             texto=". ".join(f"{d['nombre']} v{d['version']}: {d['motivo']}" for d in esperan)[:2000]))
@@ -106,15 +109,15 @@ def ciclo(v):
         if e.status_code != 409:  # con 409, otro ciclo se adelantó: no es una falla
             try:
                 v.avisar(Aviso(clave="pronostico/sin_calcular", tenant_id=v.tenant, obra_id=v.obra, severidad="media", para="Administrador de obra", requiere_decision=False, titulo="No se pudo actualizar el pronóstico",
-                               texto="Se cortó antes de terminar. Los documentos quedaron guardados y el pronóstico anterior sigue vigente."))
+                               texto="Se cortó antes de terminar. Lo que se alcanzó a guardar sigue guardado. Vuelve a correr el ciclo para ver qué versión rige."))
             except FallaVecino:
                 pass  # tampoco hay cómo avisar: el error lo dice igual, y `al_dia` queda en falso
-        raise HTTPException(e.status_code, f"{e.detail}. Los documentos quedaron guardados y el pronóstico no se actualizó: hay que volver a correr el ciclo") from None
+        raise HTTPException(e.status_code, f"{e.detail}. Se cortó antes de terminar y lo que se alcanzó a guardar sigue guardado: hay que volver a correr el ciclo") from None
 
 
 def _ciclo(v):
     try:
-        v.pedir("historico", "POST", "/v1/registrar")  # primero: si hay documentos que no calzan, el supervisor tiene que saberlo antes de publicar
+        v.pedir("historico", "POST", "/v1/registrar")  # primero: si hay documentos que no calzan, el supervisor tiene que saberlo para decirlo
         lecturas = leer_internos(v)
         for intento in (1, 2):
             try:

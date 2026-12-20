@@ -16,7 +16,7 @@ def datos(metodo, ruta, p, **mas):
     try:
         return llamar(metodo, os.environ["BUNKER_DATOS_URL"] + ruta, "datos", permiso=p, llave=os.environ["BUNKER_DATOS_LLAVE"], **mas)
     except FallaVecino as e:
-        raise HTTPException(502, str(e)) from None
+        raise HTTPException(409 if e.codigo == 409 else 502, e.detalle if e.codigo == 409 and e.detalle else str(e)) from None  # 409: esa obra no guarda versiones
 
 
 @app.post("/v1/registrar")

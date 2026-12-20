@@ -6,7 +6,7 @@ from pydantic import Field, ValidationError
 
 from .estimar_desvio import _numero, leer_partidas
 
-CAMBIA_REGLAS = "Cambia los umbrales o los supuestos del cálculo: lo aprueba una persona. Mientras tanto rige la configuración anterior"
+CAMBIA_REGLAS = "Cambia la configuración o el contrato: lo aprueba una persona. Mientras tanto rige lo anterior"
 CONFIANZA_MINIMA = 0.7  # supuesto: con menos, lo revisa una persona
 MALOS = (ValueError, LookupError, TypeError, AttributeError, ArithmeticError)
 
@@ -45,6 +45,8 @@ def _presupuesto(c):
 
 
 def _respaldo(c):
+    if set(c) != {"respaldos"}:
+        raise ValueError("un respaldo trae solo los datos que respalda")
     if not c["respaldos"] or not all(isinstance(v, (int, float, str)) for v in c["respaldos"].values()):
         raise ValueError("El respaldo viene sin datos que confirmar")
 
@@ -66,7 +68,8 @@ def preparar(d, leido):
     except MALOS as e:
         raise ValueError(f"El documento {d.nombre} no se puede usar: {e or type(e).__name__}") from None
     vigentes, espera = leido["vigentes"], leido["por_revisar"]
-    por_nombre = {v["nombre"]: v["id"] for v in vigentes if v["tipo"] in ("contrato", "anexo", d.tipo)}
+    suyos = ("contrato", "anexo") if d.tipo == "contrato" else (d.tipo,)  # solo un contrato refundido saca documentos de otro tipo
+    por_nombre = {v["nombre"]: v["id"] for v in vigentes if v["tipo"] in suyos}
     if faltan := set(d.reemplaza) - set(por_nombre):
         raise ValueError(f"Dice que reemplaza a un documento que no está vigente: {', '.join(sorted(faltan))}")
     anexo_de = None
@@ -78,8 +81,10 @@ def preparar(d, leido):
     mismo = lambda v: (v["tipo"], v["nombre"]) == (d.tipo, d.nombre)
     unica = d.tipo == "configuracion"  # hay una por obra: la nueva reemplaza a la que esté, se llame como se llame
     motivo = "" if d.confianza >= CONFIANZA_MINIMA else "Se leyó con poca confianza"
-    if unica and leido["configurada"]:  # si no, quien carga documentos podría subir el umbral y publicar lo que esperaba a una persona
+    if d.tipo in leido["ya_rigen"]:
         motivo = CAMBIA_REGLAS
+    elif not motivo and any(mismo(v) for v in espera):
+        motivo = "El anterior con ese nombre espera a una persona, y este también"
     return {"tipo": d.tipo, "nombre": d.nombre, "contenido": d.contenido, "estado": "a_revisar" if motivo else "vigente",
             "sobre": next((v["id"] for v in vigentes if mismo(v)), None), "reemplaza_a": sorted({por_nombre[n] for n in d.reemplaza} | {v["id"] for v in espera if mismo(v)} | {v["id"] for v in vigentes + espera if unica and v["tipo"] == d.tipo}),
             "anexo_de": anexo_de, "confianza": d.confianza, "fuente": d.fuente, "fecha": d.fecha.isoformat(), "motivo": motivo}
@@ -89,7 +94,7 @@ def preparar_lista(fichas, leido):
     """Los cuerpos de una lista, sin guardar nada. Una ficha mala bota la lista entera, y se dice cuáles fallan.
 
     Cada documento se revisa como si los anteriores ya estuvieran: un anexo puede venir con su contrato. Un id negativo nombra a otro de la misma lista."""
-    leido, cuerpos, malos = {k: leido[k] for k in ("vigentes", "por_revisar", "configurada")}, [], []
+    leido, cuerpos, malos = {k: leido[k] for k in ("vigentes", "por_revisar", "ya_rigen")}, [], []
     for i, ficha in enumerate(fichas, 1):
         try:
             d = abrir(ficha)
@@ -103,7 +108,7 @@ def preparar_lista(fichas, leido):
         fila, salen = {"id": -len(cuerpos), "tipo": d.tipo, "nombre": d.nombre}, {*c["reemplaza_a"], c["sobre"]}
         vale = c["estado"] == "vigente"  # una que espera no saca a la vigente; sí a otra que esperaba
         leido = {"vigentes": [v for v in leido["vigentes"] if not vale or v["id"] not in salen] + [fila] * vale,
-                 "por_revisar": [v for v in leido["por_revisar"] if v["id"] not in salen] + [fila] * (not vale), "configurada": leido["configurada"] or d.tipo == "configuracion"}
+                 "por_revisar": [v for v in leido["por_revisar"] if v["id"] not in salen] + [fila] * (not vale), "ya_rigen": [*leido["ya_rigen"], *([d.tipo] if d.tipo in ("configuracion", "contrato") else [])]}
     if malos:
         raise ValueError(". ".join(malos))
     return cuerpos

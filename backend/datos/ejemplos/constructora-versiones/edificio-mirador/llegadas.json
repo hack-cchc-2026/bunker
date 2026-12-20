@@ -328,7 +328,6 @@
     "nombre": "programa-de-obra.mpp",
     "contenido": {
      "datos": {
-      "fecha": "2026-11-20",
       "fecha_avance": "2026-11-20",
       "gasto_general_dia_clp": null,
       "partidas": [
@@ -337,7 +336,6 @@
         "nombre": "Obra gruesa",
         "inicio": "2026-06-01",
         "termino": "2026-12-10",
-        "avance_programado_pct": 90,
         "avance_pct": 88,
         "critica": true,
         "depende_de": []
@@ -347,7 +345,6 @@
         "nombre": "Instalaciones",
         "inicio": "2026-10-01",
         "termino": "2027-01-08",
-        "avance_programado_pct": 50,
         "avance_pct": 48,
         "critica": true,
         "depende_de": [
@@ -359,7 +356,6 @@
         "nombre": "Ventanas y fachada",
         "inicio": "2026-11-02",
         "termino": "2026-12-31",
-        "avance_programado_pct": 31,
         "avance_pct": 30,
         "critica": false,
         "depende_de": [
@@ -371,7 +367,6 @@
         "nombre": "Terminaciones",
         "inicio": "2026-12-11",
         "termino": "2027-02-08",
-        "avance_programado_pct": 0,
         "avance_pct": 0,
         "critica": true,
         "depende_de": [
@@ -385,7 +380,6 @@
         "nombre": "Pruebas y recepción",
         "inicio": "2027-02-09",
         "termino": "2027-02-15",
-        "avance_programado_pct": 0,
         "avance_pct": 0,
         "critica": true,
         "depende_de": [
@@ -469,7 +463,6 @@
     "nombre": "programa-de-obra.mpp",
     "contenido": {
      "datos": {
-      "fecha": "2026-12-04",
       "fecha_avance": "2026-12-04",
       "gasto_general_dia_clp": null,
       "partidas": [
@@ -478,7 +471,6 @@
         "nombre": "Obra gruesa",
         "inicio": "2026-06-01",
         "termino": "2026-12-10",
-        "avance_programado_pct": 96,
         "avance_pct": 93,
         "critica": true,
         "depende_de": []
@@ -488,7 +480,6 @@
         "nombre": "Instalaciones",
         "inicio": "2026-10-01",
         "termino": "2027-01-08",
-        "avance_programado_pct": 65,
         "avance_pct": 58,
         "critica": true,
         "depende_de": [
@@ -500,7 +491,6 @@
         "nombre": "Ventanas y fachada",
         "inicio": "2026-11-02",
         "termino": "2026-12-31",
-        "avance_programado_pct": 55,
         "avance_pct": 50,
         "critica": false,
         "depende_de": [
@@ -512,7 +502,6 @@
         "nombre": "Terminaciones",
         "inicio": "2026-12-11",
         "termino": "2027-02-08",
-        "avance_programado_pct": 0,
         "avance_pct": 0,
         "critica": true,
         "depende_de": [
@@ -526,7 +515,6 @@
         "nombre": "Pruebas y recepción",
         "inicio": "2027-02-09",
         "termino": "2027-02-15",
-        "avance_programado_pct": 0,
         "avance_pct": 0,
         "critica": true,
         "depende_de": [
@@ -610,7 +598,6 @@
     "nombre": "programa-de-obra.mpp",
     "contenido": {
      "datos": {
-      "fecha": "2026-12-18",
       "fecha_avance": "2026-12-18",
       "gasto_general_dia_clp": null,
       "partidas": [
@@ -619,7 +606,6 @@
         "nombre": "Obra gruesa",
         "inicio": "2026-06-01",
         "termino": "2026-12-10",
-        "avance_programado_pct": 100,
         "avance_pct": 97,
         "critica": true,
         "depende_de": []
@@ -629,7 +615,6 @@
         "nombre": "Instalaciones",
         "inicio": "2026-10-01",
         "termino": "2027-01-08",
-        "avance_programado_pct": 79,
         "avance_pct": 64,
         "critica": true,
         "depende_de": [
@@ -641,7 +626,6 @@
         "nombre": "Ventanas y fachada",
         "inicio": "2026-11-02",
         "termino": "2026-12-31",
-        "avance_programado_pct": 79,
         "avance_pct": 72,
         "critica": false,
         "depende_de": [
@@ -653,7 +637,6 @@
         "nombre": "Terminaciones",
         "inicio": "2026-12-11",
         "termino": "2027-02-08",
-        "avance_programado_pct": 13,
         "avance_pct": 4,
         "critica": true,
         "depende_de": [
@@ -667,7 +650,6 @@
         "nombre": "Pruebas y recepción",
         "inicio": "2027-02-09",
         "termino": "2027-02-15",
-        "avance_programado_pct": 0,
         "avance_pct": 0,
         "critica": true,
         "depende_de": [

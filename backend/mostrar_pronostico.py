@@ -64,11 +64,14 @@ def main():
     print("EMPRESA, OBRAS, MONTOS Y DOCUMENTOS INVENTADOS. Las multas, el mes extra y los umbrales son supuestos de la obra.")
     docs = llegadas(OBRA)
     with tempfile.TemporaryDirectory() as t, Backend(sin=SIN, empresas=(EMPRESA,), pronostico=Path(t) / "versiones.sqlite") as b:
-        llega(b, "1. Entran el contrato, la Gantt, el presupuesto, la caja y los respaldos", docs["inicio"])
-        llega(b, "2. Llega la medición del 4 de diciembre. Nadie aprieta nada", docs["medicion_diciembre"])
-        c = llega(b, "3. Llega la medición del 18 de diciembre, y el cambio pasa el umbral", docs["medicion_mala"])
+        c = llega(b, "1. Entran el contrato, la Gantt, el presupuesto, la caja y los respaldos", docs["inicio"])
+        print("\n   Una persona la aprueba, con su propia llave. Fija el programa, el contrato y los umbrales")
+        c = b.decidir_version(OBRA, c["por_revisar"]["id"], "aprobar", "Gerente general", "Programa, contrato y umbrales revisados")["ciclo"]
+        contar(c["vigente"])
+        llega(b, "2. Llega la medición del 4 de diciembre. Se calcula sola, pero no reemplaza a la vigente: espera a una persona", docs["medicion_diciembre"])
+        c = llega(b, "3. Nadie miró la anterior y llega la del 18 de diciembre. Contra lo último aprobado, pasa el umbral", docs["medicion_mala"])
 
-        print("\n4. Una persona la aprueba, con su propia llave")
+        print("\n4. Una persona la contrasta en terreno y la aprueba")
         c = b.decidir_version(OBRA, c["por_revisar"]["id"], "aprobar", "Administrador de obra", "Coincide con lo que vi en terreno")["ciclo"]
         contar(c["vigente"])
         print(f"   Acción propuesta: {c['vigente']['accion']['texto']}")
@@ -100,7 +103,8 @@ def main():
             for o, refs in agrupar(n["usa"]).items():
                 print(f"      {o}: {', '.join(refs)}")
 
-        llega(b, "9. Otra obra de la misma empresa", llegadas(OTRA)["inicio"], OTRA)
+        c = llega(b, "9. Otra obra de la misma empresa. También la aprueba una persona", llegadas(OTRA)["inicio"], OTRA)
+        b.decidir_version(OTRA, c["por_revisar"]["id"], "aprobar", "Gerente general")
         x = b.pronostico("GET", "/exposicion", params={"obra_id": OBRA})
         print(f"\n10. Plata en riesgo del RUT {x['rut_empresa']} (de mentira): {num(x['total_uf'])} UF = " + " + ".join(f"{o['obra_id']} {num(o['uf'])}" for o in x["obras"]))
     print("\nNada se envió.")

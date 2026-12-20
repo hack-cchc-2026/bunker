@@ -28,7 +28,7 @@ class DriveReal(unittest.TestCase):
             self.assertIsNone(r["falla"])
             self.assertEqual({a["archivo"] for a in r["archivos"]}, set(archivos()))
             c = r["ciclo"]
-            self.assertEqual((c["resultado"], c["vigente"]["version"], c["vigente"]["desvio_dias"]), ("vigente", 1, {"min": 3, "max": 5}))
+            self.assertEqual((c["resultado"], c["por_revisar"]["version"], c["por_revisar"]["desvio_dias"]), ("a_revisar", 1, {"min": 2, "max": 5}))
             self.assertEqual([x["nombre"] for x in c["sin_leer"]], ["plano-de-ejemplo.dwg"])
             documentos = pedir("GET", "/historial")["documentos"]
             self.assertTrue(all(d["original"]["donde"].startswith("drive:") for d in documentos))
