@@ -2,13 +2,19 @@
 <html lang="es-CL"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:,"><title>Bunker: Obras del Estado</title><link rel="stylesheet" href="barra.css"><link rel="stylesheet" href="obsidiana.css"><link rel="stylesheet" href="obras-estado.css"></head><body class="estado">
 <main>
-  <h1>Obras del Estado</h1>
+  <section id="cargadas" aria-labelledby="t-cargadas" hidden>
+    <h1 id="t-cargadas">Tus cinco obras del Estado</h1>
+    <p class="bajada">En cada obra: primero lo que se cargó y después lo que encontraron los agentes de Bunker.</p>
+    <p class="aparte"><b>Real, de Mercado Público:</b> obra, mandante, monto, plazo y fecha de adjudicación. <b>Supuesto del ejercicio:</b> la constructora, la caja, los costos, el avance, los materiales y los días de pago. Ningún mandante avisó un atraso.</p>
+    <div id="cinco"></div>
+  </section>
+  <h1 id="t-todas">Obras del Estado</h1>
   <p id="resumen" role="status">Cargando las obras…</p>
   <div class="filtros"><label>Buscar<input id="buscar" type="search" placeholder="Obra, mandante o empresa" autocomplete="off"></label>
   <label>Región<select id="region"><option value="">Todas</option></select></label>
   <label>Ordenar por<select id="orden"><option value="monto">Monto, de mayor a menor</option><option value="fecha">Adjudicación más reciente</option></select></label></div>
   <ul id="lista"></ul>
   <button type="button" id="mas" hidden>Ver más obras</button>
-  <p class="nota">Datos públicos reales de Mercado Público, sin relación con las obras inventadas de la demo. Es el monto adjudicado que publicó cada organismo. No incluye avance ni pagos: Mercado Público no los trae en estos datos, así que Bunker no calcula la caja de estas obras.</p>
+  <p class="nota" id="nota">Datos públicos reales de Mercado Público, sin relación con las obras inventadas de la demo. Es el monto adjudicado que publicó cada organismo. No incluye avance ni pagos: Mercado Público no los trae en estos datos, así que Bunker no calcula la caja de estas obras.</p>
 </main>
 <script type="module" src="barra.js"></script><script type="module" src="obras-estado.js"></script></body></html>

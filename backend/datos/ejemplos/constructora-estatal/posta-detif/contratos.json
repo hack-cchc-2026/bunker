@@ -1,0 +1,60 @@
+{
+ "actualizado": "2026-12-19T09:00:00-03:00",
+ "datos": {
+  "fecha": "2026-12-19",
+  "condiciones": {
+   "dias_pago": {
+    "valor": 30,
+    "pagina": 1,
+    "frase": "Supuesto del ejercicio, no es un dato del mandante: cada estado de pago se paga a 30 días corridos.",
+    "fecha": "2026-10-27",
+    "confirmada_por": "Administrador de contrato"
+   },
+   "retencion": {
+    "valor": 5,
+    "pagina": 1,
+    "frase": "Supuesto del ejercicio, no es un dato del mandante: de cada estado de pago se retiene un 5 %.",
+    "fecha": "2026-10-27",
+    "confirmada_por": "Administrador de contrato"
+   },
+   "multa": {
+    "valor": 0.05,
+    "pagina": 1,
+    "frase": "Supuesto del ejercicio, no es un dato del mandante: la multa es de 0,05 % del contrato por día de atraso.",
+    "fecha": "2026-10-27",
+    "confirmada_por": "Administrador de contrato"
+   }
+  },
+  "estados_de_pago": [
+   {
+    "id": "ep-1",
+    "nombre": "Estado de pago 1",
+    "presentado": "2026-12-01",
+    "base_retencion_clp": 21715961,
+    "total_clp": 25841994,
+    "retenido_clp": 1085798,
+    "retenido_al": "2026-12-15",
+    "pagado_clp": 0,
+    "pagado_al": "2026-12-18"
+   }
+  ]
+ },
+ "respaldos": {
+  "contratos/condiciones/dias_pago": {
+   "valor": 30,
+   "documento": "Supuesto del ejercicio, no es un dato del mandante"
+  },
+  "contratos/condiciones/retencion": {
+   "valor": 5,
+   "documento": "Supuesto del ejercicio, no es un dato del mandante"
+  },
+  "contratos/ep-1/retenido_clp": {
+   "valor": 1085798,
+   "documento": "Supuesto del ejercicio, no es un dato del mandante"
+  },
+  "contratos/ep-1/base_retencion_clp": {
+   "valor": 21715961,
+   "documento": "Supuesto del ejercicio, no es un dato del mandante"
+  }
+ }
+}

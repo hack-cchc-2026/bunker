@@ -231,7 +231,7 @@ function ciudad() {
   let pensando = false, pedida = null, grave = 't3', acerca = 0, reloj = 0;
   const cual = li => { const t = li.querySelector('b').textContent; return /mall/i.test(t) ? 'mall' : /norte/i.test(t) ? 'norte' : 't3'; };
   function leer() {
-    const filas = $$('#obras li'), arts = $$('#hilo article.alba:not(.pensando)'), ultimo = arts.at(-1);
+    const filas = $$('#obras li').filter((li, i, t) => t.findIndex(x => cual(x) === cual(li)) === i), arts = $$('#hilo article.alba:not(.pensando)'), ultimo = arts.at(-1);
     const con = arts.findLast(a => a.querySelector('.aguante')), m = con?.querySelector('.aguante').getAttribute('aria-label').match(/día (\d+)\D+día (\d+)/);
     const decidido = con && arts.slice(arts.indexOf(con) + 1).some(a => a.querySelector('.t-borradores'));
     for (const k in E) E[k].g.visible = !filas.length || filas.some(li => cual(li) === k);

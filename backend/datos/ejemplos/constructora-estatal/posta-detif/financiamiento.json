@@ -1,0 +1,569 @@
+{
+ "actualizado": "2026-12-19T09:00:00-03:00",
+ "datos": {
+  "fecha": "2026-12-19",
+  "proyecto": {
+   "id": "posta-detif-constructora",
+   "nombre": "Posta de salud rural de Detif",
+   "rol": "constructora",
+   "mes_inicio": "2026-11-01",
+   "mes_actual": 1,
+   "caja_inicial": 149.31,
+   "nota": "Monto, plazo y fecha de adjudicación de Mercado Público. Caja, costos y avance: supuestos del ejercicio. Millones de pesos, con IVA.",
+   "supuestos": [
+    {
+     "id": "uf",
+     "nombre": "UF",
+     "unidad": "CLP",
+     "valor": 41574.08,
+     "valor_hoy": 41574.08,
+     "fecha": "2026-12-18",
+     "fuente": "mindicador.cl",
+     "fecha_hoy": "2026-12-18",
+     "fuente_hoy": "mindicador.cl"
+    }
+   ],
+   "partidas": [
+    {
+     "id": "estados_de_pago_in",
+     "nombre": "Estados de pago",
+     "sentido": "ingreso",
+     "tipo": "estado_pago",
+     "flujo": [
+      {
+       "mes": 2,
+       "proyectado": 24.76,
+       "real": null
+      },
+      {
+       "mes": 3,
+       "proyectado": 44.68,
+       "real": null
+      },
+      {
+       "mes": 4,
+       "proyectado": 65.65,
+       "real": null
+      },
+      {
+       "mes": 5,
+       "proyectado": 85.62,
+       "real": null
+      },
+      {
+       "mes": 6,
+       "proyectado": 103.09,
+       "real": null
+      },
+      {
+       "mes": 7,
+       "proyectado": 116.88,
+       "real": null
+      },
+      {
+       "mes": 8,
+       "proyectado": 126.1,
+       "real": null
+      },
+      {
+       "mes": 9,
+       "proyectado": 130.15,
+       "real": null
+      },
+      {
+       "mes": 10,
+       "proyectado": 128.79,
+       "real": null
+      },
+      {
+       "mes": 11,
+       "proyectado": 122.11,
+       "real": null
+      },
+      {
+       "mes": 12,
+       "proyectado": 110.51,
+       "real": null
+      },
+      {
+       "mes": 13,
+       "proyectado": 94.75,
+       "real": null
+      },
+      {
+       "mes": 14,
+       "proyectado": 75.86,
+       "real": null
+      },
+      {
+       "mes": 15,
+       "proyectado": 55.18,
+       "real": null
+      },
+      {
+       "mes": 16,
+       "proyectado": 34.42,
+       "real": null
+      }
+     ]
+    },
+    {
+     "id": "materiales_out",
+     "nombre": "Materiales",
+     "sentido": "egreso",
+     "tipo": "materiales",
+     "flujo": [
+      {
+       "mes": 2,
+       "proyectado": 9.3,
+       "real": null
+      },
+      {
+       "mes": 3,
+       "proyectado": 16.79,
+       "real": null
+      },
+      {
+       "mes": 4,
+       "proyectado": 24.67,
+       "real": null
+      },
+      {
+       "mes": 5,
+       "proyectado": 32.18,
+       "real": null
+      },
+      {
+       "mes": 6,
+       "proyectado": 38.74,
+       "real": null
+      },
+      {
+       "mes": 7,
+       "proyectado": 43.92,
+       "real": null
+      },
+      {
+       "mes": 8,
+       "proyectado": 47.39,
+       "real": null
+      },
+      {
+       "mes": 9,
+       "proyectado": 48.91,
+       "real": null
+      },
+      {
+       "mes": 10,
+       "proyectado": 48.4,
+       "real": null
+      },
+      {
+       "mes": 11,
+       "proyectado": 45.89,
+       "real": null
+      },
+      {
+       "mes": 12,
+       "proyectado": 41.53,
+       "real": null
+      },
+      {
+       "mes": 13,
+       "proyectado": 35.61,
+       "real": null
+      },
+      {
+       "mes": 14,
+       "proyectado": 28.51,
+       "real": null
+      },
+      {
+       "mes": 15,
+       "proyectado": 20.74,
+       "real": null
+      },
+      {
+       "mes": 16,
+       "proyectado": 12.93,
+       "real": null
+      }
+     ]
+    },
+    {
+     "id": "subcontratos_out",
+     "nombre": "Subcontratos",
+     "sentido": "egreso",
+     "tipo": "subcontratos",
+     "flujo": [
+      {
+       "mes": 2,
+       "proyectado": 6.98,
+       "real": null
+      },
+      {
+       "mes": 3,
+       "proyectado": 12.59,
+       "real": null
+      },
+      {
+       "mes": 4,
+       "proyectado": 18.5,
+       "real": null
+      },
+      {
+       "mes": 5,
+       "proyectado": 24.13,
+       "real": null
+      },
+      {
+       "mes": 6,
+       "proyectado": 29.06,
+       "real": null
+      },
+      {
+       "mes": 7,
+       "proyectado": 32.94,
+       "real": null
+      },
+      {
+       "mes": 8,
+       "proyectado": 35.54,
+       "real": null
+      },
+      {
+       "mes": 9,
+       "proyectado": 36.68,
+       "real": null
+      },
+      {
+       "mes": 10,
+       "proyectado": 36.3,
+       "real": null
+      },
+      {
+       "mes": 11,
+       "proyectado": 34.41,
+       "real": null
+      },
+      {
+       "mes": 12,
+       "proyectado": 31.15,
+       "real": null
+      },
+      {
+       "mes": 13,
+       "proyectado": 26.7,
+       "real": null
+      },
+      {
+       "mes": 14,
+       "proyectado": 21.38,
+       "real": null
+      },
+      {
+       "mes": 15,
+       "proyectado": 15.55,
+       "real": null
+      },
+      {
+       "mes": 16,
+       "proyectado": 9.7,
+       "real": null
+      }
+     ]
+    },
+    {
+     "id": "sueldos_out",
+     "nombre": "Sueldos",
+     "sentido": "egreso",
+     "tipo": "mano_obra",
+     "flujo": [
+      {
+       "mes": 1,
+       "proyectado": 4.34,
+       "real": 4.34
+      },
+      {
+       "mes": 2,
+       "proyectado": 7.84,
+       "real": null
+      },
+      {
+       "mes": 3,
+       "proyectado": 11.52,
+       "real": null
+      },
+      {
+       "mes": 4,
+       "proyectado": 15.02,
+       "real": null
+      },
+      {
+       "mes": 5,
+       "proyectado": 18.09,
+       "real": null
+      },
+      {
+       "mes": 6,
+       "proyectado": 20.51,
+       "real": null
+      },
+      {
+       "mes": 7,
+       "proyectado": 22.12,
+       "real": null
+      },
+      {
+       "mes": 8,
+       "proyectado": 22.83,
+       "real": null
+      },
+      {
+       "mes": 9,
+       "proyectado": 22.6,
+       "real": null
+      },
+      {
+       "mes": 10,
+       "proyectado": 21.42,
+       "real": null
+      },
+      {
+       "mes": 11,
+       "proyectado": 19.39,
+       "real": null
+      },
+      {
+       "mes": 12,
+       "proyectado": 16.62,
+       "real": null
+      },
+      {
+       "mes": 13,
+       "proyectado": 13.31,
+       "real": null
+      },
+      {
+       "mes": 14,
+       "proyectado": 9.68,
+       "real": null
+      },
+      {
+       "mes": 15,
+       "proyectado": 6.04,
+       "real": null
+      }
+     ]
+    },
+    {
+     "id": "gastos_generales_out",
+     "nombre": "Gastos generales",
+     "sentido": "egreso",
+     "tipo": "gastos_generales",
+     "flujo": [
+      {
+       "mes": 1,
+       "proyectado": 6.17,
+       "real": 6.17
+      },
+      {
+       "mes": 2,
+       "proyectado": 6.17,
+       "real": null
+      },
+      {
+       "mes": 3,
+       "proyectado": 6.17,
+       "real": null
+      },
+      {
+       "mes": 4,
+       "proyectado": 6.17,
+       "real": null
+      },
+      {
+       "mes": 5,
+       "proyectado": 6.17,
+       "real": null
+      },
+      {
+       "mes": 6,
+       "proyectado": 6.17,
+       "real": null
+      },
+      {
+       "mes": 7,
+       "proyectado": 6.17,
+       "real": null
+      },
+      {
+       "mes": 8,
+       "proyectado": 6.17,
+       "real": null
+      },
+      {
+       "mes": 9,
+       "proyectado": 6.17,
+       "real": null
+      },
+      {
+       "mes": 10,
+       "proyectado": 6.17,
+       "real": null
+      },
+      {
+       "mes": 11,
+       "proyectado": 6.17,
+       "real": null
+      },
+      {
+       "mes": 12,
+       "proyectado": 6.17,
+       "real": null
+      },
+      {
+       "mes": 13,
+       "proyectado": 6.17,
+       "real": null
+      },
+      {
+       "mes": 14,
+       "proyectado": 6.17,
+       "real": null
+      },
+      {
+       "mes": 15,
+       "proyectado": 6.17,
+       "real": null
+      }
+     ]
+    },
+    {
+     "id": "iva_out",
+     "nombre": "IVA",
+     "sentido": "egreso",
+     "tipo": "iva",
+     "flujo": [
+      {
+       "mes": 2,
+       "proyectado": 1.53,
+       "real": null
+      },
+      {
+       "mes": 3,
+       "proyectado": 2.76,
+       "real": null
+      },
+      {
+       "mes": 4,
+       "proyectado": 4.05,
+       "real": null
+      },
+      {
+       "mes": 5,
+       "proyectado": 5.28,
+       "real": null
+      },
+      {
+       "mes": 6,
+       "proyectado": 6.36,
+       "real": null
+      },
+      {
+       "mes": 7,
+       "proyectado": 7.21,
+       "real": null
+      },
+      {
+       "mes": 8,
+       "proyectado": 7.78,
+       "real": null
+      },
+      {
+       "mes": 9,
+       "proyectado": 8.03,
+       "real": null
+      },
+      {
+       "mes": 10,
+       "proyectado": 7.94,
+       "real": null
+      },
+      {
+       "mes": 11,
+       "proyectado": 7.53,
+       "real": null
+      },
+      {
+       "mes": 12,
+       "proyectado": 6.81,
+       "real": null
+      },
+      {
+       "mes": 13,
+       "proyectado": 5.84,
+       "real": null
+      },
+      {
+       "mes": 14,
+       "proyectado": 4.68,
+       "real": null
+      },
+      {
+       "mes": 15,
+       "proyectado": 3.4,
+       "real": null
+      },
+      {
+       "mes": 16,
+       "proyectado": 2.12,
+       "real": null
+      }
+     ]
+    },
+    {
+     "id": "devolucion_de_retencion_in",
+     "nombre": "Devolución de retención",
+     "sentido": "ingreso",
+     "tipo": "retencion",
+     "flujo": [
+      {
+       "mes": 18,
+       "proyectado": 57.83,
+       "real": null
+      }
+     ]
+    }
+   ]
+  },
+  "pago": {
+   "fecha_aviso": "2026-12-18",
+   "dias_pactados": 30,
+   "dias_avisados": 30
+  },
+  "linea_roja_clp": 0,
+  "horizonte_meses": 8,
+  "factoring": {
+   "anticipo_pct": 90,
+   "descuento_mensual_pct": 1.5,
+   "comision_pct": 0.3,
+   "con_responsabilidad": true,
+   "fecha_cotizacion": "2026-12-18"
+  },
+  "linea": {
+   "tasa_mensual_pct": 0.8,
+   "cupo_clp": 200000000
+  }
+ },
+ "respaldos": {
+  "financiamiento/pago/dias_avisados": {
+   "valor": 30,
+   "documento": "Supuesto del ejercicio, no es un dato del mandante"
+  },
+  "financiamiento/factoring/descuento_mensual_pct": {
+   "valor": 1.5,
+   "documento": "Supuesto del ejercicio, no es un dato del mandante"
+  }
+ }
+}

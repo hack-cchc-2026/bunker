@@ -1,0 +1,23 @@
+{
+ "actualizado": "2026-12-19T09:00:00-03:00",
+ "datos": {
+  "fecha": "2026-12-19",
+  "materiales": [
+   {
+    "id": "acero_refuerzo",
+    "nombre": "Acero de refuerzo",
+    "unidad": "kg",
+    "partida": "estructura",
+    "avance": 0.1023,
+    "presupuesto_total": 86000,
+    "despachado": 14000,
+    "en_bodega": 5200,
+    "precio_clp": 1250,
+    "consumo_diario": 190,
+    "plazo_entrega_dias": 25,
+    "pedido_llega": null
+   }
+  ]
+ },
+ "respaldos": {}
+}

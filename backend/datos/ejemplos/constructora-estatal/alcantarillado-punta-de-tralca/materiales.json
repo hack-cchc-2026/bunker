@@ -1,0 +1,23 @@
+{
+ "actualizado": "2026-12-19T09:00:00-03:00",
+ "datos": {
+  "fecha": "2026-12-19",
+  "materiales": [
+   {
+    "id": "tuberia_hdpe",
+    "nombre": "Tubería HDPE 200 mm",
+    "unidad": "m",
+    "partida": "colectores",
+    "avance": 0.3087,
+    "presupuesto_total": 9200,
+    "despachado": 3100,
+    "en_bodega": 260,
+    "precio_clp": 24500,
+    "consumo_diario": 38,
+    "plazo_entrega_dias": 12,
+    "pedido_llega": null
+   }
+  ]
+ },
+ "respaldos": {}
+}
