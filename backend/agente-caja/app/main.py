@@ -1,10 +1,13 @@
+import os
+
 from bunker_shared.agente import DATOS_MALOS, comprobar_corrida, crear_agente, pedir_tema
-from bunker_shared.cliente import FallaVecino
+from bunker_shared.cliente import FallaVecino, llamar
 from bunker_shared.contratos import Entrada
 from bunker_shared.seguridad import permiso, solo
 from fastapi import Depends, HTTPException
 from pydantic import Field
 
+from .costos import leer_costos
 from .dominio import meta, revisar
 
 app = crear_agente("caja", revisar)
@@ -29,3 +32,19 @@ def proyectar(pedido: Proyeccion, _=Depends(solo("orquestador")), p: str = Depen
         return meta(tema["datos"], pedido.costo_clp, pedido.dias_atraso)
     except DATOS_MALOS:
         raise HTTPException(422, "Los datos de caja no se pueden proyectar") from None
+
+
+@app.post("/v1/costos")
+def costos(pedido: Entrada, _=Depends(solo("orquestador")), p: str = Depends(permiso)):
+    """Presupuesto contra costo real, de una obra versionada. Es una lectura aparte: no entra en /run ni en la proyección."""
+    try:
+        tema = llamar("GET", os.environ["BUNKER_DATOS_URL"] + "/v1/costos", "datos", permiso=p, llave=os.environ["BUNKER_DATOS_LLAVE"])
+    except FallaVecino as e:
+        raise HTTPException(502, str(e)) from None
+    comprobar_corrida(pedido, tema)
+    if not tema["datos"]:
+        raise HTTPException(409, "La obra no tiene presupuesto")
+    try:
+        return {"datos_al": tema["actualizado"], **leer_costos(tema["datos"])}
+    except DATOS_MALOS:
+        raise HTTPException(422, "El presupuesto no se puede leer") from None

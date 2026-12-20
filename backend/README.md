@@ -44,6 +44,8 @@ flowchart LR
 | `puerta` | Lo único que ve el navegador: entrega la pantalla y deja pasar cinco pedidos. Guarda la llave de la empresa | Listo, sin ingreso con clave |
 | `bunker_shared/registro.py` | Anota en memoria quién trabajó, cuánto demoró y qué encontró, para ver a los agentes en `pantalla/agentes.html`. Sin el texto del correo ni de las preguntas | Listo. Si falla, la revisión sigue |
 | `biblioteca` | Documentos de cada obra por sección, con cita y con permiso. Alba los cita cuando le preguntan de dónde salió un dato | Conectada solo a Alba, con documentos inventados. Los agentes todavía no la usan: siguen con `datos` |
+| `historico` | Todas las versiones de una obra: qué cambió, qué no calza y de dónde sale cada número | Listo, aparte de la demo |
+| `economia` | Fuente externa, solo lectura: cifras públicas con fuente y fecha. No es un agente | Listo, aparte de la demo |
 | `conector-ejemplo` | Trae datos de un software **simulado**, los traduce al tema `contratos` y rechaza lo dudoso | Ejemplo aparte, se corre desde la terminal |
 
 ## Probarlo
@@ -53,6 +55,13 @@ python backend/levantar.py --demo   # la vista del gerente antes del correo, con
 python backend/probar.py       # pruebas de cada servicio y de todos juntos
 ```
 Usa las dependencias de `requirements.txt`. No usa Postgres.
+
+## Pronóstico con versiones
+Para las obras que guardan versiones (con los originales en Google Drive, si se configura), el pronóstico de plazo y costo se calcula solo cuando llega un documento, y **siempre lo aprueba una persona**. Nada se sobrescribe. **[Arquitectura, permisos y límites](../docs/arquitectura-pronostico.md).** **Viene apagado por defecto:** no está en la pantalla ni cambia las obras o las cifras de la demo. Hoy lee solo fichas JSON, no PDF ni planillas, y nadie mira la carpeta de entrada solo.
+
+```bash
+python backend/mostrar_pronostico.py   # el ciclo completo en la terminal, con una empresa inventada
+```
 
 ## Cómo se relaciona con la demo
 - **Vigía y Consejero** son los agentes de la demo: siguen un solo problema, el atraso del pago, de principio a fin.

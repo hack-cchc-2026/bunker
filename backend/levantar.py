@@ -24,6 +24,7 @@ from urllib.parse import urlsplit
 
 AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI / "bunker-shared"))
+import httpx  # noqa: E402
 from bunker_shared.cliente import FallaVecino, llamar  # noqa: E402
 
 DEMO, PILOTO, OBRA = "constructora-demo", "constructora-piloto", "edificio"
@@ -41,11 +42,17 @@ def _reservar(donde=("127.0.0.1", 0)):
 class Backend:
     """with Backend() as b: b.urls, b.llave(empresa), b.apagar(servicio)"""
 
-    def __init__(self, sin=(), empresas=None, silencio=True, pantalla=("127.0.0.1", 0), demo=False):
+    def __init__(self, sin=(), empresas=None, silencio=True, pantalla=("127.0.0.1", 0), demo=False, pronostico=None):
         catalogo = json.loads((AQUI / "orquestador" / "agentes.json").read_text(encoding="utf-8"))
         self.carpetas = {"datos": "datos", "supervisor": "supervisor", "notificaciones": "notificaciones", "orquestador": "orquestador", "asistente": "asistente", "buzon": "buzon", "puerta": "puerta",
                          "biblioteca": "biblioteca"}
         self.carpetas |= {a["nombre"]: f"agente-{a['nombre']}" for a in catalogo}
+        if pronostico:  # ruta del registro. Suma dos servicios para las obras que guardan versiones. Sin esto, todo parte igual que siempre
+            self.carpetas |= {"historico": "historico", "economia": "economia"}
+            faltan = [v for v in ("BUNKER_DRIVE_LLAVE", "BUNKER_DRIVE_UNIDAD", "BUNKER_DRIVE_CARPETA") if not os.environ.get(v)]
+            if 0 < len(faltan) < 3:  # `datos` tampoco partiría; aquí se alcanza a leer por qué
+                raise RuntimeError(f"Google Drive está configurado a medias. Falta {' y '.join(faltan)}")
+        self._versiones = pronostico
         self.carpetas = {n: c for n, c in self.carpetas.items() if n not in sin and (AQUI / c / "app" / "main.py").exists()}
         self._puertos = {n: _reservar(pantalla) if n == "puerta" else _reservar() for n in self.carpetas}
         self.urls = {n: "http://{}:{}".format(*s.getsockname()) for n, s in self._puertos.items()}
@@ -54,8 +61,9 @@ class Backend:
         self.empresa = empresas[0]  # la que ve la pantalla y la que se usa si no se dice otra
         self._empresa = {e: secrets.token_urlsafe(32) for e in empresas}
         # Con estas llaves `datos` sabe quién llama. Cada uno conoce solo la suya.
-        self._hacia_datos = {n: secrets.token_urlsafe(32) for n in self.carpetas if n in ("buzon", "supervisor") or self.carpetas[n].startswith("agente-")}
+        self._hacia_datos = {n: secrets.token_urlsafe(32) for n in self.carpetas if n in ("buzon", "supervisor", "historico") or self.carpetas[n].startswith("agente-")}
         self._lectura = {e: secrets.token_urlsafe(32) for e in empresas}  # de Alba hacia la biblioteca: solo lee documentos de esa empresa
+        self._persona = {e: secrets.token_urlsafe(32) for e in empresas}  # con la que una persona aprueba una versión. La comprueban el supervisor y `datos`
         self._demo = demo
         self._salida = subprocess.DEVNULL if silencio else None
         self._procesos = {}
@@ -72,7 +80,7 @@ class Backend:
             e["BUNKER_LLAVES"] = f"orquestador:{self._servicio[nombre]}"
         if nombre == "datos":
             e["BUNKER_LLAVES"] += "".join(f",{n}:{s}" for n, s in self._hacia_datos.items())
-        if nombre not in ("datos", "notificaciones", "asistente", "puerta", "biblioteca"):
+        if nombre not in ("datos", "notificaciones", "asistente", "puerta", "biblioteca", "economia"):
             e["BUNKER_DATOS_URL"] = self.urls["datos"]
         if nombre in self._hacia_datos:
             e["BUNKER_DATOS_LLAVE"] = self._hacia_datos[nombre]
@@ -80,7 +88,7 @@ class Backend:
             e["BUNKER_LLAVES_EMPRESA"] = ",".join(f"{t}:{s}" for t, s in self._empresa.items())
         if nombre == "orquestador":
             for n in self.carpetas:
-                if n not in ("orquestador", "asistente", "puerta", "buzon", "biblioteca"):
+                if n not in ("orquestador", "asistente", "puerta", "buzon", "biblioteca", "economia"):
                     e[f"BUNKER_{n.upper()}_URL"], e[f"BUNKER_{n.upper()}_LLAVE"] = self.urls[n], self._servicio[n]
         if nombre == "asistente":  # sin llaves de servicio: usa la de la empresa que le pregunta
             e["BUNKER_ORQUESTADOR_URL"], e["BUNKER_NOTIFICACIONES_URL"] = self.urls["orquestador"], self.urls["notificaciones"]
@@ -100,6 +108,17 @@ class Backend:
             e["BUNKER_PUERTA_NOMBRES"] = urlsplit(self.urls["puerta"]).hostname
             e["BUNKER_ORQUESTADOR_URL"] = self.urls["orquestador"]  # solo para leer el registro de eventos
             e["BUNKER_BUZON_URL"], e["BUNKER_DEMO"] = self.urls["buzon"], "1" if self._demo else "0"
+        if self._versiones:
+            if nombre == "datos":
+                e["BUNKER_VERSIONES"] = str(self._versiones)
+                e |= {k: v for k, v in os.environ.items() if k.startswith("BUNKER_DRIVE_")}  # solo `datos` sabe dónde está la llave de Drive
+            if nombre == "economia":  # fuente externa: la lee solo el supervisor, y no conoce a nadie
+                e["BUNKER_LLAVES"] = f"supervisor:{self._servicio['economia']}"
+            if nombre in ("supervisor", "datos"):
+                e["BUNKER_LLAVES_PERSONA"] = ",".join(f"{t}:{s}" for t, s in self._persona.items())
+            if nombre == "supervisor":
+                e["BUNKER_ECONOMIA_URL"], e["BUNKER_ECONOMIA_LLAVE"] = self.urls["economia"], self._servicio["economia"]
+                e["BUNKER_DATOS_VIGENTES_DIAS"] = "36500"
         if nombre in ("notificaciones", "asistente"):
             e["BUNKER_DATOS_VIGENTES_DIAS"] = "36500"  # los ejemplos tienen una fecha fija: no envejecen
         return e
@@ -151,6 +170,23 @@ class Backend:
 
     def revisar(self, empresa=None, obra=OBRA, **mas):
         return llamar("POST", self.urls["orquestador"] + "/v1/revisar", "orquestador", cuerpo={"obra_id": obra, **mas}, llave=self.llave(empresa), espera=60)
+
+    def pronostico(self, metodo, ruta="", empresa=None, **mas):
+        """Las rutas de las obras versionadas, en el orquestador."""
+        return llamar(metodo, self.urls["orquestador"] + "/v1/pronostico" + ruta, "orquestador", llave=self.llave(empresa), espera=90, **mas)
+
+    def primera_version(self, obra, documentos, cargo="Gerente general"):
+        """Entran los documentos del inicio y una persona aprueba la primera versión. Devuelve el ciclo que sigue."""
+        c = self.pronostico("POST", "/documentos", cuerpo={"obra_id": obra, "documentos": documentos})["ciclo"]
+        return self.decidir_version(obra, c["por_revisar"]["id"], "aprobar", cargo, "Programa, contrato y umbrales revisados")["ciclo"]
+
+    def decidir_version(self, obra, version_id, decision, cargo, motivo="", persona=None):
+        """Como una persona, con su propia llave."""
+        r = httpx.post(self.urls["orquestador"] + "/v1/pronostico/decision", json={"obra_id": obra, "version_id": version_id, "decision": decision, "cargo": cargo, "motivo": motivo}, timeout=90, trust_env=False,
+                       headers={"X-Bunker-Llave": self.llave(), "X-Bunker-Persona": persona or self._persona[self.empresa]})
+        if r.status_code >= 400:
+            raise FallaVecino("orquestador", f"respondió {r.status_code}", r.status_code, r.json().get("detail"))
+        return r.json()
 
     def avisos(self, empresa=None):
         return llamar("GET", self.urls["notificaciones"] + "/v1/avisos", "notificaciones", llave=self.llave(empresa))

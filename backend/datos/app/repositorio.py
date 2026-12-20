@@ -79,6 +79,15 @@ class CasosJson:
         f = json.loads(archivo.read_text(encoding="utf-8")) if archivo.is_file() else {}
         return {"obra_id": obra, "nombre": f.get("nombre", obra), "tipo": f.get("tipo")}
 
+    def versionada(self, tenant, obra):
+        """Sus documentos viven en el registro de versiones y no en estos archivos."""
+        archivo = self._obra(tenant, obra) / "obra.json"
+        return archivo.is_file() and json.loads(archivo.read_text(encoding="utf-8")).get("versionada") is True
+
+    def rut(self, tenant):
+        archivo = self._carpeta / tenant / "empresa.json"
+        return json.loads(archivo.read_text(encoding="utf-8"))["rut"] if NOMBRE.fullmatch(tenant) and archivo.is_file() else None
+
     def obras(self, tenant):
         carpeta = self._carpeta / tenant
         if not NOMBRE.fullmatch(tenant) or not carpeta.is_dir():

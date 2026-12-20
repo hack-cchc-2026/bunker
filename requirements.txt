@@ -1,4 +1,5 @@
 # Todo lo necesario para correr Bunker y sus pruebas. Guía: docs/instalacion.md
 -r agentes/requirements.txt
 httpx==0.29.0  # llamadas entre los servicios de backend/
+google-auth==2.63.7  # permisos cortos de Google; solo se usa si los originales se guardan en Drive
 httpx2==2.18.1  # pruebas de la API

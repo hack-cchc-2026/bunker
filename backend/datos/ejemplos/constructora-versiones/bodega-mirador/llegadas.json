@@ -1,0 +1,163 @@
+{
+ "nota": "Todo es inventado: empresa, obra, personas, montos y fechas. Cada paso es lo que llega ese día.",
+ "llegadas": {
+  "inicio": [
+   {
+    "tipo": "contrato",
+    "nombre": "contrato.pdf",
+    "contenido": {
+     "plazo": {
+      "fecha_termino": "2027-02-13",
+      "precio_uf": 9800
+     },
+     "datos": {
+      "fecha": "2026-05-15",
+      "condiciones": {
+       "dias_pago": {
+        "valor": 30,
+        "pagina": 2,
+        "frase": "El Mandante pagará cada estado de pago a los 30 días corridos desde su presentación.",
+        "fecha": "2026-05-15",
+        "confirmada_por": "Administrador de contrato"
+       },
+       "retencion": {
+        "valor": 5,
+        "pagina": 2,
+        "frase": "De cada estado de pago se retendrá un 5 %.",
+        "fecha": "2026-05-15",
+        "confirmada_por": "Administrador de contrato"
+       },
+       "multa": {
+        "valor": 0.05,
+        "pagina": 3,
+        "frase": "Por cada día de atraso en la entrega se pagará una multa de 0,05 % del precio del contrato.",
+        "fecha": "2026-05-15",
+        "confirmada_por": "Administrador de contrato"
+       },
+       "tope_multa": {
+        "valor": 10,
+        "pagina": 3,
+        "frase": "Las multas no superarán el 10 % del precio del contrato.",
+        "fecha": "2026-05-15",
+        "confirmada_por": "Administrador de contrato"
+       }
+      },
+      "estados_de_pago": []
+     }
+    },
+    "confianza": 0.95,
+    "fuente": "Contrato de obra (inventado)",
+    "fecha": "2026-05-15"
+   },
+   {
+    "tipo": "respaldo",
+    "nombre": "acta-adjudicacion.pdf",
+    "contenido": {
+     "respaldos": {
+      "contratos/plazo/fecha_termino": "2027-02-13",
+      "contratos/plazo/precio_uf": 9800,
+      "contratos/condiciones/multa": 0.05,
+      "contratos/condiciones/tope_multa": 10
+     }
+    },
+    "confianza": 0.95,
+    "fuente": "Acta de adjudicación (inventada)",
+    "fecha": "2026-05-10"
+   },
+   {
+    "tipo": "configuracion",
+    "nombre": "supuestos-de-la-obra.json",
+    "contenido": {
+     "datos": {
+      "mes_extra_uf": 150,
+      "peso_alza_materiales": 0.8,
+      "umbral_dias": 10,
+      "umbral_uf": 600,
+      "nota": "Supuestos inventados, por validar con la obra. El peso es la parte de las compras que no tiene precio cerrado."
+     }
+    },
+    "confianza": 1,
+    "fuente": "Gerencia de obra (inventada)",
+    "fecha": "2026-06-01"
+   },
+   {
+    "tipo": "gantt",
+    "nombre": "programa-de-obra.mpp",
+    "contenido": {
+     "datos": {
+      "fecha_avance": "2026-12-18",
+      "gasto_general_dia_clp": null,
+      "partidas": [
+       {
+        "id": "fundaciones",
+        "nombre": "Fundaciones",
+        "inicio": "2026-09-01",
+        "termino": "2026-11-15",
+        "avance_pct": 100,
+        "critica": true,
+        "depende_de": [],
+        "termino_real": "2026-11-15"
+       },
+       {
+        "id": "estructura",
+        "nombre": "Estructura",
+        "inicio": "2026-11-16",
+        "termino": "2027-02-13",
+        "avance_pct": 32,
+        "critica": true,
+        "depende_de": [
+         "fundaciones"
+        ]
+       }
+      ]
+     }
+    },
+    "confianza": 0.95,
+    "fuente": "Oficina técnica (inventada)",
+    "fecha": "2026-12-18"
+   },
+   {
+    "tipo": "presupuesto",
+    "nombre": "control-de-costos.xlsx",
+    "contenido": {
+     "datos": {
+      "fecha": "2026-12-18",
+      "partidas": [
+       {
+        "id": "fundaciones",
+        "nombre": "Fundaciones",
+        "presupuesto_uf": 3000,
+        "costo_real_uf": 2900,
+        "materiales_por_comprar_uf": 0
+       },
+       {
+        "id": "estructura",
+        "nombre": "Estructura",
+        "presupuesto_uf": 6000,
+        "costo_real_uf": 2100,
+        "materiales_por_comprar_uf": 2600
+       }
+      ]
+     }
+    },
+    "confianza": 0.95,
+    "fuente": "Control de costos (inventado)",
+    "fecha": "2026-12-18"
+   },
+   {
+    "tipo": "respaldo",
+    "nombre": "informe-inspeccion.pdf",
+    "contenido": {
+     "respaldos": {
+      "planificacion/fundaciones/avance_pct": 100,
+      "planificacion/estructura/avance_pct": 32,
+      "planificacion/fundaciones/termino_real": "2026-11-15"
+     }
+    },
+    "confianza": 0.95,
+    "fuente": "Informe de la inspección técnica del 18-12-2026 (inventado)",
+    "fecha": "2026-12-18"
+   }
+  ]
+ }
+}
