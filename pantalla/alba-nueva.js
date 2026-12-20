@@ -242,7 +242,7 @@ function ciudad() {
     const peor = filas.length ? cual(filas[0]) : 't3'; grave = peor;
     if (E.t3.tope) { dTope.innerHTML = `<b>Día ${E.t3.tope[0]}</b> se acaba la caja`; dPago.innerHTML = `<b>Día ${E.t3.tope[1]}</b> llega el pago`; }
     const antesPensaba = pensando;
-    pensando = Boolean($('#hilo .pensando')) || Boolean($('#correo [aria-disabled]'));
+    pensando = Boolean($('#hilo :is(.pensando,.archivo[aria-busy])')) || Boolean($('#correo [aria-disabled]'));
     if (pensando && !antesPensaba) { onda(0x7ff5d2); } else if (antesPensaba && !pensando) onda(E[grave].luz === 'rojo' ? 0xff7a2b : 0x7ff5d2);
     const sim = ultimo?.querySelector('.t-simulacion a:not(details a)') ?? (ultimo?.querySelector('.t-simulacion')?.tagName === 'DIV' ? ultimo.querySelector('a[href*="describe"]') : null);
     pedida = sim && !pensando ? tipoDe(decodeURIComponent(sim.getAttribute('href'))) : null;

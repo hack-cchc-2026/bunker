@@ -83,7 +83,7 @@ function verCorreo() {
   const listos = b ? b.tarjeta.datos.length : 0;
   const boton = ofrece && !c ? `<button type="button" data-llegar ${llegando ? 'aria-disabled="true"' : ''}>${llegando ? 'Bunker lo está leyendo…' : 'Hacer llegar el correo de ejemplo'}</button>` : '';
   const estado = !llegados ? 'No pudimos revisar el correo. No significa que no haya llegado nada.' : falloCorreo || 'Todavía no llega ningún correo de la inmobiliaria.';
-  const html = c ? `<div class="sobre"><p>Llegó un correo<time datetime="${esc(c.recibido)}">${hora(c.recibido)}</time></p><b>${esc(c.de)}</b>${/inventad/i.test(c.de) ? '' : '<small>Ejemplo inventado</small>'}</div>
+  const html = c ? `<div class="sobre"><p>${c.medio === 'archivo' ? 'Subiste una carta' : 'Llegó un correo'}<time datetime="${esc(c.recibido)}">${hora(c.recibido)}</time></p><b>${esc(c.de)}</b>${c.medio === 'archivo' || /inventad/i.test(c.de) ? '' : '<small>Ejemplo inventado</small>'}</div>
     <div class="carta"><h2>${esc(c.asunto)}</h2><p id="carta">${esc(String(c.texto).trim().replace(/\n\s*\n/g, '\n'))}</p>${llegados.length > 1 ? `<small>${llegados.length === 2 ? 'Antes llegó otro correo' : `Antes llegaron otros ${llegados.length - 1} correos`}.</small>` : ''}</div>
     <div class="leyo" data-leido="${Boolean(c.leido)}">${lectura(c)}
       <p>${listos ? `<strong>${listos === 1 ? 'Un borrador listo' : `${listos} borradores listos`} para revisar</strong>` : c.leido ? esc([vistas[c.obra_id]?.nombre, falta(c)].filter(Boolean).join('. ')) : ''}</p>
@@ -94,7 +94,7 @@ function verCorreo() {
     s.innerHTML = html; s.dataset.html = html; s.hidden = !html; s.classList.toggle('hay', Boolean(c));
     if (nuevo) {
       abierto = !vistos.some(m => (m.de === 'gerente' || !propio()) && new Date(m.cuando) > new Date(c.recibido));   // en el celular basta con que Alba ya haya hablado
-      if (s.dataset.partio) anunciar(`Llegó un correo de ${c.de}. ${c.leido ? `Bunker leyó: pagarán ${aDias(c.dias_avisados)}.` : c.por_confirmar ? 'Falta que alguien lo confirme.' : 'Bunker no lo entendió.'}`);
+      if (s.dataset.partio) anunciar(`${c.medio === 'archivo' ? c.de : `Llegó un correo de ${c.de}`}. ${c.leido ? `Bunker leyó: pagarán ${aDias(c.dias_avisados)}.` : c.por_confirmar ? 'Falta que alguien lo confirme.' : 'Bunker no lo entendió.'}`);
       s.dataset.correo = c.id;
     }
     if (foco) (s.querySelector('button') ?? s).focus({preventScroll: true});
@@ -241,15 +241,17 @@ function mostrarUltimo(primera) {   // deja a la vista el comienzo de lo último
   $('#nuevo').hidden = true;
 }
 // Solo se toca lo que cambió: lo que la persona tiene abierto, enfocado o seleccionado queda igual.
+// Lo marcado con data-aparte lo puso otra parte de la página: no se cuenta ni se borra, y queda donde estaba.
 function poner(hilo, partes) {
+  const suyos = [...hilo.children].filter(x => !x.dataset.aparte);
   partes.forEach((html, i) => {
-    const ya = hilo.children[i];
+    const ya = suyos[i];
     if (ya?.hecho === html) return;
     const t = document.createElement('template'); t.innerHTML = html;
     const n = t.content.firstElementChild; n.hecho = html;
-    ya ? ya.replaceWith(n) : hilo.append(n);
+    if (ya && !ya.matches('.vacio')) ya.replaceWith(n); else { ya?.remove(); hilo.append(n); }
   });
-  while (hilo.children.length > partes.length) hilo.lastElementChild.remove();
+  for (const x of suyos.slice(partes.length)) x.remove();
 }
 function pintar(xs, pendiente) {
   const firma = xs.map(m => m.id).join() + (pendiente ?? '');
@@ -334,6 +336,7 @@ async function refrescar(primera) {
   verCorreo();
 }
 const alDia = primera => vuelta = vuelta.then(() => refrescar(primera));
+addEventListener('bunker:al-dia', () => alDia());   // otra parte de la página hizo algo que cambia la obra
 new ResizeObserver(() => document.body.style.setProperty('--caja', `${$('#escribir').offsetHeight}px`)).observe($('#escribir'));   // en el celular la caja va fija: el hilo termina más arriba
 // Si el correo aparece o se pliega, la conversación cambia de alto: lo último de Alba se vuelve a acomodar, salvo que la persona se haya movido.
 for (const x of ['scrollend', 'wheel', 'touchstart', 'pointerdown', 'keydown']) $('#hilo').addEventListener(x, () => { desliza = false; tocada ||= x !== 'scrollend'; }, {passive: true});
