@@ -1,0 +1,6 @@
+{
+  "_nota": "EJEMPLO SINTÉTICO: alturas inventadas para validar el visor; no provienen de ninguna obra real.",
+  "SINTETICO_EDIFICIO": { "altura": 6.0, "fuente": "SINTÉTICO (inventado)" },
+  "SINTETICO_ANEXO": { "altura": 3.0, "fuente": "SINTÉTICO (inventado)" },
+  "SINTETICO_PLATAFORMA": { "altura": 0.5, "fuente": "SINTÉTICO (inventado)" }
+}

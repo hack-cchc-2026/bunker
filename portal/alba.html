@@ -1,0 +1,50 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Alba · Bunker</title>
+<style>
+@font-face{font-family:B;src:url(/barlow-condensed-700.woff2);font-weight:700}
+*{box-sizing:border-box}body{margin:0;background:#141821;color:#F2F0EA;font:17px/1.5 system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:20px 18px 48px}header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+a{color:#F0A774}h1,h2{font-family:B,system-ui;line-height:1.1;margin:0}h1{font-size:36px;margin:18px 0 4px}h2{font-size:24px}
+.sub{color:#B9BDC7;margin:0 0 16px}.hoja{background:#1E2430;border:1px solid #313949;border-radius:16px;padding:18px;margin-top:18px}
+#hilo{display:grid;gap:10px;max-height:52vh;overflow:auto;padding:2px}#hilo p{margin:0;padding:11px 15px;border-radius:16px;max-width:86%;white-space:pre-wrap;overflow-wrap:anywhere}
+.alba{background:#2A3242;justify-self:start}.yo{background:#F0A774;color:#141821;justify-self:end}
+form{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}label{display:grid;gap:5px;width:100%;font-size:15px;color:#D5D8DF}
+input,select{font:inherit;width:100%;min-height:50px;border-radius:12px;border:1px solid #4A5468;background:#141821;color:inherit;padding:0 14px}
+#preguntar input{flex:1 1 220px;width:auto}button{font:600 16px system-ui;min-height:50px;padding:0 20px;border:0;border-radius:12px;background:#F0A774;color:#141821;cursor:pointer}
+button.sec{background:none;border:1px solid #4A5468;color:inherit}button:disabled{opacity:.55}:focus-visible{outline:3px solid #F0A774;outline-offset:2px}
+.barra{height:8px;border-radius:9px;background:#313949;margin:12px 0;overflow:hidden}.barra i{display:block;height:100%;background:#F0A774}
+.ej{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.ej button{min-height:44px;font-size:15px;font-weight:500;background:#2A3242;color:inherit}
+#error,#dice{min-height:1.5em;margin:10px 0 0}#error{color:#FFB4A8}[hidden]{display:none!important}
+</style></head><body><main>
+<header><a href="/home">← Tu espacio</a><b>Bunker</b></header>
+<h1>Habla con Alba</h1><p class="sub">Por ahora responde sobre obras de ejemplo. Tu conversación es solo tuya.</p>
+<section class="hoja"><div id="hilo" role="log" aria-live="polite" aria-label="Conversación" tabindex="0"><p class="alba">Un momento…</p></div>
+<div class="ej" id="ej"><button>¿Cómo van las obras?</button><button>¿Me alcanza la caja?</button><button>¿Y si me pagan a 90 días?</button></div>
+<form id="preguntar"><input id="texto" maxlength="1200" aria-label="Tu pregunta" placeholder="Escribe tu pregunta" autocomplete="off" required><button>Enviar</button></form><p id="error" role="alert"></p></section>
+<section class="hoja"><h2 id="saldo">Tus mensajes de prueba</h2><div class="barra" id="barra"><i></i></div><p id="detalle" class="sub"></p>
+<form id="conectar" autocomplete="off"><label>Llave de OpenAI<input id="llave" type="password" autocomplete="off" spellcheck="false" placeholder="sk-…" minlength="20" maxlength="400" required></label>
+<label id="cual" hidden>Modelo<select id="modelo"></select></label><button id="paso">Revisar llave</button></form>
+<button class="sec" id="quitar" hidden>Quitar mi llave</button><p id="dice" role="status"></p>
+<p class="sub" style="margin:10px 0 0;font-size:15px">La llave se guarda cifrada y no vuelve a mostrarse. Lo que gastes con ella lo cobra OpenAI en tu cuenta.</p></section>
+</main><script>
+const $=q=>document.querySelector(q),hilo=$('#hilo');
+async function pedir(m,r,c){let x;try{x=await fetch('/home/alba/v1/'+r,{method:m,headers:{'X-Bunker-Pantalla':'1',...(c?{'Content-Type':'application/json'}:{})},body:c&&JSON.stringify(c)})}catch{throw Error('No hay conexión. Intenta de nuevo')}
+ const t=await x.text();let j;try{j=JSON.parse(t)}catch{}if(!x.ok)throw Error(typeof j?.detail==='string'?j.detail:x.status===401?'Tu acceso terminó. Vuelve a entrar con tu correo':x.status===429?'Vas muy rápido. Espera un minuto':'No pudimos responder. Intenta de nuevo');return j}
+function burbuja(de,t){const p=document.createElement('p');p.className=de==='asistente'?'alba':'yo';p.textContent=t;hilo.append(p);hilo.scrollTop=hilo.scrollHeight;return p}
+async function leer(){const r=await pedir('GET','conversacion');hilo.replaceChildren();r.mensajes.forEach(m=>burbuja(m.de,m.texto));if(!r.mensajes.length)burbuja('asistente','Hola, soy Alba. ¿Qué quieres saber de las obras?')}
+function cuenta(c){const o=c.openai,p=o.prueba;$('#barra').hidden=o.conectado;$('#barra i').style.width=(p.total?100*p.quedan/p.total:0)+'%';
+ $('#saldo').textContent=o.conectado?'Alba usa tu cuenta de OpenAI':p.quedan?`Te quedan ${p.quedan} de ${p.total} mensajes de prueba`:'Se terminaron tus mensajes de prueba';
+ $('#detalle').textContent=o.conectado?`Llave terminada en ${o.llave_termina_en}, modelo ${o.modelo}.`:p.quedan?'Solo descuentan las preguntas en que Alba necesita el modelo. Después puedes conectar tu propia llave.':'Alba sigue respondiendo, pero entiende menos preguntas. Conecta tu llave para seguir igual que antes.';
+ $('#conectar').hidden=o.conectado;$('#quitar').hidden=!o.conectado}
+const saldo=()=>pedir('GET','conexiones').then(cuenta).catch(e=>{$('#detalle').textContent=e.message});
+async function preguntar(t){const b=$('#preguntar button');if(b.disabled)return;b.disabled=true;$('#error').textContent='';burbuja('yo',t);const e=burbuja('asistente','Alba está revisando…');
+ try{e.textContent=(await pedir('POST','mensajes',{texto:t})).texto}catch(x){e.remove();$('#error').textContent=x.message}b.disabled=false;hilo.scrollTop=hilo.scrollHeight;$('#texto').focus();saldo()}
+$('#preguntar').onsubmit=e=>{e.preventDefault();const t=$('#texto').value.trim();if(t){$('#texto').value='';preguntar(t)}};
+$('#ej').onclick=e=>{if(e.target.tagName==='BUTTON')preguntar(e.target.textContent)};
+$('#llave').oninput=()=>{$('#cual').hidden=true;$('#paso').textContent='Revisar llave'};
+$('#conectar').onsubmit=async e=>{e.preventDefault();const b=$('#paso'),llave=$('#llave').value.trim(),d=$('#dice');b.disabled=true;d.textContent='Revisando con OpenAI…';
+ try{if($('#cual').hidden){const l=(await pedir('POST','conexiones/openai/modelos',{llave})).modelos.filter(x=>/^gpt-/.test(x)&&!/(audio|realtime|image|transcribe|tts|search|codex|instruct|-pro|healthcare)/.test(x)&&!/\d{4}-\d\d-\d\d$/.test(x));
+   if(!l.length)throw Error('Esa cuenta no tiene modelos para conversar');$('#modelo').replaceChildren(...l.map(x=>new Option(x,x)));const m=l.find(x=>/luna|mini/.test(x));if(m)$('#modelo').value=m;$('#cual').hidden=false;b.textContent='Conectar';d.textContent='Llave aceptada. Elige el modelo.'}
+  else{cuenta(await pedir('PUT','conexiones/openai',{llave,modelo:$('#modelo').value}));$('#llave').value='';$('#cual').hidden=true;b.textContent='Revisar llave';d.textContent='Listo. Alba ya usa tu cuenta.'}}catch(x){d.textContent=x.message}b.disabled=false};
+$('#quitar').onclick=async()=>{try{cuenta(await pedir('DELETE','conexiones/openai'));$('#dice').textContent='Quitamos tu llave de Bunker.'}catch(x){$('#dice').textContent=x.message}};
+leer().catch(e=>{hilo.replaceChildren();$('#error').textContent=e.message});saldo();
+</script></body></html>

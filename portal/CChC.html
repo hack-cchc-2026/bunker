@@ -1,0 +1,155 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CChC · Maqueta interactiva</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px system-ui;color:#133844;background:#edf2f2;display:grid;grid-template-columns:315px 1fr;height:100dvh}aside{background:#fafbf8;padding:30px 25px;overflow:auto;border-right:1px solid #ced9d9}small,b{letter-spacing:2px;font-size:10px;color:#27726e;font-weight:700}h1{font:500 40px Georgia;margin:18px 0 5px;letter-spacing:-1.6px}p{line-height:1.55;color:#51646a;margin:6px 0 18px}nav{display:grid;gap:5px}button{cursor:pointer;border:1px solid #d3dedb;background:white;border-radius:8px;padding:11px 14px;font:inherit;text-align:left;color:inherit}button:hover{border-color:#268f88}button.active{background:#10454b;color:white}label{display:block;margin:17px 0 6px}output{float:right;font-weight:600}input{width:100%;accent-color:#177973}main{position:relative;min-height:0;background:radial-gradient(ellipse at 47% 37%,#fff,#d7e3e5);overflow:hidden}canvas{width:100%;height:100%;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}header,footer{position:absolute;left:22px;right:22px;display:flex;align-items:center;justify-content:space-between;pointer-events:none}header{top:18px}footer{bottom:17px;font-size:12px;color:#43636b}header button,footer button{pointer-events:auto}hr{border:0;border-top:1px solid #dae3df;margin:20px 0}a{color:#186861}details{font-size:12px;margin-top:15px}summary{cursor:pointer}#note{font-size:13px;margin-top:15px}#tools{display:flex;gap:5px}#tools button{padding:8px 12px}
+@media(max-width:740px){body{display:flex;flex-direction:column}main{order:-1;flex:1}aside{height:38dvh;padding:12px 15px}h1{font-size:25px;margin:0}aside small,aside>p:first-of-type{display:none}nav{display:flex;flex-wrap:wrap;margin-top:8px}button{padding:7px;font-size:12px}header,footer{left:10px;right:10px}footer{font-size:10px;bottom:6px}header{top:7px}label{margin:8px 0 0}}
+</style>
+<aside><small>LAS CONDES · SANTIAGO</small><h1>Torre CChC</h1><p>Apoquindo 6750<br>82,5 m · 23 pisos · 9 subterráneos</p>
+<nav><button data-m="torre">01　 Fachada</button><button data-m="corte">02　 Estructura</button><button data-m="planta">03　 Planta de un nivel</button><button data-m="base">04　 Subterráneos</button><button data-m="ams">05　 Péndulo de 150 t</button></nav>
+<label for="level">Nivel <output id="n"></output></label><input id="level" type="range" min="-9" max="22" value="22">
+<label for="gap">Separar pisos <output id="g"></output></label><input id="gap" type="range" min="0" max="8" step=".2" value="0">
+<p id="note"></p><button id="save">↓ Descargar modelo OBJ</button>
+<details><summary>Alcance y referencias</summary><p>Reconstrucción visual. La huella, la altura uniforme entre pisos, el núcleo, los pilares, las losas, los subterráneos y la suspensión son estimaciones. Sin tabiques ni planos constructivos. El OBJ incluye todos los niveles sin separación, en metros, con Z vertical.</p><a href="https://novum.cl/portfolio-item/cchc/">Novum · datos generales</a> · <a href="https://www.atelier4architects.cl/cchc-camara-chilena-de-comercio/">A4 · fotografía aérea</a></details></aside>
+<main><canvas id="view" aria-label="Maqueta tridimensional giratoria"></canvas><header><b id="status"></b><div id="tools"><button id="minus">−</button><button id="plus">+</button><button id="reset">Restablecer</button></div></header><footer>Arrastra para girar · Rueda para acercar<button id="spin">▷ Girar</button></footer></main>
+<script>
+'use strict'
+const $=id=>document.getElementById(id),canvas=$('view'),c=canvas.getContext('2d'),H=(82.5-1.6)/23,pi=Math.PI
+let mode='torre',yaw=.48,tilt=.36,zoom=1,level=22,gap=0,spin=false,faces=[],group='',time=0
+const ring=(a,b,x=0,y=0,N=36)=>Array.from({length:N},(_,i)=>[x+a*Math.cos(i*2*pi/N),y+b*Math.sin(i*2*pi/N)])
+const rect=(x,y,a,b)=>[[x-a,y-b],[x+a,y-b],[x+a,y+b],[x-a,y+b]]
+const arc=Array.from({length:33},(_,i)=>{
+ const u=i/32,t=u*pi
+ return [24*Math.cos(t)-3*Math.sin(t),4*(1-u)+12*Math.sin(t)]
+})
+const outline=arc.concat(arc.map(([x,y])=>[-x,-y]))
+const at=(p,z)=>[...p,z],nameOf=i=>i<0?'S'+(-i):'P'+(i+1)
+function face(p,color,edge,side=false){faces.push({p,color,edge,side,group})}
+function solid(poly,z,h,color,top=color,edge='',glass=false){
+ face(poly.map(p=>at(p,z)).reverse(),color,'',true)
+ poly.forEach((a,i)=>{
+ const b=poly[(i+1)%poly.length],d=Math.atan2(b[1]-a[1],b[0]-a[0])
+ const k=.5+.5*Math.sin(d+yaw*1.6)
+ const paint=glass?'hsl('+(193-13*k)+' 34% '+(21+32*k+(i%4===0?6:0))+'%)':color
+ face([at(a,z),at(b,z),at(b,z+h),at(a,z+h)],paint,glass?'#aad4d56b':edge,true)
+ })
+ face(poly.map(p=>at(p,z+h)),top,edge)
+}
+function damper(z,t,factor=1){
+ const first=faces.length
+ const shift=1.35*Math.sin(t*2.2),y=6
+ for(const x of [-4,4])solid(rect(x,y,.13,1.6),z,6,'#364e59')
+ for(const yy of [y-1,y+1])for(const xx of [-1.4,1.4]){
+ const line=[[xx,yy,z+5.85],[xx+shift,yy,z+2.2+.14*shift*shift]]
+ face([...line,[xx+shift+.07,yy,z+2.2+.14*shift*shift],[xx+.07,yy,z+5.85]],'#263945','#263945')
+ }
+ solid(ring(2.15,1.65,shift,y),z+1+.14*shift*shift,1.5,'#ba2921','#ff6550','#8e231a')
+ solid(rect(0,y,4.2,1.5),z+5.85,.18,'#284552','#819399')
+ for(const f of faces.slice(first))f.p=f.p.map(([x,y,h])=>[x,y,z+(h-z)*factor])
+}
+function floor(i,z,style){
+ group='nivel_'+nameOf(i)
+ const sub=i<0,h=sub?3.15:H,shape=sub?rect(0,0,25,18):outline
+ solid(shape,z,.28,'#728d96','#e3e7e2','#687f87')
+ if(style==='torre'){
+ solid(shape,z+.28,h-.28,'#256069','#c6d5d4','',true)
+ return
+ }
+ solid(rect(0,-1,6,3.3),z+.28,h-.28,'#688992','#b4c9c9','#456573')
+ for(const x of [-15,-8,8,15])for(const y of [-1,1]){
+ solid(rect(x,y*(sub?12:7),.32,.32),z+.28,h-.28,'#47777c','#24535b')
+ }
+ if(i===22&&style!=='planta')damper(z+.28,0,0.51)
+}
+function build(t){
+ faces=[]
+ if(mode==='ams'){group='ams';solid(rect(0,6,6,4),0,.25,'#617986','#c3cece');damper(.25,t);return}
+ const start=mode==='planta'?level:mode==='base'||level<0?-9:0
+ if(start===0&&mode!=='planta'){
+ group='plaza'
+ solid([[-31,-19],[31,-19],[27,19],[2,28],[-29,18]],-.65,.6,'#98aeb0','#c6d3d2','#98afb0')
+ }
+ for(let i=start;i<=level;i++){
+ const z=mode==='planta'?0:i*((i<0?3.15:H)+gap)
+ floor(i,z,mode)
+ }
+ if(mode==='torre'&&level===22){
+ group='cubierta'
+ const z=23*H+22*gap
+ solid(outline,z,.34,'#f6faf6','#e7efeb','#749094')
+ solid(rect(0,-1,9,4),z+.34,.9,'#829aa3','#fff','#9db2b6')
+ for(let j=-2;j<=2;j++)solid(ring(1,1,j*3,-1,16),z+1.24,.36,'#718b91','#afc2c2')
+ }
+}
+function draw(t){
+ build(t)
+ const {width:w,height:h}=canvas.getBoundingClientRect(),r=Math.min(devicePixelRatio,2)
+ if(canvas.width!==Math.round(w*r)||canvas.height!==Math.round(h*r)){canvas.width=Math.round(w*r);canvas.height=Math.round(h*r)}
+ c.setTransform(r,0,0,r,0,0);c.clearRect(0,0,w,h)
+ const A=Math.cos(yaw),B=Math.sin(yaw),C=Math.sin(tilt),D=Math.cos(tilt)
+ const proj=([x,y,z])=>[A*x-B*y,(B*x+A*y)*C-z*D]
+ let l=Infinity,u=Infinity,b=-Infinity,e=-Infinity
+ const projected=faces.map(f=>{
+ const p=f.p.map(proj)
+ for(const [x,y] of p){l=Math.min(l,x);e=Math.max(e,x);u=Math.min(u,y);b=Math.max(b,y)}
+ return {...f,p}
+ })
+ const s=Math.max(.1,Math.min((w-48)/(e-l),(h-120)/(b-u)))*zoom
+ c.save();c.translate(w/2,h/2+3);c.scale(s,s);c.translate(-(l+e)/2,-(b+u)/2)
+ for(const {p,color,edge,side} of projected){
+ const [[x,y],[a,v],[q,j]]=p
+ if(side&&(a-x)*(j-y)-(v-y)*(q-x)<=0)continue
+ c.beginPath();c.moveTo(x,y);for(const [X,Y] of p.slice(1))c.lineTo(X,Y)
+ c.closePath();c.fillStyle=color;c.fill();c.lineWidth=(edge?.65:.45)/s;c.strokeStyle=edge||color;c.stroke()
+ }
+ c.restore()
+}
+function obj(){
+ const old=[mode,level,gap];mode='base';level=22;gap=0;build(0)
+ const inside=faces
+ mode='torre';build(0)
+ const skin=faces.filter(f=>f.group==='cubierta'||f.group==='plaza'||f.color.startsWith('hsl')).map(f=>f.color.startsWith('hsl')?{...f,group:'fachada_'+f.group.slice(6)}:f)
+ faces=inside.concat(skin)
+ const lines=['# CChC - modelo conceptual en metros, Z vertical'];let index=1,last=''
+ for(const f of faces){
+ if(last!==f.group){last=f.group;lines.push('g '+last)}
+ for(const p of f.p)lines.push('v '+p.map(x=>x.toFixed(5)).join(' '))
+ lines.push('f '+f.p.map((_,j)=>index+j).join(' '));index+=f.p.length
+ }
+ ;[mode,level,gap]=old;return lines.join('\n')
+}
+const notes={torre:'Fachada estimada a partir de la fotografía aérea de A4. Baja el nivel para retirar los pisos superiores.',corte:'Fachada retirada. Losas, núcleo y pilares esquemáticos. Usa el control de separación para ver entre pisos.',planta:'Nivel aislado. El contorno y la posición de los elementos interiores son aproximados.',base:'Nueve subterráneos esquemáticos. Sube el nivel para incorporar la torre.',ams:'Movimiento ilustrativo del amortiguador de masa sintonizada. La amplitud y la frecuencia son ficticias.'}
+function update(){
+ $('n').textContent=nameOf(level);$('g').textContent=Math.round(gap*12.5)+'%'
+ $('level').value=level;$('gap').value=gap;$('note').textContent=notes[mode]
+ $('level').disabled=mode==='ams';$('gap').disabled=['ams','planta'].includes(mode)
+ $('status').textContent='MAQUETA CONCEPTUAL · '+(mode==='ams'?'AMS':nameOf(level))
+ document.querySelectorAll('nav button').forEach(btn=>btn.classList.toggle('active',btn.dataset.m===mode))
+ draw(time)
+}
+function choose(m){
+ mode=m;zoom=1;yaw=.48;tilt=m==='planta'?pi/2:m==='ams'?.22:.36
+ level=m==='base'?-1:m==='planta'?11:22;gap=m==='corte'?1.6:m==='base'?1:0;update()
+}
+document.querySelectorAll('nav button').forEach(btn=>btn.onclick=()=>choose(btn.dataset.m))
+$('level').oninput=ev=>{level=+ev.target.value;update()}
+$('gap').oninput=ev=>{gap=+ev.target.value;update()}
+function magnify(f){zoom=Math.max(.55,Math.min(5,zoom*f));draw(time)}
+$('plus').onclick=()=>magnify(1.2);$('minus').onclick=()=>magnify(1/1.2)
+$('reset').onclick=()=>{spin=false;$('spin').textContent='▷ Girar';choose('torre')}
+$('spin').onclick=()=>{spin=!spin;$('spin').textContent=spin?'Ⅱ Pausa':'▷ Girar'}
+$('save').onclick=()=>{
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([obj()],{type:'text/plain'}));a.download='CChC.obj';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+}
+canvas.onwheel=ev=>{ev.preventDefault();magnify(Math.exp(-ev.deltaY*.001))}
+let drag=null
+canvas.onpointerdown=ev=>{canvas.setPointerCapture(ev.pointerId);drag=ev}
+canvas.onpointermove=ev=>{if(!drag)return;yaw+=(ev.clientX-drag.clientX)*.009;tilt=Math.max(.03,Math.min(pi/2,tilt+(ev.clientY-drag.clientY)*.008));drag=ev;draw(time)}
+canvas.onlostpointercapture=()=>drag=null
+window.addEventListener('resize',()=>draw(time))
+function tick(ms){
+ const t=ms/1000
+ if(t-time>.033){if(spin&&!drag)yaw+=Math.min(.1,t-time)*.38;time=t;if(spin||mode==='ams')draw(t)}
+ requestAnimationFrame(tick)
+}
+choose('torre');requestAnimationFrame(tick)
+</script></html>

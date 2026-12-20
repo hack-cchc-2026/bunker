@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="robots" content="noindex">
+<title>Bunker · Mis archivos</title>
+<style>
+:root{
+  --bg:#0c241b; --bg2:#103024; --line:#24473a; --ink:#f3eddc; --ink2:#c9c3ae; --mute:#8fa597;
+  --card:#f6f1e3; --card-ink:#1b2a22; --card-mute:#66736a; --card-line:#ddd5bd;
+  --accent:#c8a85a; --accent-ink:#2a2208; --ok:#2f7d57; --bad:#a63d2f; --bad-bg:#f6dcd6;
+  --radius:14px; --shadow:0 10px 30px rgba(0,0,0,.28);
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;font:16px/1.5 var(--sans);color:var(--ink);
+  background:radial-gradient(1200px 600px at 80% -10%,#17402f 0,transparent 60%),var(--bg);}
+a{color:var(--accent)}
+.wrap{max-width:980px;margin:0 auto;padding:20px 18px 64px}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0 18px}
+.brand{display:flex;align-items:center;gap:12px}
+.brand svg{width:38px;height:38px;flex:none}
+.brand b{font:600 26px/1 var(--serif);letter-spacing:.04em}
+.brand small{display:block;color:var(--mute);font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;margin-top:3px}
+.who{font-size:13px;color:var(--mute);text-align:right}
+.warn{display:flex;gap:12px;align-items:flex-start;background:#2b2a12;border:1px solid #6d5f25;color:#efe3b5;
+  border-radius:var(--radius);padding:12px 14px;margin-bottom:18px;font-size:14.5px}
+.warn svg{flex:none;width:20px;height:20px;margin-top:2px;color:var(--accent)}
+.warn strong{color:#fff4cc}
+.warn a{color:#fff4cc;text-decoration:underline}
+#aviso-privacidad{margin:0 0 16px;font-size:14px}
+nav.tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin-bottom:20px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs button{appearance:none;background:none;border:0;color:var(--ink2);font:500 15px var(--sans);
+  padding:11px 16px;border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap;margin-bottom:-1px}
+nav.tabs button:hover{color:var(--ink)}
+nav.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+nav.tabs .n{display:inline-block;margin-left:7px;font-size:12px;background:var(--bg2);border:1px solid var(--line);
+  border-radius:99px;padding:0 8px;color:var(--mute)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+section.panel[hidden]{display:none}
+.card{background:var(--card);color:var(--card-ink);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px}
+.card h2{font:600 22px/1.2 var(--serif);margin:0 0 4px}
+.card p.sub{margin:0 0 16px;color:var(--card-mute);font-size:14.5px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.grow{flex:1 1 auto}
+.drop{border:1.5px dashed #b8ad86;border-radius:12px;padding:22px;text-align:center;background:#efe8d3;
+  transition:background .15s,border-color .15s;cursor:pointer}
+.drop.over{background:#e5dcbf;border-color:var(--ok)}
+.drop strong{font-family:var(--serif);font-size:18px}
+.drop span{display:block;color:var(--card-mute);font-size:13.5px;margin-top:4px}
+.quota{margin:16px 0 6px}
+.quota .bar{height:8px;border-radius:99px;background:#e2dac1;overflow:hidden}
+.quota .bar i{display:block;height:100%;background:var(--ok);width:0;transition:width .3s}
+.quota .bar i.high{background:var(--accent)} .quota .bar i.full{background:var(--bad)}
+.quota .lbl{display:flex;justify-content:space-between;font-size:13px;color:var(--card-mute);margin-top:6px;gap:8px;flex-wrap:wrap}
+.list{list-style:none;margin:14px 0 0;padding:0}
+.list li{display:flex;align-items:center;gap:12px;padding:12px 4px;border-top:1px solid var(--card-line)}
+.list li:first-child{border-top:0}
+.ico{flex:none;width:36px;height:36px;border-radius:9px;background:#e6dfc7;display:grid;place-items:center;color:#4a5b50}
+.ico svg{width:18px;height:18px}
+.meta{min-width:0;flex:1}
+.meta .t{font-weight:600;overflow-wrap:anywhere;word-break:break-word}
+.meta .s{font-size:13px;color:var(--card-mute)}
+.btn{appearance:none;font:600 14px var(--sans);border-radius:10px;border:1px solid transparent;padding:9px 14px;cursor:pointer;
+  display:inline-flex;align-items:center;gap:7px;text-decoration:none;line-height:1.2;min-height:40px}
+.btn svg{width:16px;height:16px}
+.btn.primary{background:#14402e;color:var(--ink)} .btn.primary:hover{background:#1a5039}
+.btn.gold{background:var(--accent);color:var(--accent-ink)} .btn.gold:hover{filter:brightness(1.06)}
+.btn.ghost{background:transparent;border-color:var(--card-line);color:var(--card-ink)} .btn.ghost:hover{background:#ece5cf}
+.btn.danger{background:transparent;border-color:#d9b3aa;color:var(--bad)} .btn.danger:hover{background:var(--bad-bg)}
+.btn.solid-danger{background:var(--bad);color:#fff}
+.btn[disabled]{opacity:.5;cursor:not-allowed;filter:none}
+.actions{display:flex;gap:8px;flex:none}
+.empty{text-align:center;color:var(--card-mute);padding:26px 8px}
+.empty b{display:block;font:600 18px var(--serif);color:var(--card-ink);margin-bottom:4px}
+.msg{margin-top:12px;border-radius:10px;padding:10px 12px;font-size:14px}
+.msg.err{background:var(--bad-bg);color:#6e251b;border:1px solid #e7bdb4}
+.msg.okk{background:#dcefe3;color:#1d4f37;border:1px solid #b4d9c3}
+.msg[hidden]{display:none}
+form.new{display:grid;grid-template-columns:1fr 200px auto;gap:10px;align-items:end;margin-bottom:6px}
+label.f{display:block;font-size:13px;font-weight:600;color:var(--card-mute)}
+input[type=text],select{width:100%;margin-top:5px;font:16px var(--sans);padding:10px 12px;border:1px solid #cfc6a8;border-radius:10px;
+  background:#fffdf6;color:var(--card-ink);min-height:44px}
+.pill{display:inline-block;font-size:12px;border-radius:99px;padding:1px 9px;background:#e6dfc7;color:#4a5b50;margin-right:6px}
+.pill.rw{background:#f1e2b6;color:#5a4410} .pill.exp{background:var(--bad-bg);color:var(--bad)}
+.reveal{border:1.5px solid var(--accent);background:#fbf3d9;border-radius:12px;padding:14px;margin:0 0 16px}
+.reveal h3{margin:0 0 4px;font:600 18px var(--serif)}
+.reveal p{margin:0 0 10px;font-size:14px;color:#5a4a1b}
+.keybox{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap}
+.keybox code{flex:1 1 260px;font:14px var(--mono);background:#fffdf0;border:1px solid #e0cf8c;border-radius:9px;padding:10px 12px;
+  overflow-wrap:anywhere;user-select:all}
+.steps{counter-reset:s;list-style:none;margin:0;padding:0}
+.steps>li{counter-increment:s;position:relative;padding:0 0 18px 46px}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:-2px;width:32px;height:32px;border-radius:50%;
+  background:#14402e;color:var(--ink);display:grid;place-items:center;font:600 15px var(--serif)}
+.steps h3{margin:0 0 4px;font:600 17px var(--serif)}
+.steps p{margin:0 0 8px;font-size:14.5px}
+pre{margin:6px 0 0;background:#13251d;color:#e9e3cf;border-radius:10px;padding:12px 14px;overflow:auto;font:13px/1.55 var(--mono);position:relative}
+.pre-wrap{position:relative}
+.pre-wrap .btn{position:absolute;right:8px;top:12px;min-height:32px;padding:5px 10px;font-size:12.5px;background:#24473a;color:var(--ink)}
+.tabs2{display:flex;gap:6px;margin:8px 0 0}
+.tabs2 button{appearance:none;border:1px solid var(--card-line);background:transparent;border-radius:99px;padding:6px 14px;font:600 13.5px var(--sans);cursor:pointer;color:var(--card-ink)}
+.tabs2 button[aria-selected="true"]{background:#14402e;color:var(--ink);border-color:#14402e}
+.note{background:#eee6cc;border-radius:10px;padding:10px 12px;font-size:13.5px;color:#4d4a38;margin-top:10px}
+.note.red{background:var(--bad-bg);color:#6e251b}
+kbd,.k{font:12.5px var(--mono);background:#e6dfc7;border-radius:5px;padding:1px 6px}
+dialog{border:0;border-radius:var(--radius);padding:22px;max-width:440px;width:calc(100% - 32px);background:var(--card);color:var(--card-ink);box-shadow:0 20px 60px rgba(0,0,0,.5)}
+dialog::backdrop{background:rgba(5,15,10,.65)}
+dialog h3{margin:0 0 8px;font:600 20px var(--serif)} dialog p{margin:0 0 16px;color:var(--card-mute)}
+dialog .row{justify-content:flex-end}
+.spin{width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:r .7s linear infinite;display:inline-block}
+@keyframes r{to{transform:rotate(360deg)}}
+.prog{font-size:13px;color:var(--card-mute);margin-top:8px}
+footer{margin-top:28px;text-align:center;color:var(--mute);font-size:12.5px}
+@media (max-width:640px){
+  .wrap{padding:14px 12px 48px} .card{padding:16px}
+  form.new{grid-template-columns:1fr} .list li{flex-wrap:wrap}
+  .actions{width:100%;justify-content:flex-end}
+  .who{display:none} nav.tabs button{padding:11px 11px;font-size:14px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body><style id="bk-menu-css">#bk-menu{position:fixed;left:0;top:0;bottom:0;width:196px;z-index:40;overflow:hidden auto;padding:18px 12px;background:#0E1420;font:400 17px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+#bk-menu summary{display:none}#bk-menu nav{display:flex;flex-direction:column;gap:4px}#bk-menu a{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 13px;border-radius:10px;color:#D5DAE3;text-decoration:none}#bk-menu a:hover{background:#263043;color:#fff}
+#bk-menu svg{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}#bk-menu :focus-visible{outline:3px solid #F0A774;outline-offset:-3px}
+@media(min-width:981px){body{padding-left:196px!important}}
+@media(max-width:980px){#bk-menu{position:sticky;bottom:auto;width:auto;padding:0 10px;max-height:100dvh}#bk-menu summary{display:flex;align-items:center;gap:12px;min-height:56px;padding:0 6px;color:#fff;font-size:20px;font-weight:700;cursor:pointer;list-style:none}#bk-menu summary::-webkit-details-marker{display:none}#bk-menu nav{padding-bottom:12px}}</style><details id="bk-menu" open><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Menú de Bunker</summary><nav aria-label="Secciones"><a href="/home#/inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 9.5V21h14V9.5M10 21v-6h4v6"/></svg>Inicio</a><a href="/home#/alba"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v13H9l-5 4zM8 9h8M8 13h5"/></svg>Chat Alba</a><a href="/home#/obras"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V8l8-5 8 5v13M2 21h20M9 21v-5h6v5M8 10h.01M12 10h.01M16 10h.01M8 13h.01M16 13h.01"/></svg>Obras</a><a href="/home#/crear-obra"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h11l5 5v11H4zM12 9v7M8.5 12.5h7"/></svg>Crear obra</a><a href="/home#/general"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 20V10M11 20V5M16 20v-8"/></svg>General</a><a href="/home#/macroeconomia"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>Macroeconomía</a><a href="/home#/agentes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12v11H6zM12 8V4M9 4h6M10 13h.01M14 13h.01M3 12v4M21 12v4"/></svg>Agentes</a><a href="/home#/integraciones"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v5M15 3v5M6 8h12v4a6 6 0 01-12 0zM12 18v4"/></svg>Integraciones</a><a href="/home#/reporte"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 17v-3M12.5 17v-6M16 17v-2"/></svg>Reporte</a><a href="/home#/ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5zM9 14.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5z"/></svg>Ajustes</a></nav></details><script>if(matchMedia('(max-width:980px)').matches)document.getElementById('bk-menu').open=false;matchMedia('(min-width:981px)').addEventListener('change',e=>{document.getElementById('bk-menu').open=e.matches})</script>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="2" y="2" width="36" height="36" rx="9" fill="#14402e" stroke="#c8a85a" stroke-width="1.5"/><path d="M12 18v-3a8 8 0 0 1 16 0v3" fill="none" stroke="#f3eddc" stroke-width="2.2" stroke-linecap="round"/><rect x="10" y="18" width="20" height="14" rx="3" fill="#f3eddc"/><circle cx="20" cy="25" r="2.2" fill="#14402e"/></svg>
+      <div><b>Bunker</b><small>Archivos privados</small></div>
+    </div>
+    <div class="who" id="who">Sesión individual</div>
+  </header>
+
+  <div class="warn" role="note">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v5M12 18h.01"/></svg>
+    <div><strong>Etapa de prueba.</strong> No subas planos confidenciales ni documentos sensibles todavía: usa archivos de ejemplo hasta que el servicio salga de prueba.</div>
+  </div>
+
+  <nav class="tabs" role="tablist" aria-label="Secciones">
+    <button role="tab" id="tab-files" aria-controls="p-files" aria-selected="true">Archivos<span class="n" id="n-files">–</span></button>
+    <button role="tab" id="tab-keys" aria-controls="p-keys" aria-selected="false" tabindex="-1">Claves<span class="n" id="n-keys">–</span></button>
+    <button role="tab" id="tab-connect" aria-controls="p-connect" aria-selected="false" tabindex="-1">Conectar Claude</button>
+  </nav>
+
+  <section class="panel" id="p-files" role="tabpanel" aria-labelledby="tab-files">
+    <div class="card">
+      <h2>Mis archivos</h2>
+      <p class="sub">Solo tú los ves. Máximo 5 MB por archivo, 50 MB y 100 archivos en total.</p>
+      <div class="warn" id="aviso-privacidad" role="note">
+        <div>Los archivos de <strong>Mis archivos</strong> se guardan en el servidor hasta que los borres o elimines tu inscripción; es distinto del procesamiento temporal de <em>Crear obra</em>. Al usar Claude, los nombres y textos consultados se comparten con Claude. <a href="/privacidad">Política de privacidad</a> · <a href="/salir">Cerrar sesión</a></div>
+      </div>
+      <div class="drop" id="drop" tabindex="0" role="button" aria-label="Elegir archivos para subir">
+        <strong>Suelta archivos aquí o toca para elegir</strong>
+        <span>Se guardan en tu espacio privado de Bunker.</span>
+      </div>
+      <input type="file" id="file-input" multiple hidden>
+      <div class="prog" id="prog" hidden aria-live="polite"></div>
+      <div class="msg err" id="files-err" role="alert" hidden></div>
+      <div class="msg okk" id="files-ok" role="status" hidden></div>
+      <div class="quota" id="quota">
+        <div class="bar"><i id="quota-bar"></i></div>
+        <div class="lbl"><span id="quota-bytes">–</span><span id="quota-count">–</span></div>
+      </div>
+      <ul class="list" id="file-list" aria-live="polite"></ul>
+    </div>
+  </section>
+
+  <section class="panel" id="p-keys" role="tabpanel" aria-labelledby="tab-keys" hidden>
+    <div class="card">
+      <h2>Claves de acceso</h2>
+      <p class="sub">Sirven para que Claude lea (o escriba) tus archivos. Cada clave vence a los 30 días y puedes tener hasta 10.</p>
+      <div class="reveal" id="reveal" hidden role="alert">
+        <h3>Copia tu clave ahora</h3>
+        <p>Es la única vez que se muestra. No la pegues en el chat: va en la variable <span class="k">BUNKER_API_KEY</span> (mira «Conectar Claude»).</p>
+        <div class="keybox"><code id="reveal-key"></code><button class="btn gold" type="button" id="reveal-copy">Copiar</button><button class="btn ghost" type="button" id="reveal-close">Ya la guardé</button></div>
+      </div>
+      <form class="new" id="key-form" autocomplete="off">
+        <label class="f">Nombre de la clave<input type="text" id="key-name" maxlength="60" placeholder="Ej.: Claude en mi notebook" required></label>
+        <label class="f">Permiso<select id="key-scope"><option value="read">Solo lectura</option><option value="read_write">Lectura y escritura</option></select></label>
+        <button class="btn primary" type="submit" id="key-submit">Crear clave</button>
+      </form>
+      <div class="msg err" id="keys-err" role="alert" hidden></div>
+      <ul class="list" id="key-list" aria-live="polite"></ul>
+    </div>
+  </section>
+
+  <section class="panel" id="p-connect" role="tabpanel" aria-labelledby="tab-connect" hidden>
+    <div class="card">
+      <h2>Conectar Claude a Bunker</h2>
+      <p class="sub">Claude Desktop y Claude Code usan un pequeño conector en Python. Necesitas Python 3.10 o superior.</p>
+      <ol class="steps">
+        <li><h3>Descarga el conector</h3>
+          <p>El ZIP incluye los cuatro recursos: <span class="k">bunker_mcp.py</span>, la carpeta <span class="k">skills/</span>, la guía de conexión <span class="k">GUIA.md</span> y la API REST <span class="k">openapi.json</span>. Descomprímelo en una carpeta fija, por ejemplo <span class="k">~/bunker</span>.</p>
+          <a class="btn primary" id="zip-link" href="/home/bunker-claude.zip" download>Descargar bunker-claude.zip</a>
+          <p>También puedes descargarlos por separado:</p>
+          <p><a class="btn ghost" id="guia-link" href="data:text/markdown;charset=utf-8;base64,IyBDb25lY3RhciBCdW5rZXIgYSBDbGF1ZGUKCkVzdGEgdmVyc2nDs24gbmVjZXNpdGEgcXVlIGVsIGFkbWluaXN0cmFkb3IgaGF5YSBoYWJpbGl0YWRvICoqTWlzIGFyY2hpdm9zKiogZW4gQnVua2VyLiBVc2EgUHl0aG9uIDMuMTAgbyBwb3N0ZXJpb3IuIERlc2NvbXByaW1lIGVsIHBhcXVldGUgZW4gdW5hIGNhcnBldGEgcHJpdmFkYSB5IGNvbnNlcnZhIHN1IHViaWNhY2nDs24uCgojIyAxLiBFbGlnZSBxdcOpIHBvZHLDoSBoYWNlciBDbGF1ZGUKCkVudHJhIGNvbiB0dSBhY2Nlc28gaW5kaXZpZHVhbCBhIFtNaXMgYXJjaGl2b3NdKGh0dHBzOi8vYnVua2VyLnRlY2hmb3JjZS5jbC9ob21lL2FyY2hpdm9zKS4gU3ViZSB1biBkb2N1bWVudG8gZGUgZWplbXBsbywgY29tbyB1bmEgbWludXRhIGVuIGZvcm1hdG8gVFhULiBDcmVhIHVuYSBjbGF2ZSBwb3IgZGlzcG9zaXRpdm8geSBhc8OtZ25hbGUgdW4gbm9tYnJlIHF1ZSByZWNvbm96Y2FzLgoKLSAqKlNvbG8gbGVjdHVyYSoqIHBlcm1pdGUgY29uc3VsdGFyIHRvZG9zIHR1cyBhcmNoaXZvcy4KLSAqKkxlY3R1cmEgeSBlc2NyaXR1cmEqKiBwZXJtaXRlIGFkZW3DoXMgY3JlYXIgYXJjaGl2b3MuIEVsIGJvcnJhZG8geSBsYSBhZG1pbmlzdHJhY2nDs24gZGUgY2xhdmVzIHF1ZWRhbiBlbiBsYSB3ZWIuCgpDb3BpYSBsYSBjbGF2ZSBjdWFuZG8gYXBhcmV6Y2EuIFNlIG11ZXN0cmEgdW5hIHNvbGEgdmV6LiBDYWR1Y2EgZW4gMzAgZMOtYXMgeSByZXF1aWVyZSBxdWUgdHUgYWNjZXNvIHNpZ2EgdmlnZW50ZS4gUmV2w7NjYWxhIHNpIHBpZXJkZXMgZWwgZGlzcG9zaXRpdm8gbyBzb3NwZWNoYXMgcXVlIGFsZ3VpZW4gbGEgdmlvLiBOdW5jYSBsYSBwZWd1ZXMgZW4gdW5hIGNvbnZlcnNhY2nDs24uCgojIyAyLiBDb25maWd1cmEgdW5hIGFwbGljYWNpw7NuCgojIyMgQ2xhdWRlIERlc2t0b3AKCkVuIENvbmZpZ3VyYWNpw7NuIOKGkiBEZXNhcnJvbGxhZG9yIGFicmUgbGEgY29uZmlndXJhY2nDs24gbG9jYWwuIEFncmVnYSBsYSBlbnRyYWRhIGJ1bmtlciBhIG1jcFNlcnZlcnMgeSBjb25zZXJ2YSBsYXMgZGVtw6FzLiBTdXN0aXR1eWUgbGEgcnV0YSB5IGVsIG1hcmNhZG9yIGRlIGxhIGNsYXZlIGVuIHR1IGVxdWlwby4gTGEgY2xhdmUgcXVlZGEgZW4gdGV4dG8gbGVnaWJsZSBlbiBlc2UgYXJjaGl2by4gUmVzdHJpbmdlIGVsIGFjY2VzbyBhIHR1IHVzdWFyaW8geSBtYW50ZW5sbyBmdWVyYSBkZSBjYXJwZXRhcyBjb21wYXJ0aWRhcy4KCmBgYGpzb24KewogICJtY3BTZXJ2ZXJzIjogewogICAgImJ1bmtlciI6IHsKICAgICAgImNvbW1hbmQiOiAicHl0aG9uMyIsCiAgICAgICJhcmdzIjogWyItSSIsICItWCIsICJ1dGY4IiwgIi9ydXRhL2Fic29sdXRhL2J1bmtlcl9tY3AucHkiXSwKICAgICAgImVudiI6IHsiQlVOS0VSX0FQSV9LRVkiOiAiVFVfQ0xBVkVfREVfQlVOS0VSIn0KICAgIH0KICB9Cn0KYGBgCgpFbiBXaW5kb3dzIHVzYSBweXRob24geSB1bmEgcnV0YSBjb21vIGBDOlxcVXNlcnNcXEFuYVxcQnVua2VyXFxidW5rZXJfbWNwLnB5YC4gQ2llcnJhIHBvciBjb21wbGV0byB5IHZ1ZWx2ZSBhIGFicmlyIENsYXVkZSBEZXNrdG9wLgoKIyMjIENsYXVkZSBDb2RlCgpEZXNkZSBsYSBjYXJwZXRhIGRlIHR1IHByb3llY3RvIHJlZ2lzdHJhIGVsIHNlcnZpZG9yIHVuYSB2ZXouIFJlZW1wbGF6YSBsYSBydXRhIHBvciBsYSB1YmljYWNpw7NuIGRlbCBhcmNoaXZvIHF1ZSBkZXNjb21wcmltaXN0ZS4KCmBgYGJhc2gKY2xhdWRlIG1jcCBhZGQgLS1zY29wZSBsb2NhbCAtLXRyYW5zcG9ydCBzdGRpbyBidW5rZXIgLS0gcHl0aG9uMyAtSSAtWCB1dGY4ICIvcnV0YS9hYnNvbHV0YS9idW5rZXJfbWNwLnB5IgpgYGAKCkVuIEJhc2ggcHVlZGVzIGluaWNpYXIgY2FkYSBzZXNpw7NuIGFzw60sIHNpbiBndWFyZGFyIGxhIGNsYXZlIGVuIGVsIGhpc3RvcmlhbC4gTGEgdmFyaWFibGUgZXN0YXLDoSBkaXNwb25pYmxlIHBhcmEgbG9zIHByb2Nlc29zIHF1ZSBpbmljaWUgZXNhIHNlc2nDs24uIFVzYSB1biBwcm95ZWN0byBkZSBjb25maWFuemEuCgpgYGBiYXNoCnJlYWQgLXJzcCAiQ2xhdmUgZGUgQnVua2VyOiAiIEJVTktFUl9BUElfS0VZCkJVTktFUl9BUElfS0VZPSIkQlVOS0VSX0FQSV9LRVkiIGNsYXVkZQp1bnNldCBCVU5LRVJfQVBJX0tFWQpgYGAKClBhcmEgdXNhciBsYXMgZG9zIHNraWxscyBlbiBDbGF1ZGUgQ29kZSwgY29waWEgbGFzIGNhcnBldGFzIGJ1bmtlci1jb25zdWx0YXIgeSBidW5rZXItY2FyZ2FyIGRlIHNraWxscyBhIGB+Ly5jbGF1ZGUvc2tpbGxzL2AuIFJlaW5pY2lhIENsYXVkZSBDb2RlIHkgcmV2aXNhIGxhIGNvbmV4acOzbiBjb24gYC9tY3BgLgoKIyMgMy4gQ29tcHJ1ZWJhIGxhIGNvbmV4acOzbgoKUGlkZSDCq0xpc3RhIG1pcyBhcmNoaXZvcyBkZSBCdW5rZXIgeSByZXN1bWUgbWludXRhLnR4dMK7LiBTaSBkaXN0ZSBwZXJtaXNvIGRlIGVzY3JpdHVyYSwgcHJ1ZWJhIMKrR3VhcmRhIGVzdGUgcmVzdW1lbiBlbiBCdW5rZXIgY29tbyByZXN1bWVuLm1kwrsgeSB2ZXJpZmljYSBxdWUgYXBhcmV6Y2EgZW4gbGEgd2ViLgoKRWwgY29uZWN0b3IgcmVjaWJlIHRleHRvIFVURi04LiBMZWUgaGFzdGEgNjQgS2lCIHBvciBkZWZlY3RvIHkgaGFzdGEgMSBNaUIgcG9yIGNvbnN1bHRhLiBTdWJlIGhhc3RhIDUgTWlCIHBvciBhcmNoaXZvLiBMb3MgUERGLCBpbcOhZ2VuZXMgeSBwbGFuaWxsYXMgc2UgcHVlZGVuIGFsbWFjZW5hciB5IGRlc2NhcmdhciBlbiBsYSB3ZWIuIEVsIGNvbmVjdG9yIG5vIGludGVycHJldGEgZXNvcyBmb3JtYXRvcy4gTG9zIG5vbWJyZXMgeSB0ZXh0b3MgY29uc3VsdGFkb3Mgc2UgY29tcGFydGVuIGNvbiBDbGF1ZGUuIER1cmFudGUgbGEgcHJ1ZWJhIGV2aXRhIGRvY3VtZW50b3MgY29uZmlkZW5jaWFsZXMuCgpBbnRlIHVuIGVycm9yIDQwMSByZXZpc2EgbGEgdmlnZW5jaWEgZGVsIGFjY2VzbyB5IGxhIGNsYXZlLiBTaSByZWNpYmVzIDQwMyBhbCBzdWJpciwgcmV2aXNhIHN1cyBwZXJtaXNvcy4gUGFyYSBkZXNjb25lY3RhciwgcmV2b2NhIGxhIGNsYXZlIGVuIEJ1bmtlciB5IHF1aXRhIGxhIGVudHJhZGEgbG9jYWwgZGUgbGEgYXBsaWNhY2nDs24uCgpDb25zdWx0YSBsYXMgZ3XDrWFzIGRlIFtDbGF1ZGUgQ29kZV0oaHR0cHM6Ly9jb2RlLmNsYXVkZS5jb20vZG9jcy9lbi9tY3ApIHkgW3NlcnZpZG9yZXMgbG9jYWxlcyBlbiBDbGF1ZGUgRGVza3RvcF0oaHR0cHM6Ly9tb2RlbGNvbnRleHRwcm90b2NvbC5pby9kb2NzL2RldmVsb3AvY29ubmVjdC1sb2NhbC1zZXJ2ZXJzKS4K" download="GUIA.md">Guía de conexión (GUIA.md)</a> <a class="btn ghost" id="api-link" href="data:application/json;charset=utf-8;base64,ewogICJvcGVuYXBpIjogIjMuMC4zIiwKICAiaW5mbyI6IHsKICAgICJ0aXRsZSI6ICJCdW5rZXIgwrcgQXJjaGl2b3MgcGVyc29uYWxlcyIsCiAgICAidmVyc2lvbiI6ICIxLjAuMCIsCiAgICAiZGVzY3JpcHRpb24iOiAiQ2FkYSBjbGF2ZSBwZXJ0ZW5lY2UgYSB1bmEgaW5zY3JpcGNpw7NuIHZpZ2VudGUuIFBhcmEgc3ViaXIgc2UgcmVxdWllcmUgcmVhZF93cml0ZS4gTGFzIG9wZXJhY2lvbmVzIHdlYiBkZSBlc2NyaXR1cmEgeSBib3JyYWRvIHJlcXVpZXJlbiBPcmlnaW4gaHR0cHM6Ly9idW5rZXIudGVjaGZvcmNlLmNsLiBVc2EgdW4gc29sbyBtw6l0b2RvIGRlIGF1dGVudGljYWNpw7NuIHBvciBzb2xpY2l0dWQuIgogIH0sCiAgInNlcnZlcnMiOiBbCiAgICB7CiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9idW5rZXIudGVjaGZvcmNlLmNsL2FwaS92MSIKICAgIH0KICBdLAogICJjb21wb25lbnRzIjogewogICAgInNlY3VyaXR5U2NoZW1lcyI6IHsKICAgICAgIndlYiI6IHsKICAgICAgICAidHlwZSI6ICJhcGlLZXkiLAogICAgICAgICJpbiI6ICJjb29raWUiLAogICAgICAgICJuYW1lIjogImJ1bmtlcl9vYnJhIgogICAgICB9LAogICAgICAiYmVhcmVyIjogewogICAgICAgICJ0eXBlIjogImh0dHAiLAogICAgICAgICJzY2hlbWUiOiAiYmVhcmVyIgogICAgICB9CiAgICB9LAogICAgInNjaGVtYXMiOiB7CiAgICAgICJBcmNoaXZvIjogewogICAgICAgICJ0eXBlIjogIm9iamVjdCIsCiAgICAgICAgInJlcXVpcmVkIjogWwogICAgICAgICAgImlkIiwKICAgICAgICAgICJuYW1lIiwKICAgICAgICAgICJzaXplIgogICAgICAgIF0sCiAgICAgICAgInByb3BlcnRpZXMiOiB7CiAgICAgICAgICAiaWQiOiB7CiAgICAgICAgICAgICJ0eXBlIjogInN0cmluZyIsCiAgICAgICAgICAgICJwYXR0ZXJuIjogIl5bMC05YS1mXXszMn0kIgogICAgICAgICAgfSwKICAgICAgICAgICJuYW1lIjogewogICAgICAgICAgICAidHlwZSI6ICJzdHJpbmciCiAgICAgICAgICB9LAogICAgICAgICAgInNpemUiOiB7CiAgICAgICAgICAgICJ0eXBlIjogImludGVnZXIiCiAgICAgICAgICB9CiAgICAgICAgfSwKICAgICAgICAiYWRkaXRpb25hbFByb3BlcnRpZXMiOiBmYWxzZQogICAgICB9LAogICAgICAiQ2xhdmUiOiB7CiAgICAgICAgInR5cGUiOiAib2JqZWN0IiwKICAgICAgICAicmVxdWlyZWQiOiBbCiAgICAgICAgICAiaWQiLAogICAgICAgICAgIm5hbWUiLAogICAgICAgICAgInNjb3BlIiwKICAgICAgICAgICJleHBpcmVzX2F0IgogICAgICAgIF0sCiAgICAgICAgInByb3BlcnRpZXMiOiB7CiAgICAgICAgICAiaWQiOiB7CiAgICAgICAgICAgICJ0eXBlIjogInN0cmluZyIsCiAgICAgICAgICAgICJwYXR0ZXJuIjogIl5bMC05YS1mXXszMn0kIgogICAgICAgICAgfSwKICAgICAgICAgICJuYW1lIjogewogICAgICAgICAgICAidHlwZSI6ICJzdHJpbmciCiAgICAgICAgICB9LAogICAgICAgICAgInNjb3BlIjogewogICAgICAgICAgICAiZW51bSI6IFsKICAgICAgICAgICAgICAicmVhZCIsCiAgICAgICAgICAgICAgInJlYWRfd3JpdGUiCiAgICAgICAgICAgIF0sCiAgICAgICAgICAgICJ0eXBlIjogInN0cmluZyIKICAgICAgICAgIH0sCiAgICAgICAgICAiZXhwaXJlc19hdCI6IHsKICAgICAgICAgICAgInR5cGUiOiAiaW50ZWdlciIsCiAgICAgICAgICAgICJkZXNjcmlwdGlvbiI6ICJTZWd1bmRvcyBkZXNkZSDDqXBvY2EgVW5peCIKICAgICAgICAgIH0KICAgICAgICB9LAogICAgICAgICJhZGRpdGlvbmFsUHJvcGVydGllcyI6IGZhbHNlCiAgICAgIH0KICAgIH0KICB9LAogICJwYXRocyI6IHsKICAgICIvZmlsZXMiOiB7CiAgICAgICJnZXQiOiB7CiAgICAgICAgInN1bW1hcnkiOiAiTGlzdGFyIG1pcyBhcmNoaXZvcyIsCiAgICAgICAgInNlY3VyaXR5IjogWwogICAgICAgICAgewogICAgICAgICAgICAiYmVhcmVyIjogW10KICAgICAgICAgIH0sCiAgICAgICAgICB7CiAgICAgICAgICAgICJ3ZWIiOiBbXQogICAgICAgICAgfQogICAgICAgIF0sCiAgICAgICAgInJlc3BvbnNlcyI6IHsKICAgICAgICAgICIyMDAiOiB7CiAgICAgICAgICAgICJkZXNjcmlwdGlvbiI6ICJMaXN0YXIgbWlzIGFyY2hpdm9zIiwKICAgICAgICAgICAgImNvbnRlbnQiOiB7CiAgICAgICAgICAgICAgImFwcGxpY2F0aW9uL2pzb24iOiB7CiAgICAgICAgICAgICAgICAic2NoZW1hIjogewogICAgICAgICAgICAgICAgICAidHlwZSI6ICJvYmplY3QiLAogICAgICAgICAgICAgICAgICAicmVxdWlyZWQiOiBbCiAgICAgICAgICAgICAgICAgICAgImRhdGEiCiAgICAgICAgICAgICAgICAgIF0sCiAgICAgICAgICAgICAgICAgICJwcm9wZXJ0aWVzIjogewogICAgICAgICAgICAgICAgICAgICJkYXRhIjogewogICAgICAgICAgICAgICAgICAgICAgInR5cGUiOiAiYXJyYXkiLAogICAgICAgICAgICAgICAgICAgICAgIml0ZW1zIjogewogICAgICAgICAgICAgICAgICAgICAgICAiJHJlZiI6ICIjL2NvbXBvbmVudHMvc2NoZW1hcy9BcmNoaXZvIgogICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgfSwKICAgICAgICAgICAgICAgICAgImFkZGl0aW9uYWxQcm9wZXJ0aWVzIjogZmFsc2UKICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICB9CiAgICAgICAgICAgIH0KICAgICAgICAgIH0sCiAgICAgICAgICAiZGVmYXVsdCI6IHsKICAgICAgICAgICAgImRlc2NyaXB0aW9uIjogIkVycm9yIGRlIHNvbGljaXR1ZCwgYWNjZXNvLCBjdW90YSBvIHNlcnZpY2lvIiwKICAgICAgICAgICAgImNvbnRlbnQiOiB7CiAgICAgICAgICAgICAgImFwcGxpY2F0aW9uL2pzb24iOiB7CiAgICAgICAgICAgICAgICAic2NoZW1hIjogewogICAgICAgICAgICAgICAgICAidHlwZSI6ICJvYmplY3QiLAogICAgICAgICAgICAgICAgICAicmVxdWlyZWQiOiBbCiAgICAgICAgICAgICAgICAgICAgImVycm9yIgogICAgICAgICAgICAgICAgICBdLAogICAgICAgICAgICAgICAgICAicHJvcGVydGllcyI6IHsKICAgICAgICAgICAgICAgICAgICAiZXJyb3IiOiB7CiAgICAgICAgICAgICAgICAgICAgICAidHlwZSI6ICJvYmplY3QiLAogICAgICAgICAgICAgICAgICAgICAgInJlcXVpcmVkIjogWwogICAgICAgICAgICAgICAgICAgICAgICAibWVzc2FnZSIKICAgICAgICAgICAgICAgICAgICAgIF0sCiAgICAgICAgICAgICAgICAgICAgICAicHJvcGVydGllcyI6IHsKICAgICAgICAgICAgICAgICAgICAgICAgIm1lc3NhZ2UiOiB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgInR5cGUiOiAic3RyaW5nIgogICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgICB9LAogICAgICAgICAgICAgICAgICAgICAgImFkZGl0aW9uYWxQcm9wZXJ0aWVzIjogZmFsc2UKICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgIH0sCiAgICAgICAgICAgICAgICAgICJhZGRpdGlvbmFsUHJvcGVydGllcyI6IGZhbHNlCiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgfQogICAgICAgICAgICB9CiAgICAgICAgICB9CiAgICAgICAgfQogICAgICB9LAogICAgICAicG9zdCI6IHsKICAgICAgICAic3VtbWFyeSI6ICJTdWJpciBoYXN0YSA1IE1pQiIsCiAgICAgICAgInNlY3VyaXR5IjogWwogICAgICAgICAgewogICAgICAgICAgICAiYmVhcmVyIjogW10KICAgICAgICAgIH0sCiAgICAgICAgICB7CiAgICAgICAgICAgICJ3ZWIiOiBbXQogICAgICAgICAgfQogICAgICAgIF0sCiAgICAgICAgInJlcXVlc3RCb2R5IjogewogICAgICAgICAgInJlcXVpcmVkIjogdHJ1ZSwKICAgICAgICAgICJjb250ZW50IjogewogICAgICAgICAgICAiYXBwbGljYXRpb24vanNvbiI6IHsKICAgICAgICAgICAgICAic2NoZW1hIjogewogICAgICAgICAgICAgICAgInR5cGUiOiAib2JqZWN0IiwKICAgICAgICAgICAgICAgICJyZXF1aXJlZCI6IFsKICAgICAgICAgICAgICAgICAgIm5hbWUiLAogICAgICAgICAgICAgICAgICAiY29udGVudF9iYXNlNjQiCiAgICAgICAgICAgICAgICBdLAogICAgICAgICAgICAgICAgInByb3BlcnRpZXMiOiB7CiAgICAgICAgICAgICAgICAgICJuYW1lIjogewogICAgICAgICAgICAgICAgICAgICJ0eXBlIjogInN0cmluZyIsCiAgICAgICAgICAgICAgICAgICAgImRlc2NyaXB0aW9uIjogIk3DoXhpbW8gMjU1IGJ5dGVzIFVURi04LCBzaW4gcnV0YXMiCiAgICAgICAgICAgICAgICAgIH0sCiAgICAgICAgICAgICAgICAgICJjb250ZW50X2Jhc2U2NCI6IHsKICAgICAgICAgICAgICAgICAgICAidHlwZSI6ICJzdHJpbmciLAogICAgICAgICAgICAgICAgICAgICJmb3JtYXQiOiAiYnl0ZSIKICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgfSwKICAgICAgICAgICAgICAgICJhZGRpdGlvbmFsUHJvcGVydGllcyI6IGZhbHNlCiAgICAgICAgICAgICAgfQogICAgICAgICAgICB9CiAgICAgICAgICB9CiAgICAgICAgfSwKICAgICAgICAicmVzcG9uc2VzIjogewogICAgICAgICAgIjIwMSI6IHsKICAgICAgICAgICAgImRlc2NyaXB0aW9uIjogIlN1YmlyIGhhc3RhIDUgTWlCIiwKICAgICAgICAgICAgImNvbnRlbnQiOiB7CiAgICAgICAgICAgICAgImFwcGxpY2F0aW9uL2pzb24iOiB7CiAgICAgICAgICAgICAgICAic2NoZW1hIjogewogICAgICAgICAgICAgICAgICAidHlwZSI6ICJvYmplY3QiLAogICAgICAgICAgICAgICAgICAicmVxdWlyZWQiOiBbCiAgICAgICAgICAgICAgICAgICAgImRhdGEiCiAgICAgICAgICAgICAgICAgIF0sCiAgICAgICAgICAgICAgICAgICJwcm9wZXJ0aWVzIjogewogICAgICAgICAgICAgICAgICAgICJkYXRhIjogewogICAgICAgICAgICAgICAgICAgICAgIiRyZWYiOiAiIy9jb21wb25lbnRzL3NjaGVtYXMvQXJjaGl2byIKICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgIH0sCiAgICAgICAgICAgICAgICAgICJhZGRpdGlvbmFsUHJvcGVydGllcyI6IGZhbHNlCiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgfQogICAgICAgICAgICB9CiAgICAgICAgICB9LAogICAgICAgICAgImRlZmF1bHQiOiB7CiAgICAgICAgICAgICJkZXNjcmlwdGlvbiI6ICJFcnJvciBkZSBzb2xpY2l0dWQsIGFjY2VzbywgY3VvdGEgbyBzZXJ2aWNpbyIsCiAgICAgICAgICAgICJjb250ZW50IjogewogICAgICAgICAgICAgICJhcHBsaWNhdGlvbi9qc29uIjogewogICAgICAgICAgICAgICAgInNjaGVtYSI6IHsKICAgICAgICAgICAgICAgICAgInR5cGUiOiAib2JqZWN0IiwKICAgICAgICAgICAgICAgICAgInJlcXVpcmVkIjogWwogICAgICAgICAgICAgICAgICAgICJlcnJvciIKICAgICAgICAgICAgICAgICAgXSwKICAgICAgICAgICAgICAgICAgInByb3BlcnRpZXMiOiB7CiAgICAgICAgICAgICAgICAgICAgImVycm9yIjogewogICAgICAgICAgICAgICAgICAgICAgInR5cGUiOiAib2JqZWN0IiwKICAgICAgICAgICAgICAgICAgICAgICJyZXF1aXJlZCI6IFsKICAgICAgICAgICAgICAgICAgICAgICAgIm1lc3NhZ2UiCiAgICAgICAgICAgICAgICAgICAgICBdLAogICAgICAgICAgICAgICAgICAgICAgInByb3BlcnRpZXMiOiB7CiAgICAgICAgICAgICAgICAgICAgICAgICJtZXNzYWdlIjogewogICAgICAgICAgICAgICAgICAgICAgICAgICJ0eXBlIjogInN0cmluZyIKICAgICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgICAgfSwKICAgICAgICAgICAgICAgICAgICAgICJhZGRpdGlvbmFsUHJvcGVydGllcyI6IGZhbHNlCiAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICB9LAogICAgICAgICAgICAgICAgICAiYWRkaXRpb25hbFByb3BlcnRpZXMiOiBmYWxzZQogICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgIH0KICAgICAgICAgICAgfQogICAgICAgICAgfQogICAgICAgIH0KICAgICAgfQogICAgfSwKICAgICIvZmlsZXMve2lkfSI6IHsKICAgICAgInBhcmFtZXRlcnMiOiBbCiAgICAgICAgewogICAgICAgICAgIm5hbWUiOiAiaWQiLAogICAgICAgICAgImluIjogInBhdGgiLAogICAgICAgICAgInJlcXVpcmVkIjogdHJ1ZSwKICAgICAgICAgICJzY2hlbWEiOiB7CiAgICAgICAgICAgICJ0eXBlIjogInN0cmluZyIsCiAgICAgICAgICAgICJwYXR0ZXJuIjogIl5bMC05YS1mXXszMn0kIgogICAgICAgICAgfQogICAgICAgIH0KICAgICAgXSwKICAgICAgImdldCI6IHsKICAgICAgICAic3VtbWFyeSI6ICJEZXNjYXJnYXIgdW4gYXJjaGl2byIsCiAgICAgICAgInNlY3VyaXR5IjogWwogICAgICAgICAgewogICAgICAgICAgICAiYmVhcmVyIjogW10KICAgICAgICAgIH0sCiAgICAgICAgICB7CiAgICAgICAgICAgICJ3ZWIiOiBbXQogICAgICAgICAgfQogICAgICAgIF0sCiAgICAgICAgInJlc3BvbnNlcyI6IHsKICAgICAgICAgICIyMDAiOiB7CiAgICAgICAgICAgICJkZXNjcmlwdGlvbiI6ICJEZXNjYXJnYXIgdW4gYXJjaGl2byIsCiAgICAgICAgICAgICJjb250ZW50IjogewogICAgICAgICAgICAgICJhcHBsaWNhdGlvbi9vY3RldC1zdHJlYW0iOiB7CiAgICAgICAgICAgICAgICAic2NoZW1hIjogewogICAgICAgICAgICAgICAgICAidHlwZSI6ICJzdHJpbmciLAogICAgICAgICAgICAgICAgICAiZm9ybWF0IjogImJpbmFyeSIKICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICB9CiAgICAgICAgICAgIH0KICAgICAgICAgIH0sCiAgICAgICAgICAiZGVmYXVsdCI6IHsKICAgICAgICAgICAgImRlc2NyaXB0aW9uIjogIkVycm9yIGRlIHNvbGljaXR1ZCwgYWNjZXNvLCBjdW90YSBvIHNlcnZpY2lvIiwKICAgICAgICAgICAgImNvbnRlbnQiOiB7CiAgICAgICAgICAgICAgImFwcGxpY2F0aW9uL2pzb24iOiB7CiAgICAgICAgICAgICAgICAic2NoZW1hIjogewogICAgICAgICAgICAgICAgICAidHlwZSI6ICJvYmplY3QiLAogICAgICAgICAgICAgICAgICAicmVxdWlyZWQiOiBbCiAgICAgICAgICAgICAgICAgICAgImVycm9yIgogICAgICAgICAgICAgICAgICBdLAogICAgICAgICAgICAgICAgICAicHJvcGVydGllcyI6IHsKICAgICAgICAgICAgICAgICAgICAiZXJyb3IiOiB7CiAgICAgICAgICAgICAgICAgICAgICAidHlwZSI6ICJvYmplY3QiLAogICAgICAgICAgICAgICAgICAgICAgInJlcXVpcmVkIjogWwogICAgICAgICAgICAgICAgICAgICAgICAibWVzc2FnZSIKICAgICAgICAgICAgICAgICAgICAgIF0sCiAgICAgICAgICAgICAgICAgICAgICAicHJvcGVydGllcyI6IHsKICAgICAgICAgICAgICAgICAgICAgICAgIm1lc3NhZ2UiOiB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgInR5cGUiOiAic3RyaW5nIgogICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgICB9LAogICAgICAgICAgICAgICAgICAgICAgImFkZGl0aW9uYWxQcm9wZXJ0aWVzIjogZmFsc2UKICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgIH0sCiAgICAgICAgICAgICAgICAgICJhZGRpdGlvbmFsUHJvcGVydGllcyI6IGZhbHNlCiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgfQogICAgICAgICAgICB9CiAgICAgICAgICB9CiAgICAgICAgfQogICAgICB9LAogICAgICAiZGVsZXRlIjogewogICAgICAgICJzdW1tYXJ5IjogIkVsaW1pbmFyIGRlc2RlIGxhIHdlYiIsCiAgICAgICAgInNlY3VyaXR5IjogWwogICAgICAgICAgewogICAgICAgICAgICAid2ViIjogW10KICAgICAgICAgIH0KICAgICAgICBdLAogICAgICAgICJyZXNwb25zZXMiOiB7CiAgICAgICAgICAiMjA0IjogewogICAgICAgICAgICAiZGVzY3JpcHRpb24iOiAiRWxpbWluYXIgZGVzZGUgbGEgd2ViIgogICAgICAgICAgfSwKICAgICAgICAgICJkZWZhdWx0IjogewogICAgICAgICAgICAiZGVzY3JpcHRpb24iOiAiRXJyb3IgZGUgc29saWNpdHVkLCBhY2Nlc28sIGN1b3RhIG8gc2VydmljaW8iLAogICAgICAgICAgICAiY29udGVudCI6IHsKICAgICAgICAgICAgICAiYXBwbGljYXRpb24vanNvbiI6IHsKICAgICAgICAgICAgICAgICJzY2hlbWEiOiB7CiAgICAgICAgICAgICAgICAgICJ0eXBlIjogIm9iamVjdCIsCiAgICAgICAgICAgICAgICAgICJyZXF1aXJlZCI6IFsKICAgICAgICAgICAgICAgICAgICAiZXJyb3IiCiAgICAgICAgICAgICAgICAgIF0sCiAgICAgICAgICAgICAgICAgICJwcm9wZXJ0aWVzIjogewogICAgICAgICAgICAgICAgICAgICJlcnJvciI6IHsKICAgICAgICAgICAgICAgICAgICAgICJ0eXBlIjogIm9iamVjdCIsCiAgICAgICAgICAgICAgICAgICAgICAicmVxdWlyZWQiOiBbCiAgICAgICAgICAgICAgICAgICAgICAgICJtZXNzYWdlIgogICAgICAgICAgICAgICAgICAgICAgXSwKICAgICAgICAgICAgICAgICAgICAgICJwcm9wZXJ0aWVzIjogewogICAgICAgICAgICAgICAgICAgICAgICAibWVzc2FnZSI6IHsKICAgICAgICAgICAgICAgICAgICAgICAgICAidHlwZSI6ICJzdHJpbmciCiAgICAgICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICAgIH0sCiAgICAgICAgICAgICAgICAgICAgICAiYWRkaXRpb25hbFByb3BlcnRpZXMiOiBmYWxzZQogICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgfSwKICAgICAgICAgICAgICAgICAgImFkZGl0aW9uYWxQcm9wZXJ0aWVzIjogZmFsc2UKICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICB9CiAgICAgICAgICAgIH0KICAgICAgICAgIH0KICAgICAgICB9CiAgICAgIH0KICAgIH0sCiAgICAiL2tleXMiOiB7CiAgICAgICJnZXQiOiB7CiAgICAgICAgInN1bW1hcnkiOiAiQ29uc3VsdGFyIGNsYXZlcyBhY3RpdmFzIiwKICAgICAgICAic2VjdXJpdHkiOiBbCiAgICAgICAgICB7CiAgICAgICAgICAgICJ3ZWIiOiBbXQogICAgICAgICAgfQogICAgICAgIF0sCiAgICAgICAgInJlc3BvbnNlcyI6IHsKICAgICAgICAgICIyMDAiOiB7CiAgICAgICAgICAgICJkZXNjcmlwdGlvbiI6ICJDb25zdWx0YXIgY2xhdmVzIGFjdGl2YXMiLAogICAgICAgICAgICAiY29udGVudCI6IHsKICAgICAgICAgICAgICAiYXBwbGljYXRpb24vanNvbiI6IHsKICAgICAgICAgICAgICAgICJzY2hlbWEiOiB7CiAgICAgICAgICAgICAgICAgICJ0eXBlIjogIm9iamVjdCIsCiAgICAgICAgICAgICAgICAgICJyZXF1aXJlZCI6IFsKICAgICAgICAgICAgICAgICAgICAiZGF0YSIKICAgICAgICAgICAgICAgICAgXSwKICAgICAgICAgICAgICAgICAgInByb3BlcnRpZXMiOiB7CiAgICAgICAgICAgICAgICAgICAgImRhdGEiOiB7CiAgICAgICAgICAgICAgICAgICAgICAidHlwZSI6ICJhcnJheSIsCiAgICAgICAgICAgICAgICAgICAgICAiaXRlbXMiOiB7CiAgICAgICAgICAgICAgICAgICAgICAgICIkcmVmIjogIiMvY29tcG9uZW50cy9zY2hlbWFzL0NsYXZlIgogICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgfSwKICAgICAgICAgICAgICAgICAgImFkZGl0aW9uYWxQcm9wZXJ0aWVzIjogZmFsc2UKICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICB9CiAgICAgICAgICAgIH0KICAgICAgICAgIH0sCiAgICAgICAgICAiZGVmYXVsdCI6IHsKICAgICAgICAgICAgImRlc2NyaXB0aW9uIjogIkVycm9yIGRlIHNvbGljaXR1ZCwgYWNjZXNvLCBjdW90YSBvIHNlcnZpY2lvIiwKICAgICAgICAgICAgImNvbnRlbnQiOiB7CiAgICAgICAgICAgICAgImFwcGxpY2F0aW9uL2pzb24iOiB7CiAgICAgICAgICAgICAgICAic2NoZW1hIjogewogICAgICAgICAgICAgICAgICAidHlwZSI6ICJvYmplY3QiLAogICAgICAgICAgICAgICAgICAicmVxdWlyZWQiOiBbCiAgICAgICAgICAgICAgICAgICAgImVycm9yIgogICAgICAgICAgICAgICAgICBdLAogICAgICAgICAgICAgICAgICAicHJvcGVydGllcyI6IHsKICAgICAgICAgICAgICAgICAgICAiZXJyb3IiOiB7CiAgICAgICAgICAgICAgICAgICAgICAidHlwZSI6ICJvYmplY3QiLAogICAgICAgICAgICAgICAgICAgICAgInJlcXVpcmVkIjogWwogICAgICAgICAgICAgICAgICAgICAgICAibWVzc2FnZSIKICAgICAgICAgICAgICAgICAgICAgIF0sCiAgICAgICAgICAgICAgICAgICAgICAicHJvcGVydGllcyI6IHsKICAgICAgICAgICAgICAgICAgICAgICAgIm1lc3NhZ2UiOiB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgInR5cGUiOiAic3RyaW5nIgogICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgICB9LAogICAgICAgICAgICAgICAgICAgICAgImFkZGl0aW9uYWxQcm9wZXJ0aWVzIjogZmFsc2UKICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgIH0sCiAgICAgICAgICAgICAgICAgICJhZGRpdGlvbmFsUHJvcGVydGllcyI6IGZhbHNlCiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgfQogICAgICAgICAgICB9CiAgICAgICAgICB9CiAgICAgICAgfQogICAgICB9LAogICAgICAicG9zdCI6IHsKICAgICAgICAic3VtbWFyeSI6ICJDcmVhciBjbGF2ZSB5IHZlcmxhIHVuYSB2ZXoiLAogICAgICAgICJzZWN1cml0eSI6IFsKICAgICAgICAgIHsKICAgICAgICAgICAgIndlYiI6IFtdCiAgICAgICAgICB9CiAgICAgICAgXSwKICAgICAgICAicmVxdWVzdEJvZHkiOiB7CiAgICAgICAgICAicmVxdWlyZWQiOiB0cnVlLAogICAgICAgICAgImNvbnRlbnQiOiB7CiAgICAgICAgICAgICJhcHBsaWNhdGlvbi9qc29uIjogewogICAgICAgICAgICAgICJzY2hlbWEiOiB7CiAgICAgICAgICAgICAgICAidHlwZSI6ICJvYmplY3QiLAogICAgICAgICAgICAgICAgInJlcXVpcmVkIjogWwogICAgICAgICAgICAgICAgICAibmFtZSIsCiAgICAgICAgICAgICAgICAgICJzY29wZSIKICAgICAgICAgICAgICAgIF0sCiAgICAgICAgICAgICAgICAicHJvcGVydGllcyI6IHsKICAgICAgICAgICAgICAgICAgIm5hbWUiOiB7CiAgICAgICAgICAgICAgICAgICAgInR5cGUiOiAic3RyaW5nIiwKICAgICAgICAgICAgICAgICAgICAibWF4TGVuZ3RoIjogNjQKICAgICAgICAgICAgICAgICAgfSwKICAgICAgICAgICAgICAgICAgInNjb3BlIjogewogICAgICAgICAgICAgICAgICAgICJlbnVtIjogWwogICAgICAgICAgICAgICAgICAgICAgInJlYWQiLAogICAgICAgICAgICAgICAgICAgICAgInJlYWRfd3JpdGUiCiAgICAgICAgICAgICAgICAgICAgXSwKICAgICAgICAgICAgICAgICAgICAidHlwZSI6ICJzdHJpbmciCiAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgIH0sCiAgICAgICAgICAgICAgICAiYWRkaXRpb25hbFByb3BlcnRpZXMiOiBmYWxzZQogICAgICAgICAgICAgIH0KICAgICAgICAgICAgfQogICAgICAgICAgfQogICAgICAgIH0sCiAgICAgICAgInJlc3BvbnNlcyI6IHsKICAgICAgICAgICIyMDEiOiB7CiAgICAgICAgICAgICJkZXNjcmlwdGlvbiI6ICJDcmVhciBjbGF2ZSB5IHZlcmxhIHVuYSB2ZXoiLAogICAgICAgICAgICAiY29udGVudCI6IHsKICAgICAgICAgICAgICAiYXBwbGljYXRpb24vanNvbiI6IHsKICAgICAgICAgICAgICAgICJzY2hlbWEiOiB7CiAgICAgICAgICAgICAgICAgICJ0eXBlIjogIm9iamVjdCIsCiAgICAgICAgICAgICAgICAgICJyZXF1aXJlZCI6IFsKICAgICAgICAgICAgICAgICAgICAiZGF0YSIKICAgICAgICAgICAgICAgICAgXSwKICAgICAgICAgICAgICAgICAgInByb3BlcnRpZXMiOiB7CiAgICAgICAgICAgICAgICAgICAgImRhdGEiOiB7CiAgICAgICAgICAgICAgICAgICAgICAidHlwZSI6ICJvYmplY3QiLAogICAgICAgICAgICAgICAgICAgICAgInJlcXVpcmVkIjogWwogICAgICAgICAgICAgICAgICAgICAgICAiaWQiLAogICAgICAgICAgICAgICAgICAgICAgICAibmFtZSIsCiAgICAgICAgICAgICAgICAgICAgICAgICJzY29wZSIsCiAgICAgICAgICAgICAgICAgICAgICAgICJleHBpcmVzX2F0IiwKICAgICAgICAgICAgICAgICAgICAgICAgImtleSIKICAgICAgICAgICAgICAgICAgICAgIF0sCiAgICAgICAgICAgICAgICAgICAgICAicHJvcGVydGllcyI6IHsKICAgICAgICAgICAgICAgICAgICAgICAgImlkIjogewogICAgICAgICAgICAgICAgICAgICAgICAgICJ0eXBlIjogInN0cmluZyIsCiAgICAgICAgICAgICAgICAgICAgICAgICAgInBhdHRlcm4iOiAiXlswLTlhLWZdezMyfSQiCiAgICAgICAgICAgICAgICAgICAgICAgIH0sCiAgICAgICAgICAgICAgICAgICAgICAgICJuYW1lIjogewogICAgICAgICAgICAgICAgICAgICAgICAgICJ0eXBlIjogInN0cmluZyIKICAgICAgICAgICAgICAgICAgICAgICAgfSwKICAgICAgICAgICAgICAgICAgICAgICAgInNjb3BlIjogewogICAgICAgICAgICAgICAgICAgICAgICAgICJlbnVtIjogWwogICAgICAgICAgICAgICAgICAgICAgICAgICAgInJlYWQiLAogICAgICAgICAgICAgICAgICAgICAgICAgICAgInJlYWRfd3JpdGUiCiAgICAgICAgICAgICAgICAgICAgICAgICAgXSwKICAgICAgICAgICAgICAgICAgICAgICAgICAidHlwZSI6ICJzdHJpbmciCiAgICAgICAgICAgICAgICAgICAgICAgIH0sCiAgICAgICAgICAgICAgICAgICAgICAgICJleHBpcmVzX2F0IjogewogICAgICAgICAgICAgICAgICAgICAgICAgICJ0eXBlIjogImludGVnZXIiLAogICAgICAgICAgICAgICAgICAgICAgICAgICJkZXNjcmlwdGlvbiI6ICJTZWd1bmRvcyBkZXNkZSDDqXBvY2EgVW5peCIKICAgICAgICAgICAgICAgICAgICAgICAgfSwKICAgICAgICAgICAgICAgICAgICAgICAgImtleSI6IHsKICAgICAgICAgICAgICAgICAgICAgICAgICAidHlwZSI6ICJzdHJpbmciCiAgICAgICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICAgIH0sCiAgICAgICAgICAgICAgICAgICAgICAiYWRkaXRpb25hbFByb3BlcnRpZXMiOiBmYWxzZQogICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgfSwKICAgICAgICAgICAgICAgICAgImFkZGl0aW9uYWxQcm9wZXJ0aWVzIjogZmFsc2UKICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICB9CiAgICAgICAgICAgIH0KICAgICAgICAgIH0sCiAgICAgICAgICAiZGVmYXVsdCI6IHsKICAgICAgICAgICAgImRlc2NyaXB0aW9uIjogIkVycm9yIGRlIHNvbGljaXR1ZCwgYWNjZXNvLCBjdW90YSBvIHNlcnZpY2lvIiwKICAgICAgICAgICAgImNvbnRlbnQiOiB7CiAgICAgICAgICAgICAgImFwcGxpY2F0aW9uL2pzb24iOiB7CiAgICAgICAgICAgICAgICAic2NoZW1hIjogewogICAgICAgICAgICAgICAgICAidHlwZSI6ICJvYmplY3QiLAogICAgICAgICAgICAgICAgICAicmVxdWlyZWQiOiBbCiAgICAgICAgICAgICAgICAgICAgImVycm9yIgogICAgICAgICAgICAgICAgICBdLAogICAgICAgICAgICAgICAgICAicHJvcGVydGllcyI6IHsKICAgICAgICAgICAgICAgICAgICAiZXJyb3IiOiB7CiAgICAgICAgICAgICAgICAgICAgICAidHlwZSI6ICJvYmplY3QiLAogICAgICAgICAgICAgICAgICAgICAgInJlcXVpcmVkIjogWwogICAgICAgICAgICAgICAgICAgICAgICAibWVzc2FnZSIKICAgICAgICAgICAgICAgICAgICAgIF0sCiAgICAgICAgICAgICAgICAgICAgICAicHJvcGVydGllcyI6IHsKICAgICAgICAgICAgICAgICAgICAgICAgIm1lc3NhZ2UiOiB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgInR5cGUiOiAic3RyaW5nIgogICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgICB9LAogICAgICAgICAgICAgICAgICAgICAgImFkZGl0aW9uYWxQcm9wZXJ0aWVzIjogZmFsc2UKICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgIH0sCiAgICAgICAgICAgICAgICAgICJhZGRpdGlvbmFsUHJvcGVydGllcyI6IGZhbHNlCiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgfQogICAgICAgICAgICB9CiAgICAgICAgICB9CiAgICAgICAgfQogICAgICB9CiAgICB9LAogICAgIi9rZXlzL3tpZH0iOiB7CiAgICAgICJwYXJhbWV0ZXJzIjogWwogICAgICAgIHsKICAgICAgICAgICJuYW1lIjogImlkIiwKICAgICAgICAgICJpbiI6ICJwYXRoIiwKICAgICAgICAgICJyZXF1aXJlZCI6IHRydWUsCiAgICAgICAgICAic2NoZW1hIjogewogICAgICAgICAgICAidHlwZSI6ICJzdHJpbmciLAogICAgICAgICAgICAicGF0dGVybiI6ICJeWzAtOWEtZl17MzJ9JCIKICAgICAgICAgIH0KICAgICAgICB9CiAgICAgIF0sCiAgICAgICJkZWxldGUiOiB7CiAgICAgICAgInN1bW1hcnkiOiAiUmV2b2NhciB1bmEgY2xhdmUiLAogICAgICAgICJzZWN1cml0eSI6IFsKICAgICAgICAgIHsKICAgICAgICAgICAgIndlYiI6IFtdCiAgICAgICAgICB9CiAgICAgICAgXSwKICAgICAgICAicmVzcG9uc2VzIjogewogICAgICAgICAgIjIwNCI6IHsKICAgICAgICAgICAgImRlc2NyaXB0aW9uIjogIlJldm9jYXIgdW5hIGNsYXZlIgogICAgICAgICAgfSwKICAgICAgICAgICJkZWZhdWx0IjogewogICAgICAgICAgICAiZGVzY3JpcHRpb24iOiAiRXJyb3IgZGUgc29saWNpdHVkLCBhY2Nlc28sIGN1b3RhIG8gc2VydmljaW8iLAogICAgICAgICAgICAiY29udGVudCI6IHsKICAgICAgICAgICAgICAiYXBwbGljYXRpb24vanNvbiI6IHsKICAgICAgICAgICAgICAgICJzY2hlbWEiOiB7CiAgICAgICAgICAgICAgICAgICJ0eXBlIjogIm9iamVjdCIsCiAgICAgICAgICAgICAgICAgICJyZXF1aXJlZCI6IFsKICAgICAgICAgICAgICAgICAgICAiZXJyb3IiCiAgICAgICAgICAgICAgICAgIF0sCiAgICAgICAgICAgICAgICAgICJwcm9wZXJ0aWVzIjogewogICAgICAgICAgICAgICAgICAgICJlcnJvciI6IHsKICAgICAgICAgICAgICAgICAgICAgICJ0eXBlIjogIm9iamVjdCIsCiAgICAgICAgICAgICAgICAgICAgICAicmVxdWlyZWQiOiBbCiAgICAgICAgICAgICAgICAgICAgICAgICJtZXNzYWdlIgogICAgICAgICAgICAgICAgICAgICAgXSwKICAgICAgICAgICAgICAgICAgICAgICJwcm9wZXJ0aWVzIjogewogICAgICAgICAgICAgICAgICAgICAgICAibWVzc2FnZSI6IHsKICAgICAgICAgICAgICAgICAgICAgICAgICAidHlwZSI6ICJzdHJpbmciCiAgICAgICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICAgIH0sCiAgICAgICAgICAgICAgICAgICAgICAiYWRkaXRpb25hbFByb3BlcnRpZXMiOiBmYWxzZQogICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgfSwKICAgICAgICAgICAgICAgICAgImFkZGl0aW9uYWxQcm9wZXJ0aWVzIjogZmFsc2UKICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICB9CiAgICAgICAgICAgIH0KICAgICAgICAgIH0KICAgICAgICB9CiAgICAgIH0KICAgIH0KICB9Cn0K" download="openapi.json">API REST (openapi.json)</a></p></li>
+        <li><h3>Crea una clave</h3>
+          <p>Ve a la pestaña <a href="#keys" id="go-keys">Claves</a>, crea una y cópiala. Con «Solo lectura» basta para que Claude consulte tus archivos de texto (UTF-8).</p></li>
+        <li><h3>Configura Claude</h3>
+          <div class="tabs2" role="tablist" aria-label="Aplicación">
+            <button type="button" role="tab" id="c-desk" aria-selected="true">Claude Desktop</button>
+            <button type="button" role="tab" id="c-code" aria-selected="false">Claude Code</button>
+          </div>
+          <div id="c-desk-body">
+            <p style="margin-top:10px">Abre <b>Configuración → Desarrollador → Editar configuración</b> y agrega esto en <span class="k">claude_desktop_config.json</span>. La clave se pega aquí, en el archivo, nunca en el chat:</p>
+            <div class="pre-wrap"><pre id="snip-desk"></pre><button class="btn" type="button" data-copy="snip-desk">Copiar</button></div>
+            <p class="prog">Reinicia Claude Desktop después de guardar.</p>
+          </div>
+          <div id="c-code-body" hidden>
+            <p style="margin-top:10px">Registra el conector sin la clave y pásala solo a la sesión, sin que quede en el historial ni en el chat:</p>
+            <div class="pre-wrap"><pre id="snip-code"></pre><button class="btn" type="button" data-copy="snip-code">Copiar</button></div>
+          </div></li>
+      </ol>
+      <div class="note red"><b>Nunca pegues la clave en el chat con Claude.</b> Si lo hiciste, revócala en la pestaña Claves y crea otra.</div>
+      <div class="note">Cambia <span class="k">~/bunker</span> por la carpeta donde descomprimiste. Si tu comando de Python es <span class="k">python</span> en vez de <span class="k">python3</span> (Windows), ajústalo.</div>
+    </div>
+  </section>
+
+  <footer>Bunker · versión de prueba · tus archivos se pueden borrar solo desde este panel</footer>
+</div>
+
+<dialog id="dlg" aria-labelledby="dlg-t">
+  <h3 id="dlg-t"></h3><p id="dlg-p"></p>
+  <div class="row"><button class="btn ghost" type="button" id="dlg-no">Cancelar</button><button class="btn solid-danger" type="button" id="dlg-yes">Borrar</button></div>
+</dialog>
+
+<script id="logic">
+(function (root) {
+  'use strict';
+  var MAX_FILE = 5 * 1024 * 1024, MAX_TOTAL = 50 * 1024 * 1024, MAX_FILES = 100, MAX_KEYS = 10, KEY_DAYS = 30;
+  var PROD = 'https://bunker.techforce.cl/api/v1';
+
+  function formatBytes(n) {
+    n = Number(n); if (!isFinite(n) || n <= 0) return '0 B';
+    var u = ['B', 'KB', 'MB', 'GB'], i = 0;
+    while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
+    var s = i === 0 ? String(Math.round(n)) : (Math.round(n * 10) / 10).toString().replace('.', ',');
+    return s + ' ' + u[i];
+  }
+  function validateUpload(file, files) {
+    if (!file || !file.name || !String(file.name).trim()) return 'El archivo no tiene nombre.';
+    if (!file.size) return '«' + file.name + '» está vacío.';
+    if (file.size > MAX_FILE) return '«' + file.name + '» pesa ' + formatBytes(file.size) + ' y el máximo es 5 MB por archivo.';
+    if (files.length >= MAX_FILES) return 'Ya tienes 100 archivos, que es el máximo. Borra alguno para subir otro.';
+    var used = files.reduce(function (a, f) { return a + (f.size || 0); }, 0);
+    if (used + file.size > MAX_TOTAL) return 'No cabe: te quedan ' + formatBytes(Math.max(0, MAX_TOTAL - used)) + ' de los 50 MB disponibles.';
+    return null;
+  }
+  function canCreateKey(keys) {
+    return keys.length >= MAX_KEYS ? 'Ya tienes 10 claves, que es el máximo. Revoca alguna para crear otra.' : null;
+  }
+  function plural(n, s, p) { return n + ' ' + (n === 1 ? s : p); }
+  function keyExpiry(exp, now) {
+    if (exp === null || exp === undefined) return { expired: false, text: 'sin vencimiento' };
+    var d = exp - now;
+    if (d <= 0) return { expired: true, text: 'vencida' };
+    var t;
+    if (d >= 86400) t = plural(Math.floor(d / 86400), 'día', 'días');
+    else if (d >= 3600) t = plural(Math.floor(d / 3600), 'hora', 'horas');
+    else t = plural(Math.max(1, Math.floor(d / 60)), 'minuto', 'minutos');
+    return { expired: false, text: 'vence en ' + t };
+  }
+  function scopeLabel(s) { return s === 'read' ? 'Solo lectura' : s === 'read_write' ? 'Lectura y escritura' : String(s); }
+  function bytesToBase64(bytes) {
+    var out = '', CH = 0x8000;
+    for (var i = 0; i < bytes.length; i += CH) {
+      var part = bytes.subarray(i, i + CH), s = '';
+      for (var j = 0; j < part.length; j++) s += String.fromCharCode(part[j]);
+      out += s;
+    }
+    return btoa(out);
+  }
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
+  }
+  function parseError(res) {
+    return res.text().then(function (txt) {
+      try { var j = JSON.parse(txt); if (j && j.error && j.error.message) return String(j.error.message); } catch (e) {}
+      var m = {
+        401: 'Tu sesión expiró (401). Vuelve a entrar a Bunker.',
+        403: 'Sin permiso (403): abre el panel desde bunker.techforce.cl, no desde otro sitio.',
+        404: 'No se encontró (404).',
+        413: 'El archivo es demasiado grande (413): máximo 5 MB.',
+        429: 'Demasiadas solicitudes seguidas (429). Espera un momento.'
+      };
+      if (m[res.status]) return m[res.status];
+      if (res.status >= 500) return 'Error del servidor (' + res.status + '). Intenta de nuevo en un rato.';
+      return 'Error inesperado (' + res.status + ').';
+    }, function () { return 'Error inesperado (' + res.status + ').'; });
+  }
+  function createApi(base, fetchFn) {
+    function call(method, path, body) {
+      var opt = { method: method, credentials: 'include', headers: { 'Accept': 'application/json' } };
+      if (body !== undefined) { opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
+      return Promise.resolve(fetchFn(base + path, opt)).then(function (res) {
+        if (!res.ok) return parseError(res).then(function (m) { var e = new Error(m); e.status = res.status; throw e; });
+        if (res.status === 204) return null;
+        return res.text().then(function (t) { return t ? JSON.parse(t).data : null; });
+      }, function () { throw new Error('No hay conexión con Bunker. Revisa tu internet.'); });
+    }
+    return {
+      listFiles: function () { return call('GET', '/files'); },
+      upload: function (name, bytes) { return call('POST', '/files', { name: name, content_base64: bytesToBase64(bytes) }); },
+      deleteFile: function (id) { return call('DELETE', '/files/' + encodeURIComponent(id)); },
+      downloadUrl: function (id) { return base + '/files/' + encodeURIComponent(id); },
+      listKeys: function () { return call('GET', '/keys'); },
+      createKey: function (name, scope) { return call('POST', '/keys', { name: name, scope: scope }); },
+      revokeKey: function (id) { return call('DELETE', '/keys/' + encodeURIComponent(id)); }
+    };
+  }
+  function apiBase(loc) {
+    return loc && /^https?:$/.test(loc.protocol) && /bunker\./.test(loc.origin) ? loc.origin + '/api/v1' : PROD;
+  }
+  function connectSnippets(origin) {
+    var desk = JSON.stringify({ mcpServers: { bunker: { command: 'python3', args: ['/RUTA/A/bunker/bunker_mcp.py'], env: { BUNKER_API_KEY: 'PEGA_AQUI_TU_CLAVE' } } } }, null, 2);
+    var code = [
+      '# 1) Registra el conector una vez, sin la clave (desde la carpeta de tu proyecto):',
+      'claude mcp add --scope local --transport stdio bunker -- python3 -I -X utf8 ~/bunker/bunker_mcp.py',
+      '',
+      '# 2) En cada sesión, escribe la clave sin mostrarla ni guardarla en el historial:',
+      'read -rsp "Clave de Bunker: " BUNKER_API_KEY',
+      'BUNKER_API_KEY="$BUNKER_API_KEY" claude',
+      'unset BUNKER_API_KEY'
+    ].join('\n');
+    return { desktop: desk, desk: desk, code: code, origin: origin };
+  }
+  root.BunkerLogic = {
+    MAX_FILE: MAX_FILE, MAX_TOTAL: MAX_TOTAL, MAX_FILES: MAX_FILES, MAX_KEYS: MAX_KEYS, KEY_DAYS: KEY_DAYS,
+    formatBytes: formatBytes, validateUpload: validateUpload, canCreateKey: canCreateKey, keyExpiry: keyExpiry,
+    scopeLabel: scopeLabel, bytesToBase64: bytesToBase64, escapeHtml: escapeHtml, parseError: parseError,
+    createApi: createApi, apiBase: apiBase, connectSnippets: connectSnippets
+  };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
+
+<script id="ui">
+(function () {
+  'use strict';
+  var L = window.BunkerLogic;
+  var $ = function (id) { return document.getElementById(id); };
+  var api = L.createApi(L.apiBase(location), window.fetch.bind(window));
+  var state = { files: [], keys: [], busy: false };
+
+  var ICON_FILE = 'M6 2h8l5 5v15H6z M14 2v5h5';
+  function svg(path) {
+    var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('fill', 'none'); s.setAttribute('stroke', 'currentColor');
+    s.setAttribute('stroke-width', '2'); s.setAttribute('stroke-linecap', 'round'); s.setAttribute('stroke-linejoin', 'round');
+    s.setAttribute('aria-hidden', 'true');
+    var p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', path); s.appendChild(p); return s;
+  }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+  function show(id, msg) { var e = $(id); e.textContent = msg || ''; e.hidden = !msg; }
+
+  /* ---------- pestañas ---------- */
+  var tabs = ['files', 'keys', 'connect'];
+  function selectTab(name, focus) {
+    tabs.forEach(function (t) {
+      var on = t === name, b = $('tab-' + t);
+      b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; $('p-' + t).hidden = !on;
+      if (on && focus) b.focus();
+    });
+    if (history.replaceState) history.replaceState(null, '', '#' + name);
+  }
+  tabs.forEach(function (t, i) {
+    var b = $('tab-' + t);
+    b.addEventListener('click', function () { selectTab(t); });
+    b.addEventListener('keydown', function (ev) {
+      var d = ev.key === 'ArrowRight' ? 1 : ev.key === 'ArrowLeft' ? -1 : 0;
+      if (d) { ev.preventDefault(); selectTab(tabs[(i + d + tabs.length) % tabs.length], true); }
+    });
+  });
+  $('go-keys').addEventListener('click', function (e) { e.preventDefault(); selectTab('keys'); });
+
+  /* ---------- archivos ---------- */
+  function renderFiles() {
+    var list = $('file-list'); list.textContent = '';
+    $('n-files').textContent = state.files.length;
+    var used = state.files.reduce(function (a, f) { return a + (f.size || 0); }, 0);
+    var pct = Math.min(100, used / L.MAX_TOTAL * 100), bar = $('quota-bar');
+    bar.style.width = pct + '%'; bar.className = pct >= 100 ? 'full' : pct >= 80 ? 'high' : '';
+    $('quota-bytes').textContent = L.formatBytes(used) + ' de 50 MB';
+    $('quota-count').textContent = state.files.length + ' de 100 archivos';
+    if (!state.files.length) {
+      var li = el('li', 'empty'); li.appendChild(el('b', '', 'Aún no hay archivos')); li.appendChild(document.createTextNode('Sube uno de ejemplo para probar.'));
+      list.appendChild(li); return;
+    }
+    state.files.forEach(function (f) {
+      var li = el('li'), ic = el('div', 'ico'); ic.appendChild(svg(ICON_FILE));
+      var m = el('div', 'meta'); m.appendChild(el('div', 't', f.name)); m.appendChild(el('div', 's', L.formatBytes(f.size)));
+      var ac = el('div', 'actions');
+      var dl = el('a', 'btn ghost', 'Descargar'); dl.href = api.downloadUrl(f.id); dl.setAttribute('download', f.name);
+      var rm = el('button', 'btn danger', 'Borrar'); rm.type = 'button'; rm.setAttribute('aria-label', 'Borrar ' + f.name);
+      rm.addEventListener('click', function () {
+        confirmDlg('¿Borrar este archivo?', '«' + f.name + '» se elimina para siempre. No se puede deshacer.', 'Borrar', function () {
+          return api.deleteFile(f.id).then(function () { show('files-err'); show('files-ok', 'Archivo borrado.'); return loadFiles(); })
+            .catch(function (e) { show('files-err', e.message); });
+        });
+      });
+      ac.appendChild(dl); ac.appendChild(rm);
+      li.appendChild(ic); li.appendChild(m); li.appendChild(ac); list.appendChild(li);
+    });
+  }
+  function loadFiles() {
+    return api.listFiles().then(function (d) { state.files = d || []; renderFiles(); })
+      .catch(function (e) { show('files-err', e.message); renderFiles(); });
+  }
+  function uploadMany(fileList) {
+    if (state.busy) return;
+    var files = Array.prototype.slice.call(fileList); if (!files.length) return;
+    state.busy = true; show('files-err'); show('files-ok');
+    var prog = $('prog'); prog.hidden = false;
+    var done = 0, errors = [], chain = Promise.resolve();
+    files.forEach(function (f, i) {
+      chain = chain.then(function () {
+        prog.textContent = 'Subiendo ' + (i + 1) + ' de ' + files.length + ': ' + f.name + '…';
+        var v = L.validateUpload({ name: f.name, size: f.size }, state.files);
+        if (v) { errors.push(v); return; }
+        return f.arrayBuffer().then(function (buf) { return api.upload(f.name, new Uint8Array(buf)); })
+          .then(function (meta) { done++; state.files.push(meta); })
+          .catch(function (e) { errors.push('«' + f.name + '»: ' + e.message); });
+      });
+    });
+    return chain.then(function () { return loadFiles(); }).then(function () {
+      state.busy = false; prog.hidden = true;
+      if (errors.length) show('files-err', errors.join(' '));
+      if (done) show('files-ok', done === 1 ? 'Archivo subido.' : done + ' archivos subidos.');
+      $('file-input').value = '';
+    });
+  }
+  var drop = $('drop'), inp = $('file-input');
+  drop.addEventListener('click', function () { inp.click(); });
+  drop.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); inp.click(); } });
+  inp.addEventListener('change', function () { uploadMany(inp.files); });
+  ['dragenter', 'dragover'].forEach(function (n) { drop.addEventListener(n, function (e) { e.preventDefault(); drop.classList.add('over'); }); });
+  ['dragleave', 'drop'].forEach(function (n) { drop.addEventListener(n, function (e) { e.preventDefault(); drop.classList.remove('over'); }); });
+  drop.addEventListener('drop', function (e) { if (e.dataTransfer) uploadMany(e.dataTransfer.files); });
+
+  /* ---------- diálogo de confirmación ---------- */
+  var dlg = $('dlg'), onYes = null;
+  function confirmDlg(title, text, yesLabel, fn) {
+    $('dlg-t').textContent = title; $('dlg-p').textContent = text; $('dlg-yes').textContent = yesLabel; onYes = fn;
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+  }
+  $('dlg-no').addEventListener('click', function () { onYes = null; dlg.close(); });
+  $('dlg-yes').addEventListener('click', function () { var f = onYes; onYes = null; dlg.close(); if (f) f(); });
+
+  /* ---------- claves ---------- */
+  function renderKeys() {
+    var list = $('key-list'); list.textContent = '';
+    $('n-keys').textContent = state.keys.length + '/' + L.MAX_KEYS;
+    $('key-submit').disabled = !!L.canCreateKey(state.keys);
+    if (!state.keys.length) {
+      var li = el('li', 'empty'); li.appendChild(el('b', '', 'Sin claves todavía')); li.appendChild(document.createTextNode('Crea una para conectar Claude.'));
+      list.appendChild(li); return;
+    }
+    var now = Math.floor(Date.now() / 1000);
+    state.keys.forEach(function (k) {
+      var ex = L.keyExpiry(k.expires_at, now);
+      var li = el('li'), m = el('div', 'meta'); m.appendChild(el('div', 't', k.name));
+      var s = el('div', 's'); s.appendChild(el('span', 'pill' + (k.scope === 'read_write' ? ' rw' : ''), L.scopeLabel(k.scope)));
+      s.appendChild(el('span', ex.expired ? 'pill exp' : '', ex.text)); m.appendChild(s);
+      var ac = el('div', 'actions'), rm = el('button', 'btn danger', 'Revocar'); rm.type = 'button'; rm.setAttribute('aria-label', 'Revocar ' + k.name);
+      rm.addEventListener('click', function () {
+        confirmDlg('¿Revocar esta clave?', 'Quien use «' + k.name + '» perderá el acceso de inmediato.', 'Revocar', function () {
+          return api.revokeKey(k.id).then(loadKeys).catch(function (e) { show('keys-err', e.message); });
+        });
+      });
+      ac.appendChild(rm); li.appendChild(m); li.appendChild(ac); list.appendChild(li);
+    });
+  }
+  function loadKeys() {
+    return api.listKeys().then(function (d) { state.keys = d || []; show('keys-err'); renderKeys(); })
+      .catch(function (e) { show('keys-err', e.message); renderKeys(); });
+  }
+  function hideReveal() { $('reveal-key').textContent = ''; $('reveal').hidden = true; }
+  $('key-form').addEventListener('submit', function (e) {
+    e.preventDefault(); show('keys-err');
+    var name = $('key-name').value.trim(), v = L.canCreateKey(state.keys);
+    if (v) return show('keys-err', v);
+    if (!name) return show('keys-err', 'Ponle un nombre a la clave.');
+    var btn = $('key-submit'); btn.disabled = true;
+    api.createKey(name, $('key-scope').value).then(function (k) {
+      $('reveal-key').textContent = k.key; $('reveal').hidden = false; $('reveal-copy').textContent = 'Copiar';
+      $('key-name').value = ''; $('reveal').scrollIntoView({ block: 'nearest' }); return loadKeys();
+    }).catch(function (e2) { show('keys-err', e2.message); }).then(function () { btn.disabled = !!L.canCreateKey(state.keys); });
+  });
+  $('reveal-close').addEventListener('click', hideReveal);
+  function copyText(text, btn, ok) {
+    var done = function () { var t = btn.textContent; btn.textContent = ok; setTimeout(function () { btn.textContent = t; }, 1600); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () { btn.textContent = 'Selecciona y copia a mano'; });
+    else btn.textContent = 'Selecciona y copia a mano';
+  }
+  $('reveal-copy').addEventListener('click', function () { copyText($('reveal-key').textContent, this, '¡Copiada!'); });
+  tabs.forEach(function (t) { $('tab-' + t).addEventListener('click', function () { if (t !== 'keys') hideReveal(); }); });
+
+  /* ---------- conectar ---------- */
+  var sn = L.connectSnippets(location.origin);
+  $('snip-desk').textContent = sn.desk; $('snip-code').textContent = sn.code;
+  Array.prototype.forEach.call(document.querySelectorAll('[data-copy]'), function (b) {
+    b.addEventListener('click', function () { copyText($(b.getAttribute('data-copy')).textContent, b, 'Copiado'); });
+  });
+  function app(which) {
+    var desk = which === 'desk';
+    $('c-desk').setAttribute('aria-selected', desk); $('c-code').setAttribute('aria-selected', !desk);
+    $('c-desk-body').hidden = !desk; $('c-code-body').hidden = desk;
+  }
+  $('c-desk').addEventListener('click', function () { app('desk'); });
+  $('c-code').addEventListener('click', function () { app('code'); });
+  if (/^https?:$/.test(location.protocol)) $('zip-link').href = location.origin + '/home/bunker-claude.zip';
+
+  /* ---------- inicio ---------- */
+  var h = (location.hash || '').slice(1);
+  if (tabs.indexOf(h) >= 0) selectTab(h);
+  renderFiles(); renderKeys();
+  loadFiles(); loadKeys();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+<form class="caja" method="post" action="/lista-de-espera#espera"><h3>Pide tu prueba gratis</h3><p class="bajada">30 días sin costo. No pedimos tarjeta.</p>{error}{google}
+<label for="e">Empresa</label><input id="e" name="empresa" value="{empresa}" maxlength="120" autocomplete="organization" required>
+<label for="t">Tipo de empresa</label><select id="t" name="tipo" required><option value="">Elige una opción</option>{tipos}</select>
+<label for="n">Tu nombre</label><input id="n" name="nombre" value="{nombre}" maxlength="120" autocomplete="name" required>
+<label for="c">Correo</label><input id="c" name="correo" type="email" value="{correo}" maxlength="160" autocomplete="email" required>
+<input class="no" name="sitio" tabindex="-1" autocomplete="off" aria-hidden="true">{filtro}<button>Pedir mis 30 días gratis</button>
+<p class="nota">Al pedir tu prueba aceptas la <a href="/privacidad" target="_blank">política de privacidad</a>.</p></form>

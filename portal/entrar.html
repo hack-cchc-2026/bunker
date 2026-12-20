@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="es-CL"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="/estatico/favicon.svg?v=1"><title>Bunker: Ingresar</title><style>
+@font-face{font-family:B;src:url(/barlow-400.woff2);font-weight:400;font-display:swap}
+@font-face{font-family:B;src:url(/barlow-600.woff2);font-weight:600;font-display:swap}
+@font-face{font-family:BC;src:url(/barlow-condensed-700.woff2);font-weight:700;font-display:swap}
+*{box-sizing:border-box}body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:24px;background:#0E1420;color:#F4F2EE;font:400 18px/1.45 B,Arial,sans-serif}
+main{width:100%;max-width:460px;padding:clamp(22px,5vw,36px);border:1px solid #2F3B50;border-radius:18px;background:#141C2B}h1{margin:0;font:700 60px/1 BC,Arial,sans-serif}main>p{margin:8px 0 30px;color:#C9CED8}
+label{display:block;margin:0 0 6px;font-weight:600}input{width:100%;min-height:52px;margin:0 0 20px;padding:12px 16px;border:1px solid #4B5262;border-radius:10px;background:#18212F;color:#fff;font:inherit}
+input:focus-visible,button:focus-visible{outline:2px solid #F0A774;outline-offset:2px}
+button{width:100%;min-height:52px;border:0;border-radius:26px;background:#B8622E;color:#fff;font:600 20px/1 B,Arial,sans-serif;cursor:pointer}button:hover{background:#9E5022}
+.error{margin:0 0 20px;color:#F0A774;font-weight:600}
+.google{display:flex;align-items:center;justify-content:center;min-height:52px;margin-bottom:24px;border-radius:26px;background:#fff;color:#141821;font-weight:600;font-size:20px;text-decoration:none}.google:hover{background:#E4E0D8}.google:focus-visible{outline:2px solid #F0A774;outline-offset:2px}.google+p{margin:0 0 20px;color:#C9CED8;text-align:center}
+.probar{max-width:none;padding:20px;border:1px solid #2F3B50;border-radius:18px;background:#141C2Be6;color:#F4F2EE}.probar>b{display:block;margin:0 0 14px;font:600 22px/1.2 B,Arial,sans-serif}.con{display:flex;flex-wrap:wrap;gap:10px}.con>a{flex:1 1 190px}
+.correo{display:flex;align-items:center;justify-content:center;min-height:52px;padding:0 22px;border:1px solid #B8622E;border-radius:26px;background:#B8622E;color:#fff;font-weight:600;font-size:19px;text-decoration:none}.correo:hover{background:#9E5022}
+.probar form{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:18px 0 0;padding:16px 0 0;border-top:1px solid #2F3B50}.probar span{font-size:17px;line-height:1.6;color:#C9CED8}.probar i{display:inline-block;margin-right:8px;font-style:normal;white-space:nowrap}.probar code{padding:2px 8px;border-radius:6px;background:#243042;color:#fff;font:600 16px/1.4 ui-monospace,Consolas,monospace}.probar form button{width:auto;min-height:48px;padding:0 22px;border:1px solid #4B5262;border-radius:24px;background:none;color:#F4F2EE;font-size:18px}.probar form button:hover{background:#243042;border-color:#C9CED8}.probar :is(a,button):focus-visible{outline:2px solid #F0A774;outline-offset:3px}
+.probar form button{width:100%}
+main:has(.dos){max-width:920px;padding:0;border:0;background:none}.dos{display:grid;grid-template-columns:1fr 1fr;gap:24px}.dos>header,.dos>footer{grid-column:1/-1}.dos>header p{margin:8px 0 8px;color:#C9CED8}
+.dos>section{padding:clamp(20px,3vw,32px);border:1px solid #2F3B50;border-radius:18px;background:#141C2B}.dos h2{margin:0 0 22px;font:700 34px/1.05 BC,Arial,sans-serif}.otra{margin:18px 0 0;text-align:center}.otra a{color:#F0A774}
+.nuevo .probar{padding:0;border:0;background:none}.dos>footer{display:flex;flex-wrap:wrap;gap:4px 28px;font-size:16px}.dos>footer a{display:inline-flex;align-items:center;min-height:44px;color:#C9CED8}
+@media(max-width:760px){.dos{grid-template-columns:1fr}}
+</style></head><body><main><div class="dos"><header><h1>Bunker</h1><p>Conversa con Alba sobre la caja de tus obras.</p></header>
+<section class="caja"><h2>Ya tengo acceso</h2><!--ERROR-->
+<form method="post" action="/entrar"><label for="u">Usuario</label><input id="u" name="usuario" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+<label for="c">Contraseña</label><input id="c" name="clave" type="password" autocomplete="current-password" required><button>Ingresar</button></form>
+<p class="otra"><a href="/acceso">Entrar con un código al correo</a></p></section>
+<section class="nuevo"><h2>Aún no tengo acceso</h2><!--PROBAR--></section>
+<footer><a href="/privacidad">Política de privacidad</a><a href="/entrar/google">Equipo TechForce: entrar con Google</a></footer></div></main></body></html>

@@ -1,0 +1,130 @@
+{
+  "Tarapacá": {
+    "src": "/fotos/r0.jpg",
+    "titulo": "Iquique",
+    "autor": "PipeNacho1985",
+    "url": "https://commons.wikimedia.org/wiki/File:Iquique_Vista_Nocturna.jpg",
+    "licencia": "CC BY-SA 4.0",
+    "licenciaUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "Valparaíso": {
+    "src": "/fotos/r1.jpg",
+    "titulo": "Punta de Tralca",
+    "autor": "Jorge Barrios R.",
+    "url": "https://commons.wikimedia.org/wiki/File:Punta_de_Tralca_-_2023.jpg",
+    "licencia": "CC BY-SA 4.0",
+    "licenciaUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "Coquimbo": {
+    "src": "/fotos/r2.jpg",
+    "titulo": "La Serena",
+    "autor": "Christian Córdova",
+    "url": "https://commons.wikimedia.org/wiki/File:El_Faro_de_la_Serena.jpg",
+    "licencia": "CC BY 2.0",
+    "licenciaUrl": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  "Aysén": {
+    "src": "/fotos/r3.jpg",
+    "titulo": "Puerto Río Tranquilo",
+    "autor": "Ivotoledo45",
+    "url": "https://commons.wikimedia.org/wiki/File:Puerto_Rio_Tranquilo_Plaza.jpg",
+    "licencia": "CC BY 4.0",
+    "licenciaUrl": "https://creativecommons.org/licenses/by/4.0/"
+  },
+  "Biobío": {
+    "src": "/fotos/r4.jpg",
+    "titulo": "Concepción",
+    "autor": "amy gizienski",
+    "url": "https://commons.wikimedia.org/wiki/File:Concepci%C3%B3n,_Chile-01.jpg",
+    "licencia": "CC BY 2.0",
+    "licenciaUrl": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  "Los Lagos": {
+    "src": "/fotos/r5.jpg",
+    "titulo": "Puerto Varas",
+    "autor": "Libnifs",
+    "url": "https://commons.wikimedia.org/wiki/File:Lago_de_Puerto_Varas.jpg",
+    "licencia": "CC BY-SA 3.0",
+    "licenciaUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  "Antofagasta": {
+    "src": "/fotos/r6.jpg",
+    "titulo": "Antofagasta",
+    "autor": "Marca Chile",
+    "url": "https://commons.wikimedia.org/wiki/File:Panoramica_de_Antofagasta.jpg",
+    "licencia": "CC BY-SA 2.0",
+    "licenciaUrl": "https://creativecommons.org/licenses/by-sa/2.0/"
+  },
+  "La Araucanía": {
+    "src": "/fotos/r7.jpg",
+    "titulo": "Temuco",
+    "autor": "LuisCG11",
+    "url": "https://commons.wikimedia.org/wiki/File:Temuco_-_Plaza_de_Armas,_2022_(1).jpg",
+    "licencia": "CC BY-SA 4.0",
+    "licenciaUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "Ñuble": {
+    "src": "/fotos/r8.jpg",
+    "titulo": "Chillán",
+    "autor": "Alessandro Caproni",
+    "url": "https://commons.wikimedia.org/wiki/File:Catedral_en_Chill%C3%A1n.jpg",
+    "licencia": "CC BY 2.0",
+    "licenciaUrl": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  "Metropolitana": {
+    "src": "/fotos/r9.jpg",
+    "titulo": "Santiago",
+    "autor": "Victorddt",
+    "url": "https://commons.wikimedia.org/wiki/File:Santiago_Skyline.jpg",
+    "licencia": "CC BY-SA 4.0",
+    "licenciaUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "Arica y Parinacota": {
+    "src": "/fotos/r10.jpg",
+    "titulo": "Arica",
+    "autor": "Arayix",
+    "url": "https://commons.wikimedia.org/wiki/File:Morro_de_arica.jpg",
+    "licencia": "CC BY-SA 3.0",
+    "licenciaUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  "Los Ríos": {
+    "src": "/fotos/r11.jpg",
+    "titulo": "Valdivia",
+    "autor": "Charlie danvers",
+    "url": "https://commons.wikimedia.org/wiki/File:Vista_costanera_valdivia.jpg",
+    "licencia": "CC BY-SA 4.0",
+    "licenciaUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "Magallanes": {
+    "src": "/fotos/r12.jpg",
+    "titulo": "Punta Arenas",
+    "autor": "Leonora (Ellie) Enking",
+    "url": "https://commons.wikimedia.org/wiki/File:Punta_Arenas_(3405820800).jpg",
+    "licencia": "CC BY-SA 2.0",
+    "licenciaUrl": "https://creativecommons.org/licenses/by-sa/2.0/"
+  },
+  "O'Higgins": {
+    "src": "/fotos/r13.jpg",
+    "titulo": "Rancagua",
+    "autor": "Sebastian Molina fotografía",
+    "url": "https://commons.wikimedia.org/wiki/File:Rancagua,_Chile_(Unsplash_natjj0CTa-s).jpg",
+    "licencia": "CC0 1.0",
+    "licenciaUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "Maule": {
+    "src": "/fotos/r14.jpg",
+    "titulo": "Talca",
+    "autor": "TomasVial",
+    "url": "https://commons.wikimedia.org/wiki/File:Plaza_de_Armas_de_Talca_en_2024_03.jpg",
+    "licencia": "CC0 1.0",
+    "licenciaUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "Atacama": {
+    "src": "/fotos/r15.jpg",
+    "titulo": "Copiapó",
+    "autor": "Layon Art",
+    "url": "https://commons.wikimedia.org/wiki/File:Plaza_de_Armas_de_Copiap%C3%B3.jpg",
+    "licencia": "CC BY-SA 3.0",
+    "licenciaUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  }
+}

@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Puente Cau Cau · esquema interpretativo de medidas publicadas</title>
+<style>
+:root{--bg:#06193a;--bg2:#0a2a5c;--line:#eaf6ff;--teal:#2de2d0;--amber:#ffb62e;--mut:#9fb8d8;--card:#0b2250;--bd:#1d4585}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 600px at 70% -10%,#0f3a7d 0,var(--bg) 60%);color:var(--line);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1080px;margin:0 auto;padding:20px 16px 56px}
+h1{font-size:clamp(1.5rem,4.5vw,2.3rem);margin:.2em 0 .1em;letter-spacing:.01em}
+h1 span{color:var(--teal)}
+h2{font-size:1.15rem;margin:0 0 .3em;color:var(--teal)}
+.sub{color:var(--mut);margin:0 0 14px}
+.aviso{border:1px solid var(--amber);background:rgba(255,182,46,.1);border-radius:10px;padding:10px 14px;margin:14px 0;color:#ffe3a6;font-size:.95rem}
+.aviso b{color:var(--amber)}
+.card{background:linear-gradient(180deg,var(--card),#081b3f);border:1px solid var(--bd);border-radius:14px;padding:14px;margin:18px 0}
+.card p{margin:.3em 0 .6em;color:var(--mut);font-size:.93rem}
+svg{width:100%;height:auto;display:block;background:var(--bg);border-radius:10px;border:1px solid var(--bd)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.cita{font-size:.85rem;color:var(--mut);border-top:1px dashed var(--bd);margin-top:8px;padding-top:6px}
+a{color:var(--teal)}
+a:hover{color:var(--amber)}
+.t{fill:var(--line);font:13px system-ui,sans-serif}
+.tm{fill:var(--mut);font:11px system-ui,sans-serif}
+.ta{fill:var(--amber);font:600 13px system-ui,sans-serif}
+.tt{fill:var(--teal);font:600 13px system-ui,sans-serif}
+.l{stroke:var(--line);stroke-width:1.6;fill:none}
+.lt{stroke:var(--teal);stroke-width:1.4;fill:none}
+.la{stroke:var(--amber);stroke-width:1.6;fill:none}
+.ld{stroke:var(--line);stroke-width:1;stroke-dasharray:4 4;fill:none;opacity:.6}
+form{display:flex;gap:8px;flex-wrap:wrap}
+input[type=text]{flex:1 1 220px;min-width:0;padding:11px 12px;border-radius:9px;border:1px solid var(--bd);background:#06183a;color:var(--line);font-size:1rem}
+input:focus,button:focus-visible{outline:2px solid var(--amber)}
+button{padding:10px 14px;border-radius:9px;border:1px solid var(--teal);background:transparent;color:var(--teal);font-size:.93rem;cursor:pointer}
+button:hover{background:rgba(45,226,208,.15)}
+button.go{background:var(--amber);border-color:var(--amber);color:#1b1200;font-weight:700}
+.ej{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+#resp{margin-top:8px;min-height:3em}
+.r{border-left:3px solid var(--amber);background:rgba(255,255,255,.04);padding:8px 12px;border-radius:0 8px 8px 0;margin:8px 0}
+.r small{display:block;color:var(--mut);margin-top:4px}
+footer{color:var(--mut);font-size:.85rem;margin-top:24px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Puente <span>Cau Cau</span> · esquema de medidas</h1>
+<p class="sub">Valdivia, Región de Los Ríos. Vistas separadas y acotadas con las cifras publicadas.</p>
+<div class="aviso"><b>Esquema interpretativo de medidas publicadas.</b> No es el plano original ni un plano constructivo. Sirve solo para leer las cifras citadas; no se infiere geometría que las fuentes no entregan.</div>
+
+<section class="card" aria-labelledby="h-mov">
+<h2 id="h-mov">1. Tramo móvil (35 + 35 m) con vanos de contrapeso de 10 m por lado</h2>
+<p>Elevación esquemática a escala de las cifras de la nota MOP: 10 + 35 + 35 + 10 = 90 m. No se muestran pilas, altura ni perfil estructural porque no están publicados.</p>
+<svg viewBox="0 0 900 250" role="img" aria-label="Elevación esquemática: contrapeso 10 m, hoja 35 m, hoja 35 m, contrapeso 10 m, total 90 m">
+ <!-- escala: 8 px por metro, inicio x=90 -->
+ <rect x="90" y="90" width="80" height="34" fill="rgba(255,182,46,.18)" class="la"/>
+ <rect x="170" y="90" width="280" height="34" fill="rgba(45,226,208,.14)" class="lt"/>
+ <rect x="450" y="90" width="280" height="34" fill="rgba(45,226,208,.14)" class="lt"/>
+ <rect x="730" y="90" width="80" height="34" fill="rgba(255,182,46,.18)" class="la"/>
+ <text class="ta" x="130" y="112" text-anchor="middle">10 m</text>
+ <text class="tt" x="310" y="112" text-anchor="middle">hoja 35 m</text>
+ <text class="tt" x="590" y="112" text-anchor="middle">hoja 35 m</text>
+ <text class="ta" x="770" y="112" text-anchor="middle">10 m</text>
+ <text class="tm" x="130" y="80" text-anchor="middle">vano de contrapeso</text>
+ <text class="tm" x="770" y="80" text-anchor="middle">vano de contrapeso</text>
+ <!-- cota tramo móvil 70 -->
+ <path class="lt" d="M170 150V170M730 150V170M170 160H730"/>
+ <text class="tt" x="450" y="154" text-anchor="middle">tramo móvil: 2 hojas × 35 m</text>
+ <!-- cota total 90 -->
+ <path class="l" d="M90 130V205M810 130V205M90 195H810"/>
+ <text class="t" x="450" y="190" text-anchor="middle" font-weight="600">longitud total publicada por la nota MOP: 90 m</text>
+ <text class="tm" x="450" y="228" text-anchor="middle">Escala horizontal esquemática: 8 px = 1 m. Sin escala vertical.</text>
+</svg>
+<div class="cita">Fuente de 35 + 35 y 10 m: <a href="https://dv-doc-trans.mop.gob.cl/auditoria/auditorias/INFORME_FINAL_40-12_DRV_XIV.pdf#page=4">auditoría Contraloría 40/2012, p. 4</a> (fragmento 2) y <a href="https://losrios.mop.gob.cl/ministro-de-obras-publicas-alberto-undurraga-inspecciono-funcionamiento-de-brazos-basculantes-del-puente-cau-cau-en-valdivia/">nota web MOP Los Ríos</a>. Total de 90 m: solo la nota MOP.</div>
+</section>
+
+<section class="card" aria-labelledby="h-aud">
+<h2 id="h-aud">2. Lo que dice cada fuente, sin mezclarlo</h2>
+<p>Las dos fuentes describen el puente con cifras que no coinciden entre sí en el desglose. Aquí se muestran por separado y no se concilian.</p>
+<div class="grid">
+<svg viewBox="0 0 440 210" role="img" aria-label="Nota MOP: 90 m = 35 + 35 + 10 + 10">
+ <text class="tt" x="12" y="24">Nota MOP</text>
+ <rect x="20" y="50" width="40" height="30" fill="rgba(255,182,46,.18)" class="la"/>
+ <rect x="60" y="50" width="140" height="30" fill="rgba(45,226,208,.14)" class="lt"/>
+ <rect x="200" y="50" width="140" height="30" fill="rgba(45,226,208,.14)" class="lt"/>
+ <rect x="340" y="50" width="40" height="30" fill="rgba(255,182,46,.18)" class="la"/>
+ <text class="t" x="40" y="70" text-anchor="middle">10</text><text class="t" x="130" y="70" text-anchor="middle">35</text>
+ <text class="t" x="270" y="70" text-anchor="middle">35</text><text class="t" x="360" y="70" text-anchor="middle">10</text>
+ <path class="l" d="M20 95V115M380 95V115M20 105H380"/>
+ <text class="t" x="200" y="132" text-anchor="middle" font-weight="600">longitud total: 90 m</text>
+ <text class="tm" x="200" y="160" text-anchor="middle">2 brazos móviles de 35 m + 2 contrapesos de 10 m</text>
+ <text class="tm" x="200" y="178" text-anchor="middle">Escala: 4 px = 1 m</text>
+</svg>
+<svg viewBox="0 0 440 210" role="img" aria-label="Auditoría: tramo móvil de dos hojas de 35 m, dos tramos de 15,5 m que incluyen vanos de contrapeso de 10 m; fijos sur 120 m y norte 142 m">
+ <text class="tt" x="12" y="24">Auditoría Contraloría (p. 4)</text>
+ <rect x="20" y="42" width="62" height="26" fill="rgba(255,255,255,.07)" class="l" stroke-dasharray="5 4"/>
+ <rect x="82" y="42" width="62" height="26" fill="rgba(255,182,46,.18)" class="la"/>
+ <rect x="144" y="42" width="140" height="26" fill="rgba(45,226,208,.14)" class="lt"/>
+ <rect x="284" y="42" width="62" height="26" fill="rgba(255,182,46,.18)" class="la"/>
+ <rect x="346" y="42" width="74" height="26" fill="rgba(255,255,255,.07)" class="l" stroke-dasharray="5 4"/>
+ <text class="tm" x="51" y="59" text-anchor="middle">fijo sur</text>
+ <text class="tm" x="383" y="59" text-anchor="middle">fijo norte</text>
+ <text class="ta" x="113" y="59" text-anchor="middle">15,5</text>
+ <text class="ta" x="315" y="59" text-anchor="middle">15,5</text>
+ <text class="tt" x="214" y="59" text-anchor="middle">2 hojas × 35</text>
+ <text class="t" x="51" y="92" text-anchor="middle">120 m</text>
+ <text class="t" x="383" y="92" text-anchor="middle">142 m</text>
+ <text class="tm" x="214" y="112" text-anchor="middle">Los fijos van recortados: su ancho en el dibujo no está a escala.</text>
+ <text class="t" x="12" y="140">• Tramo móvil: dos hojas de 35 m cada una.</text>
+ <text class="t" x="12" y="160">• Dos tramos de 15,5 m que incluyen los vanos de</text>
+ <text class="t" x="22" y="178">contrapeso de 10 m.</text>
+ <text class="t" x="12" y="198">• Partes fijas: sur 120 m, norte 142 m.</text>
+</svg>
+</div>
+<div class="cita">Los 90 m de la nota <a href="https://losrios.mop.gob.cl/ministro-de-obras-publicas-alberto-undurraga-inspecciono-funcionamiento-de-brazos-basculantes-del-puente-cau-cau-en-valdivia/">nota web MOP Los Ríos</a> no se suman con los tramos fijos de la <a href="https://dv-doc-trans.mop.gob.cl/auditoria/auditorias/INFORME_FINAL_40-12_DRV_XIV.pdf#page=4">auditoría p. 4</a>. La fuente no dice cómo se reparten los 15,5 m más allá de los 10 m de contrapeso; no se infiere. Enlace original de la nota: <a href="https://losrios.mop.gob.cl/ministro-de-obras-publicas-alberto-undurraga-inspecciono-funcionamiento-de-brazos-basculantes-del-puente-cau-cau-en-valdivia/" rel="noopener">losrios.mop.gob.cl</a>.</div>
+</section>
+
+<div class="grid">
+<section class="card" aria-labelledby="h-sec">
+<h2 id="h-sec">3. Sección de calzada</h2>
+<p>Calzada bidireccional de 8 m y veredas de 1,77 y 3,27 m. Se dibujan separadas porque la fuente no dice cuál va en cada lado ni da el ancho total.</p>
+<svg viewBox="0 0 440 250" role="img" aria-label="Calzada de 8 metros y veredas de 1,77 y 3,27 metros, sin orientación">
+ <!-- escala 30 px/m -->
+ <rect x="100" y="50" width="240" height="26" fill="rgba(45,226,208,.14)" class="lt"/>
+ <path class="ld" d="M100 63H340"/>
+ <text class="tt" x="220" y="68" text-anchor="middle">calzada bidireccional</text>
+ <path class="lt" d="M100 90V104M340 90V104M100 97H340"/>
+ <text class="tt" x="220" y="120" text-anchor="middle">8 m</text>
+ <text class="tm" x="12" y="150">Veredas (ubicación relativa no publicada):</text>
+ <rect x="100" y="162" width="53" height="22" fill="rgba(255,182,46,.18)" class="la"/>
+ <text class="ta" x="162" y="178">1,77 m</text>
+ <rect x="100" y="198" width="98" height="22" fill="rgba(255,182,46,.18)" class="la"/>
+ <text class="ta" x="207" y="214">3,27 m</text>
+ <text class="tm" x="12" y="244">Escala: 30 px = 1 m. No se infiere el ancho total.</text>
+</svg>
+<div class="cita">Texto: «calzada bidireccional de 8 metros de ancho y veredas de 1,77 y 3,27 metros a cada lado, considerando una ciclovía». <a href="https://dv-doc-trans.mop.gob.cl/auditoria/auditorias/INFORME_FINAL_40-12_DRV_XIV.pdf#page=4">Auditoría p. 4</a>. La nota MOP da otro desglose (9,4 m, 8 m vehicular, 1,4 m peatonal, en <a href="https://losrios.mop.gob.cl/ministro-de-obras-publicas-alberto-undurraga-inspecciono-funcionamiento-de-brazos-basculantes-del-puente-cau-cau-en-valdivia/">nota web MOP Los Ríos</a>); no se concilia.</div>
+</section>
+
+<section class="card" aria-labelledby="h-pil">
+<h2 id="h-pil">4. Pilotes de cimentación</h2>
+<p>Diámetro de 1,5 m y longitudes variables entre 35 y 40 m. No se publican cantidades ni posiciones.</p>
+<svg viewBox="0 0 440 250" role="img" aria-label="Pilote de diámetro 1,5 metros y longitud entre 35 y 40 metros">
+ <circle cx="80" cy="70" r="30" fill="rgba(45,226,208,.14)" class="lt"/>
+ <path class="la" d="M50 112H110M50 106V118M110 106V118"/>
+ <text class="ta" x="80" y="134" text-anchor="middle">Ø 1,5 m</text>
+ <text class="tm" x="80" y="152" text-anchor="middle">planta (esquema)</text>
+ <rect x="230" y="30" width="34" height="176" fill="rgba(45,226,208,.14)" class="lt"/>
+ <rect x="230" y="206" width="34" height="14" fill="rgba(255,182,46,.18)" class="la" stroke-dasharray="4 3"/>
+ <path class="la" d="M290 30V220M284 30H296M284 220H296"/>
+ <text class="ta" x="304" y="112">longitud</text>
+ <text class="ta" x="304" y="130">35 a 40 m</text>
+ <text class="tm" x="247" y="240" text-anchor="middle">elevación (sin escala)</text>
+ <text class="tm" x="320" y="215">tramo punteado:</text>
+ <text class="tm" x="320" y="229">variación 35–40 m</text>
+</svg>
+<div class="cita">Texto: «pilotes de diámetro 1,5 metros y longitudes variables entre 35 a 40 metros». <a href="https://dv-doc-trans.mop.gob.cl/auditoria/auditorias/INFORME_FINAL_40-12_DRV_XIV.pdf#page=4">Auditoría p. 4</a>.</div>
+</section>
+</div>
+
+<section class="card" aria-labelledby="h-q">
+<h2 id="h-q">Pregunta por una medida o un plano</h2>
+<p>Responde en este equipo, por palabras clave, solo con lo que dicen las dos fuentes citadas. No usa servicios externos.</p>
+<form id="f" autocomplete="off">
+ <input type="text" id="q" placeholder="Ej.: ¿cuánto miden las hojas del tramo móvil?" aria-label="Tu pregunta">
+ <button class="go" type="submit">Preguntar</button>
+</form>
+<div class="ej" id="ej"></div>
+<div id="resp" aria-live="polite"></div>
+</section>
+
+<footer>Fuentes oficiales: <a href="https://dv-doc-trans.mop.gob.cl/auditoria/auditorias/INFORME_FINAL_40-12_DRV_XIV.pdf#page=4">Informe Final 40/2012 de Contraloría</a> (p. 4) · <a href="https://losrios.mop.gob.cl/ministro-de-obras-publicas-alberto-undurraga-inspecciono-funcionamiento-de-brazos-basculantes-del-puente-cau-cau-en-valdivia/">nota web del MOP Los Ríos</a>. Esquema interpretativo, no es plano original ni constructivo.</footer>
+</div>
+
+<script>
+"use strict";
+var AUD={t:"Auditoría Contraloría 40/2012, p. 4",h:"https://dv-doc-trans.mop.gob.cl/auditoria/auditorias/INFORME_FINAL_40-12_DRV_XIV.pdf#page=4"};
+var MOP={t:"Nota web MOP Los Ríos",h:"https://losrios.mop.gob.cl/ministro-de-obras-publicas-alberto-undurraga-inspecciono-funcionamiento-de-brazos-basculantes-del-puente-cau-cau-en-valdivia/"};
+var BASE=[
+{k:["tramo movil","hoja","hojas","brazo","brazos","basculante","35"],r:"El tramo móvil se compone de dos hojas de 35 m cada una (la nota MOP habla de dos brazos móviles de 35 m).",c:[AUD,MOP]},
+{k:["contrapeso","contrapesos","vano","vanos","10 m","diez"],r:"Los vanos de contrapeso son de 10 m. La nota MOP cuenta dos contrapesos de 10 m; la auditoría habla de dos tramos de 15,5 m que los incluyen. La fuente no detalla el resto de esos 15,5 m.",c:[AUD,MOP]},
+{k:["total","largo","longitud","90","largo total"],r:"La nota MOP indica una longitud total de 90 m (2 × 35 m de brazos + 2 × 10 m de contrapesos). La auditoría no da ese total: separa el tramo móvil y las partes fijas, y no se suman entre sí.",c:[MOP,AUD]},
+{k:["fijo","fijos","fija","fijas","sur","norte","viaducto","acceso"],r:"Según la auditoría, las partes fijas son de 120 m por el sector sur y 142 m por el norte. La fuente no describe su geometría interna.",c:[AUD]},
+{k:["calzada","pista","pistas","vehicular","8 m","ocho"],r:"La calzada es bidireccional de 8 m de ancho (auditoría). La nota MOP también da 8 m para tránsito vehicular.",c:[AUD,MOP]},
+{k:["vereda","veredas","acera","aceras","peaton","peatones","1,77","3,27","ciclovia"],r:"Las veredas miden 1,77 y 3,27 m, y la auditoría las describe «a cada lado, considerando una ciclovía». La fuente no dice cuál va en cada lado ni da el ancho total de la sección. La nota MOP da otro desglose: 1,4 m para peatones.",c:[AUD,MOP]},
+{k:["ancho","ancho total","9,4","seccion","transversal"],r:"La nota MOP informa 9,4 m de ancho (8 m vehicular y 1,4 m peatonal). La auditoría da 8 m de calzada y veredas de 1,77 y 3,27 m, sin ancho total. Los dos desgloses no coinciden y este esquema no los concilia.",c:[MOP,AUD]},
+{k:["pilote","pilotes","cimentacion","cimentaciones","fundacion","diametro","profundidad","1,5"],r:"Las cimentaciones son pilotes de diámetro 1,5 m y longitudes variables entre 35 y 40 m. No se publican cantidades ni ubicaciones.",c:[AUD]},
+{k:["plano","planos","original","constructivo","escala","dibujo","esquema"],r:"Este dibujo es un esquema interpretativo de medidas publicadas. No es el plano original ni un plano constructivo, y no se infiere geometría que las fuentes no entregan.",c:[AUD,MOP]},
+{k:["maquinaria","gato","gatos","hidraulico","hidraulicos"],r:"La auditoría menciona dos gatos hidráulicos en cada lado, conectados al tablero en la zona interior. El texto citado se corta ahí y no da medidas.",c:[AUD]},
+{k:["altura","alto","gabarito","peso","carga","material","hormigon","acero"],r:"Las fuentes citadas no publican altura, gálibo, peso ni materiales del puente, así que este esquema no los muestra.",c:[AUD,MOP]}
+];
+var EJEMPLOS=["¿Cuánto miden las hojas del tramo móvil?","¿Qué largo total tiene el puente?","¿Y los vanos de contrapeso?","¿Cuánto miden las veredas?","¿Qué diámetro tienen los pilotes?","¿Cuánto miden las partes fijas?","¿Hay un plano original?"];
+function norm(s){return String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9, ]+/g," ").replace(/\s+/g," ").trim();}
+function responder(q){
+ var n=" "+norm(q)+" ",pts=[];
+ if(n.trim()==="")return [];
+ BASE.forEach(function(e,i){
+  var s=0;e.k.forEach(function(k){var kk=norm(k);if(n.indexOf(" "+kk+" ")>=0||(kk.length>3&&n.indexOf(kk)>=0))s+=kk.length>3?2:1;});
+  if(s>0)pts.push({s:s,i:i,e:e});
+ });
+ pts.sort(function(a,b){return b.s-a.s||a.i-b.i;});
+ return pts.slice(0,2).map(function(p){return p.e;});
+}
+function pintar(q){
+ var out=document.getElementById("resp");while(out.firstChild)out.removeChild(out.firstChild);
+ var rs=responder(q);
+ if(!rs.length){var d=document.createElement("div");d.className="r";
+  d.textContent="No encuentro esa medida en las dos fuentes citadas. Prueba con: tramo móvil, contrapeso, largo total, calzada, veredas, pilotes o partes fijas. Lo que no está publicado no se infiere.";
+  out.appendChild(d);return;}
+ rs.forEach(function(e){
+  var d=document.createElement("div");d.className="r";
+  var p=document.createElement("div");p.textContent=e.r;d.appendChild(p);
+  var s=document.createElement("small");s.appendChild(document.createTextNode("Cita: "));
+  e.c.forEach(function(c,j){if(j)s.appendChild(document.createTextNode(" · "));
+   var a=document.createElement("a");a.href=c.h;a.textContent=c.t;s.appendChild(a);});
+  d.appendChild(s);out.appendChild(d);
+ });
+}
+if(typeof document!=="undefined"){
+ var inp=document.getElementById("q");
+ document.getElementById("f").addEventListener("submit",function(ev){ev.preventDefault();pintar(inp.value);});
+ var ej=document.getElementById("ej");
+ EJEMPLOS.forEach(function(t){var b=document.createElement("button");b.type="button";b.textContent=t;
+  b.addEventListener("click",function(){inp.value=t;pintar(t);});ej.appendChild(b);});
+}
+if(typeof module!=="undefined")module.exports={responder:responder,norm:norm,BASE:BASE,EJEMPLOS:EJEMPLOS};
+</script>
+</body>
+</html>
