@@ -111,3 +111,6 @@ body:not(.completo) :is(#bajar-gantt,#abrir-gantt){display:none}#abrir-gantt{bac
 @media(max-width:900px){#hoy{top:40px;bottom:0;border-left-width:3px}#hoy span{font-size:14px;line-height:20px;padding:0 6px}}
 /* Con tu Gantt, el cierre compara fechas de término */
 .con-gantt #cuentas b{font-size:6rem;line-height:1.05;white-space:nowrap}@media(max-width:700px){.con-gantt #cuentas b{font-size:34px}}
+/* El caso Colegio: sin datos de caja, a la izquierda quedan solo las fechas. */
+.sin-caja :is(#flujo,#banco,#caja,#linea,#reparto,#supuestos h3:has(+#reparto)){display:none}
+@media(min-width:901px){.sin-caja:not(.completo) #nombres{font-size:1.9rem;line-height:1}}
