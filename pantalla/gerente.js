@@ -1,6 +1,6 @@
 import {activarVotos, valoracion} from './mockup/valoracion.js';
 // La vista del gerente general: cómo está cada obra y una conversación con Alba, que habla primero cuando hay algo grave.
-import {cadena, pasosHtml, ROBOT, ultimoPaso} from './agentes-chat.js';
+import {cadena, pasosHtml, ROBOT} from './agentes-chat.js';
 import {alIr3d, calculoEn, DECIDIDO, EN_3D, enlacesAl3d, plazoLeido, ruta3d, rutaDecidida} from './simulacion.js';
 import {obras, importantes, mensajes, decir, correos, ofreceCorreo, hacerLlegar, empezarDeNuevo, enVivo, pasosDe} from './gerente-datos.js';
 const $ = s => document.querySelector(s);
@@ -288,7 +288,6 @@ const simulacion = ({frase}, ultima) => `<a class="boton${ultima ? ' ver3d' : ''
 const ANIMADAS = {t3: ({dias}) => `obra3d.html?${[60, 90].includes(dias) ? `dias=${dias}&` : ''}momento=sin-actuar`, colegio: () => 'obra3d.html?caso=colegio&momento=sin-actuar'};
 const rutaDemo = d => d && Object.hasOwn(ANIMADAS, d.caso) ? ANIMADAS[d.caso](d) : '';
 function animacion(d, ultima) {
-  if (d.caso === 'mirador') return `<a class="boton${ultima ? ' ver3d' : ''}" href="#/obras/mirador/demo">Mover los números de Mirador</a>`;
   const ruta = rutaDemo(d);
   return ruta ? `<button type="button" class="boton${ultima ? ' ver3d' : ''}" data-demo="${esc(ruta)}">Ver la obra en 3D</button>` : '<a class="boton" href="obra3d.html?proyecto=t3">Ver la obra en 3D</a>';
 }
@@ -341,6 +340,7 @@ function adverso(d) {
 }
 const DIBUJO = {financiamiento, aviso, macro, borradores, simulacion, animacion, crear_obra, adverso};   // el semáforo no se repite: está siempre a la vista
 function tarjeta(t, ultima, sola, en3d) {
+  if (t?.tipo === 'animacion' && t.datos?.caso === 'mirador') return '';   // Mirador no tiene obra en 3D: basta con lo que dice Alba
   if (t?.novedades?.length) {
     const [principal, ...otras] = t.novedades;
     const ficha = a => `<p><b>${esc(a.obra)} · ${esc(a.titulo)}</b></p><p>${junto(a.motivo)}</p><p><b>Propuesta</b> · ${junto(a.texto)}</p><small>Responsable · ${esc(a.escalado_a || a.para)}</small>`;
@@ -380,7 +380,6 @@ function seguirPasos(pedido) {
       await mirar(); if (!sigue) return;
       const html = pasosHtml(pasos).replace(/<p>.*?<\/p>/, ''), lugar = $('#hilo .pensando .en-vivo');
       if (lugar && lugar.dicho !== html) { lugar.dicho = html; lugar.innerHTML = html; mostrarUltimo(false); }
-      if (enDemo() && pasos.length) $('#demo p').textContent = ultimoPaso(pasos);
       await new Promise(r => setTimeout(r, 350));
     }
   })();
