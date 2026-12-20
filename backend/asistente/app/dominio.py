@@ -73,10 +73,14 @@ def firma(a):
     return f"{a['obra_id']}|{a['clave']}|{a['huella']}|{a['escalado_a'] or ''}"
 
 
+def novedades(avisos, contadas):
+    return [a for a in abiertos(avisos) if firma(a) not in contadas and (a["severidad"] == "critica" or a["escalado_a"])]
+
+
 def saludo(avisos, contadas, finanzas):
     """Lo que dice sin que le pregunten, o None si no hay nada nuevo. `finanzas`: {obra: comparación}, si se pudo calcular."""
     pendientes = abiertos(avisos)
-    nuevos = [a for a in pendientes if firma(a) not in contadas and (a["severidad"] == "critica" or a["escalado_a"])]
+    nuevos = novedades(avisos, contadas)
     if not nuevos:
         return None
     a = nuevos[0]  # la bandeja ya viene ordenada por prioridad

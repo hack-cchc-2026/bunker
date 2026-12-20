@@ -228,10 +228,27 @@ async function alba(ejemplo) {
   global.ResizeObserver=class {observe(){}};
   w.HTMLElement.prototype.scrollTo=()=>{};
   w.HTMLElement.prototype.animate=()=>{};
-  global.fetch=async f=>({ok:true,json:()=>JSON.parse(fs.readFileSync(f,'utf8'))});
+  global.fetch=async f=>({ok:true,json:()=>{
+    const datos=JSON.parse(fs.readFileSync(f,'utf8'));
+    if(ejemplo==='proactivo') {
+      const m=datos.todos.mensajes[0];
+      m.tarjeta.novedades=[{texto:'Acordar un calendario de pago'},
+        {obra:'Otra obra',titulo:'Plazo vencido',motivo:'Entrega pendiente',texto:'Revisar <contrato>',para:'Jefe de obra'}];
+      datos.proactivo={...datos.todos,mensajes:[m]};
+    }
+    return datos;
+  }});
   await cargar('gerente');
   await new Promise(r=>setImmediate(r));
   assert.deepEqual(errores,[]);
+  if(ejemplo==='proactivo'){
+    const hilo=$('#hilo');
+    assert.match(hilo.textContent,/Acordar un calendario de pago/);
+    assert.match(hilo.textContent,/Otras alertas nuevas \(1\)/);
+    assert.match(hilo.textContent,/Revisar <contrato>/);
+    assert.equal(hilo.querySelector('contrato'),null);
+    assert.equal(hilo.querySelector('[data-decir="Sí"]'),null);
+  }
   const titulo=$('#titular').textContent;
   if (ejemplo==='error') {
     assert.match(titulo,/No pudimos/);

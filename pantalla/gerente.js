@@ -341,6 +341,13 @@ function adverso(d) {
 }
 const DIBUJO = {financiamiento, aviso, macro, borradores, simulacion, animacion, crear_obra, adverso};   // el semáforo no se repite: está siempre a la vista
 function tarjeta(t, ultima, sola, en3d) {
+  if (t?.novedades?.length) {
+    const [principal, ...otras] = t.novedades;
+    const ficha = a => `<p><b>${esc(a.obra)} · ${esc(a.titulo)}</b></p><p>${junto(a.motivo)}</p><p><b>Propuesta</b> · ${junto(a.texto)}</p><small>Responsable · ${esc(a.escalado_a || a.para)}</small>`;
+    const adicionales = otras.length ? `<details><summary>Otras alertas nuevas (${otras.length})</summary>${otras.map(ficha).join('')}</details>` : '';
+    const propuesta = t.tipo === 'financiamiento' ? `<p><b>Propuesta</b> · ${junto(principal.texto)}</p>` : '';
+    return tarjeta({...t, novedades:null}, ultima, sola, en3d) + propuesta + adicionales;
+  }
   if (t?.correo) return envio(t.correo) + tarjeta({...t, correo: null}, ultima, sola, en3d);   // siempre a la vista, también cuando la tarjeta se pliega
   if (t?.animacion) return tarjeta({...t, animacion: null}, ultima, sola, en3d) + tarjeta({tipo: 'animacion', datos: t.animacion}, ultima, sola, en3d);   // debajo de la tarjeta de siempre
   if (!t || !DIBUJO[t.tipo]) return '';
