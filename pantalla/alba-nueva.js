@@ -333,3 +333,6 @@ function ciudad() {
   if (quieto.matches) { reloj = 9; pintar(9); addEventListener('resize', () => pintar(reloj)); }
   else dibujo.setAnimationLoop(ms => { if (document.hidden) return; paso = Math.min(.05, (ms - antes) / 1000); reloj += paso; antes = ms; pintar(reloj); });
 }
+
+// La barra: lo que la demo aún no tiene se abre en el mockup, servido en la misma máquina.
+for (const a of $$('#barra [data-mockup]')) a.href = `${location.protocol}//${location.hostname}:19004/mockup-ui/mockup/${a.dataset.mockup}`;
