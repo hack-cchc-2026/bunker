@@ -1,6 +1,6 @@
 // La aplicación: un solo menú y el contenido al lado. La portada (Alba) nunca se descarga, así que la conversación sigue donde estaba;
 // las demás secciones se abren en un marco, una vez, y quedan listas. Dentro de un marco no se dibuja otro menú.
-// Las secciones que empiezan con # todavía no existen en la demo: muestran el mockup, servido en la misma máquina.
+// Las secciones que empiezan con # todavía no existen en la demo: muestran el mockup, que va en pantalla/mockup.
 const SECCIONES = [
   ['alba-nueva.html', 'Inicio', 'M3 11l9-8 9 8M5 9.5V21h14V9.5M10 21v-6h4v6'],
   ['#/obras', 'Obras', 'M4 21V8l8-5 8 5v13M2 21h20M9 21v-5h6v5M8 10h.01M12 10h.01M16 10h.01M8 13h.01M16 13h.01'],
@@ -13,7 +13,7 @@ const SECCIONES = [
   ['ajustes.html', 'Ajustes', 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5zM9 14.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5z'],
 ];
 const cuerpo = document.body, pagina = a => new URL(a, location.href).pathname.split('/').pop(), aqui = pagina(location.href) || 'alba-nueva.html', PORTADA = 'alba-nueva.html';
-const dentro = self !== top, MAQUETA = `${location.protocol}//${location.hostname}:19004/mockup-ui/mockup/`;
+const dentro = self !== top, MAQUETA = new URL('mockup/index.html', location.href).href;
 const PROPIAS = ['obra3d.html', 'agentes.html', 'ajustes.html'];
 const simple = e => !(e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey);
 

@@ -365,3 +365,5 @@ addEventListener('hashchange', () => {
 });
 { const s = location.hash.slice(2).split('/')[0]; if (s) abierto.add(s); }
 pintar();
+
+if (self !== top) document.documentElement.classList.add('en-marco');   // dentro de la aplicación manda el menú de afuera
