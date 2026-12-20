@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="es-CL"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><title>Obras que el Estado adjudicó · Bunker</title>
+<meta name="description" content="Catálogo público de obras que el Estado adjudicó en Mercado Público: busca por región, mandante, empresa o código y descarga los datos.">
+<style>
+@font-face{font-family:B;src:url(/barlow-400.woff2);font-weight:400;font-display:swap}
+@font-face{font-family:B;src:url(/barlow-600.woff2);font-weight:600;font-display:swap}
+@font-face{font-family:BC;src:url(/barlow-condensed-700.woff2);font-weight:700;font-display:swap}
+:root{--marfil:#FAF6EC;--papel:#FFFDF8;--tinta:#14264A;--tinta2:#2A3B5C;--suave:#4A5568;--linea:#E3DCCB;--verde:#17706E;--verde2:#0F5856;--verdeclaro:#E3F0EE;--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--marfil);color:var(--tinta);font:400 18px/1.55 B,Arial,sans-serif}
+a{color:var(--verde)}
+a:hover{color:var(--verde2)}
+:is(a,button,input,select):focus-visible{outline:3px solid var(--verde);outline-offset:3px}
+.ancho{max-width:1180px;margin:0 auto;padding:0 24px}
+h1,h2,h3{margin:0;font-family:var(--serif);font-weight:700;text-wrap:balance;color:var(--tinta)}
+ul{list-style:none;margin:0;padding:0}
+[hidden]{display:none!important}
+.vh{position:absolute;left:-9999px}
+/* encabezado compacto */
+#arriba{position:sticky;top:0;z-index:5;background:#FAF6ECF2;border-bottom:1px solid var(--linea);backdrop-filter:blur(6px)}
+header{display:flex;align-items:center;gap:16px;max-width:1180px;margin:0 auto;padding:6px 24px}
+header>b{font:700 24px/1 var(--serif);letter-spacing:.01em}header>b a{color:var(--tinta);text-decoration:none}
+nav{display:flex;gap:4px;margin-left:12px;margin-right:auto}
+nav a{display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:22px;color:var(--tinta2);text-decoration:none;white-space:nowrap;font-size:17px}
+nav a:hover,nav a[aria-current]{background:var(--verdeclaro);color:var(--verde2)}
+.b{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border:1px solid var(--tinta);border-radius:24px;color:var(--tinta);text-decoration:none;font:600 17px/1 B,Arial,sans-serif}
+.b:hover{background:var(--tinta);color:#fff}
+/* botones */
+button{font:600 18px/1 B,Arial,sans-serif;cursor:pointer}
+.btn,.bt{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 24px;border:1px solid var(--verde);border-radius:26px;background:var(--verde);color:#fff;text-decoration:none;font:600 18px/1.15 B,Arial,sans-serif;text-align:center}
+.btn:hover,.bt:hover{background:var(--verde2);border-color:var(--verde2);color:#fff}
+.btn.sec,.bt2{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 22px;border:1px solid var(--tinta);border-radius:26px;background:transparent;color:var(--tinta);text-decoration:none;font:600 18px/1.15 B,Arial,sans-serif;text-align:center}
+.btn.sec:hover,.bt2:hover{background:var(--tinta);color:#fff}
+/* hero */
+#hero{border-bottom:1px solid var(--linea)}
+#hero .ancho{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center;padding-block:clamp(24px,4vw,48px)}
+.kicker{display:inline-block;margin:0 0 12px;padding:3px 12px;border:1px solid var(--verde);border-radius:14px;color:var(--verde2);font-size:14px;font-weight:600;letter-spacing:.05em}
+h1{font-size:clamp(34px,4.6vw,58px);line-height:1.04}
+.lead{margin:14px 0 0;max-width:54ch;font-size:19px;color:var(--tinta2)}
+.fuente{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:14px;font-size:15px;color:var(--suave)}
+.fuente b{color:var(--tinta);font-weight:600}
+.caso{margin-top:22px;padding-top:18px;border-top:1px solid var(--linea)}
+.caso h2{font-size:clamp(24px,2.6vw,32px);line-height:1.1}
+.caso p{margin:8px 0 0;font-size:16px;color:var(--tinta2)}
+.dims{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:14px 0 0}
+.dims div{padding:10px 12px;border:1px solid var(--linea);border-radius:12px;background:var(--papel)}
+.dims dt{font-size:13px;color:var(--suave);letter-spacing:.02em}
+.dims dd{margin:2px 0 0;font:700 26px/1.1 var(--serif);color:var(--tinta)}
+.nota{font-size:14px!important;color:var(--suave)!important}
+.acciones{display:flex;flex-wrap:wrap;gap:10px 12px;margin-top:16px}
+.enl{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:14px;font-size:16px}
+figure{margin:0}
+.heroimg img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:18px;border:1px solid var(--linea);background:var(--linea)}
+.colfoto{display:grid;gap:16px;min-width:0}
+.ficha{display:grid;grid-template-columns:minmax(0,140px) minmax(0,1fr);gap:14px;padding:12px;border:1px solid var(--verde);border-radius:16px;background:linear-gradient(135deg,#fff,var(--verdeclaro))}
+.ficha>img{width:100%;height:100%;min-height:150px;object-fit:cover;border-radius:12px}
+.ficha h2{font-size:21px;line-height:1.15;margin:2px 0 0}
+.ficha p{margin:6px 0 0;font-size:14.5px;line-height:1.4;color:var(--tinta2)}
+.ficha .cred{font-size:12.5px;color:var(--suave)}
+.ficha .acciones{margin-top:10px;gap:8px}
+.ficha .btn{min-height:42px;padding:0 14px;font-size:15px}
+.enl a.dest{padding:6px 14px;border:1px solid var(--verde);border-radius:18px;background:var(--verdeclaro);color:var(--verde2);font-weight:700}
+@media(max-width:520px){.ficha{grid-template-columns:1fr}.ficha>img{height:180px}.ficha .acciones .btn{width:100%}}
+.heroimg figcaption{margin-top:8px;font-size:13px;line-height:1.4;color:var(--suave)}
+/* formulario */
+.pregunta{background:var(--papel);border-bottom:1px solid var(--linea)}
+.pregunta .ancho{padding-block:26px}
+.pregunta h2{font-size:clamp(26px,3vw,36px)}
+.pregunta>.ancho>p{margin:6px 0 14px;color:var(--suave);font-size:17px}
+.cod-f{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,220px) auto auto;gap:12px;align-items:end}
+label{display:block;margin:0 0 4px;font-size:15px;font-weight:600;color:var(--suave)}
+input,select{width:100%;min-height:48px;padding:10px 14px;border:1px solid #8A8F9A;border-radius:10px;background:#fff;color:var(--tinta);font:400 18px/1.2 B,Arial,sans-serif}
+.chip{display:inline-flex;align-items:center;gap:6px;margin:10px 8px 0 0;padding:4px 6px 4px 12px;border:1px solid var(--verde);border-radius:16px;background:var(--verdeclaro);color:var(--verde2);font-size:15px}
+.chip button{min-height:32px;padding:0 10px;border:1px solid var(--verde);border-radius:16px;font-size:14px;background:#fff;color:var(--verde2)}
+.ej{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
+.ej button,.m3{min-height:44px;padding:0 16px;border:1px solid var(--verde);border-radius:24px;background:#fff;color:var(--verde2);font-size:15px;font-weight:600}
+.ej button:hover,.m3:hover{background:var(--verdeclaro)}
+.m3:disabled{opacity:.6;cursor:default}
+#resp{margin-top:18px}
+#resp .txt{font-size:20px;margin:0 0 12px}
+#resp .met{font-size:14px;color:var(--suave);margin:10px 0 0}
+#resp ul,#docs,#pcuerpo ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+#resp li,#docs li,#pcuerpo li{padding:14px 16px;border:1px solid var(--linea);border-radius:12px;background:var(--marfil);font-size:15px;color:var(--suave)}
+#resp li b,#docs li b,#pcuerpo li b{display:block;font:600 17px/1.25 B,Arial,sans-serif;color:var(--tinta)}
+#resp li span,#docs li span,#pcuerpo li span{display:block}
+#resp .alertas{display:block;margin:0 0 12px;padding:12px 16px;border:1px solid #D9A441;border-left-width:6px;border-radius:10px;background:#FFF7E3;font-size:16px;color:#5B4310}
+#resp .alertas li{padding:2px 0;border:0;background:none;font-size:16px;color:#5B4310}
+#resp .agentes{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+#resp .agentes span{padding:2px 10px;border-radius:12px;background:var(--verdeclaro);color:var(--verde2);font-size:14px;font-weight:600}
+.cita{margin-top:6px;padding:8px 10px;border-left:3px solid var(--verde);background:#fff;font-size:14px;color:var(--suave)}
+.pg{display:inline-block!important;margin-left:6px;padding:0 8px;border-radius:10px;background:var(--verdeclaro);color:var(--verde2);font-size:13px;font-weight:600}
+.mcp{margin-top:14px;font-size:16px;color:var(--suave)}
+/* panel de planos */
+#planos{margin-top:22px;padding:20px;border:1px solid var(--verde);border-radius:16px;background:#fff}
+#planos h3{font-size:24px;line-height:1.15}
+#planos .qq{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#pcuerpo h4{margin:14px 0 8px;font:700 18px/1.2 B,Arial,sans-serif;color:var(--tinta)}
+#pcuerpo p{margin:6px 0}
+#pcuerpo .aviso{padding:10px 14px;border-left:4px solid #D9A441;background:#FFF7E3;color:#5B4310;font-size:16px}
+.alcance{margin:14px 0 0;font-size:14px;color:var(--suave)}
+/* cobertura */
+.cober{border-bottom:1px solid var(--linea)}
+.cober .ancho{padding-block:26px}
+.cober h2{font-size:clamp(24px,2.8vw,34px)}
+.cober>.ancho>p{margin:6px 0 14px;color:var(--suave);font-size:17px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:0 0 16px}
+.stats>div{padding:14px 16px;border:1px solid var(--linea);border-radius:12px;background:var(--papel)}
+.stats b{display:block;font:700 32px/1 var(--serif);color:var(--tinta)}
+.stats span{font-size:14px;color:var(--suave)}
+.barra{height:10px;border-radius:5px;background:var(--linea);overflow:hidden;margin:0 0 6px}
+.barra>i{display:block;height:100%;background:var(--verde)}
+/* filtros */
+.panel{position:sticky;top:57px;z-index:3;background:#FAF6ECF5;border-bottom:1px solid var(--linea)}
+.filtros{display:grid;grid-template-columns:2fr 1.1fr 1.1fr;gap:14px;padding-block:14px 6px}
+.resumen{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 24px;padding-block:6px 12px}
+.resumen b{font:700 30px/1 var(--serif)}
+.resumen span{color:var(--suave)}
+#total{font:700 28px/1 var(--serif);color:var(--verde)}
+/* catálogo de tarjetas */
+#lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px;padding-block:26px 12px}
+#lista li{display:flex;flex-direction:column;overflow:hidden;background:var(--papel);border:1px solid var(--linea);border-top:4px solid var(--verde);border-radius:14px}
+#lista li.foto{border-top-width:1px}
+#lista figure.reg img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;background:var(--linea)}
+#lista figure.reg figcaption{padding:8px 16px 0;font-size:12.5px;line-height:1.4;color:var(--suave)}
+#lista figure.reg figcaption b{display:block;font-size:13.5px;color:var(--tinta)}
+#lista .cuerpo{display:flex;flex:1;flex-direction:column;gap:6px;padding:16px 18px 18px}
+#lista h2{font-size:22px;line-height:1.15}
+#lista p{margin:0;color:var(--suave);font-size:16px}
+#lista .monto{font:700 28px/1.1 var(--serif);color:var(--tinta)}
+#lista .cod{font-size:14px;letter-spacing:.04em;color:#6B7280}
+#lista .acc{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:auto;padding-top:10px}
+#lista .acc a{margin:0;padding:0;font-weight:600}
+.mas{display:flex;justify-content:center;padding-block:16px 56px}
+#vacio{padding-block:48px;color:var(--suave)}
+footer{padding-block:28px 48px;font-size:16px;color:var(--suave);border-top:1px solid var(--linea)}
+/* modal del visor 3D (lo crea obras-modelos.js) */
+#modal{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:#14264Acc;padding:16px}
+#modal>div{position:relative;width:min(760px,100%);max-height:92vh;overflow:auto;padding:20px;border-radius:16px;background:#fff}
+#modal .cerrar{position:absolute;top:10px;right:10px;min-height:44px;padding:0 18px;border:1px solid var(--verde);border-radius:24px;background:var(--verde);color:#fff}
+@media(max-width:960px){#hero .ancho{grid-template-columns:1fr}.colfoto{order:-1}.cod-f{grid-template-columns:1fr 1fr}.cod-f .campo:first-child{grid-column:1/-1}}
+@media(max-width:860px){header{flex-wrap:wrap;gap:4px 12px;padding:8px 16px}nav{order:3;width:100%;margin:0;overflow-x:auto}.panel{position:static}.filtros{grid-template-columns:1fr 1fr}.filtros>div:first-child{grid-column:1/-1}}
+@media(max-width:520px){body{font-size:17px}.ancho{padding:0 16px}.cod-f{grid-template-columns:1fr}.cod-f .bt,.cod-f .bt2,.acciones .btn{width:100%}.filtros{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}#docs,#resp ul,#pcuerpo ul{grid-template-columns:1fr}#lista{grid-template-columns:1fr}#modal>div{padding:14px}.lead{font-size:18px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+</style><style id="cabecera">
+@font-face{font-family:BC;src:url(/barlow-condensed-700.woff2);font-weight:700;font-display:swap}
+#arriba{background:#0E1420f2;border-bottom:1px solid #243042;backdrop-filter:blur(6px)}
+#arriba header{display:flex;align-items:center;gap:12px;max-width:1180px;margin:0 auto;padding:10px 24px;flex-wrap:nowrap}
+#arriba header>b{font:700 36px/1 BC,Arial,sans-serif;letter-spacing:0}#arriba header>b a{color:#F4F2EE;text-decoration:none}
+#arriba #menu{display:flex;gap:2px;margin:0 auto 0 8px;min-width:0;width:auto;overflow:visible}
+#arriba #menu a{display:flex;align-items:center;min-height:46px;padding:0 14px;border-radius:23px;color:#C9CED8;text-decoration:none;white-space:nowrap;font-size:17px;background:none}
+#arriba #menu a:hover{background:#243042;color:#fff}
+#arriba #menu a[aria-current]{background:#F4F2EE;color:#141821;font-weight:600}
+#arriba .b.linea{min-height:44px;padding:0 22px;border:1px solid #4B5262;border-radius:26px;background:none;color:#F4F2EE;font:600 17px/1 B,Arial,sans-serif}
+#arriba .b.linea:hover{background:#243042;border-color:#C9CED8;color:#fff}
+#arriba a:focus-visible{outline:2px solid #F0A774;outline-offset:2px}
+@media(max-width:1000px){#arriba header{flex-wrap:wrap;gap:4px 10px;padding:8px 16px 6px}#arriba header>b{font-size:30px}#arriba .b.linea{margin-left:auto;min-height:40px;padding:0 16px;font-size:15px}
+ #arriba #menu{order:3;width:100%;margin:0;overflow-x:auto;scrollbar-width:none}#arriba #menu a{min-height:40px;padding:0 12px;font-size:15px}}
+</style>
+<style>@media(max-width:460px){#arriba #menu{display:grid;grid-template-columns:1fr 1fr;gap:0;overflow:visible}#arriba #menu a[href="/"],#arriba #menu a[href="/#casos"]{display:none}#arriba #menu a{display:flex;align-items:center;justify-content:center;text-align:center;padding:0 4px;min-width:0}}</style>
+</head><body>
+<div id="arriba"><header><b><a href="/">Bunker</a></b><nav id="menu" aria-label="Secciones"><a href="/">Inicio</a><a href="/#casos">Casos</a><a href="/obras-estado" aria-current="page">Obras del Estado</a><a href="/atlas-3d">Mapa de Obras</a></nav><a class="b linea" href="https://bunker.techforce.cl/entrar">Ingresar</a></header></div>
+<section id="hero" aria-labelledby="t-h1"><div class="ancho">
+<div class="texto">
+<span class="kicker">CATÁLOGO PÚBLICO · MERCADO PÚBLICO</span><a class="b" href="/atlas-3d" style="margin:6px 0 10px">Abrir el Mapa de Obras · 52 obras</a>
+<h1 id="t-h1">Obras que el Estado adjudicó</h1>
+<p class="lead">Datos reales y abiertos de obras adjudicadas: puedes buscarlas, filtrarlas y descargarlas sin ingresar.</p>
+<div class="fuente"><span><b>Fuente:</b> <span id="fuente">Mercado Público, datos abiertos de ChileCompra</span></span><span><b>Período:</b> <span id="periodo">cargando…</span></span><a id="descarga" href="/obras-estado.json" download="obras-estado.json">Descargar JSON</a></div>
+<div class="caso">
+<h2 id="t-cau">Caso histórico: Puente Cau Cau</h2>
+<p>Puente levadizo de Valdivia, licitación 5048-16-B211. No forma parte de los totales ni de los filtros del catálogo.</p>
+<dl class="dims" aria-label="Dimensiones publicadas por el MOP"><div><dt>Longitud total</dt><dd>90 m</dd></div><div><dt>Brazos (2)</dt><dd>35 m c/u</dd></div><div><dt>Contrapesos (2)</dt><dd>10 m c/u</dd></div></dl>
+<p class="nota" id="medidas">Dimensiones según nota de prensa del MOP; no vienen de los planos originales, que no están disponibles aquí, y pueden diferir de lo construido. Fuente de la licitación: <a href="https://dv-doc-trans.mop.gob.cl/auditoria/auditorias/INFORME_FINAL_40-12_DRV_XIV.pdf#page=4" target="_blank" rel="noopener">informe de auditoría del MOP, Dirección de Vialidad</a>.</p>
+<div class="acciones"><button class="btn" type="button" id="pcau">Preguntar por Cau Cau 5048-16-B211</button><a class="btn sec" href="/puente-cau-cau?obra=caucau">Ver Puente Cau Cau en 3D</a></div>
+<div class="enl"><a class="dest" href="/esquema.html">Cau Cau: Cotas y preguntas</a><a href="/planos/">Planos y geometría de la obra</a></div>
+</div>
+</div>
+<div class="colfoto"><figure class="heroimg"><img src="/fotos/cau.jpg" width="2576" height="1932" alt="Puente Cau Cau sobre el río Cau Cau, en Valdivia" decoding="async"><figcaption>Puente Cau Cau, Valdivia, 2019. Foto: <a href="https://commons.wikimedia.org/wiki/File:Puente_Cau_Cau.jpg" target="_blank" rel="noopener">Luccnoir</a>, licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>, vía Wikimedia Commons.</figcaption></figure><aside class="ficha" id="cchc" aria-labelledby="t-cchc"><img src="/fotos/cchc.jpg" width="500" height="750" alt="Torre de la Cámara Chilena de la Construcción en Apoquindo 6750, Las Condes" loading="lazy" decoding="async"><div class="fcuerpo"><span class="kicker">CASO DE REFERENCIA PRIVADO</span><h2 id="t-cchc">Torre CChC · Apoquindo 6750</h2><p>Edificio de oficinas de la Cámara Chilena de la Construcción, Las Condes. Código CCHC-6750. Es un caso aparte: no es una licitación de ChileCompra y no entra en los totales ni en los filtros del catálogo.</p><p class="cred">Foto: Carlos Figueroa Rojas, licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>, <a href="https://commons.wikimedia.org/wiki/File%3AEdificio_C%C3%A1mara_Chilena_de_la_Construcci%C3%B3n%2C_Las_Condes%2C_Santiago_20220417.jpg" target="_blank" rel="noopener">vía Wikimedia Commons</a>.</p><div class="acciones"><a class="btn" href="/Torre.html">Abrir y preguntar en 3D</a><a class="btn sec" href="/CChC.obj" download>Descargar CChC.obj</a><button class="btn sec" type="button" id="pcchc">Preguntar por CCHC-6750</button></div></div></aside></div>
+</div></section>
+<section class="pregunta" id="preguntar" aria-labelledby="t-preg"><div class="ancho">
+<h2 id="t-preg">Pregunta sobre las obras</h2>
+<p>Escribe en lenguaje natural, por ejemplo cuánto se adjudicó en una región. Cada respuesta cita las obras de las que sale.</p>
+<form id="fpreg" class="cod-f"><div class="campo"><label for="q">Tu pregunta</label><input id="q" type="search" maxlength="240" autocomplete="off" placeholder="Ej.: ¿Qué obras de alcantarillado se adjudicaron en Valparaíso?"></div><div class="campo"><label for="codigo">Código de obra (opcional)</label><input id="codigo" type="text" maxlength="40" autocomplete="off" placeholder="Ej.: 845-19-LR26"></div><button class="bt" type="submit">Preguntar</button><button class="bt2" type="button" id="bdoc">Buscar en documentos</button></form>
+<div id="chipcod"></div>
+<div class="ej" id="ej" aria-label="Ejemplos de preguntas"></div>
+<div id="resp" aria-live="polite"></div>
+<section id="planos" aria-labelledby="t-planos" hidden>
+<h3 id="t-planos">Planos y medidas documentadas</h3>
+<div class="qq"><button class="m3" type="button" id="qplanos">¿Hay planos originales?</button><button class="m3" type="button" id="qmedidas">¿Qué medidas están documentadas?</button></div>
+<div id="pcuerpo" aria-live="polite"></div>
+<p class="alcance">Alcance: solo se muestran planos y medidas que figuran en documentos oficiales ya indexados, con su fuente y página. Si una obra no tiene planos publicados, no se inventan ni se reconstruyen.</p>
+</section>
+<p class="mcp">¿Usas Claude? <a href="/obras-mcp.zip" download>Descarga el conector MCP</a> (sin clave) y pregúntale directo sobre estas obras; el zip incluye una guía de instalación.</p>
+</div></section>
+<section class="cober" aria-labelledby="t-cob"><div class="ancho">
+<h2 id="t-cob">Cobertura documental</h2>
+<p>Qué documentos oficiales están indexados para responder preguntas con cita de página. Lo que no esté aquí no se puede citar.</p>
+<div class="stats" id="stats" aria-live="polite"><div><b>…</b><span>cargando</span></div></div>
+<div class="barra" role="img" aria-label="Cobertura de obras con documentos" id="barra"><i style="width:0"></i></div>
+<p id="cobtxt" class="met" style="margin:0;font-size:15px;color:var(--suave)"></p>
+<h3 style="margin:20px 0 0;font-size:22px">Documentos indexados</h3>
+<p id="docvacio" hidden style="color:var(--suave)"></p>
+<ul id="docs"></ul>
+<div class="mas" style="padding-block:12px 0"><button class="bt2" id="masdocs" type="button" hidden>Ver más documentos</button></div>
+</div></section>
+<div class="panel"><div class="ancho">
+<div class="filtros">
+<div><label for="buscar">Buscar por obra, mandante, empresa, región o código</label><input id="buscar" type="search" autocomplete="off" placeholder="Ej.: alcantarillado, Valparaíso, 845-19-LR26"></div>
+<div><label for="region">Región</label><select id="region"><option value="">Todas las regiones</option></select></div>
+<div><label for="orden">Ordenar por</label><select id="orden"><option value="fecha-desc">Fecha: más reciente</option><option value="fecha-asc">Fecha: más antigua</option><option value="monto-desc">Monto: mayor</option><option value="monto-asc">Monto: menor</option></select></div>
+</div>
+<div class="resumen" aria-live="polite"><b id="cuenta">…</b><span id="etiqueta"></span><span>Monto total: <span id="total">…</span></span></div>
+</div></div>
+<main class="ancho">
+<p id="vacio" hidden></p>
+<ul id="lista"></ul>
+<div class="mas"><button class="bt" id="mas" type="button" hidden>Ver más obras</button></div>
+</main>
+<footer><div class="ancho">Datos de Mercado Público (ChileCompra), publicados como datos abiertos. Bunker los presenta sin cambiar montos ni fechas, y anonimiza a las personas naturales; el detalle oficial de cada obra está en Mercado Público. Las respuestas de las preguntas se arman con plantillas a partir de estos mismos datos (búsqueda TF-IDF), no con un modelo que invente texto. Las fotos regionales son referenciales y llevan su crédito y licencia. <a href="/">Volver al inicio</a> · <a href="https://bunker.techforce.cl/privacidad">Política de privacidad</a></div></footer>
+
+<script id="logica">
+"use strict";
+const TANDA = 60;
+const llano = t => String(t).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+const clp = n => '$' + Math.round(n).toLocaleString('es-CL');
+const fechaLarga = f => new Date(f + 'T12:00').toLocaleDateString('es-CL', {day: 'numeric', month: 'long', year: 'numeric'});
+const enlaceMP = codigo => 'https://www.mercadopublico.cl/Procurement/Modules/RFB/DetailsAcquisition.aspx?idlicitacion=' + encodeURIComponent(codigo);
+const aObra = ([codigo, titulo, mandante, region, monto, fecha, plazo, empresa]) =>
+  ({codigo, titulo, mandante, region, monto, fecha, plazo, empresa, texto: llano(`${codigo} ${titulo} ${mandante} ${empresa} ${region}`)});
+function filtrar(obras, {texto = '', region = '', orden = 'fecha-desc'} = {}) {
+  const palabras = llano(texto).split(/\s+/).filter(Boolean);
+  const v = obras.filter(o => (!region || o.region === region) && palabras.every(p => o.texto.includes(p)));
+  const [campo, dir] = orden.split('-'), s = dir === 'asc' ? 1 : -1;
+  v.sort((a, b) => s * (campo === 'monto' ? a.monto - b.monto : a.fecha.localeCompare(b.fecha)) || a.codigo.localeCompare(b.codigo));
+  return v;
+}
+const totalMonto = v => v.reduce((s, o) => s + o.monto, 0);
+const porRegion = obras => { const m = new Map(); for (const o of obras) m.set(o.region, (m.get(o.region) || 0) + 1); return [...m].sort((a, b) => a[0].localeCompare(b[0], 'es')); };
+const OFICIAL = /^https:\/\/([a-z0-9-]+\.)*(mercadopublico\.cl|mop\.gob\.cl|novum\.cl|repositorio\.usm\.cl)(\/[^\s\\]*)?$/i;
+const urlOficial = u => typeof u === 'string' && OFICIAL.test(u) ? u : null;
+const codigoValido = c => typeof c === 'string' && /^[0-9A-Za-z][0-9A-Za-z._-]{0,39}$/.test(c.trim()) ? c.trim() : '';
+const apiUrl = (ruta, q, codigo) => { let u = '/api/v1/obras/' + ruta + '?q=' + encodeURIComponent(String(q).trim().slice(0, 240)); const c = codigoValido(codigo); if (c) u += '&codigo=' + encodeURIComponent(c); return u; };
+const consultaUrl = (q, codigo) => apiUrl('consulta', q, codigo);
+const buscarUrl = (q, codigo) => apiUrl('buscar', q, codigo);
+const ESTADO_URL = '/api/v1/obras/estado', DOCUMENTOS_URL = '/api/v1/obras/documentos';
+const entero = v => Number.isInteger(v) && v >= 0 ? v : 0;
+const pagina = v => Number.isInteger(v) && v > 0 ? v : null;
+const lista = a => (Array.isArray(a) ? a : []).filter(x => typeof x === 'string' && x.trim()).map(x => x.trim().slice(0, 300));
+const enlaceFuente = (fuente, pag) => { const u = urlOficial(fuente); if (!u) return null; return pag && !u.includes('#') && /\.pdf($|\?)/i.test(u) ? u + '#page=' + pag : u; };
+const texto = v => typeof v === 'string' ? v : '';
+function normalizarRespuesta(d) {
+  if (!d || typeof d.respuesta !== 'string') return null;
+  const fuentes = (Array.isArray(d.fuentes) ? d.fuentes : []).filter(f => f && typeof f === 'object').map(f => ({
+    codigo: texto(f.codigo), titulo: texto(f.titulo), url: urlOficial(f.url), monto: Number.isFinite(f.monto) ? f.monto : null,
+    region: texto(f.region), fecha: /^\d{4}-\d{2}-\d{2}$/.test(f.fecha) ? f.fecha : '', plazo: texto(f.plazo), empresa: texto(f.empresa), mandante: texto(f.mandante),
+    pagina: pagina(f.pagina), texto: texto(f.texto).slice(0, 600)}));
+  return {respuesta: d.respuesta, fuentes, metodo: texto(d.metodo), agentes: lista(d.agentes), alertas: lista(d.alertas)};
+}
+function normalizarEstado(d) {
+  if (!d || typeof d !== 'object' || Array.isArray(d)) return null;
+  return {metodo: texto(d.metodo), dimensiones: entero(d.dimensiones), fichas: entero(d.fichas), documentos: entero(d.documentos), fragmentos: entero(d.fragmentos)};
+}
+function normalizarBusqueda(d) {
+  if (!d || !Array.isArray(d.resultados)) return null;
+  return d.resultados.filter(r => r && typeof r === 'object').map(r => ({codigo: texto(r.codigo), titulo: texto(r.titulo), fuente: texto(r.fuente), pagina: pagina(r.pagina),
+    texto: texto(r.texto).slice(0, 600), puntaje: Number.isFinite(r.puntaje) ? r.puntaje : null, tipo: texto(r.tipo)}));
+}
+function normalizarDocumentos(d) {
+  if (!d || !Array.isArray(d.documentos)) return null;
+  return d.documentos.filter(x => x && typeof x === 'object').map(x => ({codigo: texto(x.codigo), titulo: texto(x.titulo), fuente: texto(x.fuente), paginas: entero(x.paginas), fragmentos: entero(x.fragmentos)}));
+}
+function cobertura(obras, docs) {
+  const con = new Set(docs.map(d => d.codigo).filter(Boolean)), total = obras.length;
+  const n = obras.filter(o => con.has(o.codigo)).length;
+  return {conDocs: n, total, pct: total ? Math.round(1000 * n / total) / 10 : 0};
+}
+const docsDe = (docs, codigo) => docs.filter(d => d.codigo === codigo);
+const CAU_CODIGO = '5048-16-B211', CAU_CONSULTA = '¿Cuánto mide el puente Cau Cau?';
+const CCHC_CODIGO = 'CCHC-6750', CCHC_CONSULTA = '¿Cuánto mide la Torre CChC de Apoquindo 6750?';
+const CCHC_EJEMPLOS = ['¿Cuántos pisos tiene la Torre CChC de Apoquindo 6750?', '¿Qué medidas están documentadas de la Torre CChC?', '¿Hay planos de la Torre CChC?'];
+const MAPA_URL = '/fotos/mapa.json';
+const planosUrl = codigo => { const c = codigoValido(codigo); return c ? '/api/v1/obras/planos?codigo=' + encodeURIComponent(c) : null; };
+const CREDITO = /^https:\/\/(commons\.wikimedia\.org|upload\.wikimedia\.org|[a-z]{2,3}\.wikipedia\.org|creativecommons\.org|www\.flickr\.com)(\/[^\s\\]*)?$/i;
+const urlCredito = u => typeof u === 'string' && CREDITO.test(u) ? u : null;
+const FOTO = /^\/fotos\/[A-Za-z0-9._-]+\.(jpe?g|png|webp|avif)$/i;
+const fotoSrc = s => typeof s === 'string' && FOTO.test(s) && !s.includes('..') ? s : null;
+const visorSeguro = u => typeof u === 'string' && (/^\/[^\/\\\s][^\s\\]*$/.test(u) || urlOficial(u)) ? u : null;
+function normalizarMapa(d) {
+  const m = new Map(); if (!d || typeof d !== 'object' || Array.isArray(d)) return m;
+  for (const [region, f] of Object.entries(d)) {
+    if (!f || typeof f !== 'object') continue;
+    const src = fotoSrc(f.src); if (!src) continue;
+    m.set(region, {src, titulo: texto(f.titulo).trim().slice(0, 160), autor: texto(f.autor).trim().slice(0, 160), url: urlCredito(f.url), licencia: texto(f.licencia).trim().slice(0, 80), licenciaUrl: urlCredito(f.licenciaUrl)});
+  }
+  return m;
+}
+const cadena = v => typeof v === 'string' ? v.trim().slice(0, 400) : (typeof v === 'number' && Number.isFinite(v) ? String(v) : '');
+function normalizarPlanos(d) {
+  if (!d || typeof d !== 'object' || Array.isArray(d)) return null;
+  const arr = a => Array.isArray(a) ? a : [];
+  const planos = arr(d.planos).map(x => typeof x === 'string' ? {titulo: x.trim().slice(0, 300), fuente: ''} : (x && typeof x === 'object' ? {titulo: cadena(x.titulo || x.nombre), fuente: cadena(x.fuente || x.url)} : null)).filter(x => x && (x.titulo || x.fuente));
+  const medidas = arr(d.medidas).filter(x => x && typeof x === 'object').map(x => ({dato: cadena(x.dato), valor: cadena(x.valor), fuente: cadena(x.fuente), pagina: pagina(x.pagina)})).filter(x => x.dato || x.valor);
+  const documentos = arr(d.documentos).filter(x => x && typeof x === 'object').map(x => ({titulo: cadena(x.titulo), fuente: cadena(x.fuente)})).filter(x => x.titulo || x.fuente);
+  return {codigo: cadena(d.codigo), planos, medidas, documentos, aviso: typeof d.aviso === 'string' ? cadena(d.aviso) : '', visor: visorSeguro(d.visor)};
+}
+if (typeof module !== 'undefined') module.exports = {codigoValido, apiUrl, buscarUrl, ESTADO_URL, DOCUMENTOS_URL, enlaceFuente, normalizarEstado, normalizarBusqueda, normalizarDocumentos, cobertura, docsDe, urlOficial, consultaUrl, CAU_CODIGO, CAU_CONSULTA, CCHC_CODIGO, CCHC_CONSULTA, CCHC_EJEMPLOS, MAPA_URL, planosUrl, urlCredito, fotoSrc, visorSeguro, normalizarMapa, normalizarPlanos, normalizarRespuesta, llano, clp, enlaceMP, aObra, filtrar, totalMonto, porRegion, TANDA};
+</script>
+<script id="pagina">
+if (typeof document !== 'undefined') (async () => {
+  const $ = id => document.getElementById(id);
+  const nodo = (tipo, texto, clase) => Object.assign(document.createElement(tipo), {textContent: texto, className: clase || ''});
+  const enlace = (texto, href) => Object.assign(nodo('a', texto), {href, target: '_blank', rel: 'noopener'});
+  let obras = [], vista = [], hasta = TANDA, modelos = null, mapa = new Map();
+  import('/obras-modelos.js').then(m => { modelos = m; if (obras.length) dibujar(); }).catch(() => {});
+  const EJEMPLOS = ['¿Qué obras de alcantarillado se adjudicaron en Valparaíso?', '¿Cuál es la obra más cara adjudicada?', '¿Cuántas obras hay en Valparaíso?', '¿Cuál fue el monto del contrato original del puente Cau Cau?'];
+  let docs = [], docsHasta = 24, planosSeq = 0;
+  const codigoActual = () => codigoValido($('codigo').value);
+  function chip() {
+    const c = codigoActual(), z = $('chipcod'); z.replaceChildren(); if (!c) return;
+    const s = nodo('span', 'Consultando solo la obra ' + c, 'chip'), x = nodo('button', 'Quitar'); x.type = 'button';
+    x.onclick = () => { $('codigo').value = ''; chip(); dibujarDocs(); }; s.append(x); z.append(s);
+  }
+  function fuenteLi(f) {
+    const li = document.createElement('li');
+    li.append(nodo('b', f.titulo || f.codigo), nodo('span', [f.codigo, f.mandante, f.region].filter(Boolean).join(' · ')));
+    if (f.pagina) li.lastChild.append(nodo('span', 'p. ' + f.pagina, 'pg'));
+    if (f.monto !== null) li.append(nodo('span', clp(f.monto)));
+    if (f.empresa) li.append(nodo('span', 'Adjudicada a ' + (f.empresa === 'Persona natural' ? 'una persona natural' : f.empresa) + (f.fecha ? ' el ' + fechaLarga(f.fecha) : '')));
+    if (f.plazo) li.append(nodo('span', 'Plazo publicado: ' + f.plazo));
+    if (f.texto) li.append(nodo('span', '«' + f.texto + '»', 'cita'));
+    const u = enlaceFuente(f.url, f.pagina); if (u) li.append(enlace('Ver fuente oficial' + (f.pagina ? ', página ' + f.pagina : ''), u));
+    return li;
+  }
+  async function pedir(url) { const x = await fetch(url, {headers: {accept: 'application/json'}}); if (!x.ok) throw new Error(x.status); return x.json(); }
+  /* panel de planos y medidas */
+  function fuenteEnlace(fuente, pag, texto) {
+    const u = enlaceFuente(fuente, pag);
+    return u ? enlace(texto, u) : (fuente ? nodo('span', 'Fuente: ' + fuente) : null);
+  }
+  function listaPlanos(titulo, items, vacio, fila) {
+    const bloque = document.createDocumentFragment(); bloque.append(nodo('h4', titulo));
+    if (!items.length) { bloque.append(nodo('p', vacio)); return bloque; }
+    const ul = document.createElement('ul'); for (const x of items) ul.append(fila(x)); bloque.append(ul); return bloque;
+  }
+  async function mostrarPlanos(codigo) {
+    const panel = $('planos'), cuerpo = $('pcuerpo'), c = codigoValido(codigo), n = ++planosSeq;
+    panel.hidden = false;
+    $('t-planos').textContent = c ? 'Planos y medidas documentadas · obra ' + c : 'Planos y medidas documentadas';
+    if (!c) { cuerpo.replaceChildren(nodo('p', 'Elige una obra con «Preguntar sobre esta obra» o escribe su código para ver sus planos y medidas documentadas.')); return; }
+    cuerpo.replaceChildren(nodo('p', 'Buscando planos y medidas…', 'met'));
+    try {
+      const d = normalizarPlanos(await pedir(planosUrl(c))); if (!d) throw new Error('forma');
+      if (n !== planosSeq) return;
+      const partes = [];
+      if (d.aviso) partes.push(nodo('p', d.aviso, 'aviso'));
+      partes.push(listaPlanos('Planos originales', d.planos, 'No hay planos originales disponibles para esta obra.', p => {
+        const li = document.createElement('li'); li.append(nodo('b', p.titulo || 'Plano'));
+        const e = fuenteEnlace(p.fuente, null, 'Abrir plano'); if (e) li.append(e); return li; }));
+      partes.push(listaPlanos('Medidas documentadas', d.medidas, 'No hay medidas documentadas en los documentos indexados.', m => {
+        const li = document.createElement('li'); li.append(nodo('b', m.dato), nodo('span', m.valor));
+        if (m.pagina) li.append(nodo('span', 'p. ' + m.pagina, 'pg'));
+        const e = fuenteEnlace(m.fuente, m.pagina, 'Ver fuente' + (m.pagina ? ', página ' + m.pagina : '')); if (e) li.append(e); return li; }));
+      if (d.documentos.length) partes.push(listaPlanos('Documentos de respaldo', d.documentos, '', x => {
+        const li = document.createElement('li'); li.append(nodo('b', x.titulo || 'Documento'));
+        const e = fuenteEnlace(x.fuente, null, 'Abrir documento'); if (e) li.append(e); return li; }));
+      if (d.visor) { const p = document.createElement('p'); p.append(enlace('Abrir visor de la obra', d.visor)); partes.push(p); }
+      cuerpo.replaceChildren(...partes);
+    } catch { if (n === planosSeq) cuerpo.replaceChildren(nodo('p', 'No pude cargar los planos ahora. Sin esa respuesta no se asume que existan.')); }
+  }
+  async function preguntar(q) {
+    const r = $('resp'); q = q.trim().slice(0, 240); if (!q) return;
+    if (codigoActual()) mostrarPlanos(codigoActual());
+    r.replaceChildren(nodo('p', 'Buscando…', 'met'));
+    try {
+      const d = normalizarRespuesta(await pedir(consultaUrl(q, codigoActual()))); if (!d) throw new Error('forma');
+      const ul = document.createElement('ul'); for (const f of d.fuentes) ul.append(fuenteLi(f));
+      const extra = [];
+      if (d.alertas.length) { const al = document.createElement('ul'); al.className = 'alertas'; al.setAttribute('role', 'alert'); for (const a of d.alertas) al.append(nodo('li', '⚠ ' + a)); extra.push(al); }
+      if (d.agentes.length) { const ag = nodo('div', '', 'agentes'); ag.setAttribute('aria-label', 'Agentes que participaron'); for (const a of d.agentes) ag.append(nodo('span', a)); extra.push(ag); }
+      r.replaceChildren(...extra, nodo('p', d.respuesta, 'txt'), ...(d.fuentes.length ? [ul] : []), nodo('p', 'Método: ' + (d.metodo || 'TF-IDF') + '. Respuesta armada con plantillas a partir de las fuentes citadas.', 'met'));
+      if (!codigoActual()) { const cf = d.fuentes.map(f => codigoValido(f.codigo)).find(Boolean); if (cf) mostrarPlanos(cf); }
+    } catch { r.replaceChildren(nodo('p', 'No pude responder ahora. Puedes buscar en el catálogo de más abajo.', 'txt')); }
+  }
+  async function buscarDocs(q) {
+    const r = $('resp'); q = q.trim().slice(0, 240); if (!q) return;
+    r.replaceChildren(nodo('p', 'Buscando en documentos…', 'met'));
+    try {
+      const h = normalizarBusqueda(await pedir(buscarUrl(q, codigoActual()))); if (!h) throw new Error('forma');
+      if (!h.length) { r.replaceChildren(nodo('p', 'No encontré fragmentos de documentos para esa búsqueda.', 'txt')); return; }
+      const ul = document.createElement('ul');
+      for (const x of h) {
+        const li = document.createElement('li'), t = nodo('b', x.titulo || x.codigo); if (x.pagina) t.append(nodo('span', 'p. ' + x.pagina, 'pg'));
+        li.append(t, nodo('span', [x.codigo, x.tipo, x.puntaje !== null ? 'puntaje ' + x.puntaje.toFixed(2) : ''].filter(Boolean).join(' · ')));
+        if (x.texto) li.append(nodo('span', '«' + x.texto + '»', 'cita'));
+        const u = enlaceFuente(x.fuente, x.pagina); if (u) li.append(enlace('Abrir documento' + (x.pagina ? ', página ' + x.pagina : ''), u));
+        else if (x.fuente) li.append(nodo('span', 'Fuente: ' + x.fuente));
+        ul.append(li);
+      }
+      r.replaceChildren(nodo('p', h.length + (h.length === 1 ? ' fragmento encontrado' : ' fragmentos encontrados') + '.', 'txt'), ul, nodo('p', 'Búsqueda semántica sobre los documentos indexados.', 'met'));
+    } catch { r.replaceChildren(nodo('p', 'No pude buscar en los documentos ahora.', 'txt')); }
+  }
+  function dibujarDocs() {
+    const c = codigoActual(), v = c ? docsDe(docs, c) : docs;
+    $('docs').replaceChildren(...v.slice(0, docsHasta).map(d => {
+      const li = document.createElement('li'), u = enlaceFuente(d.fuente, null);
+      li.append(nodo('b', d.titulo || d.codigo), nodo('span', [d.codigo, d.paginas + ' págs.', d.fragmentos + ' fragmentos'].filter(Boolean).join(' · ')));
+      if (u) li.append(enlace('Abrir documento', u)); else if (d.fuente) li.append(nodo('span', 'Fuente: ' + d.fuente));
+      return li;
+    }));
+    $('masdocs').hidden = v.length <= docsHasta;
+    $('docvacio').hidden = v.length > 0; $('docvacio').textContent = v.length ? '' : (c ? 'No hay documentos indexados para la obra ' + c + '.' : 'Aún no hay documentos indexados.');
+  }
+  function dibujarCobertura(est) {
+    const st = $('stats'), item = (n, t) => { const d = document.createElement('div'); d.append(nodo('b', n.toLocaleString('es-CL')), nodo('span', t)); return d; };
+    if (!est) { st.replaceChildren(nodo('p', 'No se pudo leer el estado del índice documental.', 'met')); return; }
+    st.replaceChildren(item(est.documentos, 'documentos'), item(est.fragmentos, 'fragmentos'), item(est.fichas, 'fichas de obra'), item(est.dimensiones, 'dimensiones'));
+    $('cobtxt').textContent = 'Método de búsqueda: ' + (est.metodo || 'no informado') + '.';
+  }
+  async function cargarDocumentos() {
+    const [e, d] = await Promise.allSettled([pedir(ESTADO_URL), pedir(DOCUMENTOS_URL)]);
+    dibujarCobertura(e.status === 'fulfilled' ? normalizarEstado(e.value) : null);
+    docs = d.status === 'fulfilled' ? normalizarDocumentos(d.value) || [] : [];
+    if (d.status !== 'fulfilled') { $('docvacio').hidden = false; $('docvacio').textContent = 'No se pudo cargar el listado de documentos.'; }
+    else dibujarDocs();
+    coberturaObras(); if (obras.length) dibujar();
+  }
+  async function cargarMapa() {
+    try { mapa = normalizarMapa(await pedir(MAPA_URL)); } catch { mapa = new Map(); }
+    if (obras.length) dibujar();
+  }
+  function coberturaObras() {
+    if (!obras.length || !docs.length) return;
+    const c = cobertura(obras, docs); $('barra').firstChild.style.width = c.pct + '%';
+    $('cobtxt').textContent = c.conDocs.toLocaleString('es-CL') + ' de ' + c.total.toLocaleString('es-CL') + ' obras del catálogo tienen documentos indexados (' + c.pct.toLocaleString('es-CL') + ' %). ' + $('cobtxt').textContent.replace(/^.*?(Método)/, '$1');
+  }
+  function elegirObra(codigo, consulta) {
+    $('codigo').value = codigo; if (consulta) $('q').value = consulta;
+    chip(); dibujarDocs(); mostrarPlanos(codigo);
+    $('q').focus(); $('q').scrollIntoView({block: 'center'}); if (consulta) $('q').select();
+  }
+  for (const e of EJEMPLOS.concat(CCHC_EJEMPLOS)) { const b = nodo('button', e); b.type = 'button'; b.onclick = () => { $('q').value = e; preguntar(e); }; $('ej').append(b); }
+  $('fpreg').onsubmit = ev => { ev.preventDefault(); preguntar($('q').value); };
+  $('bdoc').onclick = () => buscarDocs($('q').value);
+  $('pcau').onclick = () => elegirObra(CAU_CODIGO, CAU_CONSULTA);
+  $('pcchc').onclick = () => elegirObra(CCHC_CODIGO, CCHC_CONSULTA);
+  $('qplanos').onclick = () => { $('q').value = '¿Hay planos originales?'; preguntar($('q').value); };
+  $('qmedidas').onclick = () => { $('q').value = '¿Qué medidas están documentadas?'; preguntar($('q').value); };
+  $('codigo').oninput = () => { chip(); dibujarDocs(); };
+  $('codigo').onchange = () => { if (codigoActual()) mostrarPlanos(codigoActual()); };
+  $('masdocs').onclick = () => { docsHasta += 24; dibujarDocs(); };
+  function fotoRegional(region) {
+    const f = mapa.get(region); if (!f) return null;
+    const lugar = f.titulo || region, fig = document.createElement('figure'); fig.className = 'reg';
+    const img = document.createElement('img');
+    img.loading = 'lazy'; img.decoding = 'async'; img.src = f.src; img.alt = lugar + ': foto de referencia de la región ' + region + ', no de esta obra';
+    const cap = document.createElement('figcaption'), rot = nodo('b', lugar + ' · Referencia regional');
+    cap.append(rot, document.createTextNode('Foto de la región, no de esta obra. '));
+    const cred = [];
+    if (f.autor) cred.push(f.url ? enlace(f.autor, f.url) : document.createTextNode(f.autor));
+    if (f.licencia) cred.push(f.licenciaUrl ? enlace(f.licencia, f.licenciaUrl) : document.createTextNode(f.licencia));
+    if (!cred.length && f.url) cred.push(enlace('Fuente de la foto', f.url));
+    if (cred.length) { cap.append(document.createTextNode('Crédito: ')); cred.forEach((c, i) => { if (i) cap.append(document.createTextNode(' · ')); cap.append(c); }); }
+    fig.append(img, cap); return fig;
+  }
+  function tarjeta(o) {
+    const li = document.createElement('li');
+    const a = enlace('Ver en Mercado Público', enlaceMP(o.codigo));
+    a.setAttribute('aria-label', 'Ver en Mercado Público: ' + o.titulo);
+    const acc = nodo('div', '', 'acc'); acc.append(a);
+    let tipo = null; try { tipo = modelos && modelos.modeloPara ? modelos.modeloPara(o.titulo) : null; } catch { tipo = null; }
+    if (tipo) {
+      const b = nodo('button', 'Ver modelo 3D (ilustrativo)', 'm3'); b.type = 'button';
+      b.setAttribute('aria-label', 'Ver modelo 3D ilustrativo de ' + tipo + ': ' + o.titulo);
+      b.onclick = async () => { try { await modelos.abrirModelo(o); } catch { b.textContent = 'Modelo no disponible'; b.disabled = true; } };
+      acc.append(b, nodo('span', 'Ilustrativo: tipología «' + tipo + '», no es el diseño real de la obra', 'cod'));
+    }
+    const nd = docsDe(docs, o.codigo).length;
+    const bq = nodo('button', 'Preguntar sobre esta obra', 'm3'); bq.type = 'button';
+    bq.setAttribute('aria-label', 'Preguntar sobre la obra ' + o.codigo);
+    bq.onclick = () => elegirObra(o.codigo, '');
+    acc.append(bq);
+    if (nd) acc.append(nodo('span', nd + (nd === 1 ? ' documento indexado' : ' documentos indexados'), 'cod'));
+    const cuerpo = nodo('div', '', 'cuerpo');
+    cuerpo.append(nodo('span', o.codigo, 'cod'), nodo('h2', o.titulo), nodo('p', clp(o.monto), 'monto'), nodo('p', `${o.mandante} · ${o.region}`),
+      nodo('p', `Adjudicada a ${o.empresa === 'Persona natural' ? 'una persona natural' : o.empresa} el ${fechaLarga(o.fecha)}`),
+      ...(o.plazo ? [nodo('p', 'Plazo publicado: ' + o.plazo)] : []), acc);
+    const fig = fotoRegional(o.region);
+    if (fig) { li.className = 'foto'; li.append(fig); }
+    li.append(cuerpo);
+    return li;
+  }
+  function dibujar() {
+    $('lista').replaceChildren(...vista.slice(0, hasta).map(tarjeta));
+    $('mas').hidden = vista.length <= hasta;
+    $('cuenta').textContent = vista.length.toLocaleString('es-CL');
+    $('etiqueta').textContent = vista.length === 1 ? 'obra adjudicada' : 'obras adjudicadas';
+    $('total').textContent = clp(totalMonto(vista));
+    $('vacio').hidden = vista.length > 0;
+    $('vacio').textContent = vista.length ? '' : 'No hay obras con esa búsqueda. Prueba con otras palabras o quita el filtro de región.';
+  }
+  function aplicar() { vista = filtrar(obras, {texto: $('buscar').value, region: $('region').value, orden: $('orden').value}); hasta = TANDA; dibujar(); }
+  mostrarPlanos(CAU_CODIGO); // el panel de medidas se ve desde el inicio, con Cau Cau
+  cargarDocumentos();
+  cargarMapa();
+  try {
+    const r = await fetch('/obras-estado.json'); if (!r.ok) throw new Error(r.status);
+    const d = await r.json();
+    obras = d.obras.map(aObra);
+    if (d.fuente) $('fuente').textContent = d.fuente;
+    $('periodo').textContent = d.desde && d.hasta ? `adjudicaciones del ${fechaLarga(d.desde)} al ${fechaLarga(d.hasta)}` : 'no informado';
+    for (const [n, c] of porRegion(obras)) $('region').append(Object.assign(nodo('option', `${n} (${c.toLocaleString('es-CL')})`), {value: n}));
+    $('buscar').oninput = $('region').onchange = $('orden').onchange = aplicar;
+    $('mas').onclick = () => { hasta += TANDA; dibujar(); };
+    aplicar();
+    coberturaObras();
+  } catch {
+    $('cuenta').textContent = 'No se pudieron cargar las obras.';
+    $('periodo').textContent = 'no disponible';
+    $('total').textContent = '—';
+  }
+})();
+</script>
+</body></html>

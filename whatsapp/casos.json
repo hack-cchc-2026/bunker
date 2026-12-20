@@ -1,0 +1,62 @@
+[
+ {
+  "nombre": "Mirador",
+  "etapa": "Oferta",
+  "texto": "Obra Mirador (etapa: Oferta). Si firmas Mirador, pierdes $320 millones. El estudio de suelo pide excavar 6 metros, no 2. Además subieron la excavación y el acero. Construir cuesta $2.720 millones y te ofrecen $2.400. Opciones: Cotizar de nuevo y negociar el precio (propuesta de Bunker): Desde $2.850 millones, si la nueva cotización ahorra $155 millones; Cotizar de nuevo y mantener el precio: Todavía pierdes $165 millones; Retirar la oferta: Sin pérdida y sin obra. Decide: Gerente general. Fuente: Estudio de suelo y cotizaciones. Yo volvería a cotizar y negociaría desde $2.850 millones. Profundidad de excavación: 6 metros; la oferta usó 2: Estudio de suelo; Excavación: $50.000 por m³: Cotización nueva; Acero: $2.200 por kilo: Cotización nueva",
+  "decide": "Gerente general",
+  "opciones": [
+   {
+    "titulo": "Cotizar de nuevo y negociar el precio",
+    "detalle": "Desde $2.850 millones, si la nueva cotización ahorra $155 millones"
+   },
+   {
+    "titulo": "Cotizar de nuevo y mantener el precio",
+    "detalle": "Todavía pierdes $165 millones"
+   },
+   {
+    "titulo": "Retirar la oferta",
+    "detalle": "Sin pérdida y sin obra"
+   }
+  ]
+ },
+ {
+  "nombre": "Colegio",
+  "etapa": "Obra",
+  "texto": "Obra Colegio (etapa: Obra). Colegio va 57 días tarde. Prometiste terminar el 16 de marzo y va para el 12 de mayo. La estructura va en 35 % y debería estar lista. Opciones: Adelantar las carpetas de entrega (propuesta de Bunker): Recupera 20 días: termina el 22 de abril. Quedan 37 de atraso; Recuperar la estructura: El jefe de obra define cómo; No hacer nada: Al ritmo actual, termina el 27 de agosto. Decide: Jefe de obra. Fuente: Carta Gantt en Excel. Yo adelantaría las carpetas de entrega. Recuperas 20 días; quedan 37 de atraso. Estructura: 35 % de avance, debería ir en 100 %: Carta Gantt en Excel, al 19-12-2026; Fecha prometida: 16-03-2027: Carta Gantt en Excel",
+  "decide": "Jefe de obra",
+  "opciones": [
+   {
+    "titulo": "Adelantar las carpetas de entrega",
+    "detalle": "Recupera 20 días: termina el 22 de abril. Quedan 37 de atraso"
+   },
+   {
+    "titulo": "Recuperar la estructura",
+    "detalle": "El jefe de obra define cómo"
+   },
+   {
+    "titulo": "No hacer nada",
+    "detalle": "Al ritmo actual, termina el 27 de agosto"
+   }
+  ]
+ },
+ {
+  "nombre": "Edificio T3",
+  "etapa": "Caja",
+  "texto": "Obra Edificio T3 (etapa: Caja). Te van a faltar $314,9 millones en Edificio T3. La inmobiliaria pagará a 75 días, no a 30. Tu caja aguanta hasta 56. Falta plata desde enero, y marzo es el peor mes. Opciones: Pedir un calendario de pago a 45 días (propuesta de Bunker): No cuesta, pero la inmobiliaria tiene que aceptar; Combinar la línea del banco y factoring: Cuesta $39,4 millones en 10 meses si pagan a 75 días, con tasas supuestas; Solo factoring: Cuesta $56,9 millones en 10 meses si pagan a 75 días. Decide: Gerente de finanzas. Fuente: Correo de la inmobiliaria del 19-12-2026. Yo pediría un calendario de pago a 45 días. No cuesta nada, pero tienen que aceptarlo. ",
+  "decide": "Gerente de finanzas",
+  "opciones": [
+   {
+    "titulo": "Pedir un calendario de pago a 45 días",
+    "detalle": "No cuesta, pero la inmobiliaria tiene que aceptar"
+   },
+   {
+    "titulo": "Combinar la línea del banco y factoring",
+    "detalle": "Cuesta $39,4 millones en 10 meses si pagan a 75 días, con tasas supuestas"
+   },
+   {
+    "titulo": "Solo factoring",
+    "detalle": "Cuesta $56,9 millones en 10 meses si pagan a 75 días"
+   }
+  ]
+ }
+]

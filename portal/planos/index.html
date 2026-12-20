@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Planos · visor 3D a escala</title>
+<script type="importmap">{"imports":{"three":"/estatico/three.module.min.js","geometria":"./geometria.js"}}</script>
+<style>
+  :root{color-scheme:dark;--bg:#14181d;--pn:#1d232a;--bd:#2d3640;--tx:#e4e8ec;--mu:#8d99a6;--ac:#e6b422;--er:#e5604f;--wa:#e6b422;--in:#6aa6d6}
+  *{box-sizing:border-box}
+  body{margin:0;font:13px/1.4 system-ui,sans-serif;background:var(--bg);color:var(--tx);display:grid;grid-template-columns:340px 1fr;height:100vh}
+  aside{background:var(--pn);border-right:1px solid var(--bd);overflow:auto;padding:12px}
+  h1{font-size:15px;margin:0 0 4px} h2{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mu);margin:14px 0 6px}
+  .mu{color:var(--mu)} button,select,input[type=number]{background:#252d36;color:var(--tx);border:1px solid var(--bd);border-radius:5px;padding:5px 8px;font:inherit}
+  button{cursor:pointer} button:hover{border-color:var(--ac)}
+  #lienzo{position:relative;min-width:0} canvas{display:block;width:100%;height:100%}
+  .banda{position:absolute;left:10px;top:10px;right:10px;padding:6px 10px;border-radius:6px;background:rgba(20,24,29,.85);border:1px solid var(--bd);pointer-events:none}
+  .banda.sint{border-color:var(--ac);color:var(--ac)}
+  .v{padding:3px 6px;border-left:3px solid var(--in);margin:3px 0;background:#181d23} .v.error{border-color:var(--er)} .v.warn{border-color:var(--wa)}
+  .v b{font-weight:600} table{width:100%;border-collapse:collapse} td,th{padding:2px 4px;text-align:left;border-bottom:1px solid var(--bd)} td.n{text-align:right;font-variant-numeric:tabular-nums}
+  tr.sel{background:#2b3440} tr.pz{cursor:pointer}
+  #traza{white-space:pre-wrap;font:11px ui-monospace,monospace;background:#181d23;padding:6px;border-radius:5px;max-height:220px;overflow:auto}
+  label.f{display:block;margin:4px 0}
+  #plano{display:none;position:absolute;inset:0;overflow:auto;padding:46px 10px 10px;background:var(--bg)} #plano svg{width:100%;height:auto;max-height:100%} #plano .aviso{margin:6px 0;color:var(--wa)}
+  #plano rect,#plano polygon{fill:#3d6a8c;fill-opacity:.55;stroke:#cfd8e0;stroke-width:.15;vector-effect:non-scaling-stroke;cursor:pointer} #plano .sel{fill:var(--ac);fill-opacity:.7}
+  #plano text{fill:var(--tx);font:12px system-ui,sans-serif} #plano .cota{stroke:var(--ac);stroke-width:1.5;fill:none;vector-effect:non-scaling-stroke} #plano .cotat{fill:var(--ac)}
+  a{color:var(--in)}
+  .alt{display:grid;grid-template-columns:1fr 70px;gap:4px 6px;align-items:center}
+</style>
+</head>
+<body>
+<aside>
+  <h1>Visor de planos a escala</h1>
+  <div class="mu">Todo se procesa en este navegador: el archivo no se envía a ningún servidor.</div>
+
+  <h2>1 · Plano DXF (polilíneas cerradas)</h2>
+  <input id="fdxf" type="file" accept=".dxf">
+  <div style="margin-top:6px"><button id="bej">Cargar ejemplo SINTÉTICO</button></div>
+  <label class="f">Unidad <select id="uni"><option value="">según DXF ($INSUNITS)</option><option value="mm">milímetros</option><option value="cm">centímetros</option><option value="m">metros</option><option value="in">pulgadas</option><option value="ft">pies</option></select></label>
+
+  <h2>2 · Alturas por capa (m)</h2>
+  <div class="mu">Sin altura documentada la pieza no se construye. Opcional: cargar JSON <code>{"CAPA":{"altura":3,"fuente":"…"}}</code></div>
+  <input id="falt" type="file" accept=".json" style="margin:4px 0">
+  <div id="alts" class="alt"></div>
+  <label class="f">Fuente de las alturas escritas a mano <input id="fuenteAlt" type="text" placeholder="p. ej. plano A-03, corte B" style="width:100%;background:#252d36;color:var(--tx);border:1px solid var(--bd);border-radius:5px;padding:5px"></label>
+  <button id="apl">Aplicar</button>
+
+  <h2>Modelo documentado (<code>datos.json</code>)</h2>
+  <div id="doc" class="mu">Buscando…</div>
+
+  <h2>Validaciones</h2><div id="vals" class="mu">—</div>
+  <h2>Piezas</h2><div id="res" class="mu"></div><div id="piezas"></div>
+  <h2>Trazabilidad de la selección</h2><div id="traza" class="mu">Haga clic en una pieza.</div>
+</aside>
+<div id="lienzo"><canvas id="c"></canvas><div id="plano" role="region" aria-label="Vista de planta (alternativa sin WebGL)"></div><div id="banda" class="banda"></div></div>
+
+<script type="module">
+import * as THREE from 'three';
+import * as G from 'geometria';
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const f2 = (x) => Number(x).toLocaleString('es-CL', { maximumFractionDigits: 2 });
+/* Enlace solo si es https a un dominio oficial (.gob.cl); si no, texto plano. */
+function enlaceOficial(url) {
+  try { const u = new URL(String(url)); if (u.protocol === 'https:' && !u.username && !u.password && /(^|\.)gob\.cl$/i.test(u.hostname)) return `<a href="${esc(u.href)}" target="_blank" rel="noopener noreferrer">${esc(u.href)}</a>`; } catch { /* no es URL */ }
+  return esc(url);
+}
+
+/* ---- escena ---- */
+const canvas = $('c');
+let renderer = null; let sinGL = false;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); }
+catch (err) { sinGL = true; renderer = null; canvas.style.display = 'none'; $('plano').style.display = 'block'; }
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x14181d);
+const cam = new THREE.PerspectiveCamera(45, 1, 0.05, 50000);
+scene.add(new THREE.AmbientLight(0xffffff, 0.9));
+const sol = new THREE.DirectionalLight(0xffffff, 1.6); sol.position.set(60, 120, 40); scene.add(sol);
+const grupo = new THREE.Group(); scene.add(grupo);
+let grilla = null;
+const orb = { tgt: new THREE.Vector3(), r: 40, az: 0.8, el: 0.7 };
+function posCam() {
+  cam.position.set(orb.tgt.x + orb.r * Math.cos(orb.el) * Math.sin(orb.az), orb.tgt.y + orb.r * Math.sin(orb.el), orb.tgt.z + orb.r * Math.cos(orb.el) * Math.cos(orb.az));
+  cam.lookAt(orb.tgt); dibujar();
+}
+let pend = false;
+function dibujar() { if (pend) return; if (!renderer) return; pend = true; requestAnimationFrame(() => { pend = false; renderer.render(scene, cam); }); }
+function tam() { if (!renderer) return; const r = $('lienzo').getBoundingClientRect(); renderer.setSize(r.width, r.height, false); cam.aspect = r.width / r.height; cam.updateProjectionMatrix(); dibujar(); }
+addEventListener('resize', tam);
+
+let drag = null;
+canvas.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, mov: false, der: e.button === 2 || e.shiftKey }; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointermove', (e) => {
+  if (!drag) return; const dx = e.clientX - drag.x; const dy = e.clientY - drag.y;
+  if (Math.abs(dx) + Math.abs(dy) > 3) drag.mov = true; drag.x = e.clientX; drag.y = e.clientY;
+  if (drag.der) { const k = orb.r * 0.0015; const d = new THREE.Vector3(); cam.getWorldDirection(d); const dr = new THREE.Vector3().crossVectors(d, cam.up).normalize();
+    orb.tgt.addScaledVector(dr, -dx * k); orb.tgt.y += dy * k; }
+  else { orb.az -= dx * 0.006; orb.el = Math.max(0.05, Math.min(1.5, orb.el + dy * 0.006)); }
+  posCam();
+});
+canvas.addEventListener('pointerup', (e) => { const m = drag && drag.mov; drag = null; if (!m) elegirEn(e); });
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+canvas.addEventListener('wheel', (e) => { e.preventDefault(); orb.r = Math.max(1, Math.min(40000, orb.r * Math.exp(e.deltaY * 0.001))); posCam(); }, { passive: false });
+
+/* ---- estado ---- */
+let estado = { dxf: null, nombre: '', texto: '', sintetico: false, alturasJSON: {}, modelo: null, docum: null };
+const ray = new THREE.Raycaster(); const meshes = []; let sel = null;
+
+function limpiarGrupo() { for (const o of [...grupo.children]) { grupo.remove(o); o.traverse?.((x) => { x.geometry?.dispose(); x.material?.dispose?.(); }); } meshes.length = 0; sel = null; }
+function encuadrar() {
+  const b = new THREE.Box3().setFromObject(grupo); if (b.isEmpty()) return;
+  const c = b.getCenter(new THREE.Vector3()); const s = b.getSize(new THREE.Vector3());
+  orb.tgt.copy(c); orb.r = Math.max(s.x, s.y, s.z) * 1.8 + 2;
+  if (grilla) { scene.remove(grilla); grilla.geometry.dispose(); }
+  const lado = Math.pow(10, Math.ceil(Math.log10(Math.max(s.x, s.z, 1) * 2)));
+  grilla = new THREE.GridHelper(lado, Math.min(100, lado), 0x44505c, 0x2a323b); grilla.position.set(c.x, b.min.y, c.z); scene.add(grilla);
+  posCam();
+}
+const colorDe = (s) => { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) % 360; return new THREE.Color().setHSL(h / 360, 0.45, 0.55); };
+
+function mostrarModelo(modelo) {
+  limpiarGrupo();
+  for (const p of modelo.piezas) {
+    const m = G.mallaPieza(p); const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(m.posiciones, 3)); g.setIndex(m.indices); g.computeVertexNormals();
+    const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: colorDe(p.capa), roughness: 0.8, flatShading: true }));
+    mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 30), new THREE.LineBasicMaterial({ color: 0x0c0f12 })));
+    mesh.userData = { tipo: 'dxf', pieza: p }; grupo.add(mesh); meshes.push(mesh);
+  }
+  encuadrar();
+}
+function mostrarDocumentado(r) {
+  limpiarGrupo();
+  for (const q of r.piezas) {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(q.ancho, q.alto, q.fondo), new THREE.MeshStandardMaterial({ color: colorDe(q.nombre), roughness: 0.8 }));
+    mesh.position.set(q.x, q.y, q.z);
+    mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry), new THREE.LineBasicMaterial({ color: 0x0c0f12 })));
+    mesh.userData = { tipo: 'doc', pieza: q }; grupo.add(mesh); meshes.push(mesh);
+  }
+  encuadrar();
+}
+
+/* ---- vista de planta SVG (accesible; se usa cuando no hay WebGL) ---- */
+function planoSVG(items, titulo, desc, cota) {
+  if (!sinGL) return;
+  const xs = items.flatMap((q) => q.pts.map((v) => v[0])); const ys = items.flatMap((q) => q.pts.map((v) => v[1]));
+  const x0 = Math.min(...xs); const x1 = Math.max(...xs); const y0 = Math.min(...ys); const y1 = Math.max(...ys);
+  const m = Math.max(x1 - x0, y1 - y0) * 0.08 + 0.5; const fs = Math.max(x1 - x0, y1 - y0) / 45;
+  const vb = [x0 - m, y0 - m, x1 - x0 + 2 * m, y1 - y0 + 3 * m + fs * 4];
+  const poli = items.map((q, i) => `<polygon data-i="${i}" points="${q.pts.map((v) => v.join(',')).join(' ')}" tabindex="0" role="button" aria-label="${esc(q.etiqueta)}"><title>${esc(q.etiqueta)}</title></polygon>` +
+    `<text x="${(Math.min(...q.pts.map((v) => v[0])) + Math.max(...q.pts.map((v) => v[0]))) / 2}" y="${(Math.min(...q.pts.map((v) => v[1])) + Math.max(...q.pts.map((v) => v[1]))) / 2}" text-anchor="middle" style="font-size:${fs}px">${esc(q.nombre)}</text>`).join('');
+  const ct = cota ? `<path class="cota" d="M${x0},${y1 + m * 0.6} H${x1} M${x0},${y1 + m * 0.3} V${y1 + m * 0.9} M${x1},${y1 + m * 0.3} V${y1 + m * 0.9}"/><text class="cotat" x="${(x0 + x1) / 2}" y="${y1 + m * 0.6 + fs * 1.6}" text-anchor="middle" style="font-size:${fs * 1.2}px">${esc(cota)}</text>` : '';
+  $('plano').innerHTML = `<div class="aviso">WebGL no está disponible en este navegador: se muestra la vista de planta (SVG) de los prismas, a escala. Haga clic en una pieza o fila para ver su trazabilidad.</div>` +
+    `<svg viewBox="${vb.join(' ')}" role="img" aria-labelledby="pl-t pl-d" xmlns="http://www.w3.org/2000/svg"><title id="pl-t">${esc(titulo)}</title><desc id="pl-d">${esc(desc)}</desc>${poli}${ct}</svg>`;
+  $('plano').querySelectorAll('polygon').forEach((el) => { const go = () => seleccionar(meshes[+el.dataset.i]); el.addEventListener('click', go); el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }); });
+}
+function marcarSVG(i) { $('plano').querySelectorAll('polygon').forEach((el) => el.classList.toggle('sel', +el.dataset.i === i)); }
+
+/* ---- interfaz ---- */
+function banda(txt, sint) { const b = $('banda'); b.textContent = txt; b.className = 'banda' + (sint ? ' sint' : ''); }
+function listaVal(vs) {
+  $('vals').innerHTML = vs.length ? vs.map((v) => `<div class="v ${v.nivel}"><b>${esc(v.codigo)}</b> · ${esc(v.mensaje)}</div>`).join('') : '<span class="mu">Sin observaciones.</span>';
+}
+function tablaPiezas(items, cols) {
+  $('piezas').innerHTML = '<table><tr>' + cols.map((c) => `<th>${c[0]}</th>`).join('') + '</tr>' +
+    items.map((it, i) => `<tr class="pz" data-i="${i}">` + cols.map((c) => `<td class="${c[2] || ''}">${esc(c[1](it))}</td>`).join('') + '</tr>').join('') + '</table>';
+  $('piezas').querySelectorAll('tr.pz').forEach((tr) => tr.addEventListener('click', () => seleccionar(meshes[+tr.dataset.i])));
+}
+function seleccionar(m) {
+  if (sel) sel.material.emissive?.setHex(0x000000);
+  sel = m; marcarSVG(meshes.indexOf(m));
+  document.querySelectorAll('tr.pz').forEach((tr) => tr.classList.toggle('sel', meshes[+tr.dataset.i] === m));
+  if (!m) { $('traza').textContent = 'Haga clic en una pieza.'; dibujar(); return; }
+  m.material.emissive?.setHex(0x553d00);
+  const d = m.userData;
+  if (d.tipo === 'dxf') {
+    const p = d.pieza; const z = p.traza;
+    $('traza').textContent = [`Pieza: ${p.id}`, `Área: ${f2(p.areaM2)} m² · Perímetro: ${f2(p.perimetroM)} m`, `Altura: ${f2(p.alturaM)} m (base ${f2(p.baseM)} m) · Volumen: ${f2(p.volumenM3)} m³`,
+      `Archivo: ${z.archivo} · ${z.tipo} · handle ${z.handle ?? '—'} · entidad #${z.ordinal} · línea ${z.linea}`,
+      `Unidad original: ${z.unidadOriginal} (${z.origenUnidad}) → ×${z.factorAMetros} a metros`, `Fuente de la altura: ${z.fuenteAltura ?? '—'}`,
+      `Vértices originales: ${JSON.stringify(z.verticesOriginales)}`].join('\n');
+  } else {
+    const q = d.pieza; const r = estado.docum;
+    $('traza').textContent = [`Pieza: ${q.nombre}`, `Centro (m): x ${q.x}, y ${q.y} (vertical), z ${q.z}`,
+      `Longitud (eje x): ${f2(q.ancho)} m · de x ${f2(q.x - q.ancho / 2)} a x ${f2(q.x + q.ancho / 2)} m`, `Ancho transversal (eje z): ${f2(q.fondo)} m`, `Espesor gráfico: ${f2(q.alto)} m (ilustrativo, no es dato de obra)`,
+      `Fuente: ${r.fuente}`, `Alcance: ${r.alcance}`, 'Origen: datos.json (sin cubicaciones: no se calcula volumen)'].join('\n');
+  }
+  dibujar();
+}
+function elegirEn(e) {
+  const r = canvas.getBoundingClientRect(); const v = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(v, cam); const h = ray.intersectObjects(meshes, false)[0]; seleccionar(h ? h.object : null);
+}
+
+function renderDXF() {
+  const m = estado.modelo;
+  const encabezado = `${m.sintetico ? 'EJEMPLO SINTÉTICO — medidas inventadas, no corresponden a ninguna obra real · ' : 'Plano cargado por el usuario · '}${m.archivo} · unidad ${m.unidad ?? '¿?'}`;
+  banda(encabezado, m.sintetico);
+  listaVal(m.validaciones);
+  $('res').textContent = `${m.resumen.piezas} pieza(s) · área en planta ${f2(m.resumen.areaTotalM2)} m² · volumen ${f2(m.resumen.volumenTotalM3)} m³ · ${m.resumen.errores} error(es), ${m.resumen.avisos} aviso(s)`;
+  tablaPiezas(m.piezas, [['Pieza', (p) => p.id], ['Área m²', (p) => f2(p.areaM2), 'n'], ['Alt. m', (p) => f2(p.alturaM), 'n']]);
+  mostrarModelo(m); seleccionar(null);
+  planoSVG(m.piezas.map((p) => ({ nombre: p.id, etiqueta: `${p.id}: ${f2(p.areaM2)} m²`, pts: p.vertices.map((v) => [v[0], -v[1]]) })), 'Planta del DXF', `${m.piezas.length} pieza(s) en planta`, null);
+}
+function capasDe(dxf) { return [...new Set(dxf.entidades.map((e) => e.capa))]; }
+function pintarAlturas() {
+  const capas = capasDe(estado.dxf); const al = estado.alturasJSON;
+  $('alts').innerHTML = capas.map((c) => {
+    const v = al[c] && typeof al[c] === 'object' ? al[c].altura : al[c];
+    return `<span>${esc(c)}</span><input type="number" step="0.01" min="0" data-capa="${esc(c)}" value="${v ?? ''}">`;
+  }).join('') || '<span class="mu">Sin capas.</span>';
+}
+function aplicar() {
+  if (!estado.dxf) return;
+  const alturas = {}; const fuenteManual = $('fuenteAlt').value.trim();
+  for (const c of capasDe(estado.dxf)) {
+    const j = estado.alturasJSON[c]; const inp = $('alts').querySelector(`input[data-capa="${CSS.escape(c)}"]`); const v = inp && inp.value !== '' ? parseFloat(inp.value) : NaN;
+    const delJson = j && typeof j === 'object' ? j : (typeof j === 'number' ? { altura: j } : null);
+    if (Number.isFinite(v) && !(delJson && delJson.altura === v)) alturas[c] = fuenteManual ? { altura: v, fuente: fuenteManual } : v;
+    else if (delJson) alturas[c] = delJson;
+    else if (Number.isFinite(v)) alturas[c] = fuenteManual ? { altura: v, fuente: fuenteManual } : v;
+  }
+  estado.modelo = G.construirModelo(estado.dxf, { unidad: $('uni').value || null, alturas, archivo: estado.nombre, sintetico: estado.sintetico });
+  renderDXF();
+}
+function cargarTexto(texto, nombre, sint, alturas) {
+  estado.texto = texto; estado.nombre = nombre; estado.sintetico = sint; estado.alturasJSON = alturas || {};
+  try { estado.dxf = G.parseDXF(texto); } catch (err) { listaVal([{ nivel: 'error', codigo: 'DXF_ILEGIBLE', mensaje: String(err) }]); return; }
+  pintarAlturas(); aplicar();
+}
+$('fdxf').addEventListener('change', async (e) => { const f = e.target.files[0]; if (!f) return; cargarTexto(await f.text(), f.name, false, {}); });
+$('falt').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; if (!f || !estado.dxf) { if (!estado.dxf) listaVal([{ nivel: 'warn', codigo: 'ORDEN', mensaje: 'Cargue primero el DXF.' }]); return; }
+  try { const j = JSON.parse(await f.text()); delete j._nota; estado.alturasJSON = j; pintarAlturas(); aplicar(); } catch (err) { listaVal([{ nivel: 'error', codigo: 'JSON_ALTURAS', mensaje: String(err) }]); }
+});
+$('bej').addEventListener('click', async () => {
+  const ie = leerInline('ejemplo-inline');
+  const [t, a] = ie && typeof ie.dxf === 'string' ? [ie.dxf, ie.alturas || {}] : await Promise.all([fetch('./ejemplo_sintetico.dxf').then((r) => r.text()), fetch('./ejemplo_sintetico.alturas.json').then((r) => r.json())]);
+  delete a._nota; cargarTexto(t, 'ejemplo_sintetico.dxf', true, a);
+});
+$('apl').addEventListener('click', aplicar); $('uni').addEventListener('change', aplicar);
+
+/* ---- datos.json opcional: lo escribe otro agente; aquí solo se lee ---- */
+/* En el visor autónomo (file://) los datos van incrustados en <script type="application/json">. */
+function leerInline(id) { const el = document.getElementById(id); if (!el) return undefined; try { return JSON.parse(el.textContent); } catch { return null; } }
+async function cargarDocumentado() {
+  let j; const ins = leerInline('datos-inline');
+  if (ins !== undefined) j = ins;
+  else {
+    let r; try { r = await fetch('./datos.json', { cache: 'no-store' }); } catch { r = null; }
+    if (!r || !r.ok) { $('doc').innerHTML = 'No hay <code>datos.json</code>: solo se ofrece el ejemplo sintético.'; return false; }
+    try { j = await r.json(); } catch (e) { $('doc').innerHTML = '<span style="color:var(--er)">datos.json no es JSON válido.</span>'; return false; }
+  }
+  const v = G.validarDatos(j);
+  if (!v.ok) { $('doc').innerHTML = '<span style="color:var(--er)">datos.json inválido; no se muestra.</span>'; listaVal(v.validaciones); return false; }
+  estado.docum = v;
+  $('doc').innerHTML = `<b>${esc(v.titulo)}</b><br>Fuente oficial: ${enlaceOficial(v.fuente)}<br>Alcance: ${esc(v.alcance)}<br><button id="bdoc">Ver modelo documentado</button>`;
+  $('bdoc').addEventListener('click', verDoc);
+  return true;
+}
+function verDoc() {
+  const v = estado.docum; banda(`MODELO DOCUMENTADO · ${v.titulo} · Alcance: ${v.alcance}`, false);
+  const P = v.piezas; const x0 = Math.min(...P.map((q) => q.x - q.ancho / 2)); const x1 = Math.max(...P.map((q) => q.x + q.ancho / 2));
+  const ext = x1 - x0; const suma = P.reduce((s, q) => s + q.ancho, 0); const z0 = Math.min(...P.map((q) => q.z - q.fondo / 2)); const z1 = Math.max(...P.map((q) => q.z + q.fondo / 2));
+  const dec = P.length > 1 && Math.abs(ext - suma) < 1e-6 ? 'las piezas son contiguas y no se solapan: la suma de sus longitudes coincide con la extensión' : 'la suma de longitudes difiere de la extensión (hay huecos o solapes)';
+  const dice90 = /\b90\s?m\b/.test(v.alcance); const ok90 = Math.abs(ext - 90) < 0.005;
+  const vs = v.validaciones.slice();
+  if (dice90 && !ok90) vs.push({ nivel: 'warn', codigo: 'COTA_90', mensaje: `El alcance declara 90 m y los datos dan ${f2(ext)} m.` });
+  listaVal(vs);
+  $('res').innerHTML = `${P.length} pieza(s) · <b>cota longitudinal total ${f2(ext)} m</b> (de x ${f2(x0)} a ${f2(x1)}) · ancho transversal total ${f2(z1 - z0)} m<br>` +
+    `Derivado de los datos: ${esc(dec)} (${P.map((q) => f2(q.ancho)).join(' + ')} = ${f2(suma)} m)${dice90 ? (ok90 ? '; coincide con los 90 m declarados en el alcance' : '') : ''}. Espesor gráfico ilustrativo; no se calcula volumen (no hay cubicaciones de obra).`;
+  mostrarDocumentado(v);
+  tablaPiezas(P, [['Pieza', (p) => p.nombre], ['Long. m', (p) => f2(p.ancho), 'n'], ['Ancho m', (p) => f2(p.fondo), 'n']]); seleccionar(null);
+  planoSVG(P.map((q) => ({ nombre: q.nombre, etiqueta: `${q.nombre}: longitud ${f2(q.ancho)} m, ancho ${f2(q.fondo)} m`, pts: [[q.x - q.ancho / 2, q.z - q.fondo / 2], [q.x + q.ancho / 2, q.z - q.fondo / 2], [q.x + q.ancho / 2, q.z + q.fondo / 2], [q.x - q.ancho / 2, q.z + q.fondo / 2]] })),
+    v.titulo, `Planta de ${P.length} prismas; cota longitudinal total ${f2(ext)} m.`, `${f2(ext)} m`);
+}
+
+tam(); posCam();
+const hay = await cargarDocumentado();
+if (hay) verDoc();
+else { banda('Sin modelo documentado. Cargue un DXF o el ejemplo sintético; nada de lo mostrado se atribuye a obras reales.', false); $('bej').click(); }
+</script>
+</body>
+</html>

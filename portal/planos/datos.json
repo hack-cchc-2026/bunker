@@ -1,0 +1,43 @@
+{
+  "titulo": "Puente Cau Cau · planta dimensionada",
+  "fuente": "https://losrios.mop.gob.cl/ministro-de-obras-publicas-alberto-undurraga-inspecciono-funcionamiento-de-brazos-basculantes-del-puente-cau-cau-en-valdivia/",
+  "alcance": "Según la publicación del MOP de Los Ríos, cada brazo mide 35 m y cada contrapeso ocupa 10 m longitudinales. Ancho del tablero indicado de 9,4 m. Espesor gráfico de 0,10 m y ancho de los contrapesos ilustrativos. La vista representa la planta cerrada en 90 m. Sin planos originales ni cubicaciones de obra.",
+  "piezas": [
+    {
+      "nombre": "Tramo móvil A",
+      "x": -17.5,
+      "y": 0,
+      "z": 0,
+      "ancho": 35,
+      "alto": 0.1,
+      "fondo": 9.4
+    },
+    {
+      "nombre": "Contrapeso A",
+      "x": -40,
+      "y": 0,
+      "z": 0,
+      "ancho": 10,
+      "alto": 0.1,
+      "fondo": 9.4
+    },
+    {
+      "nombre": "Tramo móvil B",
+      "x": 17.5,
+      "y": 0,
+      "z": 0,
+      "ancho": 35,
+      "alto": 0.1,
+      "fondo": 9.4
+    },
+    {
+      "nombre": "Contrapeso B",
+      "x": 40,
+      "y": 0,
+      "z": 0,
+      "ancho": 10,
+      "alto": 0.1,
+      "fondo": 9.4
+    }
+  ]
+}
