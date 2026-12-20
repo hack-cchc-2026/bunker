@@ -54,7 +54,7 @@ if (dentro) {
   });
   const cabecera = document.querySelector('body>header');
   if (cabecera) { cabecera.prepend(barras); cabecera.append(nav); } else cuerpo.prepend(barras, nav);
-  const marcar = k => { for (const a of nav.children) a.dataset.seccion === k ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); };
+  const marcar = k => { for (const a of nav.querySelectorAll('a')) a.dataset.seccion === k ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); };
   let abierta = false;
   try { abierta = ancha.matches && (localStorage.getItem('bunker-barra') ?? (inicio ? '1' : '')) === '1'; } catch { /* sin memoria */ }
   cuerpo.classList.add('con-barra'); abrir(abierta); marcar(clave(aqui));

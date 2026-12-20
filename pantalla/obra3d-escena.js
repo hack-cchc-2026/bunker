@@ -5,7 +5,8 @@ import {FORMAS} from './obra3d-obras.js';
 import {borde, celdas} from './obra3d-ia.js';
 
 const ALTO = 1.16, DX = 11 / 5, DZ = 8 / 3, T3 = [{forma: 'caja', x: 0, z: 0, ancho: 22, fondo: 16, desde: 1, hasta: 1}]; // sin otra forma, el edificio es uno solo, de cinco por tres
-const VERDE = '#1fc987', AMBAR = '#ffb000', ROJO = '#f5271b', PLAN = '#cfe4ff';
+const CLARO = document.documentElement.dataset.tema === 'claro';
+const [VERDE, AMBAR, ROJO, PLAN] = CLARO ? ['#d19a35', '#e0692a', '#c22f2f', '#2f4a6d'] : ['#1fc987', '#ffb000', '#f5271b', '#cfe4ff'];
 const limite = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const suave = x => x * x * (3 - 2 * x);
 
@@ -51,7 +52,7 @@ export function crear(lienzo, datos) {
   const r = new T.WebGLRenderer({canvas: lienzo, antialias: true, alpha: true, powerPreference: 'high-performance'});
   r.toneMapping = T.NeutralToneMapping; r.toneMappingExposure = 1.1; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; r.shadowMap.autoUpdate = false;
   const escena = new T.Scene(), camara = new T.PerspectiveCamera(22, 1, 1, 400), n = datos.pisos, TOPE = forma ? forma.alto : casas ? CASA.muro + CASA.techo : n * ALTO;
-  escena.add(new T.HemisphereLight('#d8f0ff', '#0b1d19', 1.15));
+  escena.add(new T.HemisphereLight(CLARO ? '#ffffff' : '#d8f0ff', CLARO ? '#d8cfbf' : '#0b1d19', CLARO ? 1.7 : 1.15));
   const sol = new T.DirectionalLight('#fff0dc', 3.1); sol.position.set(-17, 30, 26); sol.target.position.set(0, TOPE / 2, 0); sol.castShadow = true;
   sol.shadow.mapSize.set(2048, 2048); Object.assign(sol.shadow.camera, {left: -17, right: 17, top: 17, bottom: -17, near: 5, far: 80}); sol.shadow.bias = -.0006; sol.shadow.normalBias = .03;
   const contra = new T.DirectionalLight('#7fd8ff', 1.7); contra.position.set(18, 14, -16); escena.add(sol, sol.target, contra);
@@ -130,18 +131,18 @@ export function crear(lienzo, datos) {
 
   // Suelo: un disco de luz que se apaga hacia los bordes, con la grilla del terreno.
   const c2 = Object.assign(document.createElement('canvas'), {width: 1024, height: 1024}), g2 = c2.getContext('2d');
-  g2.fillStyle = '#1b3832'; g2.fillRect(0, 0, 1024, 1024); g2.strokeStyle = '#3d655b'; g2.lineWidth = 1.5; for (let i = 0; i <= 1024; i += 32) { g2.beginPath(); g2.moveTo(i, 0); g2.lineTo(i, 1024); g2.moveTo(0, i); g2.lineTo(1024, i); g2.stroke(); }
+  g2.fillStyle = CLARO ? '#e9e3d7' : '#1b3832'; g2.fillRect(0, 0, 1024, 1024); g2.strokeStyle = CLARO ? '#c9b994' : '#3d655b'; g2.lineWidth = 1.5; for (let i = 0; i <= 1024; i += 32) { g2.beginPath(); g2.moveTo(i, 0); g2.lineTo(i, 1024); g2.moveTo(0, i); g2.lineTo(1024, i); g2.stroke(); }
   g2.globalCompositeOperation = 'destination-in'; const gr = g2.createRadialGradient(512, 512, 90, 512, 512, 500); gr.addColorStop(0, '#000'); gr.addColorStop(1, 'transparent'); g2.fillStyle = gr; g2.fillRect(0, 0, 1024, 1024);
   const tx = new T.CanvasTexture(c2); tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 8;
   const suelo = new T.Mesh(new T.PlaneGeometry(62, 62), new T.MeshStandardMaterial({map: tx, transparent: true, roughness: .95})); suelo.rotation.x = -Math.PI / 2; suelo.position.y = -.04; suelo.receiveShadow = true; escena.add(suelo);
   // Lo que ya estaba en el terreno: no es parte de la obra y no cambia de color.
-  const TERRENO = {tierra: {color: '#2c463c', roughness: 1}, agua: {color: '#1c6a8c', roughness: .25, transparent: true, opacity: .8}, pasto: {color: '#23503c', roughness: 1}, calle: {color: '#2a3537', roughness: .95}};
+  const TERRENO = {tierra: {color: CLARO ? '#d9cbb0' : '#2c463c', roughness: 1}, agua: {color: '#1c6a8c', roughness: .25, transparent: true, opacity: .8}, pasto: {color: CLARO ? '#dccfae' : '#23503c', roughness: 1}, calle: {color: CLARO ? '#b9b4aa' : '#2a3537', roughness: .95}};
   const orilla = () => { const c = Object.assign(document.createElement('canvas'), {width: 4, height: 256}), p = c.getContext('2d'), gr = p.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, 'transparent'); gr.addColorStop(.35, '#fff'); gr.addColorStop(.62, '#fff'); gr.addColorStop(1, 'transparent'); p.fillStyle = gr; p.fillRect(0, 0, 4, 256); return new T.CanvasTexture(c); };
   if (forma) TERRENO.agua.map = orilla(); // el agua se pierde a lo lejos
   for (const [g, x, y, z, sx, sy, sz] of forma?.fijo ?? []) { const f = new T.Mesh(caja, new T.MeshStandardMaterial(TERRENO[g])); f.position.set(x, y, z); f.scale.set(sx, sy, sz); f.receiveShadow = true; f.castShadow = g === 'tierra'; escena.add(f); }
 
   // La grúa: gira mientras la obra avanza y se detiene cuando la obra se frena.
-  const acero = new T.LineBasicMaterial({color: '#8fb3aa', transparent: true, opacity: .75}), puntos = (lista) => new T.LineSegments(new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(lista.flat(), 3)), acero);
+  const acero = new T.LineBasicMaterial({color: CLARO ? '#5b6475' : '#8fb3aa', transparent: true, opacity: .75}), puntos = (lista) => new T.LineSegments(new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(lista.flat(), 3)), acero);
   const reja = (largo, g, eje) => { const l = [], p = (s, a, b) => eje ? [s, a, b] : [a, s, b]; for (let s = 0; s < largo; s += g * 2) { const f = Math.min(largo, s + g * 2); for (const [a, b] of [[-g, -g], [g, -g], [g, g], [-g, g]]) l.push(p(s, a, b), p(f, a, b)); l.push(p(s, -g, g), p(f, g, g), p(f, -g, -g), p(s, g, -g), p(s, -g, -g), p(s, -g, g), p(s, g, -g), p(s, g, g), p(s, g, g), p(f, g, -g), p(s, -g, -g), p(f, -g, g)); } return puntos(l); };
   const grua = new T.Group(), pluma = new T.Group(), ALTURA = TOPE + 1.9; grua.add(reja(ALTURA, .3, false), pluma); pluma.position.y = ALTURA;
   const brazo = reja(10, .24, true), contrapeso = reja(3.4, .24, true); contrapeso.rotation.y = Math.PI; pluma.add(brazo, contrapeso, puntos([[0, 1.6, 0], [8, .2, 0], [0, 1.6, 0], [-3.2, .2, 0], [0, 0, 0], [0, 1.6, 0]]));

@@ -671,3 +671,7 @@ body.mando:is(.noche,.ajustes){background:#F4F2EE!important;color:#141821}
 @media(min-width:981px){#barras#barras#barras{color:#fff}}@media(max-width:980px){#barras#barras#barras{color:#141821}}
 /* El aviso que se abre queda como un mensaje más de la conversación */
 #hilo:has(#caso) .vacio{display:none}body.noche #hilo #caso{flex:none;overflow:visible;padding:18px 24px 22px;background:#fff;border:1px solid #DDD8CE;border-radius:4px 16px 16px 16px;animation:none;scroll-margin:14px}
+/* La obra de fondo, en claro */
+body.en-demo.noche>main#gerente,body.en-demo.noche .charla{background:#F4F2EE!important}
+.en-demo.noche #hilo .alba{background:#fffffff0;border-color:#DDD8CE}.en-demo.noche #hilo .alba :is(p,.dice,time,header b){color:#141821}.en-demo.noche #hilo .alba :is(button:not(.boton),summary){color:#4B5262}
+body.en-demo #hilo{mask-image:none;padding-top:20px}

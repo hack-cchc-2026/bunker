@@ -32,3 +32,4 @@ body.en-seccion iframe.seccion[hidden]{display:none}
  body.en-seccion>header{pointer-events:none;background:transparent;border:0}
  body.en-seccion>header :is(#barra,#barras){pointer-events:auto}
 }
+
