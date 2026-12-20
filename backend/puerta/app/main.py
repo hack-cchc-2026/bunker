@@ -8,6 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from urllib.parse import quote
 
+from bunker_shared import mercado
 from bunker_shared.agente import crear
 from bunker_shared.cliente import FallaVecino, llamar
 from bunker_shared.contratos import Base, Direccion
@@ -29,6 +30,7 @@ ARCHIVOS = {"obras-estado.html", "obras-estado.css", "obras-estado.js", "obras-e
             "obra3d.html", "obra3d.css", *(x.name for patron in ("obra3d*.js", "obra3d-datos*.json") for x in PANTALLA.glob(patron)),
             "agentes.html", "agentes.css", "agentes.js", "agentes-economia.json", "agentes-oficina.js", "agentes-historia.js", "oficina/LICENSE", *(f"oficina/{x.name}" for x in (PANTALLA / "oficina").glob("*.png")),
             *(f"mockup/{x.name}" for x in (PANTALLA / "mockup").iterdir()), "obra3d/three.module.min.js", "obra3d/three.core.min.js", "obra3d/LICENSE"}
+mercado.partir()
 ARRANQUE = uuid.uuid4().hex  # cambia cada vez que la demo parte: así la pantalla sabe que ya es la nueva
 REGLAS = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'self'"  # las secciones se abren dentro de la aplicación
 
@@ -222,6 +224,12 @@ def reiniciar():
 diario = programa.Diario(correo_de_ejemplo)
 if os.environ.get("BUNKER_DEMO") == "1":
     diario.partir()
+
+
+@app.get("/v1/mercado", dependencies=[Depends(misma_pagina)])
+def ver_mercado():
+    """Dólar, cobre y tasa con su fecha y su fuente. Sin lectura todavía, `cifras` viene vacío y la pantalla deja lo cargado a mano."""
+    return mercado.ver()
 
 
 @app.get("/v1/ajustes/correo", dependencies=[Depends(solo_demo), Depends(misma_pagina)])

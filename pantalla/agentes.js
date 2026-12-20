@@ -512,9 +512,17 @@ addEventListener('keydown', e => {
   if (tecleado === 'habbo' && salas.obra) { tecleado = ''; disfrazar(); }
 });
 orquestador($('#oficina'), etiquetas, NOMBRE, ROL);
+// Dólar y cobre del día, si el servidor ya los leyó. Si no, quedan los cargados a mano, con su fecha.
+async function alDia(cifras) {
+  try {
+    const r = await fetch('/v1/mercado', {headers: {'X-Bunker-Pantalla': '1'}, signal: AbortSignal.timeout(3000)}), hoy = r.ok ? (await r.json()).cifras : {};
+    ['dolar', 'cobre'].forEach((id, i) => { const x = hoy[id]; if (x) Object.assign(cifras[i], {valor: x.valor, fecha: `Valor del ${x.fecha.split('-').reverse().join('-')}`, fuente: x.fuente, url: x.url}); });
+  } catch { /* sin servidor: lo cargado a mano */ }
+}
 try {
   ubicar();
   datos = await (await fetch('agentes-economia.json')).json();
+  await alDia(datos.mundo.cifras);
   const {mundo: {cifras: [dolar, cobre]}, comuna, normas} = datos, BLANCO = '#fff';
   muro.mundo = {x: -205, titulo: 'MUNDO', tono: '#ffcd83', lineas: [[dolar.valor, 24.5, 12.5, BLANCO, true], [dolar.nombre, 33, 7.5], [cobre.valor, 46, 12.5, BLANCO, true], [`${cobre.nombre}, ${cobre.fecha.slice(-10)}`, 55, 7.5]]};
   muro.chile = {x: -102, titulo: 'CHILE', tono: '#8dcaff', lineas: []}; pantallaTpm(datos.chile.tpm);

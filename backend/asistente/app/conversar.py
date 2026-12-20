@@ -4,7 +4,7 @@ import re
 from bunker_shared.cliente import FallaVecino
 from bunker_shared.contratos import en_palabras
 
-from . import adverso, borradores, dominio, entender, modelo, respaldo, simular, tpm, vigencia
+from . import adverso, borradores, dominio, entender, mercado, modelo, respaldo, simular, tpm, vigencia
 
 AYUDA = "¿En qué te ayudo?"
 
@@ -187,6 +187,8 @@ class Asistente:
             return tpm.contestar(self, texto)
         if tema == "tpm_ventas":
             return tpm.ventas(self.v.tpm(), self.v.tpm_ventas())
+        if tema == "sin_dato" and (r := mercado.contestar(entender.normal(texto))):
+            return r, None
         if tema == "sin_dato":
             return f"No tengo {entender.lo_que_falta(texto)}.", None
         if tema in ("obra", "detalle", "cosa"):

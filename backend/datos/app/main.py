@@ -15,7 +15,7 @@ from .pronostico import SIN_DATOS_DE_OBRA, conectar
 from .repositorio import CasosJson, Mejora, NoExiste, SinPago
 
 app = crear("datos")
-casos = CasosJson(os.environ.get("BUNKER_CASOS") or Path(__file__).resolve().parent.parent / "ejemplos")
+casos = CasosJson(os.environ.get("BUNKER_CASOS") or Path(__file__).resolve().parent.parent / "ejemplos", os.environ.get("BUNKER_PLAZOS"))
 corridas = Corridas()
 
 

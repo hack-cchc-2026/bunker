@@ -4,7 +4,7 @@ import os
 import time
 from pathlib import Path
 
-from bunker_shared import registro
+from bunker_shared import mercado, registro
 from bunker_shared.agente import crear
 from bunker_shared.cliente import FallaVecino, llamar
 from bunker_shared.contratos import Base, Direccion
@@ -21,6 +21,7 @@ from .papeles import Papeles
 
 app = crear("asistente")
 registro.activar(app)
+mercado.partir()
 memoria = Memoria(os.environ.get("BUNKER_CONVERSACION", ":memory:"))
 INFORME = json.loads((Path(__file__).resolve().parents[3] / "datos" / "macro-cchc.json").read_text(encoding="utf-8"))
 TPM = json.loads((Path(__file__).resolve().parents[3] / "datos" / "tpm.json").read_text(encoding="utf-8"))
