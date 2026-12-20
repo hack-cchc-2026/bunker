@@ -8,7 +8,7 @@ const temas = {
   'edificio-norte':['Sin alertas abiertas','Obra gruesa un punto sobre el plan']
 };
 const estados = {rojo:['Crítico',0],amarillo:['Atención',1],verde:['En control',2]};
-const destino = c => '#/obras/'+c.id+'/riesgos/'+encodeURIComponent(c.aviso);
+const destino = c => '#/obras/'+c.id+'/demo';   // cada alerta abre su caso para moverlo en vivo
 function avance(o){
   const p=o.id==='colegio'?{nombre:'Estructura',avance_pct:35,avance_programado_pct:100}:o.partidas[0];
   if(!p)return '<div class="hm-meta">En oferta · Sin avance físico</div>';
@@ -20,7 +20,7 @@ export function home(obras,casos,decisiones,dibujo) {
   const lista=Object.values(obras).sort((a,b)=>estados[a.color][1]-estados[b.color][1]);
   const tarjetas=lista.map(o=>{
     const c=casos.find(c=>c.id===o.id);
-    const ruta="#/obras/"+o.id;
+    const ruta=c?destino(c):"#/obras/"+o.id;
     return `<a class="hm-card hm-obra hm-${o.color}" href="${ruta}" ${c?'data-maqueta="'+o.id+'"':''}>
       <svg viewBox="0 0 400 300" aria-hidden="true">${dibujo(c||{...o,altura:4},0)}</svg>
       <div><small>${fases[o.etapa]}</small><div class="hm-fila"><h3>${o.nombre}</h3><span>${estados[o.color][0]}</span></div>
