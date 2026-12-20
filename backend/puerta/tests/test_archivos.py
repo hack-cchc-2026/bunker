@@ -120,14 +120,28 @@ class Archivos(unittest.TestCase):
         self.assertEqual(filas("El total de las multas no podrá superar el 5% por cada día.")["Multa"], (None, "no_encontrada"))
         self.assertEqual(filas("La Constructora pagará a sus subcontratistas cada estado de pago a los 30 días. El mandante mira.")["Plazo"], (None, "no_encontrada"))
 
+    def test_un_texto_repetido_no_pega_la_puerta(self):
+        for trozo in ("mandante paga ", "contrato mandante clausula paga ", "multa dia ", "dia ", "retencion 5 ", "1", "1,"):
+            inicio = time.monotonic()
+            archivos.condiciones([(trozo * 290_000)[:290_000]], {})
+            self.assertLess(time.monotonic() - inicio, 3, trozo)
+
+    def test_si_falta_una_pagina_la_ve_una_persona(self):
+        carta = "Estimados: pagaremos los estados de pago del Edificio T3 a 75 días."
+        for paginas, falta in (([carta], False), ([carta + " Página 1 de 1"], False), ([carta + " Página 1 de 2"], True), ([carta, ""], True), ([carta + " Página 1 de 2", "Página 2 de 2"], False), ([carta + " Página 1 de 2 Gracias. Página 2 de 2"], False)):
+            self.assertEqual(archivos.incompleto(paginas), falta, paginas)
+        x = self.subir((carta + "\nPágina 1 de 2").encode(), "carta.txt").json()
+        self.assertEqual((x["estado"], x["motivo"][:16]), ("revisar", "Falta una página"))
+        self.assertEqual(self.decidir(x["id"]).status_code, 404)
+
     def test_clasifica_o_lo_deja_a_una_persona(self):
         for texto, tema in (("El contrato entre el mandante y la constructora, cláusula primera", "1-contratos"), ("Factura y estado de pago del banco", "2-pagos-y-caja"), ("Despacho de acero y cemento del proveedor", "3-materiales"),
                             ("Carta Gantt: hitos y avance", "4-programa"), ("Hola, hablamos mañana", "5-por-clasificar"), ("El contrato", "5-por-clasificar"), ("Acero, cemento, banco y factura", "5-por-clasificar")):
             self.assertEqual(archivos.clasificar(texto), tema, texto)
 
     def test_lo_que_todavia_no_lee_lo_dice(self):
-        self.no_se_lee(b"PK\x03\x04" + b"x" * 50, "un Excel, un Word", "carta.pdf")  # manda el contenido, no el nombre
-        self.no_se_lee(b"\xd0\xcf\x11\xe0xxxx", "Excel o un Word antiguo", "a.xls")
+        self.no_se_lee(b"PK\x03\x04" + b"x" * 50, "dañado", "carta.pdf")  # manda el contenido, no el nombre
+        self.no_se_lee(b"\xd0\xcf\x11\xe0xxxx", "Excel es antiguo", "a.xls")
         self.no_se_lee(b"\x89PNG\r\n\x1a\nxx", "una imagen", "carta.txt")
         self.no_se_lee(b"hola\x00\x01\x02", "No reconozco", "carta.txt")
         self.no_se_lee(b"  \n", "vacío")

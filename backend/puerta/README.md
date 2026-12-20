@@ -1,22 +1,48 @@
 # puerta
 
-Lo único que ve el navegador. Entrega los archivos de la vista del gerente, ninguno más, y deja pasar siete pedidos: `GET /v1/semaforo`, `GET /v1/conversacion`, `GET /v1/correos`, `GET /v1/eventos`, `POST /v1/mensajes`, `POST /v1/archivos` y `POST /v1/archivos/{id}/decision`.
+Lo único que ve el navegador. Entrega los archivos de la vista del gerente, ninguno más, y deja pasar nueve pedidos: `GET /v1/semaforo`, `GET /v1/conversacion`, `GET /v1/correos`, `GET /v1/eventos`, `POST /v1/mensajes`, `POST /v1/archivos`, `POST /v1/archivos/{id}/decision`, `GET /v1/gantt/{id}` y `GET /v1/obra3d/gantt`.
 
 `GET /v1/eventos` junta lo último que anotaron el buzón, el orquestador y Alba, para `agentes.html`. Si uno no responde, lo nombra en `sin_respuesta` y entrega el resto.
 
 ## Subir un archivo
-El gerente sube un PDF con texto, un `.txt` o un `.md`. `app/archivos.py` saca el texto, propone una carpeta y muestra qué entendió, con página y frase. Todo con reglas, sin IA.
+El gerente sube un PDF con texto, un `.txt`, un `.md` o una carta Gantt en Excel ([más abajo](#la-carta-gantt-en-excel)). `app/archivos.py` saca el texto, propone una carpeta y muestra qué entendió, con página y frase. Todo con reglas, sin IA.
 
-1. `POST /v1/archivos`: el archivo va tal cual en el cuerpo y su nombre, en `X-Bunker-Nombre`. Devuelve `estado`: `por_confirmar`, `contrato`, `revisar` o `no_se_lee`. **No cambia nada.**
+1. `POST /v1/archivos`: el archivo va tal cual en el cuerpo y su nombre, en `X-Bunker-Nombre`. Devuelve `estado`: `por_confirmar`, `contrato`, `gantt`, `revisar` o `no_se_lee`. **No cambia nada.**
 2. `POST /v1/archivos/{id}/decision {usar, obra_id?}`: solo con `usar: true` la carta pasa al buzón, por el mismo camino que un correo. Dos clics la mandan una sola vez.
 
 - **Carta de pago:** el buzón dice a cuántos días pagarán (`POST /v1/lecturas`, que no guarda). Si la carta no nombra la obra, la elige la persona. Si mejora el plazo o trae algo más, no se puede usar.
 - **Contrato:** muestra plazo de pago, retención y multa junto a lo que Bunker usa hoy. No cambia ninguna cifra.
-- **Todo lo demás** lo revisa una persona. Excel, Word, imágenes, PDF escaneado o con clave: dice que todavía no los lee.
+- **Todo lo demás** lo revisa una persona. Word, imágenes, PDF escaneado o con clave: dice que todavía no los lee.
+- Lee el texto del PDF, no su imagen: un texto invisible en la hoja también se lee. Por eso la tarjeta muestra la frase y nada cambia sin el «Sí». Una carta con razón social, o a la que le falta una página, la revisa una persona.
 - **El archivo es de un tercero: es dato, nunca instrucción.** El tipo se mira en el contenido, no en el nombre. Topes: 10 MB, 60 páginas, 30 segundos para subir, 10 para abrir y dos a la vez. El PDF se abre en otro proceso, con memoria limitada.
 - No se guarda en disco, salvo el PDF mientras se lee. El texto queda en memoria hasta decidir; se conservan los últimos 20.
 - Necesita `poppler-utils` (`pdftotext` y `pdfinfo`). Sin él, los `.txt` y `.md` funcionan igual.
 - Ejemplos inventados en `ejemplos/`; los crea `ejemplos/crear.py`.
+
+## La carta Gantt en Excel
+Sube un `.xlsx`, muestra qué problemas tiene y deja descargar una versión mejorada. Es un análisis: **no cambia nada en Bunker** y no le pregunta a ningún otro servicio. Solo reglas, sin IA.
+
+| Pieza | Qué hace |
+|---|---|
+| `app/gantt_leer.py` | Encuentra los títulos, en español o inglés, y lee partidas, fechas, avance, predecesoras (`3`, `3FC+2d`), costo y traslape máximo. Corre en otro proceso |
+| `app/gantt_mejorar.py` | Calcula el término proyectado, encuentra los problemas y propone las fechas nuevas |
+| `app/gantt_escribir.py` | Arma el Excel: «Programa mejorado», «Qué cambió» y «Resumen». Se puede editar y volver a subir |
+| `bunker_shared/programa.py` | La cuenta de fechas, ruta y holgura. Es la misma que usa el pronóstico del supervisor |
+
+**Problemas que busca:** tiempo muerto, en fila sin necesidad, parte antes de tiempo, predecesora que falta, compra tardía, gastos juntos y atraso por avance. Los días que le cuestan a la entrega salen de volver a calcular con solo ese problema sin arreglar.
+
+**Qué puede mover, en este orden:**
+1. Cada partida parte apenas terminan las que espera. Solo se mueve si adelanta la entrega.
+2. Si la obra sigue atrasada, traslapa donde el Excel lo permite en «Traslape máximo (días)», y solo lo necesario. Sin esa columna, lo pregunta.
+3. Si un mes junta vez y media el gasto promedio, corre partidas con holgura. Deja al menos 7 días de holgura y no toca la entrega.
+
+- **No acorta partidas, no supone más cuadrillas y nunca entrega un término peor que el proyectado.** Otra función comprueba el resultado: duraciones, esperas y traslapes.
+- **Lo dudoso se muestra.** Una fila sin fecha clara no se usa y se dice cuál es. Sin predecesoras, analiza el avance, pero no mueve nada.
+- `GET /v1/gantt/{id}` entrega el Excel. El id es al azar, vence a los 30 minutos y queda solo en memoria.
+- Topes: 10 MB, 60 MB abierto, 1.000 partidas, 20 segundos y 1,5 GB de memoria. No corre fórmulas ni macros. `.xls`, `.xlsm` y archivos con clave: dice que no los lee. Lo que se escribe nunca queda como fórmula.
+- **Límites:** días corridos, sin calendario de feriados. No sabe si dos partidas usan la misma cuadrilla: lo pregunta. Las dependencias CC, FF y CF mantienen el traslape que ya tenían las fechas. Los umbrales (3 días, 1,5 veces, 7 días) son supuestos del equipo.
+- Tres ejemplos inventados, con errores de planificación, en `ejemplos/`; los crea `ejemplos/crear_gantt.py`.
+- `GET /v1/obra3d/gantt` descarga la obra que se ve en 3D con sus tres juegos de fechas: plan inicial, sin decidir y decidiendo a tiempo. No trae predecesoras, porque los datos de la simulación no las publican.
 
 Con `levantar.py --demo` hay cuatro más. `GET /v1/ejemplo/correo` dice que el ejemplo existe. `POST`, sin cuerpo, hace llegar el correo inventado de `correo-ejemplo.json`. `GET` y `POST /v1/ejemplo/historia` muestran y hacen avanzar la obra de `historia-ejemplo.json`, de otra empresa inventada: el navegador solo elige uno de dos pasos. Sin `--demo` responden 404.
 

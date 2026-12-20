@@ -312,7 +312,7 @@ const angosta = matchMedia('(max-width:980px)'), acomodar = () => $(angosta.matc
 angosta.onchange = acomodar; acomodar();
 $('#escribir').onsubmit = e => { e.preventDefault(); mandar(); };
 $('#texto').oninput = crecer;
-$('#texto').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); mandar(); } };
+$('#texto').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('#escribir').requestSubmit(); } };
 const visto = () => { if (!$('#nuevo').hidden && aLaVista()) $('#nuevo').hidden = true; };
 $('#hilo').addEventListener('scroll', visto, {passive: true}); addEventListener('scroll', visto, {passive: true});
 document.onclick = e => {

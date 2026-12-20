@@ -7,7 +7,7 @@
 #rotulos p.si{opacity:1}#rotulos .dia{display:flex;align-items:center;gap:8px}#rotulos .dia::before{content:"";width:34px;height:2px;background:currentColor}
 #rotulos .dia b{font:700 30px/1 BC}#rotulos .dia.tope{color:var(--menta)}#rotulos .dia.pago{color:var(--sodio)}
 
-.noche>header{background:linear-gradient(#050c0f,#050c0fcc);border-bottom:1px solid #16302d}.noche>header>b{font-size:34px}
+.noche>header{background:linear-gradient(#050c0f,#050c0fcc);border-bottom:1px solid #16302d}@media(min-width:981px){.noche>header>b{font-size:34px}}@media(max-width:980px){.noche>header{padding:6px 10px;gap:8px}}
 .mando.noche>header>a:is(#ver-obra,.entrada){background:#0b1b1ccc;border-color:#2b4d49}
 .noche #correo{background:#091517ee;border-color:#16302d}.noche #correo:not(.hay) button{background:var(--or);border-color:var(--or);color:#1d0c02;font-weight:600}
 .noche .leyo>b{font-size:38px;color:var(--sodio)}
@@ -36,7 +36,8 @@
 .noche .obras li{border-color:#1a3532;padding:11px 28px}.noche .obras li:last-child{border-bottom:0}.noche .obras li:not(:first-child) p{display:none}.noche .obras li i{width:14px;height:14px;margin-top:6px;box-shadow:0 0 16px var(--luz-obra)}
 .noche .charla{background:linear-gradient(transparent 36%,#050c0fd9 60%),linear-gradient(90deg,transparent,#050c0fe6 9%,#050c0f 30%)}.noche #escribir{background:none;border:0}.noche #hilo{padding-left:64px}.noche #escribir{padding-left:64px}}
 @media(min-width:981px) and (max-height:820px){.noche .obras h1{padding-top:18px}.noche .obras li{padding-block:8px}.noche #simular{padding-block:8px 12px}.noche #simular button{padding-block:7px 6px;font-size:15px}.noche #simular svg{height:24px}.noche .aguante{margin-bottom:38px}.noche .alba>.dice{font-size:28px}
-body.noche:has(#correo.hay:not(.plegado)) .obras li p{display:none}body.noche:has(#correo.hay:not(.plegado)) .obras h1{font-size:40px;max-width:none}}
+body.noche:has(#correo.hay:not(.plegado)) .obras li p{display:none} .noche .obras h1,body.noche:has(#correo.hay:not(.plegado)) .obras h1{position:relative;max-width:none;white-space:nowrap;font-size:36px;padding:12px 28px 2px}
+.noche #sugerencias>button{min-height:36px;padding:4px 13px;font-size:15px}.noche #sugerencias{gap:7px}.noche #hilo{padding-block:12px}.noche .aguante>div{height:44px}.noche .aguante span{line-height:44px}.noche .urgente .cifra-grande{font-size:40px}.noche .urgente .cifra-grande .monto-aviso{font-size:68px}}
 @media(min-width:1700px){.noche .obras li b{font-size:25px}.noche #simular button{font-size:19px}.noche #simular svg{width:58px;height:44px}#rotulos p{font-size:20px}#rotulos .dia b{font-size:42px}.noche .alba>.dice{font-size:38px;max-width:44ch}}
 @media(max-width:980px){#ciudad{position:absolute;height:100%}#lugar{position:relative;height:300px;margin-top:-8px}#lugar #rotulos{position:absolute;z-index:1}.noche .obras h1{font-size:40px;line-height:1}
 .noche #sugerencias #simular button{display:flex;align-items:center;gap:8px;padding:6px 14px;border-radius:22px}.noche #simular svg{width:26px;height:22px}.noche #sugerencias #simular button:is(:hover,:focus-visible){translate:none}.noche .urgente .cifra-grande .monto-aviso{font-size:clamp(52px,17vw,84px)}#rotulos p{font-size:15px}#rotulos .dia b{font-size:24px}}

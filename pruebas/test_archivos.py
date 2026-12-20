@@ -61,7 +61,7 @@ class Archivos(unittest.TestCase):
             expect(pg.locator(".archivo img")).to_have_count(0)
             expect(ultima.get_by_role("button")).to_have_count(0)
             pg.set_input_files("#archivo", {"name": "gastos.xlsx", "mimeType": "", "buffer": b"PK\x03\x04xxxx"})
-            expect(ultima).to_contain_text("Todavía no lo leo")
+            expect(ultima).to_contain_text("está dañado")
             self.foto("2-no-se-entiende")
 
             # Un contrato: muestra lo que dice y lo vigente, sin nada que aprobar

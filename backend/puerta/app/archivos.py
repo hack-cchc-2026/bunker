@@ -18,6 +18,9 @@ from bunker_shared.contratos import Base
 from fastapi import HTTPException
 from pydantic import Field
 
+from . import gantt
+from .gantt_leer import NoSeLee
+
 PESO, PAGINAS, LETRAS = 10 * 1024 * 1024, 60, 300_000
 SUBIDA, LECTURA = 30, 10  # segundos
 TEMAS = {"1-contratos": "Contratos", "2-pagos-y-caja": "Pagos y caja", "3-materiales": "Materiales", "4-programa": "Programa", "5-por-clasificar": "Por clasificar"}
@@ -25,20 +28,18 @@ PALABRAS = {"1-contratos": r"contrato|mandante|clausulas?|suma alzada|anexo|rete
             "2-pagos-y-caja": r"pag(?:o|os|ar|aremos|ara|aran)|estados? de pago|cobros?|caja|banco|credito|factoring|facturas?",
             "3-materiales": r"acero|fierros?|hormigon|cemento|materiales|proveedor(?:es)?|despachos?|orden de compra|guia de despacho",
             "4-programa": r"programa|carta gantt|gantt|hitos?|avances?|partidas?|ruta critica|plazo de la obra"}
-OTROS = ((b"PK\x03\x04", "un Excel, un Word u otro archivo comprimido"), (b"\xd0\xcf\x11\xe0", "un Excel o un Word antiguo"), (b"\x89PNG", "una imagen"), (b"\xff\xd8\xff", "una imagen"),
+OTROS = ((b"\x89PNG", "una imagen"), (b"\xff\xd8\xff", "una imagen"),
          (b"GIF8", "una imagen"), (b"RIFF", "una imagen o un audio"), (b"II*\x00", "una imagen"), (b"MM\x00*", "una imagen"), (b"{\\rtf", "un documento de texto con formato"))
-QUE_LEO = "Por ahora leo PDF con texto, .txt y .md"
+QUE_LEO = "Por ahora leo cartas Gantt en Excel (.xlsx), PDF con texto, .txt y .md"
 AGENTES = str(Path(__file__).resolve().parents[3] / "agentes")
 cupo = threading.BoundedSemaphore(2)  # abrir un PDF cuesta: de a dos, y el resto de la pantalla sigue andando
 guardados, candado = OrderedDict(), threading.Lock()
-# Dónde puede estar cada condición del contrato: qué tiene que decir la frase, qué no, y la forma de la cifra. La comprueba agentes/contrato.py.
-DIAS, POR_CIENTO = r"\d{1,3} (?:\([^)]{1,40}\) )?dias", r"\d+(?:[.,]\d+)? ?(?:%|por ciento|por mil|‰)(?: \([^)]{1,40}\))?"
-CONDICIONES = {"dias_pago": (r"\bmandante\b.*\bpag(?:ara|a)\b.*\bestados? de pago\b", r"subcontrat|anticip", DIAS), "retencion": (r"\bret(?:en|ien)\w+", r"anticip|subcontrat", POR_CIENTO),
-               "multa": (r"\bmulta\b.*\bdia\b|\bdia\b.*\bmulta\b", r"tope|superar|exceder|maximo", POR_CIENTO)}
+# Dónde puede estar cada condición del contrato: qué tiene que decir la frase y en qué orden, qué no, y la forma de la cifra. La comprueba agentes/contrato.py.
+DIAS, POR_CIENTO = r"(?<!\d)\d{1,3} (?:\([^)]{1,40}\) )?dias", r"(?<![\d.,])\d{1,3}(?:[.,]\d{1,4})? ?(?:%|por ciento|por mil|‰)(?: \([^)]{1,40}\))?"
+CONDICIONES = {"dias_pago": (((r"\bmandante\b", r"\bpag(?:ara|a)\b", r"\bestados? de pago\b"),), r"subcontrat|anticip", DIAS), "retencion": (((r"\bret(?:en|ien)\w+",),), r"anticip|subcontrat", POR_CIENTO),
+               "multa": (((r"\bmulta\b", r"\bdia\b"), (r"\bdia\b", r"\bmulta\b")), r"tope|superar|exceder|maximo", POR_CIENTO)}
 
-
-class NoSeLee(Exception):
-    """Con el motivo que ve la persona."""
+FRASE = 2000  # letras: más larga no es una cláusula, y así un texto sin puntos no demora la lectura
 
 
 class Decision(Base):
@@ -132,6 +133,23 @@ def clasificar(texto):
     return tema if mas >= 2 and list(puntos.values()).count(mas) == 1 else "5-por-clasificar"
 
 
+def en_orden(palabras, frase):
+    """Si la frase trae las palabras en ese orden. Una pasada por palabra: con «.*» en una sola regla, un texto repetido pegaba la puerta."""
+    desde = 0
+    for p in palabras:
+        if not (m := re.compile(p).search(frase, desde)):
+            return False
+        desde = m.end()
+    return True
+
+
+def incompleto(paginas):
+    """Si falta una página: alguna no trae texto, o dice «Página 1 de 2» y la otra no está."""
+    dichas = {(int(n), int(de)) for n, de in re.findall(r"\bpagina (\d{1,3}) de (\d{1,3})\b", normal(" ".join(paginas)))}
+    ultima = max((de for _, de in dichas), default=0)
+    return any(not p.strip() for p in paginas) or len(paginas) < ultima and len({n for n, _ in dichas}) < ultima
+
+
 def condiciones(paginas, vigentes):
     """Plazo, retención y multa, con página y frase. Aquí la busca una regla y no la IA; las cifras y las dudas las saca el mismo lector de contratos."""
     if AGENTES not in sys.path:
@@ -141,8 +159,10 @@ def condiciones(paginas, vigentes):
     def ubicar(texto):
         hallazgos = []
         for frase in re.split(r"(?<=[.;:])\s+(?=[A-ZÁÉÍÓÚÑ])", texto):
+            if len(frase) > FRASE:
+                continue
             f = normal(frase)
-            hallazgos += [{"campo": c, "frase": frase, "cifra": m[0]} for c, (si, no, cifra) in CONDICIONES.items() if re.search(si, f) and not re.search(no, f) and (m := re.search(cifra, f))]
+            hallazgos += [{"campo": c, "frase": frase, "cifra": m[0]} for c, (si, no, cifra) in CONDICIONES.items() if any(en_orden(x, f) for x in si) and not re.search(no, f) and (m := re.search(cifra, f))]
         return {"hallazgos": hallazgos}
     hojas = [{"texto": " ".join(p.split()), "palabras": [(w.rstrip(".,;:"), 100) for w in normal(p).split()]} for p in paginas]
     filas = [f for f in contrato.resumir(contrato.ubicar(hojas, ubicar)) if f["campo"] in CONDICIONES]
@@ -151,6 +171,11 @@ def condiciones(paginas, vigentes):
 
 def leer(nombre, datos, pasar):
     """La tarjeta que ve la persona. No cambia nada."""
+    if datos.startswith((b"PK\x03\x04", b"\xd0\xcf\x11\xe0")):  # el tipo se mira en el contenido, no en el nombre
+        try:
+            return tarjeta(nombre, "4-programa", "gantt", "", gantt=gantt.leer(nombre, datos))
+        except NoSeLee as e:
+            return tarjeta(nombre, "5-por-clasificar", "no_se_lee", str(e))
     if not cupo.acquire(blocking=False):
         raise HTTPException(429, "Estoy leyendo otros archivos. Intenta en un momento")
     try:
@@ -166,11 +191,13 @@ def leer(nombre, datos, pasar):
         tema = clasificar(texto)
         filas = condiciones(paginas, x["condiciones"]) if tema == "1-contratos" else []
         if any(f["citas"] for f in filas):
-            return tarjeta(nombre, tema, "contrato", "" if obra else "Nombra más de una obra: no lo comparé" if x["nombradas"] else "No dice de qué obra es: no lo comparé", obra, condiciones=filas)
+            return tarjeta(nombre, tema, "contrato", "Falta una página o una no trae texto: puede haber más condiciones" if incompleto(paginas) else "" if obra else "Nombra más de una obra: no lo comparé" if x["nombradas"] else "No dice de qué obra es: no lo comparé", obra, condiciones=filas)
         return tarjeta(nombre, tema, "revisar", "No encontré en él un aviso claro de cuándo pagarán", obra)
     de_pago = {"obra": obra, "dias": x["dias"], "vigente": x["vigente"], "citas": [{"pagina": x["pagina"], "frase": x["frase"]}]}
     if x["nombradas"] > 1:
         return tarjeta(nombre, "2-pagos-y-caja", "revisar", "Nombra más de una obra. Lo revisa una persona", **de_pago)
+    if incompleto(paginas):
+        return tarjeta(nombre, "2-pagos-y-caja", "revisar", "Falta una página o una no trae texto. Lo revisa una persona", **de_pago)
     if x["vigente"] and x["dias"] < x["vigente"]:
         return tarjeta(nombre, "2-pagos-y-caja", "revisar", f"Dice que pagarán antes de los {x['vigente']} días avisados. Una mejora la confirma una persona con la inmobiliaria", **de_pago)
     t = tarjeta(nombre, "2-pagos-y-caja", "por_confirmar", "", obras=[] if obra else x["obras"], **de_pago)
