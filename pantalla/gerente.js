@@ -25,9 +25,10 @@ function titular(xs) {
 }
 const cambios = {};   // obra → de qué color venía y a qué hora cambió, mientras la pantalla está abierta
 const luz = c => LUZ[c] ?? c;
+const deNoche = document.body.classList.contains('noche');   // en la vista de Alba, cada obra es una alerta que se abre en la conversación
 const fila = o => `<li data-luz="${esc(o.color)}" data-obra="${esc(o.obra_id)}"><i aria-hidden="true"></i><b>${esc(o.nombre)}</b><em>${esc(luz(o.color))}</em>
   <p>${enMillones(punto(o.razon))}</p>${o.escalados ? `<small>${o.escalados === 1 ? 'Un aviso subió' : `${o.escalados} avisos subieron`} a ti porque nadie decidió a tiempo.</small>` : ''}
-  ${cambios[o.obra_id] ? `<small class="antes">${cambios[o.obra_id]}</small>` : ''}</li>`;
+  ${cambios[o.obra_id] ? `<small class="antes">${cambios[o.obra_id]}</small>` : ''}${deNoche && enVivo ? `<button type="button" class="ver-alerta" data-decir="¿Cómo va ${esc(o.nombre)}?">Ver con Alba</button>` : ''}</li>`;
 const contadas = {};   // obra → la decisión que ya se mostró: un cambio posterior se cuenta como cambio
 const deAlba = m => m.de === 'asistente';
 // obra → cuándo quedó registrada la aprobación: es la hora del mensaje con los borradores que sigue a la confirmación.
@@ -58,7 +59,7 @@ async function verObras(pedido, t) {
     }
     if (nuevas.length) anunciar(nuevas.map(o => `${o.nombre} cambió. ${luz(o.color)}: ${punto(o.razon)}`).join(' '));
     for (const o of xs) vistas[o.obra_id] = o;
-    html = xs.length ? `<h1 id="titular">${titular(xs)}</h1><ul>${xs.map(fila).join('')}</ul>`
+    html = xs.length ? `<h1 id="titular">${deNoche ? '<small>Alertas de tu inmobiliaria</small>' : ''}${titular(xs)}</h1><ul>${xs.map(fila).join('')}</ul>`
       : '<h1 id="titular">Todavía no hay obras</h1><p class="nota">Cuando se revise la primera, aquí verás cómo está.</p>';
   } catch { html = '<h1 id="titular">No pudimos revisar tus obras</h1><p class="nota">No significa que estén bien: todavía no sabemos.</p>'; }
   if ($('#obras').dataset.html === html) return;
