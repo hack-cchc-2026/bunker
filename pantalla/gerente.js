@@ -29,7 +29,12 @@ const deNoche = document.body.classList.contains('noche');   // en la vista de A
 const fila = o => `<li data-luz="${esc(o.color)}" data-obra="${esc(o.obra_id)}"><i aria-hidden="true"></i><b>${esc(o.nombre)}</b><em>${esc(luz(o.color))}</em>
   <p>${enMillones(punto(o.razon))}</p>${o.escalados ? `<small>${o.escalados === 1 ? 'Un aviso subió' : `${o.escalados} avisos subieron`} a ti porque nadie decidió a tiempo.</small>` : ''}
   ${cambios[o.obra_id] ? `<small class="antes">${cambios[o.obra_id]}</small>` : ''}${deNoche && enVivo ? `<button type="button" class="ver-alerta" data-decir="¿Cómo va ${esc(o.nombre)}?">Ver con Alba</button>` : ''}</li>`;
-const importa = (a, xs) => { const o = xs.find(x => x.obra_id === a.obra_id)?.nombre ?? ''; return `<button type="button" data-grave="${esc(a.severidad)}" data-decir="¿Cómo va ${esc(o)}?"><b>${enMillones(a.titulo)}</b><span>${esc(o)}</span></button>`; };
+const AGENTE = {caja: 'Caja', financiamiento: 'Financiamiento', contratos: 'Contratos', materiales: 'Materiales', planificacion: 'Planificación'};
+// Cada aviso lo dice el agente que lo encontró, con la hora en que avisó. El monto va aparte para que la frase quede corta.
+const importa = (a, xs) => {
+  const o = xs.find(x => x.obra_id === a.obra_id)?.nombre ?? '', [, dice, monto] = a.titulo.match(/^(.*?), (?:faltan )?(\$[\d.]+)$/) ?? [, a.titulo, ''];
+  return `<button type="button" data-grave="${esc(a.severidad)}" data-decir="¿Cómo va ${esc(o)}?"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12v11H6zM12 8V4M9 4h6M10 13h.01M14 13h.01M3 12v4M21 12v4"/></svg><span class="quien"><strong>${AGENTE[a.agente] ? `Agente de ${AGENTE[a.agente]}` : 'Bunker'}</strong>${a.cuando ? `<time datetime="${esc(a.cuando)}">${hora(a.cuando)}</time>` : ''}</span><b>${enMillones(dice)}</b><span class="donde">${esc(o)}${monto ? ` · ${enMillones(monto)}` : ''}</span></button>`;
+};
 const contadas = {};   // obra → la decisión que ya se mostró: un cambio posterior se cuenta como cambio
 const deAlba = m => m.de === 'asistente';
 // obra → cuándo quedó registrada la aprobación: es la hora del mensaje con los borradores que sigue a la confirmación.

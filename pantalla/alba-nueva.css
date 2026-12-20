@@ -99,10 +99,12 @@ body.noche:has(#correo.hay:not(.plegado)) .obras li p{display:none} .noche .obra
 
 /* Los tres avisos que importan. La lista de obras sigue en la página para la ciudad, pero no se muestra. */
 .noche .obras .tres{order:2;display:grid;gap:12px;padding:26px 20px 28px 28px;background:linear-gradient(transparent,#050c0fd9 26%)}.noche .obras .tres~ul{display:none}
-.noche .obras .tres button{display:block;width:100%;text-align:left;padding:16px 20px;border:2px solid #ffc93f;border-radius:10px;background:#1d2016;color:#fff;cursor:pointer}.noche .obras .tres [data-grave=critica]{border-color:#ff5136;background:#2a1412}.noche .obras .tres button:hover{background:#123831}
-.noche .obras .tres b{display:block;font:600 21px/1.3 B,Arial}.noche .obras .tres span:not(.monto-aviso){display:block;font:400 16px/1.4 B,Arial;color:#c9dbd5;margin-top:2px}
+.noche .obras .tres{gap:0}.noche .obras .tres button{display:grid;grid-template-columns:40px minmax(0,1fr);gap:1px 14px;width:100%;text-align:left;padding:14px 8px;border:0;border-top:1px solid #1a3532;border-radius:0;background:none;color:#fff;cursor:pointer;animation:sube .6s cubic-bezier(.16,1,.3,1) backwards}.noche .obras .tres button:first-child{border-top:0}.noche .obras .tres button:nth-child(2){animation-delay:.25s}.noche .obras .tres button:nth-child(3){animation-delay:.5s}.noche .obras .tres button:hover{background:#0f2b28}
+.noche .obras .tres svg{grid-row:1/4;width:40px;height:40px;padding:8px;border-radius:50%;background:#123831;fill:none;stroke:var(--menta);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.noche .obras .tres [data-grave=critica] svg{background:#3a1a0c;stroke:var(--sodio)}
+.noche .obras .tres .quien{display:flex;justify-content:space-between;gap:12px;font:400 15px/1.4 B,Arial;color:#a9c0b9}.noche .obras .tres strong{font-weight:600;color:var(--menta)}.noche .obras .tres [data-grave=critica] strong{color:var(--sodio)}
+.noche .obras .tres b{font:600 19px/1.3 B,Arial}.noche .obras .tres .donde{font:400 15px/1.4 B,Arial;color:#a9c0b9}
 .noche .alba>.dice{font-size:26px}
-@media(max-width:980px){.noche .obras .tres{padding:12px 14px}.noche .obras .tres button{padding:12px 16px}.noche .obras .tres b{font-size:18px}}
+@media(max-width:980px){.noche .obras .tres{padding:12px 14px}}
 
 /* Minimalismo: sin frases de relleno. */
 .noche :is(.sin-correo,.limite){display:none}.noche #correo:not(.hay){background:none;border:0}.noche .vacio h2{font-size:26px}
