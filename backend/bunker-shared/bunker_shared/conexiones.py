@@ -20,6 +20,7 @@ OPENAI, RESEND = "https://api.openai.com/v1", "https://api.resend.com"
 SERVICIOS = ("openai", "resend")
 empresa_actual = contextvars.ContextVar("empresa_actual", default=None)  # de quién es el mensaje que se está contestando
 _descontado = contextvars.ContextVar("_descontado", default=False)  # un mensaje descuenta una sola vez, aunque use el modelo dos veces
+_con_tope = contextvars.ContextVar("_con_tope", default=True)
 
 
 class NoSirve(Exception):
@@ -85,8 +86,9 @@ def prueba_quedan(tenant):
     return max(0, prueba_total() - (fila[0] if fila else 0))
 
 
-def atender(tenant):
-    """Empieza un mensaje de esta empresa."""
+def atender(tenant, con_tope=True):
+    """Empieza un mensaje de esta empresa. `con_tope`: si gasta de sus mensajes de prueba."""
+    _con_tope.set(con_tope)
     empresa_actual.set(tenant)
     _descontado.set(False)
 
@@ -185,6 +187,6 @@ def modelo():
         return OPENAI, propia["llave"], {"model": propia["modelo"]}
     if not (url := os.environ.get("BUNKER_LLM_URL")):
         return None
-    if tenant and encendido() and not _descontar(tenant):
+    if tenant and encendido() and _con_tope.get() and not _descontar(tenant):
         return None
     return url, os.environ.get("BUNKER_LLM_LLAVE", "ollama"), {"model": os.environ.get("BUNKER_LLM_MODELO", "qwen3.6:27b"), "temperature": 0, "reasoning_effort": "none"}

@@ -29,5 +29,9 @@ Al llegar a 0, Alba sigue contestando con sus reglas, pero entiende menos pregun
 - **OpenAI:** Alba entiende las preguntas con el modelo de la empresa. El modelo elige el tema; las cifras las sigue calculando el código. Los textos de los planos todavía se leen con el modelo de Bunker.
 - **Resend:** los avisos aprobados salen desde la dirección de la empresa, y Bunker mira su casilla cada 20 segundos. Solo entran correos de direcciones autorizadas y con el remitente comprobado.
 
+## Varias empresas en el sitio público
+Con `BUNKER_CUENTAS_LLAVE` (32 caracteres o más), el sitio dice de qué empresa registrada es cada pedido con `X-Bunker-Cuenta` y `X-Bunker-Sello` (HMAC-SHA256). Cada una tiene su conversación, sus mensajes de prueba y su OpenAI. Miran la obra de ejemplo y no pueden aprobar ni rechazar.
+La demo compartida no gasta mensajes de prueba ni acepta llaves.
+
 ## Lo que falta
-La pantalla atiende a una sola empresa. Para que varias conecten sus cuentas hace falta que cada una entre con su propio usuario.
+Que cada empresa registrada conecte también su Resend, y que Alba le hable de sus propias obras.

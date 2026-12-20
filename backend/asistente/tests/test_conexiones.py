@@ -86,6 +86,18 @@ class Conexiones(unittest.TestCase):
             self.assertEqual(conexiones.modelo()[0], "http://bunker/v1")
             self.assertEqual((quedan(A), quedan(B)), (0, 1))
 
+    def test_cada_cuenta_registrada_tiene_lo_suyo(self):
+        una, otra = {"X-Bunker-Llave": A, "X-Bunker-Cuenta": "1" * 32}, {"X-Bunker-Llave": A, "X-Bunker-Cuenta": "2" * 32}
+        self.assertEqual(self.web.put("/v1/conexiones/openai", headers=una, json={"llave": LLAVE, "modelo": "uno"}).status_code, 200)
+        ve = lambda h: self.web.get("/v1/conexiones", headers=h).json()["openai"]["conectado"]
+        self.assertEqual((ve(una), ve(otra), ve({"X-Bunker-Llave": A})), (True, False, False))
+        with patch.dict(os.environ, {"BUNKER_NOTIFICACIONES_URL": "http://x", "BUNKER_ORQUESTADOR_URL": "http://x"}), patch.object(main.Vecinos, "_llamar", side_effect=main.FallaVecino("x", "apagado")):
+            self.web.post("/v1/mensajes", headers=una, json={"texto": "hola, secreto"})
+            lee = lambda h: self.web.get("/v1/conversacion", headers=h).text
+            self.assertIn("secreto", lee(una))
+            self.assertNotIn("secreto", lee(otra) + lee({"X-Bunker-Llave": A}))
+        self.assertRaises(main.FallaVecino, main.Mirones(A, "uno").decidir, {"decision": "aprobado"})
+
     def test_apagado_no_existe(self):
         with patch.dict(os.environ, {"BUNKER_CONEXIONES": ""}):
             self.assertEqual(self.pedir("GET").status_code, 404)

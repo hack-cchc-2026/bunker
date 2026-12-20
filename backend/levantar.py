@@ -104,6 +104,11 @@ class Backend:
             e["BUNKER_LLAVES_EMPRESA"] = ",".join(f"{t}:{s}" for t, s in self._empresa.items())
         if nombre in ("asistente", "notificaciones", "buzon"):  # las cuentas propias de cada empresa; apagado por defecto
             e |= {k: os.environ[k] for k in ("BUNKER_CONEXIONES", "BUNKER_CONEXIONES_LLAVE_ARCHIVO") if k in os.environ}
+        if nombre == "asistente":
+            e |= {"BUNKER_CON_CUENTAS": "1"} if os.environ.get("BUNKER_CUENTAS_LLAVE") else {}
+            e |= {k: os.environ[k] for k in ("BUNKER_PRUEBA_MENSAJES",) if k in os.environ}
+        if nombre == "puerta":  # con esta llave el sitio público dice de qué empresa registrada es cada pedido
+            e |= {k: os.environ[k] for k in ("BUNKER_CUENTAS_LLAVE",) if k in os.environ}
         if nombre == "orquestador":
             for n in self.carpetas:
                 if n not in ("orquestador", "asistente", "puerta", "buzon", "biblioteca", "economia"):
