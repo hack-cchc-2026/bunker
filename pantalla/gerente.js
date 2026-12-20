@@ -49,7 +49,7 @@ function verCaso(i) {
   if (!c) return;
   const [, que, fuentes] = c.respaldo.match(/^([^:]+): (.*)$/) ?? [, '', c.respaldo];
   caja.setAttribute('aria-label', `Caso: ${c.dice}`);
-  caja.innerHTML = `<header><strong>${AGENTE[c.agente] ? `Agente de ${AGENTE[c.agente]}` : 'Bunker'}</strong>${c.cuando ? `<time datetime="${esc(c.cuando)}">${hora(c.cuando)}</time>` : ''}<button type="button" data-cerrar-caso aria-label="Cerrar el caso">✕</button></header>
+  caja.innerHTML = `<header><i class="cara" aria-hidden="true"></i><strong>Alba</strong>${AGENTE[c.agente] ? `<span>Lo encontró el agente de ${AGENTE[c.agente]}</span>` : ''}${c.cuando ? `<time datetime="${esc(c.cuando)}">${hora(c.cuando)}</time>` : ''}<button type="button" data-cerrar-caso aria-label="Cerrar el caso">✕</button></header>
     <h2>${enMillones(c.dice)}</h2>${c.monto ? `<p class="monto">${enMillones(c.monto)}</p>` : ''}${barra(c)}
     <h3>${/^calza/i.test(que) ? 'Lo comprobé en' : esc(que)}</h3><ul${/^calza/i.test(que) ? '' : ' class="falta-fuente"'}>${fuentes.split(', ').map(f => `<li>${esc(f)}</li>`).join('')}</ul>
     <h3>Propongo</h3><p>${enMillones(punto(c.texto))}</p>`;
@@ -63,6 +63,22 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarCaso(); });
 document.addEventListener('submit', cerrarCaso, true);   // al escribirle a Alba, vuelve la conversación
+// La campana: cuántos avisos dejó Alba. Al tocarla se abre la lista, y al elegir uno Alba lo muestra en la conversación.
+const campana = Object.assign(document.createElement('button'), {type: 'button', id: 'campana', hidden: true, innerHTML: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg><b></b>'});
+campana.dataset.bandeja = ''; campana.setAttribute('aria-expanded', 'false');
+if (deNoche) document.querySelector('body>header').append(campana);
+function contarAvisos() {
+  campana.hidden = !casos.length; campana.querySelector('b').textContent = casos.length; campana.setAttribute('aria-label', `Avisos de Alba: ${casos.length}`);
+  document.body.classList.toggle('hay-avisos', casos.length > 0); if (!casos.length) bandeja(false);
+}
+function bandeja(abre) { document.body.classList.toggle('bandeja', abre); campana.setAttribute('aria-expanded', String(abre)); if (abre) $('.lado [data-caso]')?.focus({preventScroll: true}); }
+if (deNoche) {
+  document.addEventListener('click', e => {
+    if (e.target.closest('[data-bandeja]')) bandeja(!document.body.classList.contains('bandeja'));
+    else if (e.target.closest('[data-caso]') || !e.target.closest('.lado')) bandeja(false);
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('bandeja')) { bandeja(false); campana.focus(); } });
+}
 const contadas = {};   // obra → la decisión que ya se mostró: un cambio posterior se cuenta como cambio
 const deAlba = m => m.de === 'asistente';
 // obra → cuándo quedó registrada la aprobación: es la hora del mensaje con los borradores que sigue a la confirmación.
@@ -94,10 +110,10 @@ async function verObras(pedido, t) {
     }
     if (nuevas.length) anunciar(nuevas.map(o => `${o.nombre} cambió. ${luz(o.color)}: ${punto(o.razon)}`).join(' '));
     for (const o of xs) vistas[o.obra_id] = o;
-    html = xs.length ? `<h1 id="titular">${deNoche ? '<small>Alertas de tu inmobiliaria</small>' : ''}${tres.length > 1 ? `${tres.length} cosas por decidir` : titular(xs)}</h1>${tres.length ? `<div class="tres">${tres.map(a => importa(a, xs)).join('')}</div>` : ''}<ul>${xs.map(fila).join('')}</ul>`
+    html = xs.length ? `<h1 id="titular">${tres.length ? `Alba te dejó ${tres.length === 1 ? 'un aviso' : `${tres.length} avisos`}` : titular(xs)}</h1>${tres.length ? `<div class="tres">${tres.map(a => importa(a, xs)).join('')}</div>` : ''}<ul>${xs.map(fila).join('')}</ul>`
       : '<h1 id="titular">Todavía no hay obras</h1><p class="nota">Cuando se revise la primera, aquí verás cómo está.</p>';
   } catch { html = '<h1 id="titular">No pudimos revisar tus obras</h1><p class="nota">No significa que estén bien: todavía no sabemos.</p>'; }
-  if (deNoche) casos = (await pedido.catch(() => ({}))).casos ?? [];
+  if (deNoche) { casos = (await pedido.catch(() => ({}))).casos ?? []; contarAvisos(); }
   if ($('#obras').dataset.html === html) return;
   const filas = () => [...document.querySelectorAll('#obras li')], antes = Object.fromEntries(filas().map(li => [li.dataset.obra, li.offsetTop]));
   $('#obras').innerHTML = html; $('#obras').dataset.html = html;
@@ -334,7 +350,7 @@ function pintar(xs, pendiente) {
   const hilo = $('#hilo'), primera = !('firma' in hilo.dataset), pregunto = Boolean(pendiente) || 'pendiente' in hilo.dataset;
   const sigue = propio() && (hilo.scrollHeight - hilo.scrollTop - hilo.clientHeight < 80 || Math.abs(hilo.scrollTop - destino) < 8);
   const ultima = xs.findLastIndex(m => m.de === 'asistente');
-  poner(hilo, [...(xs.length || pendiente ? [] : [deNoche ? '<div class="vacio"><h2>¿En qué te ayudo?</h2></div>' : '<div class="vacio"><h2>Nada urgente por ahora</h2><p>Alba está atenta a tus obras. Si algo se pone grave, te escribe aquí.</p></div>']), ...xs.map((m, i) => { const sola = xs[i - 1]?.de !== 'gerente', es = i === ultima && !pendiente; return burbuja(m, es, sola, es ? al3d(xs, i, sola) : ''); }),
+  poner(hilo, [...(xs.length || pendiente ? [] : [deNoche ? '<div class="vacio"><i class="cara" aria-hidden="true"></i><h2>¿En qué te ayudo?</h2><button type="button" data-bandeja>Ver los avisos que te dejé</button></div>' : '<div class="vacio"><h2>Nada urgente por ahora</h2><p>Alba está atenta a tus obras. Si algo se pone grave, te escribe aquí.</p></div>']), ...xs.map((m, i) => { const sola = xs[i - 1]?.de !== 'gerente', es = i === ultima && !pendiente; return burbuja(m, es, sola, es ? al3d(xs, i, sola) : ''); }),
     ...(pendiente ? [`<article class="yo"><p>${esc(pendiente)}</p></article>`, '<article class="alba pensando"><header><b>Alba</b></header><p role="status">Revisando<i></i><i></i><i></i></p></article>'] : [])]);
   hilo.dataset.firma = firma;
   if (pendiente) hilo.dataset.pendiente = 1; else delete hilo.dataset.pendiente;

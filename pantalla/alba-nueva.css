@@ -140,11 +140,17 @@ body.noche:has(#correo.hay:not(.plegado)) .obras li p{display:none} .noche .obra
 #guia button{min-height:40px;border-radius:20px;background:none}#guia [data-paso]{flex:none;width:40px;padding:0;border:0;font-size:26px;line-height:1;color:#c9dbd5}#guia [data-paso]:disabled{opacity:.3}#guia .opcion{padding:6px 16px;font-size:16px;border-color:var(--menta);color:#fff}#guia .opcion:hover{background:#123831}
 @media(max-width:980px){#guia{flex-wrap:wrap}#guia p{flex:1}#guia span{order:9;flex:1 0 100%;margin:0}}
 
-/* Los avisos son una bandeja fija: una columna sólida, pegada al menú, con filas de borde a borde. Nada flota sobre la ciudad. */
-.noche :is(#ciudad,#rotulos,#lugar){visibility:hidden}
-.mando.noche>main#gerente>.lado{background:#091719}.mando.noche>main#gerente>.charla{background:#050c0f}
-.noche .obras h1{position:static;max-width:none;padding:24px 24px 18px;font-size:32px;line-height:1.1;text-shadow:none;border-bottom:1px solid #1a3532}.noche .obras h1 small{margin:0 0 4px}
-.noche .obras .tres{padding:0;background:none}
-.noche .obras .tres button,.noche .obras .tres button:first-child{padding:18px 24px;border-top:0;border-bottom:1px solid #1a3532;animation:none}.noche .obras .tres button:focus-visible{outline:3px solid #fff;outline-offset:-3px}
-@media(min-width:981px){.mando.noche>main#gerente{grid-template-columns:minmax(360px,32vw) minmax(0,1fr)}.mando.noche>main#gerente>.lado{border-right:1px solid #1a3532;overflow-y:auto}}
-@media(max-width:980px){.noche #lugar{height:1px;margin:0}.noche .obras h1{padding:16px 18px 12px;font-size:28px}.noche .obras .tres button,.noche .obras .tres button:first-child{padding:14px 18px}}
+/* Los avisos de Alba viven en la campana. La lista se abre encima y, al elegir uno, Alba lo muestra en la conversación. */
+.noche :is(#ciudad,#rotulos,#lugar){visibility:hidden}.noche #lugar{height:1px;min-height:0;flex:none;margin:0}
+.mando.noche>main#gerente{grid-template-columns:minmax(0,1fr)}.mando.noche>main#gerente>.charla{background:none;border:0}
+.noche #hilo,.noche #escribir,.noche #caso{padding-inline:max(18px,calc((100% - 900px)/2))}
+.noche #campana{position:relative;flex:none;margin-left:auto;width:44px;min-height:44px;padding:0;display:grid;place-items:center;border:0;border-radius:50%;background:none;color:#fff;cursor:pointer}.noche #campana[hidden]{display:none}.noche #campana:is(:hover,[aria-expanded=true]){background:#14352f}
+#campana svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}#campana b{position:absolute;top:2px;right:0;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#ff6a57;color:#1d0602;font:700 13px/20px B,Arial;text-align:center}
+.mando.noche>main#gerente>.lado{position:fixed;top:62px;right:16px;width:min(420px,calc(100vw - 32px));max-height:calc(100dvh - 82px);overflow-y:auto;z-index:40;visibility:hidden;background:#0c1d1f;border:1px solid #24443f;border-radius:14px;box-shadow:0 18px 50px #000a}
+.mando.noche.bandeja>main#gerente>.lado{visibility:visible;animation:baja .22s cubic-bezier(.16,1,.3,1)}@keyframes baja{from{opacity:0;transform:translateY(-10px)}}
+.noche .obras h1{position:static;max-width:none;padding:18px 20px 14px;font:600 18px/1.3 B,Arial;text-shadow:none}
+.noche .obras .tres{padding:0;background:none}.noche .obras .tres button,.noche .obras .tres button:first-child{padding:16px 20px;border-top:1px solid #1d3835;animation:none}.noche .obras .tres button:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+/* La cara de Alba: un agente que amanece. */
+.noche .cara,.noche .alba>header::before{content:"";flex:none;display:block;width:34px;height:34px;border-radius:50%;background:var(--menta) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34' fill='none' stroke='%2304211a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 24v-3a8 8 0 0 1 16 0v3zM17 9V6.500M9.500 12 7.700 10.200M24.500 12l1.800-1.800M14 20v.1M20 20v.1'/%3E%3C/svg%3E") center/100%}
+.noche .alba>header{align-items:center}.noche #caso header{flex-wrap:wrap}.noche #caso header strong{color:var(--menta)}
+.noche .vacio{display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px}.noche .vacio .cara{width:72px;height:72px}.noche .vacio h2{margin:0;font-size:30px}.noche .vacio button{min-height:44px;padding:8px 20px;border-radius:22px;background:none;border:1px solid #2b4d49;color:#fff;font-size:17px}.noche .vacio button:hover{background:#14352f}body:not(.hay-avisos) .vacio button{display:none}
