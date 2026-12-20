@@ -436,6 +436,25 @@ async function mirar() {
   } catch { conexion = 'Sin conexión con Bunker. Reintentando…'; tono = 'falla'; }
   ahora(); setTimeout(mirar, 1000);
 }
+// Un guiño escondido: al escribir «habbo», todos menos Alba cambian de dibujo. Las hojas se piden recién ahí (scripts/dibujar_extras.py).
+const EXTRAS = ['orquestador', 'financiamiento', 'caja', 'contratos', 'materiales', 'planificacion', 'supervisor', 'notificaciones', 'buzon', 'historico', 'gerente'];
+let tecleado = '', disfraz = false, extras = null, apagarCartel = 0;
+async function disfrazar() {
+  const si = disfraz = !disfraz;
+  extras ??= Promise.all(EXTRAS.map(async (id, i) => { const img = new Image(); img.src = `oficina/extra_${i + 1}.png`; try { await img.decode(); return [id, img]; } catch { return null; } }));
+  const hojas = Object.fromEntries((await extras).filter(Boolean));
+  if (si !== disfraz) return;                                     // lo apagaron mientras cargaba
+  salas.obra.disfrazar(si ? hojas : null); document.body.dataset.disfraz = si ? 'si' : 'no';
+  $('#hotel')?.remove(); clearTimeout(apagarCartel);
+  if (!si) return;
+  const p = Object.assign(document.createElement('p'), {id: 'hotel', textContent: 'Modo hotel'}); p.setAttribute('role', 'status');
+  $('#oficina').append(p); apagarCartel = setTimeout(() => p.remove(), 2000);
+}
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1 || e.target.closest?.('input, textarea, select, [contenteditable]')) return;
+  tecleado = (tecleado + e.key.toLowerCase()).slice(-5);
+  if (tecleado === 'habbo' && salas.obra) { tecleado = ''; disfrazar(); }
+});
 try {
   ubicar();
   datos = await (await fetch('agentes-economia.json')).json();
@@ -450,4 +469,5 @@ try {
   await document.fonts.ready; for (const s in salas) salas[s].mirar(s === donde);
   $('#carga').remove(); limpiar(); document.body.dataset.lista = Object.values(salas).flatMap(s => s.sinCamino()).join('; ') || 'si';
   mirar(); ofrecer(); if (EJEMPLO) leerHistoria();
+  if (new URLSearchParams(location.search).get('extra') === '1') disfrazar();
 } catch (e) { console.error(e); $('#carga').textContent = 'No pudimos dibujar la oficina. Recarga la página.'; }
