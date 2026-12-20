@@ -24,5 +24,7 @@ $('#ahora').onclick = async () => {
   $('#ahora').disabled = true; $('#estado').textContent = 'Revisando el correo…';
   try { await pedir('ajustes/correo/revisar', 'POST'); if (self !== top) parent.postMessage({bunkerIr: new URL('alba-nueva.html', location.href).href}, location.origin); } catch { falla(); $('#ahora').disabled = false; }
 };
+try { $('#guiada').checked = Boolean(localStorage.getItem('bunker-guia')); } catch { /* sin memoria */ }
+$('#guiada').addEventListener('change', e => { try { localStorage.setItem('bunker-guia', e.target.checked ? '1' : ''); } catch { /* sin memoria */ } });
 const leer = () => pedir('ajustes/correo').then(pintar, falla);
 leer(); setInterval(() => { if (!document.hidden) leer(); }, 4000);
