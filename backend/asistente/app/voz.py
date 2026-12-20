@@ -353,6 +353,8 @@ class ConVoz(Asistente):
         if (tarjeta or {}).get("tipo") in CON_TARJETA:
             return r, tarjeta
         antes = [m for m in self.m.mensajes(self.tenant, 13) if m["texto"]][:-1]  # sin el que se está contestando
+        if del_aviso and self.recien:
+            antes = []  # lo acaba de abrir: lo que se hablaba antes lo confunde
         try:
             datos = sabido(self)
         except FallaVecino:
