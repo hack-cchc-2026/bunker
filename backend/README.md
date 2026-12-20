@@ -39,7 +39,7 @@ flowchart LR
 | `agente-planificacion` | Días de atraso de cada partida, como rango, contra el programa de la obra | Listo |
 | `supervisor` | Compara cada dato citado con una segunda fuente, sin ver lo que concluyó el agente | Listo |
 | `orquestador` | Corre a los agentes a la vez, junta sus efectos, recalcula la meta, ordena por prioridad y decide si vigilar, notificar o escalar | Listo |
-| `notificaciones` | Deja borradores por cargo y urgencia, guarda la decisión y sube al gerente general lo que nadie decidió a tiempo | Listo. No envía nada |
+| `notificaciones` | Deja borradores por cargo y urgencia, guarda la decisión y sube al gerente general lo que nadie decidió a tiempo | Listo. Puede enviar por correo un aviso aprobado; [viene apagado](notificaciones/README.md#correo-del-aviso-aprobado) |
 | `asistente` | Alba conversa con el gerente: habla primero, explica, compara con otro supuesto, muestra de qué documento salió un dato y pide confirmar | Listo. Se ve en `pantalla/gerente.html` |
 | `puerta` | Lo único que ve el navegador: entrega la pantalla y deja pasar siete pedidos. Guarda la llave de la empresa | Listo, sin ingreso con clave |
 | `bunker_shared/programa.py` | Calcula cuándo termina cada partida de un programa, la ruta que manda y la holgura. Lo usan el supervisor y la puerta, con la misma cuenta | Listo |
@@ -76,7 +76,7 @@ python backend/mostrar_pronostico.py   # el ciclo completo en la terminal, con u
 4. **Los agentes no se hablan entre sí** ni entran a los datos de otro tema.
 5. **Lo que mueve plata, atrasa la obra, es crítico, toca un contrato o no calza va a una persona.** Está en código: un agente puede pedir más atención, nunca menos.
 6. **Si uno falla, los demás siguen** y el resultado dice qué quedó sin revisar.
-7. **Nada se envía.** Aprobar un borrador tampoco lo envía.
+7. **Nada se envía solo.** Lo único que puede salir es el correo de un aviso que el gerente aprobó, a la dirección que él escribió, y viene apagado.
 
 ## Sumar un agente
 Copia la forma de `agente-caja` y toca solo tu carpeta y tu archivo de datos:

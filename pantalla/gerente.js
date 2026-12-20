@@ -203,7 +203,19 @@ function al3d(xs, i, sola) {
   }
   return '';
 }
+// La dirección la escribe la persona y se ve antes de confirmar. Queda solo en esta pestaña, para no repetirla en el aviso siguiente.
+const recordada = () => { try { return sessionStorage.getItem('bunker-enviar-a') ?? ''; } catch { return ''; } };
+function direccion(texto) {   // '' si no hay que enviar; null si está mal escrita, y entonces no se registra nada
+  const c = $('#enviar-a');
+  if (!c || /^no\b/i.test(texto)) return '';
+  if (!c.checkValidity()) { $('#aviso').textContent = 'Revisa la dirección de correo. Si la borras, se aprueba sin enviar nada.'; c.focus(); return null; }
+  try { sessionStorage.setItem('bunker-enviar-a', c.value.trim()); } catch { /* sin memoria, se escribe de nuevo */ }
+  return c.value.trim();
+}
+const ESTADO_CORREO = {enviado: 'Correo enviado', fallido: 'El correo no se envió', enviando: 'Enviando el correo'};
+const envio = c => c ? `<p class="envio" data-estado="${esc(c.estado)}"><b>${/no sabemos si|antes de saber/.test(c.motivo ?? '') ? 'No sabemos si el correo salió' : ESTADO_CORREO[c.estado] ?? ''}</b> <span>Para ${esc(c.para)}. ${c.estado === 'enviado' ? `Resend lo aceptó con el id ${esc(c.id)}.` : esc(punto((c.motivo ?? '')[0]?.toUpperCase() + (c.motivo ?? '').slice(1)))}</span></p>` : '';
 const aviso = (a, ultima) => `<div class="decision" data-nivel="${esc(a.severidad)}"><h3>${seAprueba(a) || junto(a.titulo)}</h3>${a.confirmar ? '' : `<p>${junto(punto(a.texto))}</p>`}<small>${esc(a.obra)}. ${junto(punto(a.respaldo))}</small>
+  ${a.correo && ultima ? `<label class="enviar-a">Enviar por correo a (opcional)<input type="email" id="enviar-a" maxlength="254" autocomplete="off" spellcheck="false" placeholder="nombre@empresa.cl" pattern="[A-Za-z0-9._%+\\-]+@[A-Za-z0-9\\-]+([.][A-Za-z0-9\\-]+)+" value="${esc(recordada())}"></label>` : ''}
   ${a.confirmar && ultima ? '<div class="botones"><button type="button" class="pri" data-decir="Sí">Sí, registrar</button><button type="button" data-decir="No">No</button></div>' : ''}</div>`;
 const enlace = u => /^https:\/\//.test(u ?? '') ? u : '';
 function macro({cifras, informes, nota}) {
@@ -264,6 +276,7 @@ function adverso(d) {
 }
 const DIBUJO = {financiamiento, aviso, macro, borradores, simulacion, adverso};   // el semáforo no se repite: está siempre a la vista
 function tarjeta(t, ultima, sola, en3d) {
+  if (t?.correo) return envio(t.correo) + tarjeta({...t, correo: null}, ultima, sola, en3d);   // siempre a la vista, también cuando la tarjeta se pliega
   if (!t || !DIBUJO[t.tipo]) return '';
   if (sola && ultima && t.tipo === 'financiamiento') return `<div class="tarjeta t-financiamiento">${primerAviso(t.datos, en3d)}</div>`;
   const cuerpo = DIBUJO[t.tipo](t.datos, ultima, en3d);
@@ -349,11 +362,13 @@ async function enviar(texto) {
   texto = texto.trim();
   if (!texto || ocupada || !enVivo) return;
   if (/^!clear$/i.test(texto)) return deCero();
+  const para = direccion(texto);
+  if (para === null) { if (texto !== 'Sí') { $('#texto').value ||= texto; crecer(); } return; }
   ocupada = true; turno++;
   $('#aviso').textContent = ''; $('#escribir .pri').setAttribute('aria-disabled', true); plegar(false);
   pintar(vistos, texto);
   let fallo = false;
-  try { await decir(texto, vistos.findLast(m => m.de === 'asistente')?.id ?? null); } catch { fallo = true; }
+  try { await decir(texto, vistos.findLast(m => m.de === 'asistente')?.id ?? null, para); } catch { fallo = true; }
   ocupada = false;
   const o = obras(), m = mensajes(), t = turno;   // la respuesta no espera la vuelta que iba a medias
   await Promise.allSettled([o, m]);
@@ -392,7 +407,7 @@ document.onclick = e => {
   if ('llegar' in b.dataset) return llegar();
   if ('plegar' in b.dataset) return plegar(!abierto);
   if ('copiar' in b.dataset) return copiar(b);
-  if (b.dataset.decir) { if (ocupada) esperar(); else enviar(b.dataset.decir); $('#texto').focus({preventScroll: true}); } else alDia();
+  if (b.dataset.decir) { if (ocupada) esperar(); else enviar(b.dataset.decir); if (document.activeElement?.id !== 'enviar-a') $('#texto').focus({preventScroll: true}); } else alDia();
 };
 if (!enVivo) { $('.ejemplo').textContent = 'Conversación grabada'; $('.ejemplo').hidden = false; for (const x of document.querySelectorAll('#escribir button,#escribir textarea,#simular button')) x.disabled = true; }
 let vuelta = Promise.resolve();   // de a una: una respuesta atrasada no puede devolver la pantalla a lo de antes

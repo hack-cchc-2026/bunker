@@ -19,7 +19,7 @@ export const enVivo = !ejemplo;
 export const obras = async () => enVivo ? pedir('semaforo') : (await leerGrabado()).obras;
 export const importantes = async () => enVivo ? pedir('importantes').catch(() => []) : [];   // si fallan, quedan las obras
 export const mensajes = async () => (enVivo ? await pedir('conversacion') : await leerGrabado()).mensajes;
-export const decir = (texto, visto) => pedir('mensajes', {texto, visto});
+export const decir = (texto, visto, enviar_a) => pedir('mensajes', {texto, visto, ...(enviar_a && {enviar_a})});
 
 // Sin buzón (404) no hay correos que mostrar: es distinto de no poder leerlos.
 export const correos = async () => enVivo ? pedir('correos').catch(e => { if (e.estado === 404) return []; throw e; }) : (await leerGrabado()).correos ?? [];
