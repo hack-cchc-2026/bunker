@@ -40,3 +40,6 @@ main#vista .pestanas a {white-space:nowrap;min-height:36px}
 @font-face {font-family:ManropePanel;src:url(../manrope.woff2);font-weight:400 800;font-display:swap}
 #barra#barra a, .mando:is(.vivo,.obra3d) :is(button,select,input) {font-family:InterPanel,Arial,sans-serif}
 .mando:is(.vivo,.obra3d) :is(h1,h2) {font-family:ManropePanel,Arial,sans-serif}
+.registro-demo {font:500 13px/1.5 InterPanel,Arial;color:#2f4a6d;max-height:112px;overflow:auto}
+.registro-demo summary {cursor:pointer}
+.registro-demo a {display:block;color:#87401b;text-decoration:underline}

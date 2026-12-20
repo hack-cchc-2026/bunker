@@ -50,8 +50,8 @@ document.addEventListener('click', (e) => {
     caso: () => { yo(`¿Qué pasa en ${c.nombre}?`); contestar(alerta(c)); },
     salidas: () => { yo(`Muéstrame las salidas de ${c.nombre}`); contestar(salidas(c)); },
     no: () => { yo('Ahora no'); contestar(`<p>${c.nombre} sigue abierto. Te lo vuelvo a mostrar en el próximo reporte.</p>`); },
-    aprobar: () => { yo('Apruébalo'); contestar(`<p class="dice">¿Confirmas para ${c.nombre}?</p><p>${c.salidas[0][0]}. Queda registrado a tu nombre. No envío ni firmo nada.</p><div class="acc"><button class="pri" data-pide="confirmar" data-caso="${c.id}">Sí, confirmo</button><button data-pide="no" data-caso="${c.id}">No</button></div>`); },
-    confirmar: () => { ctx.decidir(c); yo('Sí, confirmo'); contestar(`<p class="dice">Listo, quedó aprobado.</p><p>El siguiente paso lo da una persona: ${c.decide.toLowerCase()}. Es un mockup: no se guardó ni se envió nada.</p>`); },
+    aprobar: () => { yo('Apruébalo'); contestar(`<p class="dice">¿Confirmas para ${c.nombre}?</p><p>${c.salidas[0][0]}. Se registra como ejemplo en esta pestaña. No envío ni firmo nada.</p><div class="acc"><button class="pri" data-pide="confirmar" data-caso="${c.id}">Sí, confirmo</button><button data-pide="no" data-caso="${c.id}">No</button></div>`); },
+    confirmar: () => { ctx.decidir(c); yo('Sí, confirmo'); contestar(`<p class="dice">Listo, quedó aprobado.</p><p>El siguiente paso lo da una persona: ${c.decide.toLowerCase()}. La decisión queda en esta pestaña. No se envió nada.</p>`); },
   };
   hace[b.dataset.pide]?.();
 });

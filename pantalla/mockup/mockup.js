@@ -1,3 +1,5 @@
+import {leerDecisiones,guardarDecisiones} from './decisiones.js';
+import {control} from './fases.js';
 import {cartera,zona,detalle as detalleObra,conectar} from './obras.js';
 // Mockup navegable. Las cifras vienen de datos.js (motor, agentes y datos/); aquí solo se muestran. Nada se guarda ni se envía.
 import {home, conectarHome} from './home.js';
@@ -60,8 +62,13 @@ const dibujo = (c, giro) => maqueta(['T1', 'T2', 'T3'][c.etapa], giro, c.altura)
 const SEV = {critica: 0, media: 1, baja: 2};
 const ESTADO = {critica: ['rojo', 'Mal'], media: ['amarillo', 'Ojo'], baja: ['amarillo', 'Ojo']};
 const PLAZO = {critica: 'Actuar a la brevedad', media: 'Durante el día', baja: 'Durante la semana'};
-const ETAPA = [['T1', 'Antes'], ['T2', 'Durante'], ['T3', 'Después']];
-const decisiones = {};
+const ETAPA = [['T1', 'Planificación'], ['T2', 'Ejecución'], ['T3', 'Postobra']];
+const decisiones = Object.fromEntries(leerDecisiones().map(f=>[f.obra+f.id,f.estado]));
+function decidir(k,estado) {
+  if (estado) decisiones[k]=estado;
+  else delete decisiones[k];
+  guardarDecisiones(OBRAS,decisiones);
+}
 
 // Qué noticia se muestra y qué escenario ya calculado del modelo la acompaña
 const NOTICIAS = [
@@ -183,13 +190,18 @@ function obras() {
   return cartera(Object.values(OBRAS),avisosDe,caso);
 }
 
+function contexto(id,tab,fase) {
+  const o = OBRAS[id];
+  if (tab !== 'situacion' || !/^T[123]$/.test(fase)) return o;
+  const etapa = Number(fase[1])-1;
+  return etapa===o.etapa ? o : {...o,etapa,simulada:true};
+}
 function obra(id, tab = 'situacion', aviso) {
   if (!Object.hasOwn(OBRAS, id) || !TABS.some(([k]) => k === tab)) return noHay();
-  const o = OBRAS[id];
-  if (!o) return noHay();
+  const o = contexto(id, tab, aviso);
   const cuerpo = tab === 'situacion' ? () => detalleObra(o,avisosDe(o),caso(id),porque,mm) : o.vistas?.[tab] || {etapa, caja, riesgos, planificacion, desviaciones}[tab] || (o.vistas?.etapa ?? etapa);
-  return `<a class="volver" href="#/obras">← Obras</a> / ${zona(o)}<div class="cabeza"><div><h1>${o.nombre}</h1><p>${ETAPA[o.etapa].join(' ')}. Datos al ${o.contrato ? dia(o.contrato.fecha) : '19-12-2026'}</p></div>${luz(o)} ${id==="edificio"?"14 pisos · Frente 9–14":""} ${tab==="situacion"?'<button id="exportar-obra">Exportar</button>':""}</div>
-  <nav class="pestanas" style="display:flex" aria-label="${o.nombre}">${TABS.map(([k, t]) => `<a href="#/obras/${id}/${k}" ${k === tab ? 'aria-current="page"' : ''}>${t}${k === 'riesgos' && abiertos(o) ? ` (${abiertos(o)})` : ''}</a>`).join('')}</nav>${cuerpo(o, aviso)}`;
+  return `<a class="volver" href="#/obras">← Obras</a> / ${zona(o)}<div class="cabeza"><div><h1>${o.nombre}</h1><p>${o.simulada?'Simulación':'Datos'} al ${o.contrato && !o.simulada ? dia(o.contrato.fecha) : '19-12-2026'}</p></div>${tab==='situacion'?control(o):''} ${o.simulada?'<a class="volver" href="#/obras/'+id+'/situacion">Simulación · Volver al corte</a>':luz(o)} ${!o.simulada && id==="edificio"?"14 pisos · Frente 9–14":""} ${tab==="situacion"?'<button id="exportar-obra">Exportar</button>':""}</div>
+  <nav class="pestanas" style="display:${o.simulada?'none':'flex'}" aria-label="${o.nombre}"> ${(o.simulada?[]:TABS).map(([k, t]) => `<a href="#/obras/${id}/${k}" ${k === tab ? 'aria-current="page"' : ''}>${t}${k === 'riesgos' && abiertos(o) ? ` (${abiertos(o)})` : ''}</a>`).join('')}</nav>${cuerpo(o, aviso)}`;
 }
 function etapasDe(hoy, cuerpos, id) {
   const t = [['T1', 'Antes', 'De la oferta al inicio de faenas'], ['T2', 'Durante', 'Del inicio a la recepción'], ['T3', 'Después', 'De la recepción al último cobro']];
@@ -221,7 +233,7 @@ function grafico(series) {
 function caja(o) {
   const N = 12, malo = o.meta.peor_saldo_clp < 0, base = {n: 'Si paga a 30 días', c: '#2F4A6D', d: D.caja[30].slice(0, N)};
   const s = o.salidas, orden = malo ? [...s.opciones].sort((a, b) => (b.id === s.recomendada) - (a.id === s.recomendada) || b.alcanza - a.alcanza) : [];
-  return `<div class="dos"><section class="hoja"><h2>${malo ? `La caja cruza cero en ${mes(o.meta.cruza_en)}` : 'La caja no baja de cero'}</h2><p style="margin:4px 0 14px;color:var(--gris)">Saldo a fin de mes, en millones de pesos</p>${grafico(malo ? [base, {n: 'Si paga a 75 días, como avisó', c: '#B8622E', d: D.caja[75].slice(0, N)}] : [{...base, n: 'Saldo'}])}</section>
+  return `<div class="dos"><section class="hoja"><h2>${malo ? `La caja cruza cero en ${mes(o.meta.cruza_en)}` : 'La caja no baja de cero'}</h2><p style="margin:4px 0 14px;color:var(--gris)">Saldo a fin de mes en millones de pesos. Las obras con el mismo plazo comparten una serie de ejemplo.</p>${grafico(malo ? [base, {n: 'Si paga a 75 días, como avisó', c: '#B8622E', d: D.caja[75].slice(0, N)}] : [{...base, n: 'Saldo'}])}</section>
   <div class="pila"><section class="hoja">${dl(malo ? [['Primer mes sin caja', mes(o.meta.cruza_en)], ['Peor mes', mes(o.meta.peor_mes)], ['Falta', mm(-o.meta.peor_saldo_clp)], ['La caja aguanta pagos hasta a', `${s.equilibrio_dias} días`]] : [['Pagan a', `${o.pago.dias_avisados} días`], ['Peor mes, a 6 meses', mes(o.meta.peor_mes)], ['Saldo en ese mes', mm(o.meta.peor_saldo_clp)]])}</section>
   ${malo ? `<section class="hoja"><h2>Salidas</h2><p>Primero pide un calendario de pago a 45 días: no cuesta. Si no aceptan:</p><ul class="opciones" style="margin-top:14px">${orden.map((x) => `<li class="${x.id === s.recomendada ? 'si' : ''}"><b>${esc(x.nombre)}</b><span class="num">${x.costo_clp ? mm(x.costo_clp) : 'Sin costo'}</span><small>${x.id === s.recomendada ? 'La que menos cuesta, de las que alcanzan' : x.alcanza ? 'Alcanza' : x.por_que_no ? 'No alcanza el cupo de $200 millones' : 'No alcanza'}</small></li>`).join('')}</ul><p style="margin:12px 0"><small>Costo en 10 meses, con tasas supuestas.</small></p><a class="boton pri" href="#/obras/edificio/riesgos/${encodeURIComponent('financiamiento/pago/salida')}">Revisar y decidir</a></section>` : ''}</div></div>`;
 }
@@ -262,7 +274,7 @@ function general() {
   }
   const total = con[0].d.map((x, i) => ({mes: x.mes, saldo: con.reduce((s, c) => s + c.d[i].saldo, 0)})), peor = total.reduce((a, b) => b.saldo < a.saldo ? b : a), bien = peor.saldo > 0;
   return `<div class="cabeza"><div><h1>${bien ? 'El saldo conjunto es positivo' : 'El saldo conjunto llega a cero o menos'}</h1><p>Proyección de ${con.length} de ${Object.keys(OBRAS).length} obras. Quedan fuera ${Object.values(OBRAS).filter(o => !con.some(c => c.o === o)).map(o => o.nombre).join(' y ')}.</p></div><span class="luz ${bien ? 'amarillo' : 'rojo'}">${bien ? 'Ojo' : 'Mal'}</span></div>
-  <div class="dos"><section class="hoja"><h2>Caja de las obras incluidas</h2><p style="margin:4px 0 14px">Saldo a fin de mes, en millones de pesos</p>${grafico([{n: 'Saldo', c: '#2F4A6D', d: total}])}</section>
+  <div class="dos"><section class="hoja"><h2>Caja de las obras incluidas</h2><p style="margin:4px 0 14px">Saldo a fin de mes en millones de pesos. Las obras con el mismo plazo comparten una serie de ejemplo.</p>${grafico([{n: 'Saldo', c: '#2F4A6D', d: total}])}</section>
   <section class="hoja"><h2>Obra por obra, en ${mes(peor.mes)}</h2>${con.map(({o, d}) => { const v = d.find((x) => x.mes === peor.mes).saldo; return `<a class="linea" href="#/obras/${o.id}/caja"><span class="luz ${v < 0 ? 'rojo' : 'verde'}">${v < 0 ? 'Mal' : 'Bien'}</span><b>${o.nombre}</b><span class="num val">${mm(v)}</span></a>`; }).join('')}<div class="linea"><span></span><b>Total de las obras incluidas</b><b class="num">${mm(peor.saldo)}</b></div><p style="margin-top:12px"><small>Para usar esa plata en Edificio T3, finanzas debe confirmar que se puede mover entre obras.</small></p></section></div>`;
 }
 function macro() {
@@ -324,17 +336,21 @@ function pintar(mover) {
   document.body.classList.toggle('b-chat', sec === 'chat');
   const total = Object.values(OBRAS).reduce((s, o) => s + abiertos(o), 0);
   menu(sec, a, b || 'situacion', total);
-  const v = {'': inicio, inicio: () => home(OBRAS, CASOS, decisiones, dibujo), obras: () => a ? obra(a, b, c) : obras(), general, macroeconomia: () => a ? unaNoticia(a) : macro(), reporte, chat: () => vistaChat({otras: [[['mall-poniente', 'Mall Poniente'], 'amarillo', 'Ojo', '2 cosas por revisar'], [['edificio-norte', 'Edificio Norte'], 'verde', 'Bien', 'Nada que decidir']], decidido: (c) => decisiones[c.id + c.aviso], decidir: (c) => { decisiones[c.id + c.aviso] = 'Aprobado'; }}), agentes: () => agentes(a), integraciones: () => integraciones(a)}[sec] || noHay;
+  const v = {'': inicio, inicio: () => home(OBRAS, CASOS, decisiones, dibujo), obras: () => a ? obra(a, b, c) : obras(), general, macroeconomia: () => a ? unaNoticia(a) : macro(), reporte, chat: () => vistaChat({otras: [[['mall-poniente', 'Mall Poniente'], 'amarillo', 'Ojo', '2 cosas por revisar'], [['edificio-norte', 'Edificio Norte'], 'verde', 'Bien', 'Nada que decidir']], decidido: (c) => decisiones[c.id + c.aviso], decidir: (c) => { decidir(c.id + c.aviso, 'Aprobado'); }}), agentes: () => agentes(a), integraciones: () => integraciones(a)}[sec] || noHay;
   liberarVisor?.();
   $('#vista').innerHTML = v();
-  liberarVisor = $('.panel-obra') ? conectar(OBRAS[a],avisosDe(OBRAS[a]),caso(a)) : null;
+  liberarVisor = $('.panel-obra') ? conectar(contexto(a,b,c),avisosDe(OBRAS[a]),caso(a)) : null;
   $('#variante').innerHTML = [['', 'A', 'Panel'], ['chat', 'B', 'Chat']].map(([k, l, t]) => `<a href="#/${k}" ${(k === 'chat') === (sec === 'chat') ? 'aria-current="true"' : ''} title="Variante ${l}: ${t}"><b>${l}</b><span class="t">${t}</span></a>`).join('');
+  const fase = $('#fase-obra');
+  if (fase) fase.onchange = () => {
+    location.hash = '#/obras/'+a+'/situacion/T'+(fase.selectedIndex+1);
+  };
   if (sec === 'inicio') conectarHome(preguntarDesdeInicio);
   if (self !== top) parent.postMessage({seccionCartera: location.hash}, location.origin);
   if (sec === 'chat') alMostrar();
   if (self !== top) {
-    $('#vista').insertAdjacentHTML('afterbegin', '<p class="nota-demo">Demo · Datos de ejemplo · Los cambios del panel son temporales</p>');
-    parent.postMessage({rutaPanel: true}, location.origin);
+    $('#vista').insertAdjacentHTML('afterbegin', '<p class="nota-demo">Demo · Datos de ejemplo · Decisiones de ejemplo en esta pestaña</p>');
+
   }
   $('.pestanas [aria-current], .lista [aria-current]')?.scrollIntoView({block: 'nearest', inline: 'center'});
   if (mover) { const m = $('.marcado'); if (m) m.scrollIntoView({block: 'center'}); else scrollTo(0, 0); $('#vista').focus({preventScroll: true}); }
@@ -359,9 +375,9 @@ document.addEventListener('click', (e) => {
   if (b.id === 'barras') { document.body.classList.toggle(innerWidth < 820 ? 'cajon' : 'corto'); pintar(); return; }
   if (q.abre) { abierto.has(q.abre) ? abierto.delete(q.abre) : abierto.add(q.abre); pintar(); $(`[data-abre=${q.abre}]`).focus(); }
   if (q.filtro) { filtro = q.filtro; pintar(); $(`[data-filtro=${filtro}]`).focus(); }
-  if (q.decidir) { decisiones[q.clave] = q.decidir; const y = scrollY; pintar(); scrollTo(0, y); decir('Es un mockup: nada se envía ni se paga.'); }
+  if (q.decidir) { decidir(q.clave,q.decidir); const y = scrollY; pintar(); scrollTo(0, y); decir('Decisión de ejemplo en esta pestaña. No se envía ni se paga nada.'); }
   if (q.pregunta) preguntarDesdeInicio(q.pregunta);
-  if (q.deshacer) { delete decisiones[q.deshacer]; pintar(); }
+  if (q.deshacer) { decidir(q.deshacer); pintar(); }
   if (q.app) abrir(APPS.find((a) => a.id === q.app));
   if ('cerrar' in q) $('#dialogo').close();
   if (q.enchufe) { const a = APPS.find((x) => x.id === q.enchufe); a.on = !a.on; $('#dialogo').close(); pintar(); decir(`${a.n}: ${a.on ? 'conectada' : 'desconectada'}. Es una simulación.`); }

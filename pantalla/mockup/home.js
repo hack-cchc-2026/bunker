@@ -1,3 +1,4 @@
+import {fases} from './fases.js';
 // Resumen de la cartera de ejemplo. Los riesgos y las decisiones usan los casos de Obras.
 const temas = {
   edificio:['Faltarán $314,9 MM en el peor mes','La inmobiliaria pagará a 75 días y la caja aguanta 56'],
@@ -6,7 +7,7 @@ const temas = {
   'mall-poniente':['Multa diaria de 0,05 % por confirmar','Instalación eléctrica con 6 a 22 días de atraso'],
   'edificio-norte':['Sin alertas abiertas','Obra gruesa un punto sobre el plan']
 };
-const estados = {rojo:['Crítico',0],amarillo:['Alto',1],verde:['En control',2]};
+const estados = {rojo:['Crítico',0],amarillo:['Atención',1],verde:['En control',2]};
 const destino = c => '#/obras/'+c.id+'/riesgos/'+encodeURIComponent(c.aviso);
 function avance(o){
   const p=o.id==='colegio'?{nombre:'Estructura',avance_pct:35,avance_programado_pct:100}:o.partidas[0];
@@ -22,15 +23,16 @@ export function home(obras,casos,decisiones,dibujo) {
     const ruta="#/obras/"+o.id;
     return `<a class="hm-card hm-obra hm-${o.color}" href="${ruta}" ${c?'data-maqueta="'+o.id+'"':''}>
       <svg viewBox="0 0 400 300" aria-hidden="true">${dibujo(c||{...o,altura:4},0)}</svg>
-      <div><div class="hm-fila"><h3>${o.nombre}</h3><span>${estados[o.color][0]}</span></div>
+      <div><small>${fases[o.etapa]}</small><div class="hm-fila"><h3>${o.nombre}</h3><span>${estados[o.color][0]}</span></div>
       <ul>${temas[o.id].map(t=>'<li>'+t+'</li>').join('')}</ul>${avance(o)}</div></a>`;
   }).join('');
   return `<div class="hm">
     <div class="hm-top"><div><small>Cartera activa · ${lista.length} obras</small>
       <h1>Empresa Inmobiliaria Constructora X</h1></div>
       <form id="hm-pregunta"><input type="search" required maxlength="1200" aria-label="Pregúntale a Alba o busca una obra" placeholder="Pregúntale a Alba…"><button aria-label="Buscar o preparar pregunta">→</button></form>
-      <a class="hm-btn" href="#/reporte">+ Nuevo reporte</a>
+      <a class="hm-btn" href="#/reporte">Ver reporte</a>
     </div>
+    <a class="hm-cierre" href="#/obras/edificio-norte/situacion/T3">Simular postobra · Edificio Norte · Revisar cuotas y multas →</a>
     <div class="hm-cols">
       <section><div class="hm-fila"><h2>Obras por nivel de riesgo</h2><span>Mayor riesgo primero</span></div>
         <div id="hm-lista">${tarjetas}</div><p id="hm-sin" hidden>Sin coincidencias. Pulsa Enter para preparar la pregunta en Alba.</p>

@@ -40,6 +40,43 @@ async function panel() {
     for (const a of todos('.pestanas a')) tabs.add(a.hash);
   }
   assert.equal(tabs.size,30);
+  ir('#/inicio');
+  assert.equal($('.hm-cierre').hash,'#/obras/edificio-norte/situacion/T3');
+  assert.equal($('.hm-btn').textContent,'Ver reporte');
+  assert.equal(todos('.hm-obra small').length,5);
+  function preguntar(t,resultado) {
+    const f=$('.chat-obra form');
+    f.elements[0].value=t;
+    f.requestSubmit();
+    assert.match($('.chat-obra [role=log]').lastChild.textContent,resultado);
+  }
+  ir('#/obras/edificio/situacion/T1');
+  preguntar('cemento sube 20%',/6.000.000/);
+  preguntar('800 sacos a $5.200',/4.160.000/);
+  preguntar('factura',/50.000/);
+  ir('#/obras/edificio/situacion/T2');
+  preguntar('cemento sube 20%',/5.400.000/);
+  assert.doesNotMatch($('.chat-obra').textContent,/4.160.000/);
+  ir('#/obras/edificio-norte/situacion/T3');
+  preguntar('cemento sube 20%',/postobra/);
+  preguntar('cuotas',/6.000.000/);
+  preguntar('multas',/30.000/);
+  preguntar('flujo',/5 días/);
+  ir('#/obras/edificio/situacion/T3');
+  assert.doesNotMatch($('.chat-obra').textContent,/30.000/);
+  preguntar('multas',/60.000/);
+  ir('#/obras/mirador/situacion/T3');
+  $('.rapidas-obra button:last-child').click();
+  assert.match($('.chat-obra [role=log]').lastChild.textContent,/Sin multa/);
+  ir('#/obras/edificio/situacion/T1');
+  assert.match($('.chat-obra').textContent,/4.160.000/);
+  assert.equal($('#fase-obra').value,'0');
+  const cambio = new Promise(resolve=>w.addEventListener('hashchange',resolve,{once:true}));
+  $('#fase-obra').value='2';
+  $('#fase-obra').dispatchEvent(new w.Event('change'));
+  assert.equal(location.hash,'#/obras/edificio/situacion/T3');
+  await cambio;
+  assert.equal($('#fase-obra').value,'2');
   for (const ruta of ['#/obras/%','#/obras/constructor','#/obras/edificio/mal','#/no-existe']) assert.match(ir(ruta),/No encontramos/);
   ir('#/general');
   const grafico=$('.grafico');
@@ -61,7 +98,10 @@ async function panel() {
   assert(!$('#dialogo').open);
   ir('#/');
   $('[data-decidir]').click();
+  const {leerDecisiones}=await cargar('mockup/decisiones');
+  assert.equal(leerDecisiones().length,1);
   $('[data-deshacer]').click();
+  assert.deepEqual(leerDecisiones(),[]);
   $('.saltar').click();
   assert.equal(document.activeElement.id,'vista');
   assert.deepEqual(errores,[]);
@@ -73,8 +113,15 @@ async function barra() {
   assert.equal($('#barra [aria-current]').dataset.seccion,'obras');
   const m=$('iframe');
   m.contentWindow.location.hash='#/obras/edificio/caja';
-  dispatchEvent(new w.MessageEvent('message',{origin:location.origin,source:m.contentWindow,data:{rutaPanel:true}}));
+  dispatchEvent(new w.MessageEvent('message',{origin:location.origin,source:m.contentWindow,data:{seccionCartera:m.contentWindow.location.hash}}));
   assert(m.dataset.url.endsWith('#/obras/edificio/caja'));
+  assert.equal(location.hash,'#/obras/edificio/caja');
+  const registroDemo=[{obra:'edificio',id:'pago/salida',estado:'Aprobado',titulo:'Ejemplo'}];
+  dispatchEvent(new w.MessageEvent('message',{origin:location.origin,source:m.contentWindow,data:{registroDemo}}));
+  assert.equal($('.registro-demo a').hash,'#/obras/edificio/riesgos/pago%2Fsalida');
+  history.replaceState(null,'','#/obras/edificio-norte/situacion/T3');
+  dispatchEvent(new w.PopStateEvent('popstate'));
+  assert(m.dataset.url.endsWith('#/obras/edificio-norte/situacion/T3'));
   $('#barra [data-seccion=obras]').click();
   assert(m.dataset.url.endsWith('#/obras'));
   $('#barras').click();
@@ -125,7 +172,10 @@ async function alba(ejemplo) {
   await new Promise(r=>setImmediate(r));
   assert.deepEqual(errores,[]);
   const titulo=$('#titular').textContent;
-  if (ejemplo==='error') assert.match(titulo,/No pudimos/);
+  if (ejemplo==='error') {
+    assert.match(titulo,/No pudimos/);
+    assert.equal($('#campana b').textContent,'!');
+  }
   else if (ejemplo==='vacio') assert.match(titulo,/Todavía/);
   else assert($('#obras li'));
   assert.doesNotMatch(document.body.textContent,/undefined|NaN/);
