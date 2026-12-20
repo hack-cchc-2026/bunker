@@ -3,14 +3,15 @@ import json
 import os
 import time
 from pathlib import Path
+from typing import Literal
 
-from bunker_shared import registro
+from bunker_shared import conexiones, registro
 from bunker_shared.agente import crear
 from bunker_shared.cliente import FallaVecino, llamar
 from bunker_shared.contratos import Base, Direccion
 from bunker_shared.registro import evento
 from bunker_shared.seguridad import empresa
-from fastapi import Depends, Header
+from fastapi import Depends, Header, HTTPException
 from pydantic import Field
 
 from . import relato, tpm
@@ -103,9 +104,66 @@ def conversacion(tenant: str = Depends(empresa), x_bunker_llave: str = Header())
 
 @app.post("/v1/mensajes")
 def mensaje(m: Mensaje, tenant: str = Depends(empresa), x_bunker_llave: str = Header()):
+    conexiones.empresa_actual.set(tenant)  # Alba entiende con el modelo de esta empresa, si conectó uno
     with memoria.turno(tenant):
         inicio, alba = time.time(), Asistente(memoria, tenant, Vecinos(x_bunker_llave, tenant, m.enviar_a), INFORME)
         registro.anotar(tenant, lambda: [evento("alba", "recibio")])
         r = alba.responder(m.texto, m.visto)
         registro.anotar(tenant, lambda: relato.de_respuesta(alba.paso, r, alba.v.consultas, inicio))
         return r
+
+
+class LlaveOpenAI(Base):
+    llave: str = Field(min_length=20, max_length=400)
+
+
+class OpenAI(LlaveOpenAI):
+    modelo: str = Field(min_length=1, max_length=100, pattern=r"^[A-Za-z0-9._:\-]+$")
+
+
+class Resend(Base):
+    llave: str = Field(min_length=10, max_length=200)
+    remitente: Direccion
+    recibe_en: Direccion | None = None  # sin ella, Alba solo envía
+    autorizados: list[Direccion] = Field(default=[], max_length=50)  # quiénes le pueden escribir
+
+
+def con_conexiones():
+    if not conexiones.encendido():
+        raise HTTPException(404, "No existe")
+
+
+def _conectar(accion, *datos):
+    try:
+        return accion(*datos)
+    except conexiones.NoSirve as e:
+        raise HTTPException(409, str(e)) from None
+
+
+@app.get("/v1/conexiones", dependencies=[Depends(con_conexiones)])
+def ver_conexiones(tenant: str = Depends(empresa)):
+    return conexiones.resumen(tenant)
+
+
+@app.post("/v1/conexiones/openai/modelos", dependencies=[Depends(con_conexiones)])
+def ver_modelos(c: LlaveOpenAI, _: str = Depends(empresa)):
+    """No guarda la llave: solo dice qué modelos ofrece esa cuenta."""
+    return {"modelos": _conectar(conexiones.modelos_openai, c.llave)}
+
+
+@app.put("/v1/conexiones/openai", dependencies=[Depends(con_conexiones)])
+def conectar_openai(c: OpenAI, tenant: str = Depends(empresa)):
+    _conectar(conexiones.conectar_openai, tenant, c.llave, c.modelo)
+    return conexiones.resumen(tenant)
+
+
+@app.put("/v1/conexiones/resend", dependencies=[Depends(con_conexiones)])
+def conectar_resend(c: Resend, tenant: str = Depends(empresa)):
+    _conectar(conexiones.conectar_resend, tenant, c.llave, c.remitente, c.recibe_en, c.autorizados)
+    return conexiones.resumen(tenant)
+
+
+@app.delete("/v1/conexiones/{servicio}", dependencies=[Depends(con_conexiones)])
+def desconectar(servicio: Literal["openai", "resend"], tenant: str = Depends(empresa)):
+    conexiones.borrar(tenant, servicio)
+    return conexiones.resumen(tenant)

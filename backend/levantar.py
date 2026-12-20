@@ -99,6 +99,8 @@ class Backend:
             e["BUNKER_DATOS_LLAVE"] = self._hacia_datos[nombre]
         if nombre in ("orquestador", "notificaciones", "asistente", "buzon"):
             e["BUNKER_LLAVES_EMPRESA"] = ",".join(f"{t}:{s}" for t, s in self._empresa.items())
+        if nombre in ("asistente", "notificaciones", "buzon"):  # las cuentas propias de cada empresa; apagado por defecto
+            e |= {k: os.environ[k] for k in ("BUNKER_CONEXIONES", "BUNKER_CONEXIONES_LLAVE_ARCHIVO") if k in os.environ}
         if nombre == "orquestador":
             for n in self.carpetas:
                 if n not in ("orquestador", "asistente", "puerta", "buzon", "biblioteca", "economia"):

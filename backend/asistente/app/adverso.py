@@ -4,11 +4,11 @@ Las reglas reconocen el caso; si no, el modelo local elige el golpe de una lista
 Aquí no se estiman daños, no se dice si es seguro volver a la obra y no se da consejo legal.
 """
 import json
-import os
 import re
 from datetime import date
 
 import httpx
+from bunker_shared import conexiones
 from bunker_shared.cliente import FallaVecino
 from bunker_shared.contratos import en_palabras
 
@@ -85,11 +85,12 @@ def en_peligro(texto):
 
 def golpe_segun_modelo(texto):
     """Para un caso que las reglas no conocen. Solo elige de la lista cerrada: no escribe ni da cifras."""
-    if not (url := os.environ.get("BUNKER_LLM_URL")):
+    if not (conexion := conexiones.modelo()):
         return None
+    url, llave, cual = conexion
     try:
-        r = httpx.post(url.rstrip("/") + "/chat/completions", timeout=8, trust_env=False, headers={"Authorization": f"Bearer {os.environ.get('BUNKER_LLM_LLAVE', 'ollama')}"},
-                       json={"model": os.environ.get("BUNKER_LLM_MODELO", "qwen3.6:27b"), "temperature": 0, "reasoning_effort": "none", "response_format": {"type": "json_object"},
+        r = httpx.post(url.rstrip("/") + "/chat/completions", timeout=8, trust_env=False, headers={"Authorization": f"Bearer {llave}"},
+                       json={**cual, "response_format": {"type": "json_object"},
                              "messages": [{"role": "system", "content": INSTRUCCION}, {"role": "user", "content": texto}]})
         g = json.loads(r.raise_for_status().json()["choices"][0]["message"]["content"])["golpe"]
     except (httpx.HTTPError, ValueError, LookupError, TypeError):

@@ -6,6 +6,7 @@ import signal
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from typing import Literal
 from urllib.parse import quote
 
 from bunker_shared.agente import crear
@@ -197,6 +198,36 @@ def correo_entrante(c: Entrante):
     if not obra:
         return {"leido": False, "motivo": "No nombra una sola obra"}
     return pasar("POST", "BUZON", "/v1/correos", "buzon", cuerpo={**c.model_dump(), "obra_id": obra}, espera=90)
+
+
+def conexion(metodo, ruta="", cuerpo=None):
+    """Las cuentas propias de la empresa las guarda `asistente`. Si algo no sirve, la persona lee por qué; la llave no vuelve."""
+    try:
+        return llamar(metodo, os.environ["BUNKER_ASISTENTE_URL"] + "/v1/conexiones" + ruta, "asistente", llave=os.environ["BUNKER_LLAVE_EMPRESA"], cuerpo=cuerpo, espera=45)
+    except FallaVecino as e:
+        if e.codigo in (404, 409):
+            raise HTTPException(e.codigo, e.detalle or "No se pudo conectar") from None
+        raise HTTPException(422 if e.codigo == 422 else 502, "Revisa los datos: hay algo mal escrito" if e.codigo == 422 else "No pudimos guardar la conexión. Intenta de nuevo") from None
+
+
+@app.get("/v1/conexiones", dependencies=[Depends(misma_pagina)])
+def ver_conexiones():
+    return conexion("GET")
+
+
+@app.post("/v1/conexiones/openai/modelos", dependencies=[Depends(misma_pagina)])
+def ver_modelos(datos: dict):
+    return conexion("POST", "/openai/modelos", datos)
+
+
+@app.put("/v1/conexiones/{servicio}", dependencies=[Depends(misma_pagina)])
+def conectar(servicio: Literal["openai", "resend"], datos: dict):
+    return conexion("PUT", "/" + servicio, datos)
+
+
+@app.delete("/v1/conexiones/{servicio}", dependencies=[Depends(misma_pagina)])
+def desconectar(servicio: Literal["openai", "resend"]):
+    return conexion("DELETE", "/" + servicio)
 
 
 def se_reinicia():
