@@ -305,7 +305,8 @@ OBRAS_PANTALLA = (OBRA, "edificio-norte", "mall-poniente")
 
 
 def intervalo_revision(demo=False):
-    segundos = int(os.environ.get("BUNKER_REVISION_SEGUNDOS", "300" if demo else "0"))
+    por_defecto = "300" if os.environ.get("BUNKER_EMPRESA") == ESTATAL else "60"
+    segundos = int(os.environ.get("BUNKER_REVISION_SEGUNDOS", por_defecto if demo else "0"))
     if segundos != 0 and not 60 <= segundos <= 86400:
         raise ValueError("BUNKER_REVISION_SEGUNDOS debe ser 0 o entre 60 y 86400")
     return segundos
@@ -322,6 +323,12 @@ def revisar_cartera(backend, obras=OBRAS_PANTALLA):
         pendientes = len(r["sin_revisar"]) + len(r["sin_conectar"])
         pendientes += sum(a["estado"] == "no_entregado" for a in r["avisos"])
         print(f"Revisión de {obra}: {pendientes} pendientes, {len(r['escalados'])} escalados", flush=True)
+
+    # Procesar la bandeja una vez por ciclo, incluso con el navegador cerrado.
+    try:
+        backend.conversacion()
+    except FallaVecino as error:
+        print(f"Alba no pudo revisar la bandeja: {error}. Se reintentará.", file=sys.stderr, flush=True)
 
 
 def quedar(backend=None, intervalo=0, obras=OBRAS_PANTALLA):
