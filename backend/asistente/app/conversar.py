@@ -4,7 +4,7 @@ import re
 from bunker_shared.cliente import FallaVecino
 from bunker_shared.contratos import en_palabras
 
-from . import adverso, borradores, dominio, entender, mercado, modelo, respaldo, simular, tpm, vigencia
+from . import adverso, escenarios, revision, conocimiento, borradores, dominio, entender, mercado, modelo, respaldo, simular, tpm, vigencia
 
 AYUDA = "¿En qué te ayudo?"
 CREAR = "Puedes crearla en «Crear obra». Sube los planos y la carta Gantt, y Bunker la levanta en 3D con sus fechas. Por ahora no reviso la caja de las obras que creas ahí."
@@ -17,11 +17,31 @@ class Asistente:
     def __init__(self, memoria, tenant, vecinos, informe):
         self.m, self.tenant, self.v, self.informe = memoria, tenant, vigencia.Testigo(vecinos), informe
         self.e = memoria.estado(tenant)
+        self.revisiones = {}
+        self.pregunta = ""
         self.fija, self.otras, self.cosa = None, [], None  # solo de este mensaje
         self.dijo, self.paso = None, {"como": "reglas", "tema": "seguimiento"}  # para el registro: lo que dijo y cómo entendió
 
     def _decir(self, texto, tarjeta=None):
-        m = self.m.anotar(self.tenant, "asistente", vigencia.agregar(self.v, texto, tarjeta), tarjeta)
+        escenario = self.e.get("proyeccion") if (tarjeta or {}).get("datos", {}) and self.paso.get("tema") == "adverso" else None
+        datos = (tarjeta or {}).get("datos") or {}
+        if (suya := datos.get("obra_id") if isinstance(datos, dict) else None) in self.revisiones:
+            self.revisiones = {suya: self.revisiones[suya]}  # si la respuesta es de una obra, no se le mezclan las demás
+        cierre = ""
+        nota = revision.contexto(self.revisiones, escenario)
+        if self.revisiones and self.pregunta and not self.e["pendiente"] and self.paso.get("tema") not in ("decision","simulacion","respaldo","saludo","borradores"):
+            analisis, fuentes = conocimiento.analizar(self.m, self.pregunta, self.revisiones, escenario)
+            if analisis:
+                if texto.endswith(AYUDA):
+                    texto = "No pude proyectar ese cambio concreto. Esta es la revisión vigente."
+                if c := re.search(r"\s*(¿[^¿?]*\?)$", texto):  # la pregunta que espera respuesta queda al final
+                    texto, cierre = texto[:c.start()], " " + c[1]
+                texto = (texto + "\n\n" + analisis).strip()
+                for r in self.revisiones.values():
+                    r["fuentes_financieras"] = fuentes
+        texto = vigencia.agregar(self.v, texto, tarjeta)
+        m = self.m.anotar(self.tenant, "asistente", texto + (" " + nota if nota else "") + cierre, tarjeta,
+                          revisiones=self.revisiones, escenario=escenario)
         if self.e["pendiente"]:
             self.e["pendiente"]["mensaje"] = m["id"]  # el «sí» vale solo para esta pregunta
         self.m.guardar(self.tenant, self.e)
@@ -65,6 +85,7 @@ class Asistente:
 
     def responder(self, texto, visto=None):
         """`visto`: el último mensaje de Alba que tenía delante quien escribió. Sin eso, un «sí» podría confirmar lo que se preguntó en otra pestaña."""
+        self.pregunta = texto
         self.m.anotar(self.tenant, "gerente", texto)
         modelo.usado.set(False)
         try:
@@ -75,8 +96,10 @@ class Asistente:
 
     def _contestar(self, texto, visto=None):
         if r := simular.contestar(self, texto, visto):
+            self.e.pop("proyeccion", None)
             return r
         if adverso.en_peligro(texto):  # antes que cualquier otra cosa, aunque hubiera una confirmación esperando
+            self.e.pop("proyeccion", None)
             self.paso, self.e["pendiente"] = {"como": "reglas", "tema": "adverso"}, None
             r = adverso.contestar(self, texto)
             self.e["previa"], self.e["ajeno"] = ["adverso", texto], self.e["ultimo"]
@@ -101,6 +124,24 @@ class Asistente:
             self.paso["tema"], self.e["previa"], self.e["ajeno"], self.e["cambios"] = "obra", ["obra", texto], None, {}
             respuesta, tarjeta = self._tema("obra", texto)
             return (f"No registré nada de lo anterior. {respuesta}" if esperaba else respuesta), tarjeta
+        if self.fija and self.revisiones:
+            oid = self.fija["obra_id"]
+            corte = self.revisiones.get(oid, {})
+            tema = entender.normal(texto)
+            if tema == "plazo de pago":
+                self.e.pop("proyeccion", None)
+                plazo = self.v.plazo(oid)
+                if plazo and plazo.get("dias_avisados") is not None:
+                    return f"El plazo de pago informado para {self.fija['nombre']} es de {plazo['dias_avisados']} días.", None
+                return "No pude verificar el plazo del aviso de pago vigente.", None
+            if tema in ("peor saldo", "saldo minimo", "peor mes") and corte.get("meta"):
+                self.e.pop("proyeccion", None)
+                return f"Usé el flujo vigente de {self.fija['nombre']} y los riesgos de la última revisión.", None
+            if corte.get("relacionados"):
+                self.e.pop("proyeccion", None)
+                return " ".join(f"{h['titulo']}. {h['accion_recomendada']}." for h in corte["relacionados"]), None
+        if r := escenarios.contestar(self, texto):
+            return r
         if r := adverso.contestar(self, texto):
             self.paso, self.e["previa"], self.e["ajeno"] = {"como": "reglas", "tema": "adverso"}, ["adverso", texto], self.e["ultimo"]  # «apruébalo» después de esto no es el aviso de antes
             return r

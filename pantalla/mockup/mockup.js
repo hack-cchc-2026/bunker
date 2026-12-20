@@ -1,7 +1,7 @@
 import {conectarDemo, demo, esDemo} from './demo.js';
 import {leerDecisiones,guardarDecisiones} from './decisiones.js';
-import {control} from './fases.js';
-import {cartera,zona,detalle as detalleObra,conectar} from './obras.js';
+import {control,escenario} from './fases.js';
+import {cartera,chat,detalle as detalleObra,conectar} from './obras.js';
 // Mockup navegable. Las cifras vienen de datos.js (motor, agentes y datos/); aquí solo se muestran. Nada se guarda ni se envía.
 import {home, conectarHome} from './home.js';
 import D from './datos.js';
@@ -74,10 +74,10 @@ function decidir(k,estado) {
 // Qué noticia se muestra y qué escenario ya calculado del modelo la acompaña
 const NOTICIAS = [
   {id: 'tpm', v: '4,75 %', corto: 'TPM', titulo: 'El Banco Central subió la tasa a 4,75 %', ef: 'Encarece la línea del banco', baja: 'Estaba en 4,5 % hasta el 15 de diciembre. Edificio T3 evalúa usar la línea del banco y factoring para cubrir su falta de caja.', obras: ['edificio'], ir: 'caja'},
-  {id: 'materiales', v: '+5 %', corto: 'Materiales, anual', titulo: 'Los materiales suben más que la UF', ef: '1 punto más que la UF', baja: 'Subieron 5 % y la UF 4 %. Un contrato reajustado por UF deja sin cubrir cerca de 1 punto.', obras: ['mirador', 'edificio', 'mall-poniente', 'edificio-norte'], ir: 'desviaciones'},
-  {id: 'conflictos', v: 'US$ 89,66', corto: 'Petróleo Brent', titulo: 'El petróleo sube por la tensión en Ormuz', ef: 'Encarece diésel y fletes', baja: 'Brent al 17 de diciembre. Sube el diésel, el asfalto, los plásticos y los fletes.', obras: ['edificio', 'mall-poniente', 'edificio-norte'], ir: 'caja', caso: 'guerra_petroleo'},
+  {id: 'materiales', v: '+5 %', corto: 'Materiales, anual', titulo: 'Los materiales suben más que la UF', ef: '1 punto más que la UF', baja: 'Subieron 5 % y la UF 4 %. Un contrato reajustado por UF deja sin cubrir cerca de 1 punto.', obras: ['mirador', 'edificio', 'mall-poniente', 'edificio-norte'], ir: 'planificacion'},
+  {id: 'conflictos', v: 'Sin lectura', corto: 'Petróleo Brent', titulo: 'Escenario de tensión en Ormuz', ef: 'Encarece diésel y fletes', baja: 'Simulación de alza en diésel, asfalto, plásticos y fletes.', obras: ['edificio', 'mall-poniente', 'edificio-norte'], ir: 'caja', caso: 'guerra_petroleo'},
   {id: 'acero', v: '−3,4 %', corto: 'Acero, anual', titulo: 'El acero bajó 3,4 % en un año', ef: 'Comprar cuesta menos', baja: 'Dato de junio de 2026. Es un buen momento para cotizar el fierro que falta.', obras: []},
-  {id: 'ceec', v: '31-12-2026', corto: 'Crédito CEEC', titulo: 'El crédito tributario a constructoras termina este mes', ef: 'Prórroga sin confirmar', baja: 'Hay una prórroga propuesta, todavía sin confirmar. Afecta a viviendas con subsidio.', obras: [], ir: 'etapa'},
+  {id: 'ceec', v: '31-12-2026', corto: 'Crédito CEEC', titulo: 'El crédito tributario a constructoras termina este mes', ef: 'Prórroga sin confirmar', baja: 'Hay una prórroga propuesta, todavía sin confirmar. Afecta a viviendas con subsidio.', obras: [], ir: 'situacion'},
   {id: 'uf', v: '$41.574', corto: 'UF', titulo: 'UF al 18 de diciembre', ef: 'Protege contratos en UF', baja: 'Protege si el contrato está en UF, pero no cubre alzas mayores a la inflación.', obras: []},
   {id: 'dolar', v: '$1.012,7', corto: 'Dólar', titulo: 'Dólar al 18 de diciembre', ef: 'Encarece lo importado', baja: 'Sube los materiales importados y la maquinaria.', obras: ['edificio'], ir: 'caja', caso: 'aranceles'},
   {id: 'cobre', v: 'US$ 5,25', corto: 'Cobre, la libra', titulo: 'Cobre al 18 de diciembre', ef: 'Encarece cables y cañerías', baja: 'Cuando sube, encarece la instalación eléctrica y la gasfitería.', obras: []},
@@ -96,6 +96,8 @@ async function mercadoAlDia() {
     const c = m.cifras[id], x = noticia(id);
     if (c) { Object.assign(x, {v: c.valor, titulo: `${nom} al ${largo(c.fecha)}`}); Object.assign(D.variables[id], {fuente: c.url, nombreFuente: c.fuente}); }
   }
+  const brent=m.cifras.petroleo;
+  if(brent) Object.assign(noticia('conflictos'),{v:brent.valor,titulo:'Brent promedio mensual al '+largo(brent.fecha),baja:'Banco Central de Chile. Revisar compras pendientes.'});
   leido = `Dólar y cobre se actualizan solos. Última lectura: ${largo(m.leido.slice(0, 10))}, ${m.leido.slice(11, 16)}.`;
   if (location.hash.startsWith('#/macroeconomia')) pintar();
 }
@@ -141,7 +143,7 @@ const APPS = [
 ];
 
 const MENU = [['', 'Inicio', 'inicio'], ['obras', 'Obras', 'obras'], ['general', 'General', 'general'], ['macroeconomia', 'Macroeconomía', 'global'], ['agentes', 'Agentes', 'agentes'], ['integraciones', 'Integraciones', 'integraciones'], ['reporte', 'Reporte', 'reporte']];
-const TABS = [['situacion','Situación'], ['etapa', 'Etapa'], ['caja', 'Caja'], ['riesgos', 'Riesgos'], ['planificacion', 'Planificación'], ['desviaciones', 'Desviaciones']];
+const TABS = [['situacion','Resumen'], ['caja','Finanzas'], ['planificacion','Planificación'], ['riesgos','Decisiones']];
 const SUB = {
   obras: () => Object.values(OBRAS).map((o) => [o.id, o.nombre, abiertos(o), o.color]),
   agentes: () => Object.entries(AG).map(([k, x]) => [k, x.n]),
@@ -181,7 +183,7 @@ function cartaCaso(c) {
   return `<a class="caso" href="#/obras/${c.id}/riesgos/${encodeURIComponent(c.aviso)}" data-maqueta="${c.id}"><svg viewBox="0 0 400 300" aria-hidden="true">${dibujo(c, 0)}</svg><div><h2>${c.nombre}<span class="luz ${d ? 'amarillo' : 'rojo'}">${d ? 'Decidido' : 'Mal'}</span></h2><p class="que">${c.corto}</p><p class="haz">Alba sugiere ${min(c.salidas[0][0])}.</p></div><b class="cifra num">${c.cifra}</b><span class="flecha">${ico('flecha')}</span></a>`;
 }
 const ECON = [['tpm', 'rojo', 'La tasa subió', 'Pedir plata al banco cuesta más'], ['materiales', 'rojo', 'Los materiales subieron', 'Construir cuesta más'], ['conflictos', 'rojo', 'El petróleo subió', 'Diésel y fletes cuestan más'], ['acero', 'verde', 'El acero bajó', 'Comprar fierro cuesta menos'], ['credito_inmobiliarias', 'verde', 'El crédito sigue disponible', 'El 90 % de los bancos no cambió sus condiciones']];
-const otraObra = (o) => `<a class="linea" href="#/obras/${o.id}/${abiertos(o) ? 'riesgos' : 'etapa'}">${luz(o)}<span><b>${o.nombre}</b><small>${abiertos(o) ? `${abiertos(o)} cosas por revisar, sin urgencia` : 'Nada que decidir'}</small></span><span class="flecha">${ico('flecha')}</span></a>`;
+const otraObra = (o) => `<a class="linea" href="#/obras/${o.id}/${abiertos(o) ? 'riesgos' : 'situacion'}">${luz(o)}<span><b>${o.nombre}</b><small>${abiertos(o) ? `${abiertos(o)} cosas por revisar, sin urgencia` : 'Nada que decidir'}</small></span><span class="flecha">${ico('flecha')}</span></a>`;
 let yaHablo = false;
 const letra = (t) => yaHablo ? t : t.split(' ').map((p, i) => `<span class="pal" style="--i:${i}">${p}</span>`).join(' ');
 const ORBE = '<span class="orbe" aria-hidden="true"></span>';
@@ -210,18 +212,50 @@ function obras() {
   return cartera(Object.values(OBRAS),avisosDe,caso);
 }
 
-function contexto(id,tab,fase) {
+function contexto(id,fase) {
   const o = OBRAS[id];
-  if (tab !== 'situacion' || !/^T[123]$/.test(fase)) return o;
+  if (!/^T[123]$/.test(fase)) return o;
   const etapa = Number(fase[1])-1;
   return etapa===o.etapa ? o : {...o,etapa,simulada:true};
 }
+function simularPestana(o,tab) {
+  const d=escenario(o), cierre=o.etapa===2;
+  if (tab==='riesgos') {
+    const accion=cierre ? d.responder('multas') : d.responder('cemento sube 20%');
+    return nota(cierre?'Verificar cumplimiento':'Evaluar el alza del cemento', accion)
+      + nota('Antes de decidir',cierre?'Confirma el pago y la cláusula de multa con el contrato.':'Escenario de +20 %. Contrasta las cotizaciones antes de ajustar el presupuesto.');
+  }
+  if (tab==='planificacion' && !cierre) return nota('Programa pendiente','La simulación de cemento no trae una carta Gantt. Vuelve al corte de la obra para revisar el programa disponible.');
+  return `<section class="hoja"><h2>${cierre?(tab==='caja'?'Flujo de pagos':'Calendario de pagos'):'Presupuesto de cemento'}</h2>
+    <p>${cierre && tab==='caja'?d.flujo:d.resumen}</p>${dl(d.filas)}</section>`;
+}
+function contenido(o,tab,aviso) {
+  const lista=avisosDe(o), pendientes=lista.filter(a=>!decisiones[o.id+a.id]);
+  if(tab==='situacion') return detalleObra(o,pendientes.slice(0,2),caso(o.id),porque,mm,pendientes.length,lista);
+  let principal;
+  if(o.simulada) principal=simularPestana(o,tab);
+  else if(tab==='riesgos') principal=riesgos(o,aviso);
+  else {
+    const vista=o.vistas?.[tab] || (tab==='caja'?caja:planificacion);
+    const aplica = o.id==='mirador' ? tab==='caja' : tab==='planificacion';
+    const extra=o.vistas ? (aplica ? o.vistas.desviaciones() : '') : desviaciones(o,tab);
+    principal=vista(o)+(extra?`<details class="comparar"><summary>${tab==='caja'?'Ver diferencias de montos y plazos':'Ver desviaciones de avance y materiales'}</summary>${extra}</details>`:'');
+  }
+  if(!o.simulada && tab==='caja') principal+=`<details class="comparar"><summary>Condiciones e hitos de la obra</summary>${(o.vistas?.etapa || etapa)(o)}</details>`;
+  return `<div class="panel-obra con-chat"><div class="contenido-obra">${principal}</div>${chat(o,tab)}</div>`;
+}
 function obra(id, tab = 'situacion', aviso) {
   if (!Object.hasOwn(OBRAS, id) || !TABS.some(([k]) => k === tab)) return noHay();
-  const o = contexto(id, tab, aviso);
-  const cuerpo = tab === 'situacion' ? () => detalleObra(o,avisosDe(o),caso(id),porque,mm) : o.vistas?.[tab] || {etapa, caja, riesgos, planificacion, desviaciones}[tab] || (o.vistas?.etapa ?? etapa);
-  return `<a class="volver" href="#/obras">← Obras</a> / ${zona(o)}<div class="cabeza"><div><h1>${o.nombre}</h1><p>${o.simulada?'Simulación':'Datos'} al ${o.contrato && !o.simulada ? dia(o.contrato.fecha) : '19-12-2026'}</p></div>${tab==='situacion'?control(o):''} ${o.simulada?'<a class="volver" href="#/obras/'+id+'/situacion">Simulación · Volver al corte</a>':luz(o)} ${!o.simulada && id==="edificio"?"14 pisos · Frente 9–14":""} ${tab==="situacion"?'<button id="exportar-obra">Exportar</button>':""}</div>
-  <nav class="pestanas" style="display:${o.simulada?'none':'flex'}" aria-label="${o.nombre}"> ${(o.simulada?[]:TABS).map(([k, t]) => `<a href="#/obras/${id}/${k}" ${k === tab ? 'aria-current="page"' : ''}>${t}${k === 'riesgos' && abiertos(o) ? ` (${abiertos(o)})` : ''}</a>`).join('')}</nav>${cuerpo(o, aviso)}`;
+  const o = contexto(id,aviso);
+  const sufijo=o.simulada?'/T'+(o.etapa+1):'';
+  const cant=abiertos(o);
+  const accesoAlba='<button type="button" class="ir-alba">Preguntar a Alba ↓</button>';
+  return `<a class="volver" href="#/obras">← Obras</a>
+    <div class="cabeza cab-obra"><div><h1>${o.nombre}</h1><p>${o.simulada?'Simulación':'Datos'} al ${o.contrato && !o.simulada ? dia(o.contrato.fecha) : '19-12-2026'}</p></div>
+    ${control(o)} ${o.simulada?`<a class="volver" href="#/obras/${id}/${tab}">Volver al corte de la obra</a>`:luz(o)}
+    ${accesoAlba}<button id="exportar-obra">Exportar</button></div>
+    <nav class="pestanas" style="display:flex" aria-label="${o.nombre}">${TABS.map(([k,t])=>`<a href="#/obras/${id}/${k}${sufijo}" ${k===tab?'aria-current="page"':''}>${t}${k==='riesgos' && !o.simulada && cant?' ('+cant+')':''}</a>`).join('')}</nav>
+    ${contenido(o,tab,aviso)}`;
 }
 function etapasDe(hoy, cuerpos, id) {
   const t = [['T1', 'Antes', 'De la oferta al inicio de faenas'], ['T2', 'Durante', 'Del inicio a la recepción'], ['T3', 'Después', 'De la recepción al último cobro']];
@@ -258,9 +292,9 @@ function caja(o) {
   ${malo ? `<section class="hoja"><h2>Salidas</h2><p>Primero pide un calendario de pago a 45 días: no cuesta. Si no aceptan:</p><ul class="opciones" style="margin-top:14px">${orden.map((x) => `<li class="${x.id === s.recomendada ? 'si' : ''}"><b>${esc(x.nombre)}</b><span class="num">${x.costo_clp ? mm(x.costo_clp) : 'Sin costo'}</span><small>${x.id === s.recomendada ? 'La que menos cuesta, de las que alcanzan' : x.alcanza ? 'Alcanza' : x.por_que_no ? 'No alcanza el cupo de $200 millones' : 'No alcanza'}</small></li>`).join('')}</ul><p style="margin:12px 0"><small>Costo en 10 meses, con tasas supuestas.</small></p><a class="boton pri" href="#/obras/edificio/riesgos/${encodeURIComponent('financiamiento/pago/salida')}">Revisar y decidir</a></section>` : ''}</div></div>`;
 }
 function riesgos(o, marcado) {
-  const lista = avisosDe(o);
+  const lista = avisosDe(o).sort((a,b)=>Number(!!decisiones[o.id+a.id])-Number(!!decisiones[o.id+b.id]));
   if (!lista.length) return `<section class="hoja"><h2>No hay riesgos abiertos</h2><p>Los cinco agentes revisaron la obra y no encontraron nada que decidir.</p></section>`;
-  return `<div class="pila" style="gap:12px">${lista.map((a) => {
+  return `<h2 class="titulo-decisiones">${abiertos(o)} pendientes · ${lista.length-abiertos(o)} revisadas</h2><div class="pila" style="gap:12px">${lista.map((a) => {
     const d = decisiones[o.id + a.id];
     return `<article class="riesgo ${a.severidad} ${a.id === marcado ? 'marcado' : ''}" data-aviso="${esc(a.id)}">${cara(a.agente, a.severidad)}<div><p class="quien"><a href="#/agentes/${a.agente}"><b>${deAgente(a.agente)}</b></a><span class="luz ${ESTADO[a.severidad][0]}">${ESTADO[a.severidad][1]}</span></p><h3>${esc(a.titulo)}</h3><p class="sug"><span>Sugiere: ${esc(a.accion_recomendada)}</span></p>${porque(a)}<small>Decide: ${esc(a.decide)}</small><div class="acc">${d ? `<span class="etq ok">${d}</span><button data-deshacer="${esc(o.id + a.id)}">Deshacer</button>` : `<button class="pri" data-decidir="Aprobado" data-clave="${esc(o.id + a.id)}">Aprobar</button><button data-decidir="Rechazado" data-clave="${esc(o.id + a.id)}">Rechazar</button>`}</div></div><div class="monto num">${a.impacto_clp ? `${mm(a.impacto_clp)}<small>${enJuego(a)}</small>` : ''}</div></article>`;
   }).join('')}</div>`;
@@ -272,15 +306,15 @@ function planificacion(o) {
   ${o.partidas.map((p) => `<div class="f"><span><b>${p.nombre.split(',')[0]}</b><br><small>${p.nombre.split(',')[1] || ''}</small></span><div class="pista" title="${p.nombre}: ${dia(p.inicio)} a ${dia(p.termino)}, avance ${p.avance_pct} %"><div class="b" style="left:${pos(p.inicio)}%;width:${pos(p.termino) - pos(p.inicio)}%"><i style="width:${p.avance_pct}%"></i></div><div class="hoyl" style="left:${hoy}%"></div></div></div>`).join('')}</div></div></section>
   <section class="hoja desliza" style="margin-top:20px"><table><tr><th>Partida</th><th>Inicio</th><th>Término</th><th class="num">Programado</th><th class="num">Real</th><th>Estado</th></tr>${o.partidas.map((p) => `<tr><td>${p.nombre}${p.critica ? ' <span class="etq">Crítica</span>' : ''}</td><td class="num" style="text-align:left">${dia(p.inicio)}</td><td class="num" style="text-align:left">${dia(p.termino)}</td><td class="num">${p.avance_programado_pct} %</td><td class="num">${p.avance_pct} %</td><td>${at(p) ? `<a href="#/obras/${o.id}/riesgos/${encodeURIComponent(at(p).id)}">${at(p).titulo.match(/entre (\d+) y (\d+) días/)?.[0].replace('entre', 'Entre') ?? 'Atrasada'} de atraso</a>` : p.avance_programado_pct ? 'Al día' : 'Por empezar'}</td></tr>`).join('')}</table></section>`;
 }
-function desviaciones(o) {
+function desviaciones(o,tab) {
   const av = o.partidas.filter((p) => p.avance_programado_pct), mat = o.materiales.map((m) => ({...m, debe: m.avance * m.presupuesto_total, usado: m.despachado - m.en_bodega}));
   const riel = (real, plan, max, mal) => `<div class="riel ${mal ? 'mal' : ''}"><i style="width:${real / max * 100}%"></i><b style="left:calc(${plan / max * 100}% - 1px)"></b></div>`;
   const dif = (x, u) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${n(Math.abs(x))} ${u}`;
   const plata = [['Días para que paguen', o.pago.dias_pactados, o.pago.dias_avisados, 'días']];
   return `<div class="leyenda" style="margin-bottom:14px"><span><i style="--c:var(--serie);height:12px"></i>Real</span><span><i style="--c:var(--falta);height:12px"></i>Real, con desviación en contra</span><span><i style="--c:#fff;width:3px;height:16px"></i>Lo planificado</span></div><div class="dos" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))">
-  <section class="hoja"><h2>Avance de la obra</h2><div class="desv">${av.map((p) => `<div class="d"><span>${p.nombre}</span><b class="num">${dif(p.avance_pct - p.avance_programado_pct, 'puntos')}</b>${riel(p.avance_pct, p.avance_programado_pct, 100, p.avance_pct < p.avance_programado_pct)}<small>${p.avance_pct} % real, ${p.avance_programado_pct} % programado</small></div>`).join('')}</div></section>
+  ${tab==='planificacion'?`  <section class="hoja"><h2>Avance de la obra</h2><div class="desv">${av.map((p) => `<div class="d"><span>${p.nombre}</span><b class="num">${dif(p.avance_pct - p.avance_programado_pct, 'puntos')}</b>${riel(p.avance_pct, p.avance_programado_pct, 100, p.avance_pct < p.avance_programado_pct)}<small>${p.avance_pct} % real, ${p.avance_programado_pct} % programado</small></div>`).join('')}</div></section>
   <section class="hoja"><h2>Materiales usados</h2><div class="desv">${mat.map((m) => `<div class="d"><span>${m.nombre}</span><b class="num">${dif(Math.round(m.usado - m.debe), m.unidad)}</b>${riel(m.usado, m.debe, Math.max(m.usado, m.debe) * 1.2, o.avisos.some((a) => a.id === `materiales/${m.id}/sobreconsumo`))}<small>${n(m.usado)} usados, ${n(m.debe)} según el avance</small></div>`).join('')}</div></section>
-  <section class="hoja"><h2>Pagos</h2><div class="desv">${plata.map(([t, p, r, u]) => `<div class="d"><span>${t}</span><b class="num">${r === p ? 'Sin cambio' : dif(r - p, u)}</b>${riel(r, p, 90, r > p)}<small>${r} avisados, ${p} pactados</small></div>`).join('')}</div>${o.meta.peor_saldo_clp < 0 ? `<p style="margin-top:16px">Esta es la desviación que deja a la obra sin caja. <a href="#/obras/${o.id}/caja">Ver la caja</a></p>` : ''}</section></div>`;
+`:`  <section class="hoja"><h2>Pagos</h2><div class="desv">${plata.map(([t, p, r, u]) => `<div class="d"><span>${t}</span><b class="num">${r === p ? 'Sin cambio' : dif(r - p, u)}</b>${riel(r, p, 90, r > p)}<small>${r} avisados, ${p} pactados</small></div>`).join('')}</div>${o.meta.peor_saldo_clp < 0 ? `<p style="margin-top:16px">Esta es la desviación que deja a la obra sin caja. <a href="#/obras/${o.id}/caja">Ver la caja</a></p>` : ''}</section>`}</div>`;
 }
 
 // Suma mes a mes las tres obras que tienen caja cargada
@@ -312,7 +346,12 @@ function unaNoticia(id) {
   <div class="pila"><section class="hoja"><small>Último dato</small><span class="gordo num">${x.v}</span><p style="margin-top:10px"><a href="${esc(d.fuente)}" target="_blank" rel="noopener">Ver la fuente: ${esc(fuente)}</a></p></section><section class="hoja"><h2>Obras que toca</h2><div>${x.obras.length ? x.obras.map((k) => `<a class="obra-f" href="#/obras/${k}/${x.ir}"><span><b>${OBRAS[k].nombre}</b>${luz(OBRAS[k])}</span><small>Ver ${TABS.find((t) => t[0] === x.ir)[1].toLowerCase()}</small></a>`).join('') : '<p>Ninguna obra tiene una alerta por este dato.</p>'}</div></section></div></div>`;
 }
 
-function agentes(id = 'caja') {
+function agentes(id) {
+  if (!id && self !== top) return ''; // La barra abre la oficina en vivo.
+  if (!id) return `<div class="cabeza"><div><h1>Oficina de agentes</h1>
+    <p>Explora la oficina o entra a Economía. Selecciona un personaje para conocer su función.</p></div>
+    <a class="boton" href="#/agentes/caja">Fichas y permisos</a></div>
+    <iframe class="oficina-agentes" title="Oficina interactiva de Bunker · Demostración sin eventos en vivo" src="../agentes.html?modo=muestra"></iframe>`;
   if (!Object.hasOwn(AG, id)) return noHay();
   const a = AG[id];
   if (!a) return noHay();
@@ -321,7 +360,7 @@ function agentes(id = 'caja') {
   const per = [[`Leer`, a.lee, '<span class="der etq ok">Permitido</span>'], ['Proponer', a.propone, '<span class="der etq ok">Permitido</span>'],
     ['Guardar', a.guarda || 'No cambia ningún dato', a.guarda ? '<span class="der etq ok">Limitado</span>' : fijo('No puede')], ['Redactar borradores', a.redacta ? 'Para que una persona los revise' : 'No escribe mensajes', a.redacta ? '<span class="der etq ok">Permitido</span>' : fijo('No puede')],
     ['Aprobar, enviar, pagar o firmar', 'Siempre lo hace una persona', fijo('Bloqueado')]];
-  return `<div class="cabeza"><div><h1>Agentes</h1><p>Qué hace cada uno y hasta dónde llega solo.</p></div></div><div class="agentes"><section class="hoja lista" style="padding:16px 12px">${['Revisan cada obra', 'Coordinan', 'Conversa contigo'].map((g, i) => `<h3>${g}</h3>${Object.entries(AG).filter(([, x]) => x.g === i).map(([k, x]) => `<a href="#/agentes/${k}" ${k === id ? 'aria-current="page"' : ''}><span class="sello">${ico(k)}</span>${x.n}${pausados.has(k) ? '<span class="etq">En pausa</span>' : ''}</a>`).join('')}`).join('')}</section>
+  return `<div class="cabeza"><div><a class="volver" href="#/agentes">← Volver a la oficina</a><h1>Fichas y permisos</h1></div></div><div class="agentes"><section class="hoja lista" style="padding:16px 12px">${['Revisan cada obra', 'Coordinan', 'Conversa contigo'].map((g, i) => `<h3>${g}</h3>${Object.entries(AG).filter(([, x]) => x.g === i).map(([k, x]) => `<a href="#/agentes/${k}" ${k === id ? 'aria-current="page"' : ''}><span class="sello">${ico(k)}</span>${x.n}${pausados.has(k) ? '<span class="etq">En pausa</span>' : ''}</a>`).join('')}`).join('')}</section>
   <div class="pila"><section class="hoja"><div class="barra"><h2>${a.n}</h2><label style="display:flex;gap:10px;align-items:center">${act ? 'Activo' : 'En pausa'}<input class="sw" type="checkbox" data-pausa="${id}" ${act ? 'checked' : ''}></label></div><p>${a.que}</p></section>
   <section class="hoja"><h2>Permisos</h2><ul class="perm">${per.map(([t, d, x]) => `<li><b>${t}</b><small>${esc(d)}</small>${x}</li>`).join('')}</ul></section>
   <section class="hoja"><h2>Obras que puede ver</h2><ul class="perm">${Object.values(OBRAS).map((o) => `<li><b>${o.nombre}</b><small>${a.g === 0 ? 'Con un permiso de cinco minutos por revisión' : 'Solo de tu empresa'}</small><input class="sw der" type="checkbox" aria-label="${a.n} puede ver ${o.nombre}" data-ver="${id}/${o.id}" ${sinObra.has(`${id}/${o.id}`) ? '' : 'checked'}></li>`).join('')}</ul></section>
@@ -336,12 +375,12 @@ function integraciones(marcada) {
 const noHay = () => `<div class="cabeza"><div><h1>No encontramos esta página</h1><p><a href="#/">Volver al inicio</a></p></div></div>`;
 
 // --- navegación y eventos
-function menu(sec, a, b, total) {
+function menu(sec, a, b, total, sufijo) {
   const aqui = (x) => x ? 'aria-current="page"' : '';
   $('#menu').innerHTML = MENU.map(([k, t, i]) => {
     const ab = abierto.has(k), sub = SUB[k]?.();
     return `<div class="sec ${k === sec ? 'activa' : ''}"><div class="fila"><a href="#/${k}" data-sec="${k}" title="${t}" ${aqui(k === sec && (!a || !sub))}>${ico(i)}<span class="t">${t}</span>${k === 'obras' && total ? `<span class="cuenta" aria-label="${total} alertas">${total}</span>` : ''}</a>${sub ? `<button data-abre="${k}" aria-expanded="${ab}" aria-controls="sub-${k}" aria-label="${ab ? 'Cerrar' : 'Abrir'} ${t}">${ico('abajo')}</button>` : ''}</div>
-    ${sub ? `<ul id="sub-${k}" ${ab ? '' : 'hidden'}>${sub.map(([id, nom, c, color]) => { const ac = k === sec && a === id; return `<li><a href="#/${k}/${id}" ${aqui(ac && k !== 'obras')} ${ac ? 'class="en"' : ''}>${color ? `<span class="luz ${color}"></span>` : ''}${nom}${c ? `<span class="n">${c}</span>` : ''}</a>${k === 'obras' && ac ? `<ul>${TABS.map(([tk, tn]) => `<li><a href="#/obras/${id}/${tk}" ${aqui(tk === b)}>${tn}</a></li>`).join('')}</ul>` : ''}</li>`; }).join('')}</ul>` : ''}</div>`;
+    ${sub ? `<ul id="sub-${k}" ${ab ? '' : 'hidden'}>${sub.map(([id, nom, c, color]) => { const ac = k === sec && a === id; return `<li><a href="#/${k}/${id}" ${aqui(ac && k !== 'obras')} ${ac ? 'class="en"' : ''}>${color ? `<span class="luz ${color}"></span>` : ''}${nom}${c ? `<span class="n">${c}</span>` : ''}</a>${k === 'obras' && ac ? `<ul>${TABS.map(([tk, tn]) => `<li><a href="#/obras/${id}/${tk}${sufijo}" ${aqui(tk === b)}>${tn}</a></li>`).join('')}</ul>` : ''}</li>`; }).join('')}</ul>` : ''}</div>`;
   }).join('');
   const cel = innerWidth < 820, ancho = cel ? document.body.classList.contains('cajon') : !document.body.classList.contains('corto');
   $('#barras').setAttribute('aria-expanded', ancho); $('#barras').title = ancho ? 'Cerrar el menú' : 'Abrir el menú';
@@ -352,18 +391,28 @@ function pintar(mover) {
   try { ruta = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent); }
   catch { ruta = ['invalida']; }
   if (Object.hasOwn(Object.prototype, ruta[0])) ruta = ['invalida'];
+  // Conserva los enlaces anteriores sin volver a introducir pestañas.
+  if (ruta[0]==='obras') {
+    if (ruta[2]==='etapa') ruta[2]='situacion';
+    if (ruta[2]==='desviaciones') ruta[2]=ruta[1]==='mirador'?'caja':'planificacion';
+  }
   const [sec = '', a, b, c] = ruta;
   document.body.classList.toggle('b-chat', sec === 'chat');
   const total = Object.values(OBRAS).reduce((s, o) => s + abiertos(o), 0);
-  menu(sec, a, b || 'situacion', total);
+  menu(sec, a, b || 'situacion', total, /^T[123]$/.test(c) ? '/'+c : '');
   const v = {'': inicio, inicio: () => home(OBRAS, CASOS, decisiones, dibujo), obras: () => b === 'demo' && esDemo(a) ? demo(a) : a ? obra(a, b, c) : obras(), general, macroeconomia: () => a ? unaNoticia(a) : macro(), reporte, chat: () => vistaChat({otras: [[['mall-poniente', 'Mall Poniente'], 'amarillo', 'Ojo', '2 cosas por revisar'], [['edificio-norte', 'Edificio Norte'], 'verde', 'Bien', 'Nada que decidir']], decidido: (c) => decisiones[c.id + c.aviso], decidir: (c) => { decidir(c.id + c.aviso, 'Aprobado'); }}), agentes: () => agentes(a), integraciones: () => integraciones(a)}[sec] || noHay;
   liberarVisor?.();
   $('#vista').innerHTML = v();
-  liberarVisor = $('.panel-obra') ? conectar(contexto(a,b,c),avisosDe(OBRAS[a]),caso(a)) : null;
+  liberarVisor = $('.panel-obra') ? conectar(contexto(a,c),avisosDe(OBRAS[a]),caso(a),decisiones) : null;
   $('#variante').innerHTML = [['', 'A', 'Panel'], ['chat', 'B', 'Chat']].map(([k, l, t]) => `<a href="#/${k}" ${(k === 'chat') === (sec === 'chat') ? 'aria-current="true"' : ''} title="Variante ${l}: ${t}"><b>${l}</b><span class="t">${t}</span></a>`).join('');
   const fase = $('#fase-obra');
-  if (fase) fase.onchange = () => {
-    location.hash = '#/obras/'+a+'/situacion/T'+(fase.selectedIndex+1);
+  const acceso=$('.ir-alba');
+  if(acceso) acceso.onclick=()=>$('.chat-obra input').focus();
+  if (fase) fase.onclick = e => {
+    const boton=e.target.closest('button[data-fase]');
+    if (!boton || boton.getAttribute('aria-pressed')==='true') return;
+    window.addEventListener('hashchange',()=>$('#fase-obra [aria-pressed="true"]')?.focus({preventScroll:true}),{once:true});
+    location.hash = '#/obras/'+a+'/'+(b || 'situacion')+'/'+boton.dataset.fase;
   };
   if (sec === 'inicio') conectarHome(preguntarDesdeInicio);
   if ($('.dm')) conectarDemo(a);

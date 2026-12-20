@@ -95,10 +95,11 @@ def pensar(datos, antes, texto, calculo=""):
 
 class ConVoz(Asistente):
     """La misma Asistente: entiende, pregunta a los agentes y arma la tarjeta igual. Solo cambia quién redacta."""
+    en_ficha = False  # el chat de la ficha de una obra contesta con el cálculo de esa obra, sin la voz general
 
     def _contestar(self, texto, visto=None):
         r, tarjeta = super()._contestar(texto, visto)
-        if (not encendida() or self.e["pendiente"] or self.paso["tema"] in TAL_CUAL or (tarjeta or {}).get("tipo") == "borradores"
+        if (not encendida() or self.en_ficha or self.e["pendiente"] or self.paso["tema"] in TAL_CUAL or (tarjeta or {}).get("tipo") == "borradores"
                 or entender.pide_aprobar(texto) or adverso.en_peligro(texto) or ajena(texto)):
             return r, tarjeta
         if ajena(r) or re.search(r"\b(mirador|colegio)\b", texto.lower()):  # los agentes solo tienen cargada la caja del Edificio T3

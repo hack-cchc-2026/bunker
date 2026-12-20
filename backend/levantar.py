@@ -120,6 +120,9 @@ class Backend:
         e["PYTHONDONTWRITEBYTECODE"] = "1"
         if nombre != "buzon":  # al buzón no lo llama ningún servicio: atiende con la llave de la empresa
             e["BUNKER_LLAVES"] = f"orquestador:{self._servicio[nombre]}"
+        almacenamiento = {"asistente":"BUNKER_CONVERSACION", "notificaciones":"BUNKER_BANDEJA"}.get(nombre)
+        if almacenamiento and os.environ.get(almacenamiento):
+            e[almacenamiento] = os.environ[almacenamiento]
         if nombre == "datos":
             e["BUNKER_LLAVES"] += "".join(f",{n}:{s}" for n, s in self._hacia_datos.items())
         if nombre not in ("datos", "notificaciones", "asistente", "puerta", "biblioteca", "economia"):
@@ -144,6 +147,9 @@ class Backend:
             if "buzon" in self.urls:
                 e["BUNKER_BUZON_URL"] = self.urls["buzon"]
             e |= {k: v for k, v in os.environ.items() if k.startswith("BUNKER_LLM_")}
+            if self._reinicia and "BUNKER_LLM_URL" not in e:
+                e["BUNKER_LLM_URL"] = "http://127.0.0.1:11434/v1"
+                e.setdefault("BUNKER_LLM_MODELO", "qwen3.6:27b")
             if "biblioteca" in self.urls:
                 e["BUNKER_BIBLIOTECA_URL"] = self.urls["biblioteca"]
                 e["BUNKER_BIBLIOTECA_LLAVES"] = ",".join(f"{t}:{s}" for t, s in self._lectura.items())
@@ -298,8 +304,8 @@ class Backend:
 OBRAS_PANTALLA = (OBRA, "edificio-norte", "mall-poniente")
 
 
-def intervalo_revision():
-    segundos = int(os.environ.get("BUNKER_REVISION_SEGUNDOS", "0"))
+def intervalo_revision(demo=False):
+    segundos = int(os.environ.get("BUNKER_REVISION_SEGUNDOS", "300" if demo else "0"))
     if segundos != 0 and not 60 <= segundos <= 86400:
         raise ValueError("BUNKER_REVISION_SEGUNDOS debe ser 0 o entre 60 y 86400")
     return segundos
@@ -338,7 +344,7 @@ def reiniciar(*_):
 
 
 def con_pantalla(demo=False):
-    intervalo = intervalo_revision()
+    intervalo = intervalo_revision(demo)
     direccion, _, puerto = os.environ.get("BUNKER_PANTALLA", "127.0.0.1:0").rpartition(":")
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))  # al detenerlo, apaga también los servicios
     if demo:

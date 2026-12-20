@@ -124,6 +124,7 @@ class Datos(unittest.TestCase):
             return {ruta: x} if pares is None else {k: v for clave, y in pares for k, v in hojas(y, f"{ruta}>{clave}").items()}
         demo, piloto = (hojas({str(a.relative_to(raiz)): json.loads(a.read_text(encoding="utf-8")) for a in raiz.rglob("*.json")})
                         for raiz in (main.casos._carpeta / e for e in ("constructora-demo", "constructora-piloto")))
+        piloto = {k: v for k, v in piloto.items() if ">datos>sensibilidad>" not in k}  # las compras simuladas, que solo tiene la piloto
         self.assertEqual(demo.keys(), piloto.keys())
         pago = {f">edificio/{t}.json>{r}" for t in ("caja", "financiamiento")
                 for r in ("datos>pago>fecha_aviso", "datos>pago>dias_avisados", f"respaldos>{t}/pago/dias_avisados>valor", f"respaldos>{t}/pago/dias_avisados>documento")}

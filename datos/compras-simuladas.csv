@@ -1,0 +1,2305 @@
+origen,tipo,mes,rubro,partida,unidad,precio_clp,brent_usd,ponderador
+SIMULADO,vivienda,2024-12,hormigon,Emplantillado G10,m3,83000,76,3
+SIMULADO,vivienda,2025-01,hormigon,Emplantillado G10,m3,83611.58,79,3
+SIMULADO,vivienda,2025-02,hormigon,Emplantillado G10,m3,82432.19,73,3
+SIMULADO,vivienda,2025-03,hormigon,Emplantillado G10,m3,83490.03,78,3
+SIMULADO,vivienda,2025-04,hormigon,Emplantillado G10,m3,84509.32,83,3
+SIMULADO,vivienda,2025-05,hormigon,Emplantillado G10,m3,83097.46,75,3
+SIMULADO,vivienda,2025-06,hormigon,Emplantillado G10,m3,82356.59,71,3
+SIMULADO,vivienda,2025-07,hormigon,Emplantillado G10,m3,83344.89,76,3
+SIMULADO,vivienda,2025-08,hormigon,Emplantillado G10,m3,84115.47,80,3
+SIMULADO,vivienda,2025-09,hormigon,Emplantillado G10,m3,83021.01,74,3
+SIMULADO,vivienda,2025-10,hormigon,Emplantillado G10,m3,83816.46,78,3
+SIMULADO,vivienda,2025-11,hormigon,Emplantillado G10,m3,84989.92,84,3
+SIMULADO,vivienda,2025-12,hormigon,Emplantillado G10,m3,84221.62,80,3
+SIMULADO,vivienda,2026-01,hormigon,Emplantillado G10,m3,85340.52,86,3
+SIMULADO,vivienda,2026-02,hormigon,Emplantillado G10,m3,84609.36,81,3
+SIMULADO,vivienda,2026-03,hormigon,Emplantillado G10,m3,85860.68,88,3
+SIMULADO,vivienda,2026-04,hormigon,Emplantillado G10,m3,86727.79,93,3
+SIMULADO,vivienda,2026-05,hormigon,Emplantillado G10,m3,85333.85,84,3
+SIMULADO,vivienda,2026-06,hormigon,Emplantillado G10,m3,86525.28,90,3
+SIMULADO,vivienda,2026-07,hormigon,Emplantillado G10,m3,86019.99,87,3
+SIMULADO,vivienda,2026-08,hormigon,Emplantillado G10,m3,87309.68,94,3
+SIMULADO,vivienda,2026-09,hormigon,Emplantillado G10,m3,86151.51,86,3
+SIMULADO,vivienda,2026-10,hormigon,Emplantillado G10,m3,86982.28,91,3
+SIMULADO,vivienda,2026-11,hormigon,Emplantillado G10,m3,87741.43,95.66,3
+SIMULADO,vivienda,2024-12,hormigon,Fundaciones G25,m3,115000,76,19
+SIMULADO,vivienda,2025-01,hormigon,Fundaciones G25,m3,115821.39,79,19
+SIMULADO,vivienda,2025-02,hormigon,Fundaciones G25,m3,114353.2,73,19
+SIMULADO,vivienda,2025-03,hormigon,Fundaciones G25,m3,115661.63,78,19
+SIMULADO,vivienda,2025-04,hormigon,Fundaciones G25,m3,117001.9,83,19
+SIMULADO,vivienda,2025-05,hormigon,Fundaciones G25,m3,115284.72,75,19
+SIMULADO,vivienda,2025-06,hormigon,Fundaciones G25,m3,114335.77,71,19
+SIMULADO,vivienda,2025-07,hormigon,Fundaciones G25,m3,115809.46,76,19
+SIMULADO,vivienda,2025-08,hormigon,Fundaciones G25,m3,116872.45,80,19
+SIMULADO,vivienda,2025-09,hormigon,Fundaciones G25,m3,115492.01,74,19
+SIMULADO,vivienda,2025-10,hormigon,Fundaciones G25,m3,116584.6,78,19
+SIMULADO,vivienda,2025-11,hormigon,Fundaciones G25,m3,118069.99,84,19
+SIMULADO,vivienda,2025-12,hormigon,Fundaciones G25,m3,117068.38,80,19
+SIMULADO,vivienda,2026-01,hormigon,Fundaciones G25,m3,118690.64,86,19
+SIMULADO,vivienda,2026-02,hormigon,Fundaciones G25,m3,117585.23,81,19
+SIMULADO,vivienda,2026-03,hormigon,Fundaciones G25,m3,119484.64,88,19
+SIMULADO,vivienda,2026-04,hormigon,Fundaciones G25,m3,120745.56,93,19
+SIMULADO,vivienda,2026-05,hormigon,Fundaciones G25,m3,118842.89,84,19
+SIMULADO,vivienda,2026-06,hormigon,Fundaciones G25,m3,120302.61,90,19
+SIMULADO,vivienda,2026-07,hormigon,Fundaciones G25,m3,119615.45,87,19
+SIMULADO,vivienda,2026-08,hormigon,Fundaciones G25,m3,121373.0,94,19
+SIMULADO,vivienda,2026-09,hormigon,Fundaciones G25,m3,119549.21,86,19
+SIMULADO,vivienda,2026-10,hormigon,Fundaciones G25,m3,120770.87,91,19
+SIMULADO,vivienda,2026-11,hormigon,Fundaciones G25,m3,121973.68,95.66,19
+SIMULADO,vivienda,2024-12,hormigon,Muros G30,m3,124000,76,22
+SIMULADO,vivienda,2025-01,hormigon,Muros G30,m3,124732.96,79,22
+SIMULADO,vivienda,2025-02,hormigon,Muros G30,m3,123159.2,73,22
+SIMULADO,vivienda,2025-03,hormigon,Muros G30,m3,124702.09,78,22
+SIMULADO,vivienda,2025-04,hormigon,Muros G30,m3,126029.57,83,22
+SIMULADO,vivienda,2025-05,hormigon,Muros G30,m3,123919.1,75,22
+SIMULADO,vivienda,2025-06,hormigon,Muros G30,m3,122712.74,71,22
+SIMULADO,vivienda,2025-07,hormigon,Muros G30,m3,124243.26,76,22
+SIMULADO,vivienda,2025-08,hormigon,Muros G30,m3,125499.07,80,22
+SIMULADO,vivienda,2025-09,hormigon,Muros G30,m3,123864.44,74,22
+SIMULADO,vivienda,2025-10,hormigon,Muros G30,m3,125067.63,78,22
+SIMULADO,vivienda,2025-11,hormigon,Muros G30,m3,126560.79,84,22
+SIMULADO,vivienda,2025-12,hormigon,Muros G30,m3,125647.49,80,22
+SIMULADO,vivienda,2026-01,hormigon,Muros G30,m3,127353.66,86,22
+SIMULADO,vivienda,2026-02,hormigon,Muros G30,m3,126347.18,81,22
+SIMULADO,vivienda,2026-03,hormigon,Muros G30,m3,128063.19,88,22
+SIMULADO,vivienda,2026-04,hormigon,Muros G30,m3,129266.08,93,22
+SIMULADO,vivienda,2026-05,hormigon,Muros G30,m3,127333.25,84,22
+SIMULADO,vivienda,2026-06,hormigon,Muros G30,m3,129078.34,90,22
+SIMULADO,vivienda,2026-07,hormigon,Muros G30,m3,128394.62,87,22
+SIMULADO,vivienda,2026-08,hormigon,Muros G30,m3,130007.03,94,22
+SIMULADO,vivienda,2026-09,hormigon,Muros G30,m3,128089.63,86,22
+SIMULADO,vivienda,2026-10,hormigon,Muros G30,m3,129329.31,91,22
+SIMULADO,vivienda,2026-11,hormigon,Muros G30,m3,130563.05,95.66,22
+SIMULADO,vivienda,2024-12,hormigon,Losas G30,m3,126000,76,26
+SIMULADO,vivienda,2025-01,hormigon,Losas G30,m3,126766.89,79,26
+SIMULADO,vivienda,2025-02,hormigon,Losas G30,m3,125016.76,73,26
+SIMULADO,vivienda,2025-03,hormigon,Losas G30,m3,126500.1,78,26
+SIMULADO,vivienda,2025-04,hormigon,Losas G30,m3,127910.66,83,26
+SIMULADO,vivienda,2025-05,hormigon,Losas G30,m3,125906.28,75,26
+SIMULADO,vivienda,2025-06,hormigon,Losas G30,m3,124764.18,71,26
+SIMULADO,vivienda,2025-07,hormigon,Losas G30,m3,126452.71,76,26
+SIMULADO,vivienda,2025-08,hormigon,Losas G30,m3,127538.24,80,26
+SIMULADO,vivienda,2025-09,hormigon,Losas G30,m3,125711.4,74,26
+SIMULADO,vivienda,2025-10,hormigon,Losas G30,m3,126954.71,78,26
+SIMULADO,vivienda,2025-11,hormigon,Losas G30,m3,128621.96,84,26
+SIMULADO,vivienda,2025-12,hormigon,Losas G30,m3,127604.15,80,26
+SIMULADO,vivienda,2026-01,hormigon,Losas G30,m3,129446.98,86,26
+SIMULADO,vivienda,2026-02,hormigon,Losas G30,m3,128240.9,81,26
+SIMULADO,vivienda,2026-03,hormigon,Losas G30,m3,130369.79,88,26
+SIMULADO,vivienda,2026-04,hormigon,Losas G30,m3,131884.49,93,26
+SIMULADO,vivienda,2026-05,hormigon,Losas G30,m3,129821.06,84,26
+SIMULADO,vivienda,2026-06,hormigon,Losas G30,m3,131374.32,90,26
+SIMULADO,vivienda,2026-07,hormigon,Losas G30,m3,130586.47,87,26
+SIMULADO,vivienda,2026-08,hormigon,Losas G30,m3,132504.52,94,26
+SIMULADO,vivienda,2026-09,hormigon,Losas G30,m3,130740.32,86,26
+SIMULADO,vivienda,2026-10,hormigon,Losas G30,m3,132267.38,91,26
+SIMULADO,vivienda,2026-11,hormigon,Losas G30,m3,133441.19,95.66,26
+SIMULADO,vivienda,2024-12,hormigon,Pilares G35,m3,135000,76,8
+SIMULADO,vivienda,2025-01,hormigon,Pilares G35,m3,135839.59,79,8
+SIMULADO,vivienda,2025-02,hormigon,Pilares G35,m3,134833.34,73,8
+SIMULADO,vivienda,2025-03,hormigon,Pilares G35,m3,136076.81,78,8
+SIMULADO,vivienda,2025-04,hormigon,Pilares G35,m3,137188.43,83,8
+SIMULADO,vivienda,2025-05,hormigon,Pilares G35,m3,135684.08,75,8
+SIMULADO,vivienda,2025-06,hormigon,Pilares G35,m3,134933.13,71,8
+SIMULADO,vivienda,2025-07,hormigon,Pilares G35,m3,136060.35,76,8
+SIMULADO,vivienda,2025-08,hormigon,Pilares G35,m3,136766.94,80,8
+SIMULADO,vivienda,2025-09,hormigon,Pilares G35,m3,135494.84,74,8
+SIMULADO,vivienda,2025-10,hormigon,Pilares G35,m3,136386.42,78,8
+SIMULADO,vivienda,2025-11,hormigon,Pilares G35,m3,137464.17,84,8
+SIMULADO,vivienda,2025-12,hormigon,Pilares G35,m3,136647.12,80,8
+SIMULADO,vivienda,2026-01,hormigon,Pilares G35,m3,137717.56,86,8
+SIMULADO,vivienda,2026-02,hormigon,Pilares G35,m3,136960.94,81,8
+SIMULADO,vivienda,2026-03,hormigon,Pilares G35,m3,138147.27,88,8
+SIMULADO,vivienda,2026-04,hormigon,Pilares G35,m3,139007.69,93,8
+SIMULADO,vivienda,2026-05,hormigon,Pilares G35,m3,137559.45,84,8
+SIMULADO,vivienda,2026-06,hormigon,Pilares G35,m3,138609.49,90,8
+SIMULADO,vivienda,2026-07,hormigon,Pilares G35,m3,138307.73,87,8
+SIMULADO,vivienda,2026-08,hormigon,Pilares G35,m3,139770.01,94,8
+SIMULADO,vivienda,2026-09,hormigon,Pilares G35,m3,138706.0,86,8
+SIMULADO,vivienda,2026-10,hormigon,Pilares G35,m3,139828.94,91,8
+SIMULADO,vivienda,2026-11,hormigon,Pilares G35,m3,140811.86,95.66,8
+SIMULADO,vivienda,2024-12,hormigon,Radier G20,m3,101000,76,4
+SIMULADO,vivienda,2025-01,hormigon,Radier G20,m3,101471.26,79,4
+SIMULADO,vivienda,2025-02,hormigon,Radier G20,m3,100531.59,73,4
+SIMULADO,vivienda,2025-03,hormigon,Radier G20,m3,101367.65,78,4
+SIMULADO,vivienda,2025-04,hormigon,Radier G20,m3,102192.5,83,4
+SIMULADO,vivienda,2025-05,hormigon,Radier G20,m3,100928.8,75,4
+SIMULADO,vivienda,2025-06,hormigon,Radier G20,m3,100340.76,71,4
+SIMULADO,vivienda,2025-07,hormigon,Radier G20,m3,101267.64,76,4
+SIMULADO,vivienda,2025-08,hormigon,Radier G20,m3,102025.82,80,4
+SIMULADO,vivienda,2025-09,hormigon,Radier G20,m3,100976.75,74,4
+SIMULADO,vivienda,2025-10,hormigon,Radier G20,m3,101873.04,78,4
+SIMULADO,vivienda,2025-11,hormigon,Radier G20,m3,102874.38,84,4
+SIMULADO,vivienda,2025-12,hormigon,Radier G20,m3,102409.72,80,4
+SIMULADO,vivienda,2026-01,hormigon,Radier G20,m3,103495.11,86,4
+SIMULADO,vivienda,2026-02,hormigon,Radier G20,m3,102738.75,81,4
+SIMULADO,vivienda,2026-03,hormigon,Radier G20,m3,104056.27,88,4
+SIMULADO,vivienda,2026-04,hormigon,Radier G20,m3,104812.16,93,4
+SIMULADO,vivienda,2026-05,hormigon,Radier G20,m3,103540.71,84,4
+SIMULADO,vivienda,2026-06,hormigon,Radier G20,m3,104452.91,90,4
+SIMULADO,vivienda,2026-07,hormigon,Radier G20,m3,103933.65,87,4
+SIMULADO,vivienda,2026-08,hormigon,Radier G20,m3,105219.13,94,4
+SIMULADO,vivienda,2026-09,hormigon,Radier G20,m3,103923.21,86,4
+SIMULADO,vivienda,2026-10,hormigon,Radier G20,m3,104853.89,91,4
+SIMULADO,vivienda,2026-11,hormigon,Radier G20,m3,105634.02,95.66,4
+SIMULADO,vivienda,2024-12,hormigon,Vigas G30,m3,126000,76,6
+SIMULADO,vivienda,2025-01,hormigon,Vigas G30,m3,126638.2,79,6
+SIMULADO,vivienda,2025-02,hormigon,Vigas G30,m3,125669.0,73,6
+SIMULADO,vivienda,2025-03,hormigon,Vigas G30,m3,126584.16,78,6
+SIMULADO,vivienda,2025-04,hormigon,Vigas G30,m3,127437.58,83,6
+SIMULADO,vivienda,2025-05,hormigon,Vigas G30,m3,126066.01,75,6
+SIMULADO,vivienda,2025-06,hormigon,Vigas G30,m3,125274.67,71,6
+SIMULADO,vivienda,2025-07,hormigon,Vigas G30,m3,126306.69,76,6
+SIMULADO,vivienda,2025-08,hormigon,Vigas G30,m3,127180.2,80,6
+SIMULADO,vivienda,2025-09,hormigon,Vigas G30,m3,126038.71,74,6
+SIMULADO,vivienda,2025-10,hormigon,Vigas G30,m3,126987.04,78,6
+SIMULADO,vivienda,2025-11,hormigon,Vigas G30,m3,128181.52,84,6
+SIMULADO,vivienda,2025-12,hormigon,Vigas G30,m3,127518.81,80,6
+SIMULADO,vivienda,2026-01,hormigon,Vigas G30,m3,128500.85,86,6
+SIMULADO,vivienda,2026-02,hormigon,Vigas G30,m3,127718.42,81,6
+SIMULADO,vivienda,2026-03,hormigon,Vigas G30,m3,129110.82,88,6
+SIMULADO,vivienda,2026-04,hormigon,Vigas G30,m3,129916.67,93,6
+SIMULADO,vivienda,2026-05,hormigon,Vigas G30,m3,128467.84,84,6
+SIMULADO,vivienda,2026-06,hormigon,Vigas G30,m3,129611.15,90,6
+SIMULADO,vivienda,2026-07,hormigon,Vigas G30,m3,129258.02,87,6
+SIMULADO,vivienda,2026-08,hormigon,Vigas G30,m3,130617.73,94,6
+SIMULADO,vivienda,2026-09,hormigon,Vigas G30,m3,129438.42,86,6
+SIMULADO,vivienda,2026-10,hormigon,Vigas G30,m3,130455.64,91,6
+SIMULADO,vivienda,2026-11,hormigon,Vigas G30,m3,131127.0,95.66,6
+SIMULADO,vivienda,2024-12,hormigon,Escaleras G25,m3,118000,76,3
+SIMULADO,vivienda,2025-01,hormigon,Escaleras G25,m3,118609.72,79,3
+SIMULADO,vivienda,2025-02,hormigon,Escaleras G25,m3,117497.47,73,3
+SIMULADO,vivienda,2025-03,hormigon,Escaleras G25,m3,118492.22,78,3
+SIMULADO,vivienda,2025-04,hormigon,Escaleras G25,m3,119494.55,83,3
+SIMULADO,vivienda,2025-05,hormigon,Escaleras G25,m3,118266.06,75,3
+SIMULADO,vivienda,2025-06,hormigon,Escaleras G25,m3,117777.95,71,3
+SIMULADO,vivienda,2025-07,hormigon,Escaleras G25,m3,118803.11,76,3
+SIMULADO,vivienda,2025-08,hormigon,Escaleras G25,m3,119572.0,80,3
+SIMULADO,vivienda,2025-09,hormigon,Escaleras G25,m3,118513.91,74,3
+SIMULADO,vivienda,2025-10,hormigon,Escaleras G25,m3,119386.61,78,3
+SIMULADO,vivienda,2025-11,hormigon,Escaleras G25,m3,120304.18,84,3
+SIMULADO,vivienda,2025-12,hormigon,Escaleras G25,m3,119689.07,80,3
+SIMULADO,vivienda,2026-01,hormigon,Escaleras G25,m3,120824.4,86,3
+SIMULADO,vivienda,2026-02,hormigon,Escaleras G25,m3,120152.17,81,3
+SIMULADO,vivienda,2026-03,hormigon,Escaleras G25,m3,121417.57,88,3
+SIMULADO,vivienda,2026-04,hormigon,Escaleras G25,m3,122351.5,93,3
+SIMULADO,vivienda,2026-05,hormigon,Escaleras G25,m3,121160.46,84,3
+SIMULADO,vivienda,2026-06,hormigon,Escaleras G25,m3,122256.92,90,3
+SIMULADO,vivienda,2026-07,hormigon,Escaleras G25,m3,121910.16,87,3
+SIMULADO,vivienda,2026-08,hormigon,Escaleras G25,m3,123024.04,94,3
+SIMULADO,vivienda,2026-09,hormigon,Escaleras G25,m3,121761.32,86,3
+SIMULADO,vivienda,2026-10,hormigon,Escaleras G25,m3,122758.95,91,3
+SIMULADO,vivienda,2026-11,hormigon,Escaleras G25,m3,123614.91,95.66,3
+SIMULADO,vivienda,2024-12,hormigon,Pavimento exterior G25,m3,112000,76,4
+SIMULADO,vivienda,2025-01,hormigon,Pavimento exterior G25,m3,112541.3,79,4
+SIMULADO,vivienda,2025-02,hormigon,Pavimento exterior G25,m3,111235.62,73,4
+SIMULADO,vivienda,2025-03,hormigon,Pavimento exterior G25,m3,112485.92,78,4
+SIMULADO,vivienda,2025-04,hormigon,Pavimento exterior G25,m3,113493.13,83,4
+SIMULADO,vivienda,2025-05,hormigon,Pavimento exterior G25,m3,112007.4,75,4
+SIMULADO,vivienda,2025-06,hormigon,Pavimento exterior G25,m3,111315.31,71,4
+SIMULADO,vivienda,2025-07,hormigon,Pavimento exterior G25,m3,112658.9,76,4
+SIMULADO,vivienda,2025-08,hormigon,Pavimento exterior G25,m3,113469.57,80,4
+SIMULADO,vivienda,2025-09,hormigon,Pavimento exterior G25,m3,112128.26,74,4
+SIMULADO,vivienda,2025-10,hormigon,Pavimento exterior G25,m3,112983.12,78,4
+SIMULADO,vivienda,2025-11,hormigon,Pavimento exterior G25,m3,114206.96,84,4
+SIMULADO,vivienda,2025-12,hormigon,Pavimento exterior G25,m3,113418.65,80,4
+SIMULADO,vivienda,2026-01,hormigon,Pavimento exterior G25,m3,114897.21,86,4
+SIMULADO,vivienda,2026-02,hormigon,Pavimento exterior G25,m3,113873.66,81,4
+SIMULADO,vivienda,2026-03,hormigon,Pavimento exterior G25,m3,115521.66,88,4
+SIMULADO,vivienda,2026-04,hormigon,Pavimento exterior G25,m3,116617.87,93,4
+SIMULADO,vivienda,2026-05,hormigon,Pavimento exterior G25,m3,115100.18,84,4
+SIMULADO,vivienda,2026-06,hormigon,Pavimento exterior G25,m3,116276.39,90,4
+SIMULADO,vivienda,2026-07,hormigon,Pavimento exterior G25,m3,115917.31,87,4
+SIMULADO,vivienda,2026-08,hormigon,Pavimento exterior G25,m3,117467.3,94,4
+SIMULADO,vivienda,2026-09,hormigon,Pavimento exterior G25,m3,116216.14,86,4
+SIMULADO,vivienda,2026-10,hormigon,Pavimento exterior G25,m3,117381.33,91,4
+SIMULADO,vivienda,2026-11,hormigon,Pavimento exterior G25,m3,118501.95,95.66,4
+SIMULADO,vivienda,2024-12,hormigon,Bombeo de hormigón,m3,15000,76,5
+SIMULADO,vivienda,2025-01,hormigon,Bombeo de hormigón,m3,15090.93,79,5
+SIMULADO,vivienda,2025-02,hormigon,Bombeo de hormigón,m3,14966.91,73,5
+SIMULADO,vivienda,2025-03,hormigon,Bombeo de hormigón,m3,15111.34,78,5
+SIMULADO,vivienda,2025-04,hormigon,Bombeo de hormigón,m3,15252.74,83,5
+SIMULADO,vivienda,2025-05,hormigon,Bombeo de hormigón,m3,15078.68,75,5
+SIMULADO,vivienda,2025-06,hormigon,Bombeo de hormigón,m3,14957.71,71,5
+SIMULADO,vivienda,2025-07,hormigon,Bombeo de hormigón,m3,15107.9,76,5
+SIMULADO,vivienda,2025-08,hormigon,Bombeo de hormigón,m3,15198.75,80,5
+SIMULADO,vivienda,2025-09,hormigon,Bombeo de hormigón,m3,15070.46,74,5
+SIMULADO,vivienda,2025-10,hormigon,Bombeo de hormigón,m3,15177.26,78,5
+SIMULADO,vivienda,2025-11,hormigon,Bombeo de hormigón,m3,15330.09,84,5
+SIMULADO,vivienda,2025-12,hormigon,Bombeo de hormigón,m3,15246.71,80,5
+SIMULADO,vivienda,2026-01,hormigon,Bombeo de hormigón,m3,15424.46,86,5
+SIMULADO,vivienda,2026-02,hormigon,Bombeo de hormigón,m3,15318.44,81,5
+SIMULADO,vivienda,2026-03,hormigon,Bombeo de hormigón,m3,15496.94,88,5
+SIMULADO,vivienda,2026-04,hormigon,Bombeo de hormigón,m3,15629.26,93,5
+SIMULADO,vivienda,2026-05,hormigon,Bombeo de hormigón,m3,15458.98,84,5
+SIMULADO,vivienda,2026-06,hormigon,Bombeo de hormigón,m3,15596.15,90,5
+SIMULADO,vivienda,2026-07,hormigon,Bombeo de hormigón,m3,15537.24,87,5
+SIMULADO,vivienda,2026-08,hormigon,Bombeo de hormigón,m3,15722.06,94,5
+SIMULADO,vivienda,2026-09,hormigon,Bombeo de hormigón,m3,15574.45,86,5
+SIMULADO,vivienda,2026-10,hormigon,Bombeo de hormigón,m3,15685.63,91,5
+SIMULADO,vivienda,2026-11,hormigon,Bombeo de hormigón,m3,15817.03,95.66,5
+SIMULADO,vivienda,2024-12,acero,Barra A630 de 8 mm,kg,1030,76,12
+SIMULADO,vivienda,2025-01,acero,Barra A630 de 8 mm,kg,1031.79,79,12
+SIMULADO,vivienda,2025-02,acero,Barra A630 de 8 mm,kg,1029.75,73,12
+SIMULADO,vivienda,2025-03,acero,Barra A630 de 8 mm,kg,1032.24,78,12
+SIMULADO,vivienda,2025-04,acero,Barra A630 de 8 mm,kg,1034.13,83,12
+SIMULADO,vivienda,2025-05,acero,Barra A630 de 8 mm,kg,1031.36,75,12
+SIMULADO,vivienda,2025-06,acero,Barra A630 de 8 mm,kg,1029.74,71,12
+SIMULADO,vivienda,2025-07,acero,Barra A630 de 8 mm,kg,1030.41,76,12
+SIMULADO,vivienda,2025-08,acero,Barra A630 de 8 mm,kg,1033.5,80,12
+SIMULADO,vivienda,2025-09,acero,Barra A630 de 8 mm,kg,1031.06,74,12
+SIMULADO,vivienda,2025-10,acero,Barra A630 de 8 mm,kg,1031.96,78,12
+SIMULADO,vivienda,2025-11,acero,Barra A630 de 8 mm,kg,1033.74,84,12
+SIMULADO,vivienda,2025-12,acero,Barra A630 de 8 mm,kg,1033.17,80,12
+SIMULADO,vivienda,2026-01,acero,Barra A630 de 8 mm,kg,1034.96,86,12
+SIMULADO,vivienda,2026-02,acero,Barra A630 de 8 mm,kg,1033.43,81,12
+SIMULADO,vivienda,2026-03,acero,Barra A630 de 8 mm,kg,1035.39,88,12
+SIMULADO,vivienda,2026-04,acero,Barra A630 de 8 mm,kg,1038.31,93,12
+SIMULADO,vivienda,2026-05,acero,Barra A630 de 8 mm,kg,1035.76,84,12
+SIMULADO,vivienda,2026-06,acero,Barra A630 de 8 mm,kg,1038.48,90,12
+SIMULADO,vivienda,2026-07,acero,Barra A630 de 8 mm,kg,1037.66,87,12
+SIMULADO,vivienda,2026-08,acero,Barra A630 de 8 mm,kg,1038.73,94,12
+SIMULADO,vivienda,2026-09,acero,Barra A630 de 8 mm,kg,1037.88,86,12
+SIMULADO,vivienda,2026-10,acero,Barra A630 de 8 mm,kg,1040.54,91,12
+SIMULADO,vivienda,2026-11,acero,Barra A630 de 8 mm,kg,1040.7,95.66,12
+SIMULADO,vivienda,2024-12,acero,Barra A630 de 10 mm,kg,990,76,15
+SIMULADO,vivienda,2025-01,acero,Barra A630 de 10 mm,kg,992.51,79,15
+SIMULADO,vivienda,2025-02,acero,Barra A630 de 10 mm,kg,991.98,73,15
+SIMULADO,vivienda,2025-03,acero,Barra A630 de 10 mm,kg,994.5,78,15
+SIMULADO,vivienda,2025-04,acero,Barra A630 de 10 mm,kg,996.44,83,15
+SIMULADO,vivienda,2025-05,acero,Barra A630 de 10 mm,kg,994.19,75,15
+SIMULADO,vivienda,2025-06,acero,Barra A630 de 10 mm,kg,993.05,71,15
+SIMULADO,vivienda,2025-07,acero,Barra A630 de 10 mm,kg,996.74,76,15
+SIMULADO,vivienda,2025-08,acero,Barra A630 de 10 mm,kg,1000.04,80,15
+SIMULADO,vivienda,2025-09,acero,Barra A630 de 10 mm,kg,999.18,74,15
+SIMULADO,vivienda,2025-10,acero,Barra A630 de 10 mm,kg,999.86,78,15
+SIMULADO,vivienda,2025-11,acero,Barra A630 de 10 mm,kg,1001.78,84,15
+SIMULADO,vivienda,2025-12,acero,Barra A630 de 10 mm,kg,1001.32,80,15
+SIMULADO,vivienda,2026-01,acero,Barra A630 de 10 mm,kg,1003.8,86,15
+SIMULADO,vivienda,2026-02,acero,Barra A630 de 10 mm,kg,1003.58,81,15
+SIMULADO,vivienda,2026-03,acero,Barra A630 de 10 mm,kg,1007.01,88,15
+SIMULADO,vivienda,2026-04,acero,Barra A630 de 10 mm,kg,1010.06,93,15
+SIMULADO,vivienda,2026-05,acero,Barra A630 de 10 mm,kg,1008.06,84,15
+SIMULADO,vivienda,2026-06,acero,Barra A630 de 10 mm,kg,1010.68,90,15
+SIMULADO,vivienda,2026-07,acero,Barra A630 de 10 mm,kg,1009.48,87,15
+SIMULADO,vivienda,2026-08,acero,Barra A630 de 10 mm,kg,1013.5,94,15
+SIMULADO,vivienda,2026-09,acero,Barra A630 de 10 mm,kg,1010.42,86,15
+SIMULADO,vivienda,2026-10,acero,Barra A630 de 10 mm,kg,1011.96,91,15
+SIMULADO,vivienda,2026-11,acero,Barra A630 de 10 mm,kg,1014.18,95.66,15
+SIMULADO,vivienda,2024-12,acero,Barra A630 de 12 mm,kg,960,76,23
+SIMULADO,vivienda,2025-01,acero,Barra A630 de 12 mm,kg,961.75,79,23
+SIMULADO,vivienda,2025-02,acero,Barra A630 de 12 mm,kg,960.93,73,23
+SIMULADO,vivienda,2025-03,acero,Barra A630 de 12 mm,kg,963.55,78,23
+SIMULADO,vivienda,2025-04,acero,Barra A630 de 12 mm,kg,963.91,83,23
+SIMULADO,vivienda,2025-05,acero,Barra A630 de 12 mm,kg,962.48,75,23
+SIMULADO,vivienda,2025-06,acero,Barra A630 de 12 mm,kg,962.93,71,23
+SIMULADO,vivienda,2025-07,acero,Barra A630 de 12 mm,kg,964.45,76,23
+SIMULADO,vivienda,2025-08,acero,Barra A630 de 12 mm,kg,967.27,80,23
+SIMULADO,vivienda,2025-09,acero,Barra A630 de 12 mm,kg,965.08,74,23
+SIMULADO,vivienda,2025-10,acero,Barra A630 de 12 mm,kg,965.87,78,23
+SIMULADO,vivienda,2025-11,acero,Barra A630 de 12 mm,kg,967.05,84,23
+SIMULADO,vivienda,2025-12,acero,Barra A630 de 12 mm,kg,967.94,80,23
+SIMULADO,vivienda,2026-01,acero,Barra A630 de 12 mm,kg,971.02,86,23
+SIMULADO,vivienda,2026-02,acero,Barra A630 de 12 mm,kg,969.65,81,23
+SIMULADO,vivienda,2026-03,acero,Barra A630 de 12 mm,kg,971.43,88,23
+SIMULADO,vivienda,2026-04,acero,Barra A630 de 12 mm,kg,973.96,93,23
+SIMULADO,vivienda,2026-05,acero,Barra A630 de 12 mm,kg,973.84,84,23
+SIMULADO,vivienda,2026-06,acero,Barra A630 de 12 mm,kg,974.17,90,23
+SIMULADO,vivienda,2026-07,acero,Barra A630 de 12 mm,kg,973.6,87,23
+SIMULADO,vivienda,2026-08,acero,Barra A630 de 12 mm,kg,974.86,94,23
+SIMULADO,vivienda,2026-09,acero,Barra A630 de 12 mm,kg,975.22,86,23
+SIMULADO,vivienda,2026-10,acero,Barra A630 de 12 mm,kg,977.49,91,23
+SIMULADO,vivienda,2026-11,acero,Barra A630 de 12 mm,kg,979.21,95.66,23
+SIMULADO,vivienda,2024-12,acero,Barra A630 de 16 mm,kg,940,76,18
+SIMULADO,vivienda,2025-01,acero,Barra A630 de 16 mm,kg,942.19,79,18
+SIMULADO,vivienda,2025-02,acero,Barra A630 de 16 mm,kg,942.11,73,18
+SIMULADO,vivienda,2025-03,acero,Barra A630 de 16 mm,kg,942.54,78,18
+SIMULADO,vivienda,2025-04,acero,Barra A630 de 16 mm,kg,945.49,83,18
+SIMULADO,vivienda,2025-05,acero,Barra A630 de 16 mm,kg,944.46,75,18
+SIMULADO,vivienda,2025-06,acero,Barra A630 de 16 mm,kg,944.17,71,18
+SIMULADO,vivienda,2025-07,acero,Barra A630 de 16 mm,kg,946.71,76,18
+SIMULADO,vivienda,2025-08,acero,Barra A630 de 16 mm,kg,947.8,80,18
+SIMULADO,vivienda,2025-09,acero,Barra A630 de 16 mm,kg,947.34,74,18
+SIMULADO,vivienda,2025-10,acero,Barra A630 de 16 mm,kg,947.72,78,18
+SIMULADO,vivienda,2025-11,acero,Barra A630 de 16 mm,kg,949.21,84,18
+SIMULADO,vivienda,2025-12,acero,Barra A630 de 16 mm,kg,948.54,80,18
+SIMULADO,vivienda,2026-01,acero,Barra A630 de 16 mm,kg,950.1,86,18
+SIMULADO,vivienda,2026-02,acero,Barra A630 de 16 mm,kg,948.92,81,18
+SIMULADO,vivienda,2026-03,acero,Barra A630 de 16 mm,kg,951.81,88,18
+SIMULADO,vivienda,2026-04,acero,Barra A630 de 16 mm,kg,953.78,93,18
+SIMULADO,vivienda,2026-05,acero,Barra A630 de 16 mm,kg,953.73,84,18
+SIMULADO,vivienda,2026-06,acero,Barra A630 de 16 mm,kg,955.31,90,18
+SIMULADO,vivienda,2026-07,acero,Barra A630 de 16 mm,kg,955.99,87,18
+SIMULADO,vivienda,2026-08,acero,Barra A630 de 16 mm,kg,958.33,94,18
+SIMULADO,vivienda,2026-09,acero,Barra A630 de 16 mm,kg,957.25,86,18
+SIMULADO,vivienda,2026-10,acero,Barra A630 de 16 mm,kg,959.73,91,18
+SIMULADO,vivienda,2026-11,acero,Barra A630 de 16 mm,kg,961.34,95.66,18
+SIMULADO,vivienda,2024-12,acero,Barra A630 de 20 mm,kg,940,76,12
+SIMULADO,vivienda,2025-01,acero,Barra A630 de 20 mm,kg,941.8,79,12
+SIMULADO,vivienda,2025-02,acero,Barra A630 de 20 mm,kg,940.79,73,12
+SIMULADO,vivienda,2025-03,acero,Barra A630 de 20 mm,kg,943.79,78,12
+SIMULADO,vivienda,2025-04,acero,Barra A630 de 20 mm,kg,946.82,83,12
+SIMULADO,vivienda,2025-05,acero,Barra A630 de 20 mm,kg,944.09,75,12
+SIMULADO,vivienda,2025-06,acero,Barra A630 de 20 mm,kg,943.97,71,12
+SIMULADO,vivienda,2025-07,acero,Barra A630 de 20 mm,kg,945.96,76,12
+SIMULADO,vivienda,2025-08,acero,Barra A630 de 20 mm,kg,946.15,80,12
+SIMULADO,vivienda,2025-09,acero,Barra A630 de 20 mm,kg,945.03,74,12
+SIMULADO,vivienda,2025-10,acero,Barra A630 de 20 mm,kg,947.8,78,12
+SIMULADO,vivienda,2025-11,acero,Barra A630 de 20 mm,kg,950.93,84,12
+SIMULADO,vivienda,2025-12,acero,Barra A630 de 20 mm,kg,950.17,80,12
+SIMULADO,vivienda,2026-01,acero,Barra A630 de 20 mm,kg,953.42,86,12
+SIMULADO,vivienda,2026-02,acero,Barra A630 de 20 mm,kg,951.63,81,12
+SIMULADO,vivienda,2026-03,acero,Barra A630 de 20 mm,kg,953.72,88,12
+SIMULADO,vivienda,2026-04,acero,Barra A630 de 20 mm,kg,955.72,93,12
+SIMULADO,vivienda,2026-05,acero,Barra A630 de 20 mm,kg,953.25,84,12
+SIMULADO,vivienda,2026-06,acero,Barra A630 de 20 mm,kg,955.11,90,12
+SIMULADO,vivienda,2026-07,acero,Barra A630 de 20 mm,kg,954.28,87,12
+SIMULADO,vivienda,2026-08,acero,Barra A630 de 20 mm,kg,956.9,94,12
+SIMULADO,vivienda,2026-09,acero,Barra A630 de 20 mm,kg,956.76,86,12
+SIMULADO,vivienda,2026-10,acero,Barra A630 de 20 mm,kg,959.81,91,12
+SIMULADO,vivienda,2026-11,acero,Barra A630 de 20 mm,kg,961.15,95.66,12
+SIMULADO,vivienda,2024-12,acero,Malla electrosoldada,m2,4800,76,9
+SIMULADO,vivienda,2025-01,acero,Malla electrosoldada,m2,4804.62,79,9
+SIMULADO,vivienda,2025-02,acero,Malla electrosoldada,m2,4800.67,73,9
+SIMULADO,vivienda,2025-03,acero,Malla electrosoldada,m2,4813.97,78,9
+SIMULADO,vivienda,2025-04,acero,Malla electrosoldada,m2,4827.34,83,9
+SIMULADO,vivienda,2025-05,acero,Malla electrosoldada,m2,4825.46,75,9
+SIMULADO,vivienda,2025-06,acero,Malla electrosoldada,m2,4827.27,71,9
+SIMULADO,vivienda,2025-07,acero,Malla electrosoldada,m2,4837.91,76,9
+SIMULADO,vivienda,2025-08,acero,Malla electrosoldada,m2,4839.48,80,9
+SIMULADO,vivienda,2025-09,acero,Malla electrosoldada,m2,4831.28,74,9
+SIMULADO,vivienda,2025-10,acero,Malla electrosoldada,m2,4832.2,78,9
+SIMULADO,vivienda,2025-11,acero,Malla electrosoldada,m2,4838.63,84,9
+SIMULADO,vivienda,2025-12,acero,Malla electrosoldada,m2,4832.83,80,9
+SIMULADO,vivienda,2026-01,acero,Malla electrosoldada,m2,4847.02,86,9
+SIMULADO,vivienda,2026-02,acero,Malla electrosoldada,m2,4848.78,81,9
+SIMULADO,vivienda,2026-03,acero,Malla electrosoldada,m2,4863.88,88,9
+SIMULADO,vivienda,2026-04,acero,Malla electrosoldada,m2,4876.35,93,9
+SIMULADO,vivienda,2026-05,acero,Malla electrosoldada,m2,4870.28,84,9
+SIMULADO,vivienda,2026-06,acero,Malla electrosoldada,m2,4879.54,90,9
+SIMULADO,vivienda,2026-07,acero,Malla electrosoldada,m2,4886.08,87,9
+SIMULADO,vivienda,2026-08,acero,Malla electrosoldada,m2,4894.5,94,9
+SIMULADO,vivienda,2026-09,acero,Malla electrosoldada,m2,4894.69,86,9
+SIMULADO,vivienda,2026-10,acero,Malla electrosoldada,m2,4903.29,91,9
+SIMULADO,vivienda,2026-11,acero,Malla electrosoldada,m2,4915.51,95.66,9
+SIMULADO,vivienda,2024-12,acero,Perfiles estructurales,kg,1480,76,8
+SIMULADO,vivienda,2025-01,acero,Perfiles estructurales,kg,1483.61,79,8
+SIMULADO,vivienda,2025-02,acero,Perfiles estructurales,kg,1483.03,73,8
+SIMULADO,vivienda,2025-03,acero,Perfiles estructurales,kg,1486.92,78,8
+SIMULADO,vivienda,2025-04,acero,Perfiles estructurales,kg,1490.79,83,8
+SIMULADO,vivienda,2025-05,acero,Perfiles estructurales,kg,1490.77,75,8
+SIMULADO,vivienda,2025-06,acero,Perfiles estructurales,kg,1491.34,71,8
+SIMULADO,vivienda,2025-07,acero,Perfiles estructurales,kg,1492.14,76,8
+SIMULADO,vivienda,2025-08,acero,Perfiles estructurales,kg,1494.71,80,8
+SIMULADO,vivienda,2025-09,acero,Perfiles estructurales,kg,1492.84,74,8
+SIMULADO,vivienda,2025-10,acero,Perfiles estructurales,kg,1496.7,78,8
+SIMULADO,vivienda,2025-11,acero,Perfiles estructurales,kg,1502.04,84,8
+SIMULADO,vivienda,2025-12,acero,Perfiles estructurales,kg,1502.66,80,8
+SIMULADO,vivienda,2026-01,acero,Perfiles estructurales,kg,1506.88,86,8
+SIMULADO,vivienda,2026-02,acero,Perfiles estructurales,kg,1507.25,81,8
+SIMULADO,vivienda,2026-03,acero,Perfiles estructurales,kg,1510.39,88,8
+SIMULADO,vivienda,2026-04,acero,Perfiles estructurales,kg,1513.88,93,8
+SIMULADO,vivienda,2026-05,acero,Perfiles estructurales,kg,1509.85,84,8
+SIMULADO,vivienda,2026-06,acero,Perfiles estructurales,kg,1511.08,90,8
+SIMULADO,vivienda,2026-07,acero,Perfiles estructurales,kg,1511.85,87,8
+SIMULADO,vivienda,2026-08,acero,Perfiles estructurales,kg,1515.98,94,8
+SIMULADO,vivienda,2026-09,acero,Perfiles estructurales,kg,1512.56,86,8
+SIMULADO,vivienda,2026-10,acero,Perfiles estructurales,kg,1515.75,91,8
+SIMULADO,vivienda,2026-11,acero,Perfiles estructurales,kg,1518.41,95.66,8
+SIMULADO,vivienda,2024-12,acero,Placas de anclaje,kg,1700,76,3
+SIMULADO,vivienda,2025-01,acero,Placas de anclaje,kg,1701.71,79,3
+SIMULADO,vivienda,2025-02,acero,Placas de anclaje,kg,1699.73,73,3
+SIMULADO,vivienda,2025-03,acero,Placas de anclaje,kg,1704.57,78,3
+SIMULADO,vivienda,2025-04,acero,Placas de anclaje,kg,1706.97,83,3
+SIMULADO,vivienda,2025-05,acero,Placas de anclaje,kg,1701.26,75,3
+SIMULADO,vivienda,2025-06,acero,Placas de anclaje,kg,1700.24,71,3
+SIMULADO,vivienda,2025-07,acero,Placas de anclaje,kg,1702.91,76,3
+SIMULADO,vivienda,2025-08,acero,Placas de anclaje,kg,1705.3,80,3
+SIMULADO,vivienda,2025-09,acero,Placas de anclaje,kg,1701.63,74,3
+SIMULADO,vivienda,2025-10,acero,Placas de anclaje,kg,1707.59,78,3
+SIMULADO,vivienda,2025-11,acero,Placas de anclaje,kg,1710.87,84,3
+SIMULADO,vivienda,2025-12,acero,Placas de anclaje,kg,1708.4,80,3
+SIMULADO,vivienda,2026-01,acero,Placas de anclaje,kg,1714.05,86,3
+SIMULADO,vivienda,2026-02,acero,Placas de anclaje,kg,1710.62,81,3
+SIMULADO,vivienda,2026-03,acero,Placas de anclaje,kg,1715.44,88,3
+SIMULADO,vivienda,2026-04,acero,Placas de anclaje,kg,1718.63,93,3
+SIMULADO,vivienda,2026-05,acero,Placas de anclaje,kg,1713.57,84,3
+SIMULADO,vivienda,2026-06,acero,Placas de anclaje,kg,1715.71,90,3
+SIMULADO,vivienda,2026-07,acero,Placas de anclaje,kg,1715.16,87,3
+SIMULADO,vivienda,2026-08,acero,Placas de anclaje,kg,1717.68,94,3
+SIMULADO,vivienda,2026-09,acero,Placas de anclaje,kg,1715.51,86,3
+SIMULADO,vivienda,2026-10,acero,Placas de anclaje,kg,1717.65,91,3
+SIMULADO,vivienda,2026-11,acero,Placas de anclaje,kg,1723.47,95.66,3
+SIMULADO,vivienda,2024-12,terminaciones,Cerámica de piso,m2,9800,76,6
+SIMULADO,vivienda,2025-01,terminaciones,Cerámica de piso,m2,9848.28,79,6
+SIMULADO,vivienda,2025-02,terminaciones,Cerámica de piso,m2,9805.7,73,6
+SIMULADO,vivienda,2025-03,terminaciones,Cerámica de piso,m2,9868.33,78,6
+SIMULADO,vivienda,2025-04,terminaciones,Cerámica de piso,m2,9915.32,83,6
+SIMULADO,vivienda,2025-05,terminaciones,Cerámica de piso,m2,9851.55,75,6
+SIMULADO,vivienda,2025-06,terminaciones,Cerámica de piso,m2,9825.69,71,6
+SIMULADO,vivienda,2025-07,terminaciones,Cerámica de piso,m2,9889.1,76,6
+SIMULADO,vivienda,2025-08,terminaciones,Cerámica de piso,m2,9929.62,80,6
+SIMULADO,vivienda,2025-09,terminaciones,Cerámica de piso,m2,9878.67,74,6
+SIMULADO,vivienda,2025-10,terminaciones,Cerámica de piso,m2,9918.75,78,6
+SIMULADO,vivienda,2025-11,terminaciones,Cerámica de piso,m2,9993.77,84,6
+SIMULADO,vivienda,2025-12,terminaciones,Cerámica de piso,m2,9975.37,80,6
+SIMULADO,vivienda,2026-01,terminaciones,Cerámica de piso,m2,10042.02,86,6
+SIMULADO,vivienda,2026-02,terminaciones,Cerámica de piso,m2,10009.57,81,6
+SIMULADO,vivienda,2026-03,terminaciones,Cerámica de piso,m2,10083.3,88,6
+SIMULADO,vivienda,2026-04,terminaciones,Cerámica de piso,m2,10139.53,93,6
+SIMULADO,vivienda,2026-05,terminaciones,Cerámica de piso,m2,10076.75,84,6
+SIMULADO,vivienda,2026-06,terminaciones,Cerámica de piso,m2,10140.56,90,6
+SIMULADO,vivienda,2026-07,terminaciones,Cerámica de piso,m2,10128.29,87,6
+SIMULADO,vivienda,2026-08,terminaciones,Cerámica de piso,m2,10203.38,94,6
+SIMULADO,vivienda,2026-09,terminaciones,Cerámica de piso,m2,10146.29,86,6
+SIMULADO,vivienda,2026-10,terminaciones,Cerámica de piso,m2,10211.19,91,6
+SIMULADO,vivienda,2026-11,terminaciones,Cerámica de piso,m2,10269.58,95.66,6
+SIMULADO,vivienda,2024-12,terminaciones,Porcelanato,m2,18200,76,4
+SIMULADO,vivienda,2025-01,terminaciones,Porcelanato,m2,18269.71,79,4
+SIMULADO,vivienda,2025-02,terminaciones,Porcelanato,m2,18153.53,73,4
+SIMULADO,vivienda,2025-03,terminaciones,Porcelanato,m2,18254.19,78,4
+SIMULADO,vivienda,2025-04,terminaciones,Porcelanato,m2,18383.82,83,4
+SIMULADO,vivienda,2025-05,terminaciones,Porcelanato,m2,18228.97,75,4
+SIMULADO,vivienda,2025-06,terminaciones,Porcelanato,m2,18171.88,71,4
+SIMULADO,vivienda,2025-07,terminaciones,Porcelanato,m2,18269.76,76,4
+SIMULADO,vivienda,2025-08,terminaciones,Porcelanato,m2,18369.92,80,4
+SIMULADO,vivienda,2025-09,terminaciones,Porcelanato,m2,18288.81,74,4
+SIMULADO,vivienda,2025-10,terminaciones,Porcelanato,m2,18407.34,78,4
+SIMULADO,vivienda,2025-11,terminaciones,Porcelanato,m2,18536.03,84,4
+SIMULADO,vivienda,2025-12,terminaciones,Porcelanato,m2,18473.11,80,4
+SIMULADO,vivienda,2026-01,terminaciones,Porcelanato,m2,18595.12,86,4
+SIMULADO,vivienda,2026-02,terminaciones,Porcelanato,m2,18522.52,81,4
+SIMULADO,vivienda,2026-03,terminaciones,Porcelanato,m2,18679.46,88,4
+SIMULADO,vivienda,2026-04,terminaciones,Porcelanato,m2,18760.06,93,4
+SIMULADO,vivienda,2026-05,terminaciones,Porcelanato,m2,18615.59,84,4
+SIMULADO,vivienda,2026-06,terminaciones,Porcelanato,m2,18742.78,90,4
+SIMULADO,vivienda,2026-07,terminaciones,Porcelanato,m2,18689.24,87,4
+SIMULADO,vivienda,2026-08,terminaciones,Porcelanato,m2,18840.94,94,4
+SIMULADO,vivienda,2026-09,terminaciones,Porcelanato,m2,18735.09,86,4
+SIMULADO,vivienda,2026-10,terminaciones,Porcelanato,m2,18827.19,91,4
+SIMULADO,vivienda,2026-11,terminaciones,Porcelanato,m2,18932.14,95.66,4
+SIMULADO,vivienda,2024-12,terminaciones,Piso vinílico,m2,13900,76,6
+SIMULADO,vivienda,2025-01,terminaciones,Piso vinílico,m2,13949.7,79,6
+SIMULADO,vivienda,2025-02,terminaciones,Piso vinílico,m2,13886.14,73,6
+SIMULADO,vivienda,2025-03,terminaciones,Piso vinílico,m2,13961.36,78,6
+SIMULADO,vivienda,2025-04,terminaciones,Piso vinílico,m2,14036.55,83,6
+SIMULADO,vivienda,2025-05,terminaciones,Piso vinílico,m2,13955.74,75,6
+SIMULADO,vivienda,2025-06,terminaciones,Piso vinílico,m2,13900.81,71,6
+SIMULADO,vivienda,2025-07,terminaciones,Piso vinílico,m2,13974.87,76,6
+SIMULADO,vivienda,2025-08,terminaciones,Piso vinílico,m2,14050.91,80,6
+SIMULADO,vivienda,2025-09,terminaciones,Piso vinílico,m2,13984.17,74,6
+SIMULADO,vivienda,2025-10,terminaciones,Piso vinílico,m2,14027.3,78,6
+SIMULADO,vivienda,2025-11,terminaciones,Piso vinílico,m2,14112.89,84,6
+SIMULADO,vivienda,2025-12,terminaciones,Piso vinílico,m2,14054.26,80,6
+SIMULADO,vivienda,2026-01,terminaciones,Piso vinílico,m2,14120.45,86,6
+SIMULADO,vivienda,2026-02,terminaciones,Piso vinílico,m2,14059.0,81,6
+SIMULADO,vivienda,2026-03,terminaciones,Piso vinílico,m2,14154.2,88,6
+SIMULADO,vivienda,2026-04,terminaciones,Piso vinílico,m2,14223.55,93,6
+SIMULADO,vivienda,2026-05,terminaciones,Piso vinílico,m2,14143.7,84,6
+SIMULADO,vivienda,2026-06,terminaciones,Piso vinílico,m2,14233.66,90,6
+SIMULADO,vivienda,2026-07,terminaciones,Piso vinílico,m2,14227.65,87,6
+SIMULADO,vivienda,2026-08,terminaciones,Piso vinílico,m2,14305.8,94,6
+SIMULADO,vivienda,2026-09,terminaciones,Piso vinílico,m2,14248.38,86,6
+SIMULADO,vivienda,2026-10,terminaciones,Piso vinílico,m2,14323.15,91,6
+SIMULADO,vivienda,2026-11,terminaciones,Piso vinílico,m2,14392.83,95.66,6
+SIMULADO,vivienda,2024-12,terminaciones,Pavimento de caucho,m2,23000,76,1
+SIMULADO,vivienda,2025-01,terminaciones,Pavimento de caucho,m2,23118.78,79,1
+SIMULADO,vivienda,2025-02,terminaciones,Pavimento de caucho,m2,22953.91,73,1
+SIMULADO,vivienda,2025-03,terminaciones,Pavimento de caucho,m2,23107.59,78,1
+SIMULADO,vivienda,2025-04,terminaciones,Pavimento de caucho,m2,23280.07,83,1
+SIMULADO,vivienda,2025-05,terminaciones,Pavimento de caucho,m2,23055.91,75,1
+SIMULADO,vivienda,2025-06,terminaciones,Pavimento de caucho,m2,22978.22,71,1
+SIMULADO,vivienda,2025-07,terminaciones,Pavimento de caucho,m2,23138.18,76,1
+SIMULADO,vivienda,2025-08,terminaciones,Pavimento de caucho,m2,23237.71,80,1
+SIMULADO,vivienda,2025-09,terminaciones,Pavimento de caucho,m2,23110.72,74,1
+SIMULADO,vivienda,2025-10,terminaciones,Pavimento de caucho,m2,23247.85,78,1
+SIMULADO,vivienda,2025-11,terminaciones,Pavimento de caucho,m2,23423.42,84,1
+SIMULADO,vivienda,2025-12,terminaciones,Pavimento de caucho,m2,23340.7,80,1
+SIMULADO,vivienda,2026-01,terminaciones,Pavimento de caucho,m2,23544.32,86,1
+SIMULADO,vivienda,2026-02,terminaciones,Pavimento de caucho,m2,23435.87,81,1
+SIMULADO,vivienda,2026-03,terminaciones,Pavimento de caucho,m2,23606.65,88,1
+SIMULADO,vivienda,2026-04,terminaciones,Pavimento de caucho,m2,23765.74,93,1
+SIMULADO,vivienda,2026-05,terminaciones,Pavimento de caucho,m2,23560.73,84,1
+SIMULADO,vivienda,2026-06,terminaciones,Pavimento de caucho,m2,23706.46,90,1
+SIMULADO,vivienda,2026-07,terminaciones,Pavimento de caucho,m2,23640.65,87,1
+SIMULADO,vivienda,2026-08,terminaciones,Pavimento de caucho,m2,23855.68,94,1
+SIMULADO,vivienda,2026-09,terminaciones,Pavimento de caucho,m2,23652.88,86,1
+SIMULADO,vivienda,2026-10,terminaciones,Pavimento de caucho,m2,23817.21,91,1
+SIMULADO,vivienda,2026-11,terminaciones,Pavimento de caucho,m2,23948.28,95.66,1
+SIMULADO,vivienda,2024-12,terminaciones,Guardapolvo MDF,m,2300,76,3
+SIMULADO,vivienda,2025-01,terminaciones,Guardapolvo MDF,m,2308.12,79,3
+SIMULADO,vivienda,2025-02,terminaciones,Guardapolvo MDF,m,2294.81,73,3
+SIMULADO,vivienda,2025-03,terminaciones,Guardapolvo MDF,m,2313.06,78,3
+SIMULADO,vivienda,2025-04,terminaciones,Guardapolvo MDF,m,2326.44,83,3
+SIMULADO,vivienda,2025-05,terminaciones,Guardapolvo MDF,m,2308.17,75,3
+SIMULADO,vivienda,2025-06,terminaciones,Guardapolvo MDF,m,2296.49,71,3
+SIMULADO,vivienda,2025-07,terminaciones,Guardapolvo MDF,m,2312.05,76,3
+SIMULADO,vivienda,2025-08,terminaciones,Guardapolvo MDF,m,2322.71,80,3
+SIMULADO,vivienda,2025-09,terminaciones,Guardapolvo MDF,m,2308.71,74,3
+SIMULADO,vivienda,2025-10,terminaciones,Guardapolvo MDF,m,2322.63,78,3
+SIMULADO,vivienda,2025-11,terminaciones,Guardapolvo MDF,m,2341.05,84,3
+SIMULADO,vivienda,2025-12,terminaciones,Guardapolvo MDF,m,2331.86,80,3
+SIMULADO,vivienda,2026-01,terminaciones,Guardapolvo MDF,m,2349.37,86,3
+SIMULADO,vivienda,2026-02,terminaciones,Guardapolvo MDF,m,2340.86,81,3
+SIMULADO,vivienda,2026-03,terminaciones,Guardapolvo MDF,m,2363.91,88,3
+SIMULADO,vivienda,2026-04,terminaciones,Guardapolvo MDF,m,2375.02,93,3
+SIMULADO,vivienda,2026-05,terminaciones,Guardapolvo MDF,m,2354.67,84,3
+SIMULADO,vivienda,2026-06,terminaciones,Guardapolvo MDF,m,2372.15,90,3
+SIMULADO,vivienda,2026-07,terminaciones,Guardapolvo MDF,m,2369.47,87,3
+SIMULADO,vivienda,2026-08,terminaciones,Guardapolvo MDF,m,2391.41,94,3
+SIMULADO,vivienda,2026-09,terminaciones,Guardapolvo MDF,m,2375.47,86,3
+SIMULADO,vivienda,2026-10,terminaciones,Guardapolvo MDF,m,2391.82,91,3
+SIMULADO,vivienda,2026-11,terminaciones,Guardapolvo MDF,m,2403.83,95.66,3
+SIMULADO,vivienda,2024-12,terminaciones,Adhesivo cerámico,kg,410,76,2
+SIMULADO,vivienda,2025-01,terminaciones,Adhesivo cerámico,kg,411.68,79,2
+SIMULADO,vivienda,2025-02,terminaciones,Adhesivo cerámico,kg,410.13,73,2
+SIMULADO,vivienda,2025-03,terminaciones,Adhesivo cerámico,kg,412.13,78,2
+SIMULADO,vivienda,2025-04,terminaciones,Adhesivo cerámico,kg,414.37,83,2
+SIMULADO,vivienda,2025-05,terminaciones,Adhesivo cerámico,kg,412.78,75,2
+SIMULADO,vivienda,2025-06,terminaciones,Adhesivo cerámico,kg,411.66,71,2
+SIMULADO,vivienda,2025-07,terminaciones,Adhesivo cerámico,kg,413.98,76,2
+SIMULADO,vivienda,2025-08,terminaciones,Adhesivo cerámico,kg,415.88,80,2
+SIMULADO,vivienda,2025-09,terminaciones,Adhesivo cerámico,kg,414.95,74,2
+SIMULADO,vivienda,2025-10,terminaciones,Adhesivo cerámico,kg,416.64,78,2
+SIMULADO,vivienda,2025-11,terminaciones,Adhesivo cerámico,kg,418.73,84,2
+SIMULADO,vivienda,2025-12,terminaciones,Adhesivo cerámico,kg,417.83,80,2
+SIMULADO,vivienda,2026-01,terminaciones,Adhesivo cerámico,kg,419.54,86,2
+SIMULADO,vivienda,2026-02,terminaciones,Adhesivo cerámico,kg,418.81,81,2
+SIMULADO,vivienda,2026-03,terminaciones,Adhesivo cerámico,kg,421.24,88,2
+SIMULADO,vivienda,2026-04,terminaciones,Adhesivo cerámico,kg,422.72,93,2
+SIMULADO,vivienda,2026-05,terminaciones,Adhesivo cerámico,kg,420.35,84,2
+SIMULADO,vivienda,2026-06,terminaciones,Adhesivo cerámico,kg,422.16,90,2
+SIMULADO,vivienda,2026-07,terminaciones,Adhesivo cerámico,kg,421.38,87,2
+SIMULADO,vivienda,2026-08,terminaciones,Adhesivo cerámico,kg,423.61,94,2
+SIMULADO,vivienda,2026-09,terminaciones,Adhesivo cerámico,kg,421.35,86,2
+SIMULADO,vivienda,2026-10,terminaciones,Adhesivo cerámico,kg,422.63,91,2
+SIMULADO,vivienda,2026-11,terminaciones,Adhesivo cerámico,kg,424.28,95.66,2
+SIMULADO,vivienda,2024-12,terminaciones,Fragüe,kg,1800,76,1
+SIMULADO,vivienda,2025-01,terminaciones,Fragüe,kg,1807.63,79,1
+SIMULADO,vivienda,2025-02,terminaciones,Fragüe,kg,1800.6,73,1
+SIMULADO,vivienda,2025-03,terminaciones,Fragüe,kg,1810.49,78,1
+SIMULADO,vivienda,2025-04,terminaciones,Fragüe,kg,1821.74,83,1
+SIMULADO,vivienda,2025-05,terminaciones,Fragüe,kg,1808.35,75,1
+SIMULADO,vivienda,2025-06,terminaciones,Fragüe,kg,1801.66,71,1
+SIMULADO,vivienda,2025-07,terminaciones,Fragüe,kg,1810.72,76,1
+SIMULADO,vivienda,2025-08,terminaciones,Fragüe,kg,1816.23,80,1
+SIMULADO,vivienda,2025-09,terminaciones,Fragüe,kg,1806.12,74,1
+SIMULADO,vivienda,2025-10,terminaciones,Fragüe,kg,1815.63,78,1
+SIMULADO,vivienda,2025-11,terminaciones,Fragüe,kg,1826.0,84,1
+SIMULADO,vivienda,2025-12,terminaciones,Fragüe,kg,1821.03,80,1
+SIMULADO,vivienda,2026-01,terminaciones,Fragüe,kg,1831.55,86,1
+SIMULADO,vivienda,2026-02,terminaciones,Fragüe,kg,1822.17,81,1
+SIMULADO,vivienda,2026-03,terminaciones,Fragüe,kg,1832.88,88,1
+SIMULADO,vivienda,2026-04,terminaciones,Fragüe,kg,1840.48,93,1
+SIMULADO,vivienda,2026-05,terminaciones,Fragüe,kg,1830.22,84,1
+SIMULADO,vivienda,2026-06,terminaciones,Fragüe,kg,1841.9,90,1
+SIMULADO,vivienda,2026-07,terminaciones,Fragüe,kg,1838.42,87,1
+SIMULADO,vivienda,2026-08,terminaciones,Fragüe,kg,1848.1,94,1
+SIMULADO,vivienda,2026-09,terminaciones,Fragüe,kg,1839.84,86,1
+SIMULADO,vivienda,2026-10,terminaciones,Fragüe,kg,1848.08,91,1
+SIMULADO,vivienda,2026-11,terminaciones,Fragüe,kg,1856.22,95.66,1
+SIMULADO,vivienda,2024-12,terminaciones,Yeso cartón,m2,4300,76,5
+SIMULADO,vivienda,2025-01,terminaciones,Yeso cartón,m2,4317.12,79,5
+SIMULADO,vivienda,2025-02,terminaciones,Yeso cartón,m2,4302.66,73,5
+SIMULADO,vivienda,2025-03,terminaciones,Yeso cartón,m2,4322.54,78,5
+SIMULADO,vivienda,2025-04,terminaciones,Yeso cartón,m2,4344.02,83,5
+SIMULADO,vivienda,2025-05,terminaciones,Yeso cartón,m2,4322.77,75,5
+SIMULADO,vivienda,2025-06,terminaciones,Yeso cartón,m2,4314.79,71,5
+SIMULADO,vivienda,2025-07,terminaciones,Yeso cartón,m2,4339.25,76,5
+SIMULADO,vivienda,2025-08,terminaciones,Yeso cartón,m2,4359.22,80,5
+SIMULADO,vivienda,2025-09,terminaciones,Yeso cartón,m2,4347.1,74,5
+SIMULADO,vivienda,2025-10,terminaciones,Yeso cartón,m2,4367.44,78,5
+SIMULADO,vivienda,2025-11,terminaciones,Yeso cartón,m2,4391.19,84,5
+SIMULADO,vivienda,2025-12,terminaciones,Yeso cartón,m2,4380.04,80,5
+SIMULADO,vivienda,2026-01,terminaciones,Yeso cartón,m2,4403.1,86,5
+SIMULADO,vivienda,2026-02,terminaciones,Yeso cartón,m2,4392.69,81,5
+SIMULADO,vivienda,2026-03,terminaciones,Yeso cartón,m2,4409.67,88,5
+SIMULADO,vivienda,2026-04,terminaciones,Yeso cartón,m2,4423.6,93,5
+SIMULADO,vivienda,2026-05,terminaciones,Yeso cartón,m2,4408.57,84,5
+SIMULADO,vivienda,2026-06,terminaciones,Yeso cartón,m2,4432.94,90,5
+SIMULADO,vivienda,2026-07,terminaciones,Yeso cartón,m2,4433.58,87,5
+SIMULADO,vivienda,2026-08,terminaciones,Yeso cartón,m2,4457.34,94,5
+SIMULADO,vivienda,2026-09,terminaciones,Yeso cartón,m2,4443.37,86,5
+SIMULADO,vivienda,2026-10,terminaciones,Yeso cartón,m2,4456.68,91,5
+SIMULADO,vivienda,2026-11,terminaciones,Yeso cartón,m2,4470.58,95.66,5
+SIMULADO,vivienda,2024-12,terminaciones,Placa de fibrocemento,m2,7900,76,2
+SIMULADO,vivienda,2025-01,terminaciones,Placa de fibrocemento,m2,7917.89,79,2
+SIMULADO,vivienda,2025-02,terminaciones,Placa de fibrocemento,m2,7883.11,73,2
+SIMULADO,vivienda,2025-03,terminaciones,Placa de fibrocemento,m2,7925.59,78,2
+SIMULADO,vivienda,2025-04,terminaciones,Placa de fibrocemento,m2,7969.04,83,2
+SIMULADO,vivienda,2025-05,terminaciones,Placa de fibrocemento,m2,7923.08,75,2
+SIMULADO,vivienda,2025-06,terminaciones,Placa de fibrocemento,m2,7887.64,71,2
+SIMULADO,vivienda,2025-07,terminaciones,Placa de fibrocemento,m2,7927.2,76,2
+SIMULADO,vivienda,2025-08,terminaciones,Placa de fibrocemento,m2,7959.16,80,2
+SIMULADO,vivienda,2025-09,terminaciones,Placa de fibrocemento,m2,7906.69,74,2
+SIMULADO,vivienda,2025-10,terminaciones,Placa de fibrocemento,m2,7949.86,78,2
+SIMULADO,vivienda,2025-11,terminaciones,Placa de fibrocemento,m2,8009.77,84,2
+SIMULADO,vivienda,2025-12,terminaciones,Placa de fibrocemento,m2,7988.44,80,2
+SIMULADO,vivienda,2026-01,terminaciones,Placa de fibrocemento,m2,8043.7,86,2
+SIMULADO,vivienda,2026-02,terminaciones,Placa de fibrocemento,m2,8011.83,81,2
+SIMULADO,vivienda,2026-03,terminaciones,Placa de fibrocemento,m2,8078.91,88,2
+SIMULADO,vivienda,2026-04,terminaciones,Placa de fibrocemento,m2,8117.72,93,2
+SIMULADO,vivienda,2026-05,terminaciones,Placa de fibrocemento,m2,8058.92,84,2
+SIMULADO,vivienda,2026-06,terminaciones,Placa de fibrocemento,m2,8111.47,90,2
+SIMULADO,vivienda,2026-07,terminaciones,Placa de fibrocemento,m2,8094.36,87,2
+SIMULADO,vivienda,2026-08,terminaciones,Placa de fibrocemento,m2,8149.57,94,2
+SIMULADO,vivienda,2026-09,terminaciones,Placa de fibrocemento,m2,8101.47,86,2
+SIMULADO,vivienda,2026-10,terminaciones,Placa de fibrocemento,m2,8135.23,91,2
+SIMULADO,vivienda,2026-11,terminaciones,Placa de fibrocemento,m2,8178.79,95.66,2
+SIMULADO,vivienda,2024-12,terminaciones,Cielo modular,m2,12700,76,1
+SIMULADO,vivienda,2025-01,terminaciones,Cielo modular,m2,12737.84,79,1
+SIMULADO,vivienda,2025-02,terminaciones,Cielo modular,m2,12650.16,73,1
+SIMULADO,vivienda,2025-03,terminaciones,Cielo modular,m2,12744.27,78,1
+SIMULADO,vivienda,2025-04,terminaciones,Cielo modular,m2,12821.23,83,1
+SIMULADO,vivienda,2025-05,terminaciones,Cielo modular,m2,12711.53,75,1
+SIMULADO,vivienda,2025-06,terminaciones,Cielo modular,m2,12634.95,71,1
+SIMULADO,vivienda,2025-07,terminaciones,Cielo modular,m2,12723.41,76,1
+SIMULADO,vivienda,2025-08,terminaciones,Cielo modular,m2,12799.98,80,1
+SIMULADO,vivienda,2025-09,terminaciones,Cielo modular,m2,12720.82,74,1
+SIMULADO,vivienda,2025-10,terminaciones,Cielo modular,m2,12802.48,78,1
+SIMULADO,vivienda,2025-11,terminaciones,Cielo modular,m2,12890.62,84,1
+SIMULADO,vivienda,2025-12,terminaciones,Cielo modular,m2,12834.67,80,1
+SIMULADO,vivienda,2026-01,terminaciones,Cielo modular,m2,12921.94,86,1
+SIMULADO,vivienda,2026-02,terminaciones,Cielo modular,m2,12853.99,81,1
+SIMULADO,vivienda,2026-03,terminaciones,Cielo modular,m2,12976.79,88,1
+SIMULADO,vivienda,2026-04,terminaciones,Cielo modular,m2,13049.29,93,1
+SIMULADO,vivienda,2026-05,terminaciones,Cielo modular,m2,12923.76,84,1
+SIMULADO,vivienda,2026-06,terminaciones,Cielo modular,m2,13004.95,90,1
+SIMULADO,vivienda,2026-07,terminaciones,Cielo modular,m2,12961.16,87,1
+SIMULADO,vivienda,2026-08,terminaciones,Cielo modular,m2,13080.8,94,1
+SIMULADO,vivienda,2026-09,terminaciones,Cielo modular,m2,12974.41,86,1
+SIMULADO,vivienda,2026-10,terminaciones,Cielo modular,m2,13037.2,91,1
+SIMULADO,vivienda,2026-11,terminaciones,Cielo modular,m2,13126.84,95.66,1
+SIMULADO,vivienda,2024-12,terminaciones,Lana mineral,m2,4900,76,3
+SIMULADO,vivienda,2025-01,terminaciones,Lana mineral,m2,4923.71,79,3
+SIMULADO,vivienda,2025-02,terminaciones,Lana mineral,m2,4891.31,73,3
+SIMULADO,vivienda,2025-03,terminaciones,Lana mineral,m2,4923.5,78,3
+SIMULADO,vivienda,2025-04,terminaciones,Lana mineral,m2,4943.99,83,3
+SIMULADO,vivienda,2025-05,terminaciones,Lana mineral,m2,4913.71,75,3
+SIMULADO,vivienda,2025-06,terminaciones,Lana mineral,m2,4896.98,71,3
+SIMULADO,vivienda,2025-07,terminaciones,Lana mineral,m2,4924.83,76,3
+SIMULADO,vivienda,2025-08,terminaciones,Lana mineral,m2,4946.33,80,3
+SIMULADO,vivienda,2025-09,terminaciones,Lana mineral,m2,4916.64,74,3
+SIMULADO,vivienda,2025-10,terminaciones,Lana mineral,m2,4945.06,78,3
+SIMULADO,vivienda,2025-11,terminaciones,Lana mineral,m2,4974.09,84,3
+SIMULADO,vivienda,2025-12,terminaciones,Lana mineral,m2,4963.92,80,3
+SIMULADO,vivienda,2026-01,terminaciones,Lana mineral,m2,4993.08,86,3
+SIMULADO,vivienda,2026-02,terminaciones,Lana mineral,m2,4972.85,81,3
+SIMULADO,vivienda,2026-03,terminaciones,Lana mineral,m2,5003.81,88,3
+SIMULADO,vivienda,2026-04,terminaciones,Lana mineral,m2,5034.25,93,3
+SIMULADO,vivienda,2026-05,terminaciones,Lana mineral,m2,5007.69,84,3
+SIMULADO,vivienda,2026-06,terminaciones,Lana mineral,m2,5038.75,90,3
+SIMULADO,vivienda,2026-07,terminaciones,Lana mineral,m2,5029.03,87,3
+SIMULADO,vivienda,2026-08,terminaciones,Lana mineral,m2,5055.71,94,3
+SIMULADO,vivienda,2026-09,terminaciones,Lana mineral,m2,5020.27,86,3
+SIMULADO,vivienda,2026-10,terminaciones,Lana mineral,m2,5047.08,91,3
+SIMULADO,vivienda,2026-11,terminaciones,Lana mineral,m2,5068.03,95.66,3
+SIMULADO,vivienda,2024-12,terminaciones,Membrana asfáltica,m2,8100,76,2
+SIMULADO,vivienda,2025-01,terminaciones,Membrana asfáltica,m2,8120.23,79,2
+SIMULADO,vivienda,2025-02,terminaciones,Membrana asfáltica,m2,8081.04,73,2
+SIMULADO,vivienda,2025-03,terminaciones,Membrana asfáltica,m2,8112.19,78,2
+SIMULADO,vivienda,2025-04,terminaciones,Membrana asfáltica,m2,8139.5,83,2
+SIMULADO,vivienda,2025-05,terminaciones,Membrana asfáltica,m2,8089.26,75,2
+SIMULADO,vivienda,2025-06,terminaciones,Membrana asfáltica,m2,8059.38,71,2
+SIMULADO,vivienda,2025-07,terminaciones,Membrana asfáltica,m2,8107.08,76,2
+SIMULADO,vivienda,2025-08,terminaciones,Membrana asfáltica,m2,8141.66,80,2
+SIMULADO,vivienda,2025-09,terminaciones,Membrana asfáltica,m2,8105.51,74,2
+SIMULADO,vivienda,2025-10,terminaciones,Membrana asfáltica,m2,8133.83,78,2
+SIMULADO,vivienda,2025-11,terminaciones,Membrana asfáltica,m2,8176.29,84,2
+SIMULADO,vivienda,2025-12,terminaciones,Membrana asfáltica,m2,8166.2,80,2
+SIMULADO,vivienda,2026-01,terminaciones,Membrana asfáltica,m2,8212.79,86,2
+SIMULADO,vivienda,2026-02,terminaciones,Membrana asfáltica,m2,8201.02,81,2
+SIMULADO,vivienda,2026-03,terminaciones,Membrana asfáltica,m2,8251.75,88,2
+SIMULADO,vivienda,2026-04,terminaciones,Membrana asfáltica,m2,8287.65,93,2
+SIMULADO,vivienda,2026-05,terminaciones,Membrana asfáltica,m2,8253.49,84,2
+SIMULADO,vivienda,2026-06,terminaciones,Membrana asfáltica,m2,8285.57,90,2
+SIMULADO,vivienda,2026-07,terminaciones,Membrana asfáltica,m2,8285.94,87,2
+SIMULADO,vivienda,2026-08,terminaciones,Membrana asfáltica,m2,8336.58,94,2
+SIMULADO,vivienda,2026-09,terminaciones,Membrana asfáltica,m2,8303.51,86,2
+SIMULADO,vivienda,2026-10,terminaciones,Membrana asfáltica,m2,8338.16,91,2
+SIMULADO,vivienda,2026-11,terminaciones,Membrana asfáltica,m2,8364.05,95.66,2
+SIMULADO,vivienda,2024-12,terminaciones,Impermeabilizante,L,6700,76,2
+SIMULADO,vivienda,2025-01,terminaciones,Impermeabilizante,L,6721.23,79,2
+SIMULADO,vivienda,2025-02,terminaciones,Impermeabilizante,L,6677.72,73,2
+SIMULADO,vivienda,2025-03,terminaciones,Impermeabilizante,L,6726.51,78,2
+SIMULADO,vivienda,2025-04,terminaciones,Impermeabilizante,L,6775.75,83,2
+SIMULADO,vivienda,2025-05,terminaciones,Impermeabilizante,L,6722.52,75,2
+SIMULADO,vivienda,2025-06,terminaciones,Impermeabilizante,L,6694.35,71,2
+SIMULADO,vivienda,2025-07,terminaciones,Impermeabilizante,L,6729.98,76,2
+SIMULADO,vivienda,2025-08,terminaciones,Impermeabilizante,L,6761.76,80,2
+SIMULADO,vivienda,2025-09,terminaciones,Impermeabilizante,L,6719.84,74,2
+SIMULADO,vivienda,2025-10,terminaciones,Impermeabilizante,L,6763.09,78,2
+SIMULADO,vivienda,2025-11,terminaciones,Impermeabilizante,L,6819.43,84,2
+SIMULADO,vivienda,2025-12,terminaciones,Impermeabilizante,L,6793.68,80,2
+SIMULADO,vivienda,2026-01,terminaciones,Impermeabilizante,L,6844.33,86,2
+SIMULADO,vivienda,2026-02,terminaciones,Impermeabilizante,L,6809.64,81,2
+SIMULADO,vivienda,2026-03,terminaciones,Impermeabilizante,L,6855.22,88,2
+SIMULADO,vivienda,2026-04,terminaciones,Impermeabilizante,L,6883.19,93,2
+SIMULADO,vivienda,2026-05,terminaciones,Impermeabilizante,L,6828.98,84,2
+SIMULADO,vivienda,2026-06,terminaciones,Impermeabilizante,L,6866.68,90,2
+SIMULADO,vivienda,2026-07,terminaciones,Impermeabilizante,L,6847.06,87,2
+SIMULADO,vivienda,2026-08,terminaciones,Impermeabilizante,L,6905.08,94,2
+SIMULADO,vivienda,2026-09,terminaciones,Impermeabilizante,L,6860.79,86,2
+SIMULADO,vivienda,2026-10,terminaciones,Impermeabilizante,L,6904.81,91,2
+SIMULADO,vivienda,2026-11,terminaciones,Impermeabilizante,L,6947.79,95.66,2
+SIMULADO,vivienda,2024-12,terminaciones,Pintura látex,L,4800,76,5
+SIMULADO,vivienda,2025-01,terminaciones,Pintura látex,L,4806.87,79,5
+SIMULADO,vivienda,2025-02,terminaciones,Pintura látex,L,4786.11,73,5
+SIMULADO,vivienda,2025-03,terminaciones,Pintura látex,L,4810.03,78,5
+SIMULADO,vivienda,2025-04,terminaciones,Pintura látex,L,4829.68,83,5
+SIMULADO,vivienda,2025-05,terminaciones,Pintura látex,L,4805.19,75,5
+SIMULADO,vivienda,2025-06,terminaciones,Pintura látex,L,4798.28,71,5
+SIMULADO,vivienda,2025-07,terminaciones,Pintura látex,L,4823.36,76,5
+SIMULADO,vivienda,2025-08,terminaciones,Pintura látex,L,4845.36,80,5
+SIMULADO,vivienda,2025-09,terminaciones,Pintura látex,L,4830.26,74,5
+SIMULADO,vivienda,2025-10,terminaciones,Pintura látex,L,4853.34,78,5
+SIMULADO,vivienda,2025-11,terminaciones,Pintura látex,L,4870.93,84,5
+SIMULADO,vivienda,2025-12,terminaciones,Pintura látex,L,4859.93,80,5
+SIMULADO,vivienda,2026-01,terminaciones,Pintura látex,L,4883.39,86,5
+SIMULADO,vivienda,2026-02,terminaciones,Pintura látex,L,4869.05,81,5
+SIMULADO,vivienda,2026-03,terminaciones,Pintura látex,L,4898.28,88,5
+SIMULADO,vivienda,2026-04,terminaciones,Pintura látex,L,4909.62,93,5
+SIMULADO,vivienda,2026-05,terminaciones,Pintura látex,L,4892.2,84,5
+SIMULADO,vivienda,2026-06,terminaciones,Pintura látex,L,4915.37,90,5
+SIMULADO,vivienda,2026-07,terminaciones,Pintura látex,L,4905.19,87,5
+SIMULADO,vivienda,2026-08,terminaciones,Pintura látex,L,4935.17,94,5
+SIMULADO,vivienda,2026-09,terminaciones,Pintura látex,L,4921.82,86,5
+SIMULADO,vivienda,2026-10,terminaciones,Pintura látex,L,4939.07,91,5
+SIMULADO,vivienda,2026-11,terminaciones,Pintura látex,L,4960.09,95.66,5
+SIMULADO,vivienda,2024-12,terminaciones,Esmalte al agua,L,7600,76,3
+SIMULADO,vivienda,2025-01,terminaciones,Esmalte al agua,L,7635.49,79,3
+SIMULADO,vivienda,2025-02,terminaciones,Esmalte al agua,L,7605.93,73,3
+SIMULADO,vivienda,2025-03,terminaciones,Esmalte al agua,L,7647.76,78,3
+SIMULADO,vivienda,2025-04,terminaciones,Esmalte al agua,L,7691.67,83,3
+SIMULADO,vivienda,2025-05,terminaciones,Esmalte al agua,L,7634.89,75,3
+SIMULADO,vivienda,2025-06,terminaciones,Esmalte al agua,L,7610.86,71,3
+SIMULADO,vivienda,2025-07,terminaciones,Esmalte al agua,L,7652.45,76,3
+SIMULADO,vivienda,2025-08,terminaciones,Esmalte al agua,L,7689.57,80,3
+SIMULADO,vivienda,2025-09,terminaciones,Esmalte al agua,L,7659.4,74,3
+SIMULADO,vivienda,2025-10,terminaciones,Esmalte al agua,L,7702.87,78,3
+SIMULADO,vivienda,2025-11,terminaciones,Esmalte al agua,L,7756.2,84,3
+SIMULADO,vivienda,2025-12,terminaciones,Esmalte al agua,L,7724.34,80,3
+SIMULADO,vivienda,2026-01,terminaciones,Esmalte al agua,L,7768.22,86,3
+SIMULADO,vivienda,2026-02,terminaciones,Esmalte al agua,L,7733.72,81,3
+SIMULADO,vivienda,2026-03,terminaciones,Esmalte al agua,L,7775.88,88,3
+SIMULADO,vivienda,2026-04,terminaciones,Esmalte al agua,L,7807.73,93,3
+SIMULADO,vivienda,2026-05,terminaciones,Esmalte al agua,L,7766.48,84,3
+SIMULADO,vivienda,2026-06,terminaciones,Esmalte al agua,L,7808.66,90,3
+SIMULADO,vivienda,2026-07,terminaciones,Esmalte al agua,L,7797.32,87,3
+SIMULADO,vivienda,2026-08,terminaciones,Esmalte al agua,L,7849.61,94,3
+SIMULADO,vivienda,2026-09,terminaciones,Esmalte al agua,L,7810.23,86,3
+SIMULADO,vivienda,2026-10,terminaciones,Esmalte al agua,L,7840.4,91,3
+SIMULADO,vivienda,2026-11,terminaciones,Esmalte al agua,L,7871.02,95.66,3
+SIMULADO,vivienda,2024-12,terminaciones,Sellador acrílico,L,3900,76,1
+SIMULADO,vivienda,2025-01,terminaciones,Sellador acrílico,L,3910.96,79,1
+SIMULADO,vivienda,2025-02,terminaciones,Sellador acrílico,L,3897.14,73,1
+SIMULADO,vivienda,2025-03,terminaciones,Sellador acrílico,L,3912.53,78,1
+SIMULADO,vivienda,2025-04,terminaciones,Sellador acrílico,L,3934.91,83,1
+SIMULADO,vivienda,2025-05,terminaciones,Sellador acrílico,L,3910.54,75,1
+SIMULADO,vivienda,2025-06,terminaciones,Sellador acrílico,L,3900.52,71,1
+SIMULADO,vivienda,2025-07,terminaciones,Sellador acrílico,L,3923.19,76,1
+SIMULADO,vivienda,2025-08,terminaciones,Sellador acrílico,L,3943.7,80,1
+SIMULADO,vivienda,2025-09,terminaciones,Sellador acrílico,L,3927.26,74,1
+SIMULADO,vivienda,2025-10,terminaciones,Sellador acrílico,L,3945.88,78,1
+SIMULADO,vivienda,2025-11,terminaciones,Sellador acrílico,L,3968.17,84,1
+SIMULADO,vivienda,2025-12,terminaciones,Sellador acrílico,L,3961.64,80,1
+SIMULADO,vivienda,2026-01,terminaciones,Sellador acrílico,L,3978.28,86,1
+SIMULADO,vivienda,2026-02,terminaciones,Sellador acrílico,L,3965.99,81,1
+SIMULADO,vivienda,2026-03,terminaciones,Sellador acrílico,L,3984.77,88,1
+SIMULADO,vivienda,2026-04,terminaciones,Sellador acrílico,L,4002.2,93,1
+SIMULADO,vivienda,2026-05,terminaciones,Sellador acrílico,L,3984.35,84,1
+SIMULADO,vivienda,2026-06,terminaciones,Sellador acrílico,L,4006.29,90,1
+SIMULADO,vivienda,2026-07,terminaciones,Sellador acrílico,L,3996.13,87,1
+SIMULADO,vivienda,2026-08,terminaciones,Sellador acrílico,L,4014.07,94,1
+SIMULADO,vivienda,2026-09,terminaciones,Sellador acrílico,L,3988.96,86,1
+SIMULADO,vivienda,2026-10,terminaciones,Sellador acrílico,L,4008.31,91,1
+SIMULADO,vivienda,2026-11,terminaciones,Sellador acrílico,L,4027.55,95.66,1
+SIMULADO,vivienda,2024-12,terminaciones,Puerta interior,un,85000,76,7
+SIMULADO,vivienda,2025-01,terminaciones,Puerta interior,un,85377.77,79,7
+SIMULADO,vivienda,2025-02,terminaciones,Puerta interior,un,85109.97,73,7
+SIMULADO,vivienda,2025-03,terminaciones,Puerta interior,un,85554.5,78,7
+SIMULADO,vivienda,2025-04,terminaciones,Puerta interior,un,85889.83,83,7
+SIMULADO,vivienda,2025-05,terminaciones,Puerta interior,un,85336.51,75,7
+SIMULADO,vivienda,2025-06,terminaciones,Puerta interior,un,85194.08,71,7
+SIMULADO,vivienda,2025-07,terminaciones,Puerta interior,un,85744.25,76,7
+SIMULADO,vivienda,2025-08,terminaciones,Puerta interior,un,86069.76,80,7
+SIMULADO,vivienda,2025-09,terminaciones,Puerta interior,un,85678.48,74,7
+SIMULADO,vivienda,2025-10,terminaciones,Puerta interior,un,85919.68,78,7
+SIMULADO,vivienda,2025-11,terminaciones,Puerta interior,un,86383.24,84,7
+SIMULADO,vivienda,2025-12,terminaciones,Puerta interior,un,86080.6,80,7
+SIMULADO,vivienda,2026-01,terminaciones,Puerta interior,un,86650.9,86,7
+SIMULADO,vivienda,2026-02,terminaciones,Puerta interior,un,86445.25,81,7
+SIMULADO,vivienda,2026-03,terminaciones,Puerta interior,un,86846.36,88,7
+SIMULADO,vivienda,2026-04,terminaciones,Puerta interior,un,87164.99,93,7
+SIMULADO,vivienda,2026-05,terminaciones,Puerta interior,un,86528.51,84,7
+SIMULADO,vivienda,2026-06,terminaciones,Puerta interior,un,86885.42,90,7
+SIMULADO,vivienda,2026-07,terminaciones,Puerta interior,un,86786.09,87,7
+SIMULADO,vivienda,2026-08,terminaciones,Puerta interior,un,87207.73,94,7
+SIMULADO,vivienda,2026-09,terminaciones,Puerta interior,un,86686.01,86,7
+SIMULADO,vivienda,2026-10,terminaciones,Puerta interior,un,87187.99,91,7
+SIMULADO,vivienda,2026-11,terminaciones,Puerta interior,un,87618.28,95.66,7
+SIMULADO,vivienda,2024-12,terminaciones,Puerta cortafuego,un,360000,76,2
+SIMULADO,vivienda,2025-01,terminaciones,Puerta cortafuego,un,360727.51,79,2
+SIMULADO,vivienda,2025-02,terminaciones,Puerta cortafuego,un,358515.84,73,2
+SIMULADO,vivienda,2025-03,terminaciones,Puerta cortafuego,un,360419.08,78,2
+SIMULADO,vivienda,2025-04,terminaciones,Puerta cortafuego,un,361793.53,83,2
+SIMULADO,vivienda,2025-05,terminaciones,Puerta cortafuego,un,359618.6,75,2
+SIMULADO,vivienda,2025-06,terminaciones,Puerta cortafuego,un,358341.51,71,2
+SIMULADO,vivienda,2025-07,terminaciones,Puerta cortafuego,un,359872.25,76,2
+SIMULADO,vivienda,2025-08,terminaciones,Puerta cortafuego,un,361015.84,80,2
+SIMULADO,vivienda,2025-09,terminaciones,Puerta cortafuego,un,359132.64,74,2
+SIMULADO,vivienda,2025-10,terminaciones,Puerta cortafuego,un,360904.13,78,2
+SIMULADO,vivienda,2025-11,terminaciones,Puerta cortafuego,un,363562.06,84,2
+SIMULADO,vivienda,2025-12,terminaciones,Puerta cortafuego,un,362030.14,80,2
+SIMULADO,vivienda,2026-01,terminaciones,Puerta cortafuego,un,363903.46,86,2
+SIMULADO,vivienda,2026-02,terminaciones,Puerta cortafuego,un,362257.08,81,2
+SIMULADO,vivienda,2026-03,terminaciones,Puerta cortafuego,un,365007.43,88,2
+SIMULADO,vivienda,2026-04,terminaciones,Puerta cortafuego,un,366132.94,93,2
+SIMULADO,vivienda,2026-05,terminaciones,Puerta cortafuego,un,363434.17,84,2
+SIMULADO,vivienda,2026-06,terminaciones,Puerta cortafuego,un,365332.81,90,2
+SIMULADO,vivienda,2026-07,terminaciones,Puerta cortafuego,un,364462.47,87,2
+SIMULADO,vivienda,2026-08,terminaciones,Puerta cortafuego,un,366326.45,94,2
+SIMULADO,vivienda,2026-09,terminaciones,Puerta cortafuego,un,364420.0,86,2
+SIMULADO,vivienda,2026-10,terminaciones,Puerta cortafuego,un,366082.64,91,2
+SIMULADO,vivienda,2026-11,terminaciones,Puerta cortafuego,un,367807.26,95.66,2
+SIMULADO,vivienda,2024-12,terminaciones,Ventana PVC,m2,132000,76,8
+SIMULADO,vivienda,2025-01,terminaciones,Ventana PVC,m2,132478.54,79,8
+SIMULADO,vivienda,2025-02,terminaciones,Ventana PVC,m2,131874.32,73,8
+SIMULADO,vivienda,2025-03,terminaciones,Ventana PVC,m2,132390.19,78,8
+SIMULADO,vivienda,2025-04,terminaciones,Ventana PVC,m2,132813.67,83,8
+SIMULADO,vivienda,2025-05,terminaciones,Ventana PVC,m2,132164.12,75,8
+SIMULADO,vivienda,2025-06,terminaciones,Ventana PVC,m2,131865.1,71,8
+SIMULADO,vivienda,2025-07,terminaciones,Ventana PVC,m2,132614.4,76,8
+SIMULADO,vivienda,2025-08,terminaciones,Ventana PVC,m2,133066.29,80,8
+SIMULADO,vivienda,2025-09,terminaciones,Ventana PVC,m2,132605.48,74,8
+SIMULADO,vivienda,2025-10,terminaciones,Ventana PVC,m2,133050.53,78,8
+SIMULADO,vivienda,2025-11,terminaciones,Ventana PVC,m2,133727.47,84,8
+SIMULADO,vivienda,2025-12,terminaciones,Ventana PVC,m2,133426.64,80,8
+SIMULADO,vivienda,2026-01,terminaciones,Ventana PVC,m2,134162.71,86,8
+SIMULADO,vivienda,2026-02,terminaciones,Ventana PVC,m2,133665.83,81,8
+SIMULADO,vivienda,2026-03,terminaciones,Ventana PVC,m2,134271.23,88,8
+SIMULADO,vivienda,2026-04,terminaciones,Ventana PVC,m2,134775.83,93,8
+SIMULADO,vivienda,2026-05,terminaciones,Ventana PVC,m2,134246.78,84,8
+SIMULADO,vivienda,2026-06,terminaciones,Ventana PVC,m2,134664.51,90,8
+SIMULADO,vivienda,2026-07,terminaciones,Ventana PVC,m2,134301.45,87,8
+SIMULADO,vivienda,2026-08,terminaciones,Ventana PVC,m2,135115.95,94,8
+SIMULADO,vivienda,2026-09,terminaciones,Ventana PVC,m2,134362.55,86,8
+SIMULADO,vivienda,2026-10,terminaciones,Ventana PVC,m2,134689.52,91,8
+SIMULADO,vivienda,2026-11,terminaciones,Ventana PVC,m2,135331.71,95.66,8
+SIMULADO,vivienda,2024-12,terminaciones,Muro cortina,m2,239000,76,1
+SIMULADO,vivienda,2025-01,terminaciones,Muro cortina,m2,239738.75,79,1
+SIMULADO,vivienda,2025-02,terminaciones,Muro cortina,m2,238743.78,73,1
+SIMULADO,vivienda,2025-03,terminaciones,Muro cortina,m2,240081.85,78,1
+SIMULADO,vivienda,2025-04,terminaciones,Muro cortina,m2,241280.25,83,1
+SIMULADO,vivienda,2025-05,terminaciones,Muro cortina,m2,240226.02,75,1
+SIMULADO,vivienda,2025-06,terminaciones,Muro cortina,m2,239511.19,71,1
+SIMULADO,vivienda,2025-07,terminaciones,Muro cortina,m2,241048.6,76,1
+SIMULADO,vivienda,2025-08,terminaciones,Muro cortina,m2,241853.92,80,1
+SIMULADO,vivienda,2025-09,terminaciones,Muro cortina,m2,240924.27,74,1
+SIMULADO,vivienda,2025-10,terminaciones,Muro cortina,m2,241744.19,78,1
+SIMULADO,vivienda,2025-11,terminaciones,Muro cortina,m2,243033.04,84,1
+SIMULADO,vivienda,2025-12,terminaciones,Muro cortina,m2,242434.17,80,1
+SIMULADO,vivienda,2026-01,terminaciones,Muro cortina,m2,243949.62,86,1
+SIMULADO,vivienda,2026-02,terminaciones,Muro cortina,m2,243129.09,81,1
+SIMULADO,vivienda,2026-03,terminaciones,Muro cortina,m2,244702.89,88,1
+SIMULADO,vivienda,2026-04,terminaciones,Muro cortina,m2,245589.13,93,1
+SIMULADO,vivienda,2026-05,terminaciones,Muro cortina,m2,244292.12,84,1
+SIMULADO,vivienda,2026-06,terminaciones,Muro cortina,m2,245840.49,90,1
+SIMULADO,vivienda,2026-07,terminaciones,Muro cortina,m2,245250.78,87,1
+SIMULADO,vivienda,2026-08,terminaciones,Muro cortina,m2,246423.1,94,1
+SIMULADO,vivienda,2026-09,terminaciones,Muro cortina,m2,244878.52,86,1
+SIMULADO,vivienda,2026-10,terminaciones,Muro cortina,m2,245920.83,91,1
+SIMULADO,vivienda,2026-11,terminaciones,Muro cortina,m2,246736.96,95.66,1
+SIMULADO,vivienda,2024-12,terminaciones,Vidrio templado,m2,69000,76,2
+SIMULADO,vivienda,2025-01,terminaciones,Vidrio templado,m2,69307.54,79,2
+SIMULADO,vivienda,2025-02,terminaciones,Vidrio templado,m2,69004.09,73,2
+SIMULADO,vivienda,2025-03,terminaciones,Vidrio templado,m2,69492.7,78,2
+SIMULADO,vivienda,2025-04,terminaciones,Vidrio templado,m2,69990.48,83,2
+SIMULADO,vivienda,2025-05,terminaciones,Vidrio templado,m2,69552.38,75,2
+SIMULADO,vivienda,2025-06,terminaciones,Vidrio templado,m2,69351.89,71,2
+SIMULADO,vivienda,2025-07,terminaciones,Vidrio templado,m2,69737.2,76,2
+SIMULADO,vivienda,2025-08,terminaciones,Vidrio templado,m2,70054.34,80,2
+SIMULADO,vivienda,2025-09,terminaciones,Vidrio templado,m2,69643.66,74,2
+SIMULADO,vivienda,2025-10,terminaciones,Vidrio templado,m2,70070.04,78,2
+SIMULADO,vivienda,2025-11,terminaciones,Vidrio templado,m2,70495.03,84,2
+SIMULADO,vivienda,2025-12,terminaciones,Vidrio templado,m2,70189.51,80,2
+SIMULADO,vivienda,2026-01,terminaciones,Vidrio templado,m2,70647.97,86,2
+SIMULADO,vivienda,2026-02,terminaciones,Vidrio templado,m2,70273.88,81,2
+SIMULADO,vivienda,2026-03,terminaciones,Vidrio templado,m2,70780.26,88,2
+SIMULADO,vivienda,2026-04,terminaciones,Vidrio templado,m2,71129.67,93,2
+SIMULADO,vivienda,2026-05,terminaciones,Vidrio templado,m2,70585.37,84,2
+SIMULADO,vivienda,2026-06,terminaciones,Vidrio templado,m2,71108.33,90,2
+SIMULADO,vivienda,2026-07,terminaciones,Vidrio templado,m2,70965.47,87,2
+SIMULADO,vivienda,2026-08,terminaciones,Vidrio templado,m2,71460.92,94,2
+SIMULADO,vivienda,2026-09,terminaciones,Vidrio templado,m2,71016.35,86,2
+SIMULADO,vivienda,2026-10,terminaciones,Vidrio templado,m2,71448.75,91,2
+SIMULADO,vivienda,2026-11,terminaciones,Vidrio templado,m2,71749.59,95.66,2
+SIMULADO,vivienda,2024-12,terminaciones,Cerradura,un,25500,76,2
+SIMULADO,vivienda,2025-01,terminaciones,Cerradura,un,25554.09,79,2
+SIMULADO,vivienda,2025-02,terminaciones,Cerradura,un,25436.58,73,2
+SIMULADO,vivienda,2025-03,terminaciones,Cerradura,un,25550.85,78,2
+SIMULADO,vivienda,2025-04,terminaciones,Cerradura,un,25692.87,83,2
+SIMULADO,vivienda,2025-05,terminaciones,Cerradura,un,25548.66,75,2
+SIMULADO,vivienda,2025-06,terminaciones,Cerradura,un,25444.97,71,2
+SIMULADO,vivienda,2025-07,terminaciones,Cerradura,un,25604.99,76,2
+SIMULADO,vivienda,2025-08,terminaciones,Cerradura,un,25744.73,80,2
+SIMULADO,vivienda,2025-09,terminaciones,Cerradura,un,25641.92,74,2
+SIMULADO,vivienda,2025-10,terminaciones,Cerradura,un,25722.61,78,2
+SIMULADO,vivienda,2025-11,terminaciones,Cerradura,un,25885.34,84,2
+SIMULADO,vivienda,2025-12,terminaciones,Cerradura,un,25832.12,80,2
+SIMULADO,vivienda,2026-01,terminaciones,Cerradura,un,25998.78,86,2
+SIMULADO,vivienda,2026-02,terminaciones,Cerradura,un,25910.33,81,2
+SIMULADO,vivienda,2026-03,terminaciones,Cerradura,un,26075.35,88,2
+SIMULADO,vivienda,2026-04,terminaciones,Cerradura,un,26223.34,93,2
+SIMULADO,vivienda,2026-05,terminaciones,Cerradura,un,26045.29,84,2
+SIMULADO,vivienda,2026-06,terminaciones,Cerradura,un,26194.92,90,2
+SIMULADO,vivienda,2026-07,terminaciones,Cerradura,un,26137.39,87,2
+SIMULADO,vivienda,2026-08,terminaciones,Cerradura,un,26308.27,94,2
+SIMULADO,vivienda,2026-09,terminaciones,Cerradura,un,26167.84,86,2
+SIMULADO,vivienda,2026-10,terminaciones,Cerradura,un,26290.04,91,2
+SIMULADO,vivienda,2026-11,terminaciones,Cerradura,un,26407.7,95.66,2
+SIMULADO,vivienda,2024-12,terminaciones,Mueble de cocina,m,179000,76,8
+SIMULADO,vivienda,2025-01,terminaciones,Mueble de cocina,m,179607.38,79,8
+SIMULADO,vivienda,2025-02,terminaciones,Mueble de cocina,m,178638.05,73,8
+SIMULADO,vivienda,2025-03,terminaciones,Mueble de cocina,m,179876.07,78,8
+SIMULADO,vivienda,2025-04,terminaciones,Mueble de cocina,m,180871.8,83,8
+SIMULADO,vivienda,2025-05,terminaciones,Mueble de cocina,m,179605.7,75,8
+SIMULADO,vivienda,2025-06,terminaciones,Mueble de cocina,m,179023.02,71,8
+SIMULADO,vivienda,2025-07,terminaciones,Mueble de cocina,m,180247.27,76,8
+SIMULADO,vivienda,2025-08,terminaciones,Mueble de cocina,m,181308.18,80,8
+SIMULADO,vivienda,2025-09,terminaciones,Mueble de cocina,m,180593.9,74,8
+SIMULADO,vivienda,2025-10,terminaciones,Mueble de cocina,m,181682.59,78,8
+SIMULADO,vivienda,2025-11,terminaciones,Mueble de cocina,m,182765.41,84,8
+SIMULADO,vivienda,2025-12,terminaciones,Mueble de cocina,m,182081.99,80,8
+SIMULADO,vivienda,2026-01,terminaciones,Mueble de cocina,m,183469.87,86,8
+SIMULADO,vivienda,2026-02,terminaciones,Mueble de cocina,m,182660.14,81,8
+SIMULADO,vivienda,2026-03,terminaciones,Mueble de cocina,m,184107.99,88,8
+SIMULADO,vivienda,2026-04,terminaciones,Mueble de cocina,m,185005.08,93,8
+SIMULADO,vivienda,2026-05,terminaciones,Mueble de cocina,m,183697.01,84,8
+SIMULADO,vivienda,2026-06,terminaciones,Mueble de cocina,m,184895.1,90,8
+SIMULADO,vivienda,2026-07,terminaciones,Mueble de cocina,m,184290.69,87,8
+SIMULADO,vivienda,2026-08,terminaciones,Mueble de cocina,m,185499.92,94,8
+SIMULADO,vivienda,2026-09,terminaciones,Mueble de cocina,m,184492.04,86,8
+SIMULADO,vivienda,2026-10,terminaciones,Mueble de cocina,m,185574.8,91,8
+SIMULADO,vivienda,2026-11,terminaciones,Mueble de cocina,m,186286.46,95.66,8
+SIMULADO,vivienda,2024-12,terminaciones,Cubierta de granito,m2,112000,76,4
+SIMULADO,vivienda,2025-01,terminaciones,Cubierta de granito,m2,112503.4,79,4
+SIMULADO,vivienda,2025-02,terminaciones,Cubierta de granito,m2,111806.21,73,4
+SIMULADO,vivienda,2025-03,terminaciones,Cubierta de granito,m2,112579.43,78,4
+SIMULADO,vivienda,2025-04,terminaciones,Cubierta de granito,m2,113095.86,83,4
+SIMULADO,vivienda,2025-05,terminaciones,Cubierta de granito,m2,112248.91,75,4
+SIMULADO,vivienda,2025-06,terminaciones,Cubierta de granito,m2,112011.26,71,4
+SIMULADO,vivienda,2025-07,terminaciones,Cubierta de granito,m2,112605.29,76,4
+SIMULADO,vivienda,2025-08,terminaciones,Cubierta de granito,m2,113007.23,80,4
+SIMULADO,vivienda,2025-09,terminaciones,Cubierta de granito,m2,112507.57,74,4
+SIMULADO,vivienda,2025-10,terminaciones,Cubierta de granito,m2,112858.86,78,4
+SIMULADO,vivienda,2025-11,terminaciones,Cubierta de granito,m2,113673.56,84,4
+SIMULADO,vivienda,2025-12,terminaciones,Cubierta de granito,m2,113391.54,80,4
+SIMULADO,vivienda,2026-01,terminaciones,Cubierta de granito,m2,113948.81,86,4
+SIMULADO,vivienda,2026-02,terminaciones,Cubierta de granito,m2,113431.4,81,4
+SIMULADO,vivienda,2026-03,terminaciones,Cubierta de granito,m2,114273.64,88,4
+SIMULADO,vivienda,2026-04,terminaciones,Cubierta de granito,m2,114805.47,93,4
+SIMULADO,vivienda,2026-05,terminaciones,Cubierta de granito,m2,113969.88,84,4
+SIMULADO,vivienda,2026-06,terminaciones,Cubierta de granito,m2,114478.51,90,4
+SIMULADO,vivienda,2026-07,terminaciones,Cubierta de granito,m2,114397.56,87,4
+SIMULADO,vivienda,2026-08,terminaciones,Cubierta de granito,m2,115277.18,94,4
+SIMULADO,vivienda,2026-09,terminaciones,Cubierta de granito,m2,114638.49,86,4
+SIMULADO,vivienda,2026-10,terminaciones,Cubierta de granito,m2,115076.48,91,4
+SIMULADO,vivienda,2026-11,terminaciones,Cubierta de granito,m2,115552.76,95.66,4
+SIMULADO,vivienda,2024-12,terminaciones,Clóset,m,146000,76,6
+SIMULADO,vivienda,2025-01,terminaciones,Clóset,m,146291.12,79,6
+SIMULADO,vivienda,2025-02,terminaciones,Clóset,m,145408.59,73,6
+SIMULADO,vivienda,2025-03,terminaciones,Clóset,m,146159.31,78,6
+SIMULADO,vivienda,2025-04,terminaciones,Clóset,m,146890.4,83,6
+SIMULADO,vivienda,2025-05,terminaciones,Clóset,m,146038.97,75,6
+SIMULADO,vivienda,2025-06,terminaciones,Clóset,m,145704.51,71,6
+SIMULADO,vivienda,2025-07,terminaciones,Clóset,m,146572.59,76,6
+SIMULADO,vivienda,2025-08,terminaciones,Clóset,m,147302.83,80,6
+SIMULADO,vivienda,2025-09,terminaciones,Clóset,m,146484.43,74,6
+SIMULADO,vivienda,2025-10,terminaciones,Clóset,m,147255.14,78,6
+SIMULADO,vivienda,2025-11,terminaciones,Clóset,m,148066.68,84,6
+SIMULADO,vivienda,2025-12,terminaciones,Clóset,m,147763.03,80,6
+SIMULADO,vivienda,2026-01,terminaciones,Clóset,m,148594.1,86,6
+SIMULADO,vivienda,2026-02,terminaciones,Clóset,m,148023.3,81,6
+SIMULADO,vivienda,2026-03,terminaciones,Clóset,m,149142.55,88,6
+SIMULADO,vivienda,2026-04,terminaciones,Clóset,m,149849.73,93,6
+SIMULADO,vivienda,2026-05,terminaciones,Clóset,m,148778.49,84,6
+SIMULADO,vivienda,2026-06,terminaciones,Clóset,m,149561.47,90,6
+SIMULADO,vivienda,2026-07,terminaciones,Clóset,m,149173.71,87,6
+SIMULADO,vivienda,2026-08,terminaciones,Clóset,m,149936.15,94,6
+SIMULADO,vivienda,2026-09,terminaciones,Clóset,m,149354.45,86,6
+SIMULADO,vivienda,2026-10,terminaciones,Clóset,m,150117.19,91,6
+SIMULADO,vivienda,2026-11,terminaciones,Clóset,m,150703.45,95.66,6
+SIMULADO,vivienda,2024-12,terminaciones,Lavamanos,un,57000,76,3
+SIMULADO,vivienda,2025-01,terminaciones,Lavamanos,un,57257.65,79,3
+SIMULADO,vivienda,2025-02,terminaciones,Lavamanos,un,56998.83,73,3
+SIMULADO,vivienda,2025-03,terminaciones,Lavamanos,un,57298.85,78,3
+SIMULADO,vivienda,2025-04,terminaciones,Lavamanos,un,57594.66,83,3
+SIMULADO,vivienda,2025-05,terminaciones,Lavamanos,un,57188.9,75,3
+SIMULADO,vivienda,2025-06,terminaciones,Lavamanos,un,57016.44,71,3
+SIMULADO,vivienda,2025-07,terminaciones,Lavamanos,un,57456.8,76,3
+SIMULADO,vivienda,2025-08,terminaciones,Lavamanos,un,57783.8,80,3
+SIMULADO,vivienda,2025-09,terminaciones,Lavamanos,un,57512.26,74,3
+SIMULADO,vivienda,2025-10,terminaciones,Lavamanos,un,57854.5,78,3
+SIMULADO,vivienda,2025-11,terminaciones,Lavamanos,un,58197.08,84,3
+SIMULADO,vivienda,2025-12,terminaciones,Lavamanos,un,57910.47,80,3
+SIMULADO,vivienda,2026-01,terminaciones,Lavamanos,un,58298.26,86,3
+SIMULADO,vivienda,2026-02,terminaciones,Lavamanos,un,58130.23,81,3
+SIMULADO,vivienda,2026-03,terminaciones,Lavamanos,un,58571.83,88,3
+SIMULADO,vivienda,2026-04,terminaciones,Lavamanos,un,58924.13,93,3
+SIMULADO,vivienda,2026-05,terminaciones,Lavamanos,un,58519.32,84,3
+SIMULADO,vivienda,2026-06,terminaciones,Lavamanos,un,58881.94,90,3
+SIMULADO,vivienda,2026-07,terminaciones,Lavamanos,un,58739.49,87,3
+SIMULADO,vivienda,2026-08,terminaciones,Lavamanos,un,59185.62,94,3
+SIMULADO,vivienda,2026-09,terminaciones,Lavamanos,un,58720.95,86,3
+SIMULADO,vivienda,2026-10,terminaciones,Lavamanos,un,59085.23,91,3
+SIMULADO,vivienda,2026-11,terminaciones,Lavamanos,un,59303.64,95.66,3
+SIMULADO,vivienda,2024-12,terminaciones,Inodoro,un,99000,76,3
+SIMULADO,vivienda,2025-01,terminaciones,Inodoro,un,99226.13,79,3
+SIMULADO,vivienda,2025-02,terminaciones,Inodoro,un,98641.25,73,3
+SIMULADO,vivienda,2025-03,terminaciones,Inodoro,un,99147.99,78,3
+SIMULADO,vivienda,2025-04,terminaciones,Inodoro,un,99768.07,83,3
+SIMULADO,vivienda,2025-05,terminaciones,Inodoro,un,98900.5,75,3
+SIMULADO,vivienda,2025-06,terminaciones,Inodoro,un,98553.07,71,3
+SIMULADO,vivienda,2025-07,terminaciones,Inodoro,un,99246.23,76,3
+SIMULADO,vivienda,2025-08,terminaciones,Inodoro,un,99638.52,80,3
+SIMULADO,vivienda,2025-09,terminaciones,Inodoro,un,99219.04,74,3
+SIMULADO,vivienda,2025-10,terminaciones,Inodoro,un,99770.38,78,3
+SIMULADO,vivienda,2025-11,terminaciones,Inodoro,un,100528.53,84,3
+SIMULADO,vivienda,2025-12,terminaciones,Inodoro,un,100120.12,80,3
+SIMULADO,vivienda,2026-01,terminaciones,Inodoro,un,100835.01,86,3
+SIMULADO,vivienda,2026-02,terminaciones,Inodoro,un,100399.88,81,3
+SIMULADO,vivienda,2026-03,terminaciones,Inodoro,un,101231.87,88,3
+SIMULADO,vivienda,2026-04,terminaciones,Inodoro,un,101690.48,93,3
+SIMULADO,vivienda,2026-05,terminaciones,Inodoro,un,101057.83,84,3
+SIMULADO,vivienda,2026-06,terminaciones,Inodoro,un,101578.3,90,3
+SIMULADO,vivienda,2026-07,terminaciones,Inodoro,un,101319.87,87,3
+SIMULADO,vivienda,2026-08,terminaciones,Inodoro,un,102003.23,94,3
+SIMULADO,vivienda,2026-09,terminaciones,Inodoro,un,101256.02,86,3
+SIMULADO,vivienda,2026-10,terminaciones,Inodoro,un,101645.97,91,3
+SIMULADO,vivienda,2026-11,terminaciones,Inodoro,un,102233.75,95.66,3
+SIMULADO,vivienda,2024-12,terminaciones,Grifería,un,48000,76,3
+SIMULADO,vivienda,2025-01,terminaciones,Grifería,un,48134.36,79,3
+SIMULADO,vivienda,2025-02,terminaciones,Grifería,un,47906.83,73,3
+SIMULADO,vivienda,2025-03,terminaciones,Grifería,un,48187.19,78,3
+SIMULADO,vivienda,2025-04,terminaciones,Grifería,un,48357.32,83,3
+SIMULADO,vivienda,2025-05,terminaciones,Grifería,un,48153.36,75,3
+SIMULADO,vivienda,2025-06,terminaciones,Grifería,un,48087.54,71,3
+SIMULADO,vivienda,2025-07,terminaciones,Grifería,un,48282.46,76,3
+SIMULADO,vivienda,2025-08,terminaciones,Grifería,un,48397.18,80,3
+SIMULADO,vivienda,2025-09,terminaciones,Grifería,un,48195.67,74,3
+SIMULADO,vivienda,2025-10,terminaciones,Grifería,un,48374.87,78,3
+SIMULADO,vivienda,2025-11,terminaciones,Grifería,un,48552.37,84,3
+SIMULADO,vivienda,2025-12,terminaciones,Grifería,un,48490.1,80,3
+SIMULADO,vivienda,2026-01,terminaciones,Grifería,un,48727.65,86,3
+SIMULADO,vivienda,2026-02,terminaciones,Grifería,un,48533.78,81,3
+SIMULADO,vivienda,2026-03,terminaciones,Grifería,un,48873.04,88,3
+SIMULADO,vivienda,2026-04,terminaciones,Grifería,un,48999.98,93,3
+SIMULADO,vivienda,2026-05,terminaciones,Grifería,un,48699.52,84,3
+SIMULADO,vivienda,2026-06,terminaciones,Grifería,un,48898.94,90,3
+SIMULADO,vivienda,2026-07,terminaciones,Grifería,un,48805.25,87,3
+SIMULADO,vivienda,2026-08,terminaciones,Grifería,un,49045.07,94,3
+SIMULADO,vivienda,2026-09,terminaciones,Grifería,un,48809.58,86,3
+SIMULADO,vivienda,2026-10,terminaciones,Grifería,un,48933.22,91,3
+SIMULADO,vivienda,2026-11,terminaciones,Grifería,un,49152.94,95.66,3
+SIMULADO,vivienda,2024-12,terminaciones,Revestimiento de fachada,m2,32800,76,3
+SIMULADO,vivienda,2025-01,terminaciones,Revestimiento de fachada,m2,32959.31,79,3
+SIMULADO,vivienda,2025-02,terminaciones,Revestimiento de fachada,m2,32792.19,73,3
+SIMULADO,vivienda,2025-03,terminaciones,Revestimiento de fachada,m2,33035.07,78,3
+SIMULADO,vivienda,2025-04,terminaciones,Revestimiento de fachada,m2,33267.7,83,3
+SIMULADO,vivienda,2025-05,terminaciones,Revestimiento de fachada,m2,33006.29,75,3
+SIMULADO,vivienda,2025-06,terminaciones,Revestimiento de fachada,m2,32910.53,71,3
+SIMULADO,vivienda,2025-07,terminaciones,Revestimiento de fachada,m2,33149.12,76,3
+SIMULADO,vivienda,2025-08,terminaciones,Revestimiento de fachada,m2,33293.41,80,3
+SIMULADO,vivienda,2025-09,terminaciones,Revestimiento de fachada,m2,33113.83,74,3
+SIMULADO,vivienda,2025-10,terminaciones,Revestimiento de fachada,m2,33303.49,78,3
+SIMULADO,vivienda,2025-11,terminaciones,Revestimiento de fachada,m2,33513.66,84,3
+SIMULADO,vivienda,2025-12,terminaciones,Revestimiento de fachada,m2,33392.17,80,3
+SIMULADO,vivienda,2026-01,terminaciones,Revestimiento de fachada,m2,33662.31,86,3
+SIMULADO,vivienda,2026-02,terminaciones,Revestimiento de fachada,m2,33546.89,81,3
+SIMULADO,vivienda,2026-03,terminaciones,Revestimiento de fachada,m2,33846.64,88,3
+SIMULADO,vivienda,2026-04,terminaciones,Revestimiento de fachada,m2,34057.23,93,3
+SIMULADO,vivienda,2026-05,terminaciones,Revestimiento de fachada,m2,33793.53,84,3
+SIMULADO,vivienda,2026-06,terminaciones,Revestimiento de fachada,m2,33993.09,90,3
+SIMULADO,vivienda,2026-07,terminaciones,Revestimiento de fachada,m2,33943.04,87,3
+SIMULADO,vivienda,2026-08,terminaciones,Revestimiento de fachada,m2,34159.78,94,3
+SIMULADO,vivienda,2026-09,terminaciones,Revestimiento de fachada,m2,33914.38,86,3
+SIMULADO,vivienda,2026-10,terminaciones,Revestimiento de fachada,m2,34087.82,91,3
+SIMULADO,vivienda,2026-11,terminaciones,Revestimiento de fachada,m2,34287.79,95.66,3
+SIMULADO,vivienda,2024-12,terminaciones,Señalética,un,18500,76,1
+SIMULADO,vivienda,2025-01,terminaciones,Señalética,un,18552.54,79,1
+SIMULADO,vivienda,2025-02,terminaciones,Señalética,un,18409.73,73,1
+SIMULADO,vivienda,2025-03,terminaciones,Señalética,un,18525.29,78,1
+SIMULADO,vivienda,2025-04,terminaciones,Señalética,un,18637.04,83,1
+SIMULADO,vivienda,2025-05,terminaciones,Señalética,un,18484.3,75,1
+SIMULADO,vivienda,2025-06,terminaciones,Señalética,un,18427.2,71,1
+SIMULADO,vivienda,2025-07,terminaciones,Señalética,un,18562.91,76,1
+SIMULADO,vivienda,2025-08,terminaciones,Señalética,un,18650.28,80,1
+SIMULADO,vivienda,2025-09,terminaciones,Señalética,un,18523.76,74,1
+SIMULADO,vivienda,2025-10,terminaciones,Señalética,un,18641.78,78,1
+SIMULADO,vivienda,2025-11,terminaciones,Señalética,un,18780.82,84,1
+SIMULADO,vivienda,2025-12,terminaciones,Señalética,un,18679.62,80,1
+SIMULADO,vivienda,2026-01,terminaciones,Señalética,un,18839.28,86,1
+SIMULADO,vivienda,2026-02,terminaciones,Señalética,un,18737.34,81,1
+SIMULADO,vivienda,2026-03,terminaciones,Señalética,un,18880.05,88,1
+SIMULADO,vivienda,2026-04,terminaciones,Señalética,un,19003.3,93,1
+SIMULADO,vivienda,2026-05,terminaciones,Señalética,un,18813.59,84,1
+SIMULADO,vivienda,2026-06,terminaciones,Señalética,un,18937.08,90,1
+SIMULADO,vivienda,2026-07,terminaciones,Señalética,un,18912.31,87,1
+SIMULADO,vivienda,2026-08,terminaciones,Señalética,un,19070.58,94,1
+SIMULADO,vivienda,2026-09,terminaciones,Señalética,un,18951.1,86,1
+SIMULADO,vivienda,2026-10,terminaciones,Señalética,un,19044.85,91,1
+SIMULADO,vivienda,2026-11,terminaciones,Señalética,un,19138.27,95.66,1
+SIMULADO,mall,2024-12,hormigon,Emplantillado G10,m3,83000,76,3
+SIMULADO,mall,2025-01,hormigon,Emplantillado G10,m3,83600.49,79,3
+SIMULADO,mall,2025-02,hormigon,Emplantillado G10,m3,82547.7,73,3
+SIMULADO,mall,2025-03,hormigon,Emplantillado G10,m3,83594.48,78,3
+SIMULADO,mall,2025-04,hormigon,Emplantillado G10,m3,84494.76,83,3
+SIMULADO,mall,2025-05,hormigon,Emplantillado G10,m3,83260.0,75,3
+SIMULADO,mall,2025-06,hormigon,Emplantillado G10,m3,82575.38,71,3
+SIMULADO,mall,2025-07,hormigon,Emplantillado G10,m3,83492.93,76,3
+SIMULADO,mall,2025-08,hormigon,Emplantillado G10,m3,84206.88,80,3
+SIMULADO,mall,2025-09,hormigon,Emplantillado G10,m3,83257.29,74,3
+SIMULADO,mall,2025-10,hormigon,Emplantillado G10,m3,83945.68,78,3
+SIMULADO,mall,2025-11,hormigon,Emplantillado G10,m3,84947.22,84,3
+SIMULADO,mall,2025-12,hormigon,Emplantillado G10,m3,84217.05,80,3
+SIMULADO,mall,2026-01,hormigon,Emplantillado G10,m3,85298.3,86,3
+SIMULADO,mall,2026-02,hormigon,Emplantillado G10,m3,84406.29,81,3
+SIMULADO,mall,2026-03,hormigon,Emplantillado G10,m3,85760.74,88,3
+SIMULADO,mall,2026-04,hormigon,Emplantillado G10,m3,86540.72,93,3
+SIMULADO,mall,2026-05,hormigon,Emplantillado G10,m3,85056.6,84,3
+SIMULADO,mall,2026-06,hormigon,Emplantillado G10,m3,86021.63,90,3
+SIMULADO,mall,2026-07,hormigon,Emplantillado G10,m3,85581.67,87,3
+SIMULADO,mall,2026-08,hormigon,Emplantillado G10,m3,86666.56,94,3
+SIMULADO,mall,2026-09,hormigon,Emplantillado G10,m3,85596.14,86,3
+SIMULADO,mall,2026-10,hormigon,Emplantillado G10,m3,86365.74,91,3
+SIMULADO,mall,2026-11,hormigon,Emplantillado G10,m3,87249.9,95.66,3
+SIMULADO,mall,2024-12,hormigon,Fundaciones G25,m3,115000,76,12
+SIMULADO,mall,2025-01,hormigon,Fundaciones G25,m3,115766.46,79,12
+SIMULADO,mall,2025-02,hormigon,Fundaciones G25,m3,114397.78,73,12
+SIMULADO,mall,2025-03,hormigon,Fundaciones G25,m3,115553.33,78,12
+SIMULADO,mall,2025-04,hormigon,Fundaciones G25,m3,116881.89,83,12
+SIMULADO,mall,2025-05,hormigon,Fundaciones G25,m3,115321.4,75,12
+SIMULADO,mall,2025-06,hormigon,Fundaciones G25,m3,114556.16,71,12
+SIMULADO,mall,2025-07,hormigon,Fundaciones G25,m3,115849.5,76,12
+SIMULADO,mall,2025-08,hormigon,Fundaciones G25,m3,116832.95,80,12
+SIMULADO,mall,2025-09,hormigon,Fundaciones G25,m3,115604.23,74,12
+SIMULADO,mall,2025-10,hormigon,Fundaciones G25,m3,116689.92,78,12
+SIMULADO,mall,2025-11,hormigon,Fundaciones G25,m3,118161.76,84,12
+SIMULADO,mall,2025-12,hormigon,Fundaciones G25,m3,117171.17,80,12
+SIMULADO,mall,2026-01,hormigon,Fundaciones G25,m3,118626.92,86,12
+SIMULADO,mall,2026-02,hormigon,Fundaciones G25,m3,117466.65,81,12
+SIMULADO,mall,2026-03,hormigon,Fundaciones G25,m3,119050.51,88,12
+SIMULADO,mall,2026-04,hormigon,Fundaciones G25,m3,120092.2,93,12
+SIMULADO,mall,2026-05,hormigon,Fundaciones G25,m3,118317.62,84,12
+SIMULADO,mall,2026-06,hormigon,Fundaciones G25,m3,119790.01,90,12
+SIMULADO,mall,2026-07,hormigon,Fundaciones G25,m3,119339.26,87,12
+SIMULADO,mall,2026-08,hormigon,Fundaciones G25,m3,120826.88,94,12
+SIMULADO,mall,2026-09,hormigon,Fundaciones G25,m3,119419.96,86,12
+SIMULADO,mall,2026-10,hormigon,Fundaciones G25,m3,120689.66,91,12
+SIMULADO,mall,2026-11,hormigon,Fundaciones G25,m3,121569.94,95.66,12
+SIMULADO,mall,2024-12,hormigon,Muros G30,m3,124000,76,10
+SIMULADO,mall,2025-01,hormigon,Muros G30,m3,124678.35,79,10
+SIMULADO,mall,2025-02,hormigon,Muros G30,m3,123399.76,73,10
+SIMULADO,mall,2025-03,hormigon,Muros G30,m3,124752.67,78,10
+SIMULADO,mall,2025-04,hormigon,Muros G30,m3,125905.43,83,10
+SIMULADO,mall,2025-05,hormigon,Muros G30,m3,124142.05,75,10
+SIMULADO,mall,2025-06,hormigon,Muros G30,m3,123105.86,71,10
+SIMULADO,mall,2025-07,hormigon,Muros G30,m3,124650.0,76,10
+SIMULADO,mall,2025-08,hormigon,Muros G30,m3,125836.65,80,10
+SIMULADO,mall,2025-09,hormigon,Muros G30,m3,124479.18,74,10
+SIMULADO,mall,2025-10,hormigon,Muros G30,m3,125401.27,78,10
+SIMULADO,mall,2025-11,hormigon,Muros G30,m3,126905.46,84,10
+SIMULADO,mall,2025-12,hormigon,Muros G30,m3,126033.07,80,10
+SIMULADO,mall,2026-01,hormigon,Muros G30,m3,127579.53,86,10
+SIMULADO,mall,2026-02,hormigon,Muros G30,m3,126512.81,81,10
+SIMULADO,mall,2026-03,hormigon,Muros G30,m3,128358.34,88,10
+SIMULADO,mall,2026-04,hormigon,Muros G30,m3,129515.25,93,10
+SIMULADO,mall,2026-05,hormigon,Muros G30,m3,127798.61,84,10
+SIMULADO,mall,2026-06,hormigon,Muros G30,m3,129418.58,90,10
+SIMULADO,mall,2026-07,hormigon,Muros G30,m3,128994.2,87,10
+SIMULADO,mall,2026-08,hormigon,Muros G30,m3,130700.44,94,10
+SIMULADO,mall,2026-09,hormigon,Muros G30,m3,129110.41,86,10
+SIMULADO,mall,2026-10,hormigon,Muros G30,m3,130510.48,91,10
+SIMULADO,mall,2026-11,hormigon,Muros G30,m3,131768.05,95.66,10
+SIMULADO,mall,2024-12,hormigon,Losas G30,m3,126000,76,20
+SIMULADO,mall,2025-01,hormigon,Losas G30,m3,127139.68,79,20
+SIMULADO,mall,2025-02,hormigon,Losas G30,m3,124876.6,73,20
+SIMULADO,mall,2025-03,hormigon,Losas G30,m3,127019.4,78,20
+SIMULADO,mall,2025-04,hormigon,Losas G30,m3,129151.79,83,20
+SIMULADO,mall,2025-05,hormigon,Losas G30,m3,126118.4,75,20
+SIMULADO,mall,2025-06,hormigon,Losas G30,m3,124743.33,71,20
+SIMULADO,mall,2025-07,hormigon,Losas G30,m3,127110.2,76,20
+SIMULADO,mall,2025-08,hormigon,Losas G30,m3,128794.15,80,20
+SIMULADO,mall,2025-09,hormigon,Losas G30,m3,126460.55,74,20
+SIMULADO,mall,2025-10,hormigon,Losas G30,m3,128093.42,78,20
+SIMULADO,mall,2025-11,hormigon,Losas G30,m3,130501.22,84,20
+SIMULADO,mall,2025-12,hormigon,Losas G30,m3,128928.29,80,20
+SIMULADO,mall,2026-01,hormigon,Losas G30,m3,131147.5,86,20
+SIMULADO,mall,2026-02,hormigon,Losas G30,m3,129341.39,81,20
+SIMULADO,mall,2026-03,hormigon,Losas G30,m3,132061.88,88,20
+SIMULADO,mall,2026-04,hormigon,Losas G30,m3,133909.68,93,20
+SIMULADO,mall,2026-05,hormigon,Losas G30,m3,130707.2,84,20
+SIMULADO,mall,2026-06,hormigon,Losas G30,m3,132941.82,90,20
+SIMULADO,mall,2026-07,hormigon,Losas G30,m3,132126.2,87,20
+SIMULADO,mall,2026-08,hormigon,Losas G30,m3,134831.25,94,20
+SIMULADO,mall,2026-09,hormigon,Losas G30,m3,131932.72,86,20
+SIMULADO,mall,2026-10,hormigon,Losas G30,m3,133721.54,91,20
+SIMULADO,mall,2026-11,hormigon,Losas G30,m3,135323.8,95.66,20
+SIMULADO,mall,2024-12,hormigon,Pilares G35,m3,135000,76,15
+SIMULADO,mall,2025-01,hormigon,Pilares G35,m3,135951.3,79,15
+SIMULADO,mall,2025-02,hormigon,Pilares G35,m3,133909.95,73,15
+SIMULADO,mall,2025-03,hormigon,Pilares G35,m3,135858.54,78,15
+SIMULADO,mall,2025-04,hormigon,Pilares G35,m3,137479.79,83,15
+SIMULADO,mall,2025-05,hormigon,Pilares G35,m3,134995.3,75,15
+SIMULADO,mall,2025-06,hormigon,Pilares G35,m3,133687.48,71,15
+SIMULADO,mall,2025-07,hormigon,Pilares G35,m3,135496.98,76,15
+SIMULADO,mall,2025-08,hormigon,Pilares G35,m3,136797.4,80,15
+SIMULADO,mall,2025-09,hormigon,Pilares G35,m3,134984.1,74,15
+SIMULADO,mall,2025-10,hormigon,Pilares G35,m3,136338.6,78,15
+SIMULADO,mall,2025-11,hormigon,Pilares G35,m3,138523.27,84,15
+SIMULADO,mall,2025-12,hormigon,Pilares G35,m3,137290.89,80,15
+SIMULADO,mall,2026-01,hormigon,Pilares G35,m3,139518.45,86,15
+SIMULADO,mall,2026-02,hormigon,Pilares G35,m3,137823.47,81,15
+SIMULADO,mall,2026-03,hormigon,Pilares G35,m3,140194.49,88,15
+SIMULADO,mall,2026-04,hormigon,Pilares G35,m3,141884.34,93,15
+SIMULADO,mall,2026-05,hormigon,Pilares G35,m3,139437.65,84,15
+SIMULADO,mall,2026-06,hormigon,Pilares G35,m3,141230.42,90,15
+SIMULADO,mall,2026-07,hormigon,Pilares G35,m3,140483.44,87,15
+SIMULADO,mall,2026-08,hormigon,Pilares G35,m3,142584.46,94,15
+SIMULADO,mall,2026-09,hormigon,Pilares G35,m3,140167.66,86,15
+SIMULADO,mall,2026-10,hormigon,Pilares G35,m3,141990.47,91,15
+SIMULADO,mall,2026-11,hormigon,Pilares G35,m3,143384.63,95.66,15
+SIMULADO,mall,2024-12,hormigon,Radier G20,m3,101000,76,15
+SIMULADO,mall,2025-01,hormigon,Radier G20,m3,101860.83,79,15
+SIMULADO,mall,2025-02,hormigon,Radier G20,m3,100125.31,73,15
+SIMULADO,mall,2025-03,hormigon,Radier G20,m3,101794.76,78,15
+SIMULADO,mall,2025-04,hormigon,Radier G20,m3,103438.07,83,15
+SIMULADO,mall,2025-05,hormigon,Radier G20,m3,101055.51,75,15
+SIMULADO,mall,2025-06,hormigon,Radier G20,m3,99957.59,71,15
+SIMULADO,mall,2025-07,hormigon,Radier G20,m3,101649.96,76,15
+SIMULADO,mall,2025-08,hormigon,Radier G20,m3,103092.21,80,15
+SIMULADO,mall,2025-09,hormigon,Radier G20,m3,101391.35,74,15
+SIMULADO,mall,2025-10,hormigon,Radier G20,m3,102715.77,78,15
+SIMULADO,mall,2025-11,hormigon,Radier G20,m3,104477.68,84,15
+SIMULADO,mall,2025-12,hormigon,Radier G20,m3,103356.98,80,15
+SIMULADO,mall,2026-01,hormigon,Radier G20,m3,105350.91,86,15
+SIMULADO,mall,2026-02,hormigon,Radier G20,m3,104100.96,81,15
+SIMULADO,mall,2026-03,hormigon,Radier G20,m3,106407.63,88,15
+SIMULADO,mall,2026-04,hormigon,Radier G20,m3,107744.68,93,15
+SIMULADO,mall,2026-05,hormigon,Radier G20,m3,105254.34,84,15
+SIMULADO,mall,2026-06,hormigon,Radier G20,m3,106981.85,90,15
+SIMULADO,mall,2026-07,hormigon,Radier G20,m3,106174.76,87,15
+SIMULADO,mall,2026-08,hormigon,Radier G20,m3,108244.99,94,15
+SIMULADO,mall,2026-09,hormigon,Radier G20,m3,106067.08,86,15
+SIMULADO,mall,2026-10,hormigon,Radier G20,m3,107543.33,91,15
+SIMULADO,mall,2026-11,hormigon,Radier G20,m3,108931.96,95.66,15
+SIMULADO,mall,2024-12,hormigon,Vigas G30,m3,126000,76,8
+SIMULADO,mall,2025-01,hormigon,Vigas G30,m3,126920.49,79,8
+SIMULADO,mall,2025-02,hormigon,Vigas G30,m3,125328.82,73,8
+SIMULADO,mall,2025-03,hormigon,Vigas G30,m3,127006.64,78,8
+SIMULADO,mall,2025-04,hormigon,Vigas G30,m3,128729.62,83,8
+SIMULADO,mall,2025-05,hormigon,Vigas G30,m3,126690.55,75,8
+SIMULADO,mall,2025-06,hormigon,Vigas G30,m3,125503.47,71,8
+SIMULADO,mall,2025-07,hormigon,Vigas G30,m3,127037.79,76,8
+SIMULADO,mall,2025-08,hormigon,Vigas G30,m3,128448.54,80,8
+SIMULADO,mall,2025-09,hormigon,Vigas G30,m3,126576.65,74,8
+SIMULADO,mall,2025-10,hormigon,Vigas G30,m3,127929.65,78,8
+SIMULADO,mall,2025-11,hormigon,Vigas G30,m3,129929.41,84,8
+SIMULADO,mall,2025-12,hormigon,Vigas G30,m3,128729.29,80,8
+SIMULADO,mall,2026-01,hormigon,Vigas G30,m3,130643.51,86,8
+SIMULADO,mall,2026-02,hormigon,Vigas G30,m3,129339.61,81,8
+SIMULADO,mall,2026-03,hormigon,Vigas G30,m3,131630.29,88,8
+SIMULADO,mall,2026-04,hormigon,Vigas G30,m3,133121.92,93,8
+SIMULADO,mall,2026-05,hormigon,Vigas G30,m3,130860.58,84,8
+SIMULADO,mall,2026-06,hormigon,Vigas G30,m3,132742.08,90,8
+SIMULADO,mall,2026-07,hormigon,Vigas G30,m3,132084.6,87,8
+SIMULADO,mall,2026-08,hormigon,Vigas G30,m3,134037.98,94,8
+SIMULADO,mall,2026-09,hormigon,Vigas G30,m3,131994.17,86,8
+SIMULADO,mall,2026-10,hormigon,Vigas G30,m3,133434.01,91,8
+SIMULADO,mall,2026-11,hormigon,Vigas G30,m3,134957.99,95.66,8
+SIMULADO,mall,2024-12,hormigon,Escaleras G25,m3,118000,76,2
+SIMULADO,mall,2025-01,hormigon,Escaleras G25,m3,118939.03,79,2
+SIMULADO,mall,2025-02,hormigon,Escaleras G25,m3,117375.18,73,2
+SIMULADO,mall,2025-03,hormigon,Escaleras G25,m3,118833.94,78,2
+SIMULADO,mall,2025-04,hormigon,Escaleras G25,m3,120303.33,83,2
+SIMULADO,mall,2025-05,hormigon,Escaleras G25,m3,118453.43,75,2
+SIMULADO,mall,2025-06,hormigon,Escaleras G25,m3,117252.47,71,2
+SIMULADO,mall,2025-07,hormigon,Escaleras G25,m3,118914.26,76,2
+SIMULADO,mall,2025-08,hormigon,Escaleras G25,m3,120102.75,80,2
+SIMULADO,mall,2025-09,hormigon,Escaleras G25,m3,118621.54,74,2
+SIMULADO,mall,2025-10,hormigon,Escaleras G25,m3,119783.16,78,2
+SIMULADO,mall,2025-11,hormigon,Escaleras G25,m3,121454.59,84,2
+SIMULADO,mall,2025-12,hormigon,Escaleras G25,m3,120650.87,80,2
+SIMULADO,mall,2026-01,hormigon,Escaleras G25,m3,122232.56,86,2
+SIMULADO,mall,2026-02,hormigon,Escaleras G25,m3,121006.92,81,2
+SIMULADO,mall,2026-03,hormigon,Escaleras G25,m3,122998.48,88,2
+SIMULADO,mall,2026-04,hormigon,Escaleras G25,m3,124275.55,93,2
+SIMULADO,mall,2026-05,hormigon,Escaleras G25,m3,122383.32,84,2
+SIMULADO,mall,2026-06,hormigon,Escaleras G25,m3,123968.22,90,2
+SIMULADO,mall,2026-07,hormigon,Escaleras G25,m3,123467.1,87,2
+SIMULADO,mall,2026-08,hormigon,Escaleras G25,m3,125465.87,94,2
+SIMULADO,mall,2026-09,hormigon,Escaleras G25,m3,123691.17,86,2
+SIMULADO,mall,2026-10,hormigon,Escaleras G25,m3,125039.88,91,2
+SIMULADO,mall,2026-11,hormigon,Escaleras G25,m3,126288.48,95.66,2
+SIMULADO,mall,2024-12,hormigon,Pavimento exterior G25,m3,112000,76,10
+SIMULADO,mall,2025-01,hormigon,Pavimento exterior G25,m3,112891.28,79,10
+SIMULADO,mall,2025-02,hormigon,Pavimento exterior G25,m3,111177.23,73,10
+SIMULADO,mall,2025-03,hormigon,Pavimento exterior G25,m3,112817.02,78,10
+SIMULADO,mall,2025-04,hormigon,Pavimento exterior G25,m3,114250.3,83,10
+SIMULADO,mall,2025-05,hormigon,Pavimento exterior G25,m3,112024.29,75,10
+SIMULADO,mall,2025-06,hormigon,Pavimento exterior G25,m3,110918.81,71,10
+SIMULADO,mall,2025-07,hormigon,Pavimento exterior G25,m3,112750.13,76,10
+SIMULADO,mall,2025-08,hormigon,Pavimento exterior G25,m3,114121.94,80,10
+SIMULADO,mall,2025-09,hormigon,Pavimento exterior G25,m3,112562.84,74,10
+SIMULADO,mall,2025-10,hormigon,Pavimento exterior G25,m3,113818.58,78,10
+SIMULADO,mall,2025-11,hormigon,Pavimento exterior G25,m3,115836.1,84,10
+SIMULADO,mall,2025-12,hormigon,Pavimento exterior G25,m3,114856.35,80,10
+SIMULADO,mall,2026-01,hormigon,Pavimento exterior G25,m3,116804.86,86,10
+SIMULADO,mall,2026-02,hormigon,Pavimento exterior G25,m3,115351.68,81,10
+SIMULADO,mall,2026-03,hormigon,Pavimento exterior G25,m3,117389.42,88,10
+SIMULADO,mall,2026-04,hormigon,Pavimento exterior G25,m3,118964.49,93,10
+SIMULADO,mall,2026-05,hormigon,Pavimento exterior G25,m3,116605.83,84,10
+SIMULADO,mall,2026-06,hormigon,Pavimento exterior G25,m3,118352.43,90,10
+SIMULADO,mall,2026-07,hormigon,Pavimento exterior G25,m3,117716.92,87,10
+SIMULADO,mall,2026-08,hormigon,Pavimento exterior G25,m3,119681.18,94,10
+SIMULADO,mall,2026-09,hormigon,Pavimento exterior G25,m3,117717.7,86,10
+SIMULADO,mall,2026-10,hormigon,Pavimento exterior G25,m3,119312.46,91,10
+SIMULADO,mall,2026-11,hormigon,Pavimento exterior G25,m3,120629.79,95.66,10
+SIMULADO,mall,2024-12,hormigon,Bombeo de hormigón,m3,15000,76,5
+SIMULADO,mall,2025-01,hormigon,Bombeo de hormigón,m3,15126.32,79,5
+SIMULADO,mall,2025-02,hormigon,Bombeo de hormigón,m3,14903.4,73,5
+SIMULADO,mall,2025-03,hormigon,Bombeo de hormigón,m3,15089.96,78,5
+SIMULADO,mall,2025-04,hormigon,Bombeo de hormigón,m3,15285.45,83,5
+SIMULADO,mall,2025-05,hormigon,Bombeo de hormigón,m3,14989.51,75,5
+SIMULADO,mall,2025-06,hormigon,Bombeo de hormigón,m3,14861.22,71,5
+SIMULADO,mall,2025-07,hormigon,Bombeo de hormigón,m3,15049.82,76,5
+SIMULADO,mall,2025-08,hormigon,Bombeo de hormigón,m3,15205.32,80,5
+SIMULADO,mall,2025-09,hormigon,Bombeo de hormigón,m3,14998.73,74,5
+SIMULADO,mall,2025-10,hormigon,Bombeo de hormigón,m3,15151.04,78,5
+SIMULADO,mall,2025-11,hormigon,Bombeo de hormigón,m3,15370.1,84,5
+SIMULADO,mall,2025-12,hormigon,Bombeo de hormigón,m3,15233.0,80,5
+SIMULADO,mall,2026-01,hormigon,Bombeo de hormigón,m3,15455.49,86,5
+SIMULADO,mall,2026-02,hormigon,Bombeo de hormigón,m3,15309.98,81,5
+SIMULADO,mall,2026-03,hormigon,Bombeo de hormigón,m3,15592.29,88,5
+SIMULADO,mall,2026-04,hormigon,Bombeo de hormigón,m3,15780.57,93,5
+SIMULADO,mall,2026-05,hormigon,Bombeo de hormigón,m3,15500.08,84,5
+SIMULADO,mall,2026-06,hormigon,Bombeo de hormigón,m3,15738.89,90,5
+SIMULADO,mall,2026-07,hormigon,Bombeo de hormigón,m3,15640.07,87,5
+SIMULADO,mall,2026-08,hormigon,Bombeo de hormigón,m3,15880.78,94,5
+SIMULADO,mall,2026-09,hormigon,Bombeo de hormigón,m3,15624.59,86,5
+SIMULADO,mall,2026-10,hormigon,Bombeo de hormigón,m3,15806.32,91,5
+SIMULADO,mall,2026-11,hormigon,Bombeo de hormigón,m3,15979.36,95.66,5
+SIMULADO,mall,2024-12,acero,Barra A630 de 8 mm,kg,1030,76,6
+SIMULADO,mall,2025-01,acero,Barra A630 de 8 mm,kg,1032.35,79,6
+SIMULADO,mall,2025-02,acero,Barra A630 de 8 mm,kg,1029.42,73,6
+SIMULADO,mall,2025-03,acero,Barra A630 de 8 mm,kg,1033.05,78,6
+SIMULADO,mall,2025-04,acero,Barra A630 de 8 mm,kg,1037.12,83,6
+SIMULADO,mall,2025-05,acero,Barra A630 de 8 mm,kg,1033.66,75,6
+SIMULADO,mall,2025-06,acero,Barra A630 de 8 mm,kg,1031.08,71,6
+SIMULADO,mall,2025-07,acero,Barra A630 de 8 mm,kg,1034.51,76,6
+SIMULADO,mall,2025-08,acero,Barra A630 de 8 mm,kg,1035.85,80,6
+SIMULADO,mall,2025-09,acero,Barra A630 de 8 mm,kg,1033.79,74,6
+SIMULADO,mall,2025-10,acero,Barra A630 de 8 mm,kg,1035.33,78,6
+SIMULADO,mall,2025-11,acero,Barra A630 de 8 mm,kg,1039.36,84,6
+SIMULADO,mall,2025-12,acero,Barra A630 de 8 mm,kg,1038.69,80,6
+SIMULADO,mall,2026-01,acero,Barra A630 de 8 mm,kg,1041.23,86,6
+SIMULADO,mall,2026-02,acero,Barra A630 de 8 mm,kg,1039.58,81,6
+SIMULADO,mall,2026-03,acero,Barra A630 de 8 mm,kg,1043.59,88,6
+SIMULADO,mall,2026-04,acero,Barra A630 de 8 mm,kg,1048.13,93,6
+SIMULADO,mall,2026-05,acero,Barra A630 de 8 mm,kg,1045.4,84,6
+SIMULADO,mall,2026-06,acero,Barra A630 de 8 mm,kg,1048.82,90,6
+SIMULADO,mall,2026-07,acero,Barra A630 de 8 mm,kg,1046.63,87,6
+SIMULADO,mall,2026-08,acero,Barra A630 de 8 mm,kg,1049.8,94,6
+SIMULADO,mall,2026-09,acero,Barra A630 de 8 mm,kg,1046.16,86,6
+SIMULADO,mall,2026-10,acero,Barra A630 de 8 mm,kg,1049.52,91,6
+SIMULADO,mall,2026-11,acero,Barra A630 de 8 mm,kg,1051.8,95.66,6
+SIMULADO,mall,2024-12,acero,Barra A630 de 10 mm,kg,990,76,8
+SIMULADO,mall,2025-01,acero,Barra A630 de 10 mm,kg,992.9,79,8
+SIMULADO,mall,2025-02,acero,Barra A630 de 10 mm,kg,992.12,73,8
+SIMULADO,mall,2025-03,acero,Barra A630 de 10 mm,kg,993.84,78,8
+SIMULADO,mall,2025-04,acero,Barra A630 de 10 mm,kg,995.39,83,8
+SIMULADO,mall,2025-05,acero,Barra A630 de 10 mm,kg,993.56,75,8
+SIMULADO,mall,2025-06,acero,Barra A630 de 10 mm,kg,991.01,71,8
+SIMULADO,mall,2025-07,acero,Barra A630 de 10 mm,kg,992.55,76,8
+SIMULADO,mall,2025-08,acero,Barra A630 de 10 mm,kg,995.96,80,8
+SIMULADO,mall,2025-09,acero,Barra A630 de 10 mm,kg,995.34,74,8
+SIMULADO,mall,2025-10,acero,Barra A630 de 10 mm,kg,999.06,78,8
+SIMULADO,mall,2025-11,acero,Barra A630 de 10 mm,kg,1001.27,84,8
+SIMULADO,mall,2025-12,acero,Barra A630 de 10 mm,kg,1000.02,80,8
+SIMULADO,mall,2026-01,acero,Barra A630 de 10 mm,kg,1004.45,86,8
+SIMULADO,mall,2026-02,acero,Barra A630 de 10 mm,kg,1003.7,81,8
+SIMULADO,mall,2026-03,acero,Barra A630 de 10 mm,kg,1007.99,88,8
+SIMULADO,mall,2026-04,acero,Barra A630 de 10 mm,kg,1009.52,93,8
+SIMULADO,mall,2026-05,acero,Barra A630 de 10 mm,kg,1008.27,84,8
+SIMULADO,mall,2026-06,acero,Barra A630 de 10 mm,kg,1009.94,90,8
+SIMULADO,mall,2026-07,acero,Barra A630 de 10 mm,kg,1008.57,87,8
+SIMULADO,mall,2026-08,acero,Barra A630 de 10 mm,kg,1012.6,94,8
+SIMULADO,mall,2026-09,acero,Barra A630 de 10 mm,kg,1009.26,86,8
+SIMULADO,mall,2026-10,acero,Barra A630 de 10 mm,kg,1012.49,91,8
+SIMULADO,mall,2026-11,acero,Barra A630 de 10 mm,kg,1014.86,95.66,8
+SIMULADO,mall,2024-12,acero,Barra A630 de 12 mm,kg,960,76,12
+SIMULADO,mall,2025-01,acero,Barra A630 de 12 mm,kg,961.18,79,12
+SIMULADO,mall,2025-02,acero,Barra A630 de 12 mm,kg,958.89,73,12
+SIMULADO,mall,2025-03,acero,Barra A630 de 12 mm,kg,963.57,78,12
+SIMULADO,mall,2025-04,acero,Barra A630 de 12 mm,kg,965.56,83,12
+SIMULADO,mall,2025-05,acero,Barra A630 de 12 mm,kg,962.91,75,12
+SIMULADO,mall,2025-06,acero,Barra A630 de 12 mm,kg,960.95,71,12
+SIMULADO,mall,2025-07,acero,Barra A630 de 12 mm,kg,965.09,76,12
+SIMULADO,mall,2025-08,acero,Barra A630 de 12 mm,kg,967.89,80,12
+SIMULADO,mall,2025-09,acero,Barra A630 de 12 mm,kg,964.67,74,12
+SIMULADO,mall,2025-10,acero,Barra A630 de 12 mm,kg,966.06,78,12
+SIMULADO,mall,2025-11,acero,Barra A630 de 12 mm,kg,970.42,84,12
+SIMULADO,mall,2025-12,acero,Barra A630 de 12 mm,kg,968.69,80,12
+SIMULADO,mall,2026-01,acero,Barra A630 de 12 mm,kg,973.1,86,12
+SIMULADO,mall,2026-02,acero,Barra A630 de 12 mm,kg,971.16,81,12
+SIMULADO,mall,2026-03,acero,Barra A630 de 12 mm,kg,973.84,88,12
+SIMULADO,mall,2026-04,acero,Barra A630 de 12 mm,kg,976.52,93,12
+SIMULADO,mall,2026-05,acero,Barra A630 de 12 mm,kg,972.06,84,12
+SIMULADO,mall,2026-06,acero,Barra A630 de 12 mm,kg,975.52,90,12
+SIMULADO,mall,2026-07,acero,Barra A630 de 12 mm,kg,975.48,87,12
+SIMULADO,mall,2026-08,acero,Barra A630 de 12 mm,kg,980.66,94,12
+SIMULADO,mall,2026-09,acero,Barra A630 de 12 mm,kg,976.27,86,12
+SIMULADO,mall,2026-10,acero,Barra A630 de 12 mm,kg,980.03,91,12
+SIMULADO,mall,2026-11,acero,Barra A630 de 12 mm,kg,981.77,95.66,12
+SIMULADO,mall,2024-12,acero,Barra A630 de 16 mm,kg,940,76,13
+SIMULADO,mall,2025-01,acero,Barra A630 de 16 mm,kg,942.21,79,13
+SIMULADO,mall,2025-02,acero,Barra A630 de 16 mm,kg,940.66,73,13
+SIMULADO,mall,2025-03,acero,Barra A630 de 16 mm,kg,942.47,78,13
+SIMULADO,mall,2025-04,acero,Barra A630 de 16 mm,kg,945.79,83,13
+SIMULADO,mall,2025-05,acero,Barra A630 de 16 mm,kg,942.6,75,13
+SIMULADO,mall,2025-06,acero,Barra A630 de 16 mm,kg,942.65,71,13
+SIMULADO,mall,2025-07,acero,Barra A630 de 16 mm,kg,944.92,76,13
+SIMULADO,mall,2025-08,acero,Barra A630 de 16 mm,kg,947.6,80,13
+SIMULADO,mall,2025-09,acero,Barra A630 de 16 mm,kg,945.4,74,13
+SIMULADO,mall,2025-10,acero,Barra A630 de 16 mm,kg,948.26,78,13
+SIMULADO,mall,2025-11,acero,Barra A630 de 16 mm,kg,951.93,84,13
+SIMULADO,mall,2025-12,acero,Barra A630 de 16 mm,kg,949.63,80,13
+SIMULADO,mall,2026-01,acero,Barra A630 de 16 mm,kg,951.76,86,13
+SIMULADO,mall,2026-02,acero,Barra A630 de 16 mm,kg,951.33,81,13
+SIMULADO,mall,2026-03,acero,Barra A630 de 16 mm,kg,955.57,88,13
+SIMULADO,mall,2026-04,acero,Barra A630 de 16 mm,kg,959.19,93,13
+SIMULADO,mall,2026-05,acero,Barra A630 de 16 mm,kg,955.89,84,13
+SIMULADO,mall,2026-06,acero,Barra A630 de 16 mm,kg,958.87,90,13
+SIMULADO,mall,2026-07,acero,Barra A630 de 16 mm,kg,959.57,87,13
+SIMULADO,mall,2026-08,acero,Barra A630 de 16 mm,kg,962.61,94,13
+SIMULADO,mall,2026-09,acero,Barra A630 de 16 mm,kg,959.5,86,13
+SIMULADO,mall,2026-10,acero,Barra A630 de 16 mm,kg,961.13,91,13
+SIMULADO,mall,2026-11,acero,Barra A630 de 16 mm,kg,962.52,95.66,13
+SIMULADO,mall,2024-12,acero,Barra A630 de 20 mm,kg,940,76,11
+SIMULADO,mall,2025-01,acero,Barra A630 de 20 mm,kg,940.36,79,11
+SIMULADO,mall,2025-02,acero,Barra A630 de 20 mm,kg,937.8,73,11
+SIMULADO,mall,2025-03,acero,Barra A630 de 20 mm,kg,938.72,78,11
+SIMULADO,mall,2025-04,acero,Barra A630 de 20 mm,kg,940.77,83,11
+SIMULADO,mall,2025-05,acero,Barra A630 de 20 mm,kg,938.17,75,11
+SIMULADO,mall,2025-06,acero,Barra A630 de 20 mm,kg,938.6,71,11
+SIMULADO,mall,2025-07,acero,Barra A630 de 20 mm,kg,939.95,76,11
+SIMULADO,mall,2025-08,acero,Barra A630 de 20 mm,kg,940.4,80,11
+SIMULADO,mall,2025-09,acero,Barra A630 de 20 mm,kg,938.81,74,11
+SIMULADO,mall,2025-10,acero,Barra A630 de 20 mm,kg,939.48,78,11
+SIMULADO,mall,2025-11,acero,Barra A630 de 20 mm,kg,941.43,84,11
+SIMULADO,mall,2025-12,acero,Barra A630 de 20 mm,kg,940.05,80,11
+SIMULADO,mall,2026-01,acero,Barra A630 de 20 mm,kg,941.82,86,11
+SIMULADO,mall,2026-02,acero,Barra A630 de 20 mm,kg,941.88,81,11
+SIMULADO,mall,2026-03,acero,Barra A630 de 20 mm,kg,945.58,88,11
+SIMULADO,mall,2026-04,acero,Barra A630 de 20 mm,kg,947.29,93,11
+SIMULADO,mall,2026-05,acero,Barra A630 de 20 mm,kg,945.07,84,11
+SIMULADO,mall,2026-06,acero,Barra A630 de 20 mm,kg,948.09,90,11
+SIMULADO,mall,2026-07,acero,Barra A630 de 20 mm,kg,948.39,87,11
+SIMULADO,mall,2026-08,acero,Barra A630 de 20 mm,kg,952.22,94,11
+SIMULADO,mall,2026-09,acero,Barra A630 de 20 mm,kg,949.33,86,11
+SIMULADO,mall,2026-10,acero,Barra A630 de 20 mm,kg,950.77,91,11
+SIMULADO,mall,2026-11,acero,Barra A630 de 20 mm,kg,952.25,95.66,11
+SIMULADO,mall,2024-12,acero,Malla electrosoldada,m2,4800,76,15
+SIMULADO,mall,2025-01,acero,Malla electrosoldada,m2,4812.38,79,15
+SIMULADO,mall,2025-02,acero,Malla electrosoldada,m2,4807.15,73,15
+SIMULADO,mall,2025-03,acero,Malla electrosoldada,m2,4823.08,78,15
+SIMULADO,mall,2025-04,acero,Malla electrosoldada,m2,4837.42,83,15
+SIMULADO,mall,2025-05,acero,Malla electrosoldada,m2,4819.19,75,15
+SIMULADO,mall,2025-06,acero,Malla electrosoldada,m2,4814.6,71,15
+SIMULADO,mall,2025-07,acero,Malla electrosoldada,m2,4831.66,76,15
+SIMULADO,mall,2025-08,acero,Malla electrosoldada,m2,4843.32,80,15
+SIMULADO,mall,2025-09,acero,Malla electrosoldada,m2,4829.79,74,15
+SIMULADO,mall,2025-10,acero,Malla electrosoldada,m2,4840.16,78,15
+SIMULADO,mall,2025-11,acero,Malla electrosoldada,m2,4855.22,84,15
+SIMULADO,mall,2025-12,acero,Malla electrosoldada,m2,4847.48,80,15
+SIMULADO,mall,2026-01,acero,Malla electrosoldada,m2,4856.44,86,15
+SIMULADO,mall,2026-02,acero,Malla electrosoldada,m2,4852.12,81,15
+SIMULADO,mall,2026-03,acero,Malla electrosoldada,m2,4862.29,88,15
+SIMULADO,mall,2026-04,acero,Malla electrosoldada,m2,4874.51,93,15
+SIMULADO,mall,2026-05,acero,Malla electrosoldada,m2,4858.5,84,15
+SIMULADO,mall,2026-06,acero,Malla electrosoldada,m2,4870.78,90,15
+SIMULADO,mall,2026-07,acero,Malla electrosoldada,m2,4875.36,87,15
+SIMULADO,mall,2026-08,acero,Malla electrosoldada,m2,4883.63,94,15
+SIMULADO,mall,2026-09,acero,Malla electrosoldada,m2,4871.49,86,15
+SIMULADO,mall,2026-10,acero,Malla electrosoldada,m2,4882.59,91,15
+SIMULADO,mall,2026-11,acero,Malla electrosoldada,m2,4889.91,95.66,15
+SIMULADO,mall,2024-12,acero,Perfiles estructurales,kg,1480,76,30
+SIMULADO,mall,2025-01,acero,Perfiles estructurales,kg,1481.45,79,30
+SIMULADO,mall,2025-02,acero,Perfiles estructurales,kg,1478.97,73,30
+SIMULADO,mall,2025-03,acero,Perfiles estructurales,kg,1484.13,78,30
+SIMULADO,mall,2025-04,acero,Perfiles estructurales,kg,1490.88,83,30
+SIMULADO,mall,2025-05,acero,Perfiles estructurales,kg,1484.29,75,30
+SIMULADO,mall,2025-06,acero,Perfiles estructurales,kg,1480.96,71,30
+SIMULADO,mall,2025-07,acero,Perfiles estructurales,kg,1486.24,76,30
+SIMULADO,mall,2025-08,acero,Perfiles estructurales,kg,1489.0,80,30
+SIMULADO,mall,2025-09,acero,Perfiles estructurales,kg,1485.04,74,30
+SIMULADO,mall,2025-10,acero,Perfiles estructurales,kg,1490.48,78,30
+SIMULADO,mall,2025-11,acero,Perfiles estructurales,kg,1497.25,84,30
+SIMULADO,mall,2025-12,acero,Perfiles estructurales,kg,1494.87,80,30
+SIMULADO,mall,2026-01,acero,Perfiles estructurales,kg,1498.71,86,30
+SIMULADO,mall,2026-02,acero,Perfiles estructurales,kg,1495.47,81,30
+SIMULADO,mall,2026-03,acero,Perfiles estructurales,kg,1500.47,88,30
+SIMULADO,mall,2026-04,acero,Perfiles estructurales,kg,1503.0,93,30
+SIMULADO,mall,2026-05,acero,Perfiles estructurales,kg,1496.09,84,30
+SIMULADO,mall,2026-06,acero,Perfiles estructurales,kg,1500.91,90,30
+SIMULADO,mall,2026-07,acero,Perfiles estructurales,kg,1498.36,87,30
+SIMULADO,mall,2026-08,acero,Perfiles estructurales,kg,1503.15,94,30
+SIMULADO,mall,2026-09,acero,Perfiles estructurales,kg,1498.97,86,30
+SIMULADO,mall,2026-10,acero,Perfiles estructurales,kg,1504.57,91,30
+SIMULADO,mall,2026-11,acero,Perfiles estructurales,kg,1508.97,95.66,30
+SIMULADO,mall,2024-12,acero,Placas de anclaje,kg,1700,76,5
+SIMULADO,mall,2025-01,acero,Placas de anclaje,kg,1706.1,79,5
+SIMULADO,mall,2025-02,acero,Placas de anclaje,kg,1699.8,73,5
+SIMULADO,mall,2025-03,acero,Placas de anclaje,kg,1703.89,78,5
+SIMULADO,mall,2025-04,acero,Placas de anclaje,kg,1710.7,83,5
+SIMULADO,mall,2025-05,acero,Placas de anclaje,kg,1706.45,75,5
+SIMULADO,mall,2025-06,acero,Placas de anclaje,kg,1701.06,71,5
+SIMULADO,mall,2025-07,acero,Placas de anclaje,kg,1706.36,76,5
+SIMULADO,mall,2025-08,acero,Placas de anclaje,kg,1713.39,80,5
+SIMULADO,mall,2025-09,acero,Placas de anclaje,kg,1709.93,74,5
+SIMULADO,mall,2025-10,acero,Placas de anclaje,kg,1713.67,78,5
+SIMULADO,mall,2025-11,acero,Placas de anclaje,kg,1721.58,84,5
+SIMULADO,mall,2025-12,acero,Placas de anclaje,kg,1716.97,80,5
+SIMULADO,mall,2026-01,acero,Placas de anclaje,kg,1723.08,86,5
+SIMULADO,mall,2026-02,acero,Placas de anclaje,kg,1719.81,81,5
+SIMULADO,mall,2026-03,acero,Placas de anclaje,kg,1727.23,88,5
+SIMULADO,mall,2026-04,acero,Placas de anclaje,kg,1731.79,93,5
+SIMULADO,mall,2026-05,acero,Placas de anclaje,kg,1727.61,84,5
+SIMULADO,mall,2026-06,acero,Placas de anclaje,kg,1735.16,90,5
+SIMULADO,mall,2026-07,acero,Placas de anclaje,kg,1733.81,87,5
+SIMULADO,mall,2026-08,acero,Placas de anclaje,kg,1741.18,94,5
+SIMULADO,mall,2026-09,acero,Placas de anclaje,kg,1738.06,86,5
+SIMULADO,mall,2026-10,acero,Placas de anclaje,kg,1743.06,91,5
+SIMULADO,mall,2026-11,acero,Placas de anclaje,kg,1745.21,95.66,5
+SIMULADO,mall,2024-12,terminaciones,Cerámica de piso,m2,9800,76,2
+SIMULADO,mall,2025-01,terminaciones,Cerámica de piso,m2,9853.98,79,2
+SIMULADO,mall,2025-02,terminaciones,Cerámica de piso,m2,9784.03,73,2
+SIMULADO,mall,2025-03,terminaciones,Cerámica de piso,m2,9857.18,78,2
+SIMULADO,mall,2025-04,terminaciones,Cerámica de piso,m2,9935.77,83,2
+SIMULADO,mall,2025-05,terminaciones,Cerámica de piso,m2,9820.63,75,2
+SIMULADO,mall,2025-06,terminaciones,Cerámica de piso,m2,9763.81,71,2
+SIMULADO,mall,2025-07,terminaciones,Cerámica de piso,m2,9855.26,76,2
+SIMULADO,mall,2025-08,terminaciones,Cerámica de piso,m2,9924.72,80,2
+SIMULADO,mall,2025-09,terminaciones,Cerámica de piso,m2,9856.79,74,2
+SIMULADO,mall,2025-10,terminaciones,Cerámica de piso,m2,9925.99,78,2
+SIMULADO,mall,2025-11,terminaciones,Cerámica de piso,m2,10029.31,84,2
+SIMULADO,mall,2025-12,terminaciones,Cerámica de piso,m2,9984.19,80,2
+SIMULADO,mall,2026-01,terminaciones,Cerámica de piso,m2,10073.42,86,2
+SIMULADO,mall,2026-02,terminaciones,Cerámica de piso,m2,9998.1,81,2
+SIMULADO,mall,2026-03,terminaciones,Cerámica de piso,m2,10091.46,88,2
+SIMULADO,mall,2026-04,terminaciones,Cerámica de piso,m2,10164.21,93,2
+SIMULADO,mall,2026-05,terminaciones,Cerámica de piso,m2,10048.75,84,2
+SIMULADO,mall,2026-06,terminaciones,Cerámica de piso,m2,10137.24,90,2
+SIMULADO,mall,2026-07,terminaciones,Cerámica de piso,m2,10116.99,87,2
+SIMULADO,mall,2026-08,terminaciones,Cerámica de piso,m2,10217.95,94,2
+SIMULADO,mall,2026-09,terminaciones,Cerámica de piso,m2,10110.54,86,2
+SIMULADO,mall,2026-10,terminaciones,Cerámica de piso,m2,10169.54,91,2
+SIMULADO,mall,2026-11,terminaciones,Cerámica de piso,m2,10239.95,95.66,2
+SIMULADO,mall,2024-12,terminaciones,Porcelanato,m2,18200,76,12
+SIMULADO,mall,2025-01,terminaciones,Porcelanato,m2,18282.41,79,12
+SIMULADO,mall,2025-02,terminaciones,Porcelanato,m2,18122.95,73,12
+SIMULADO,mall,2025-03,terminaciones,Porcelanato,m2,18263.1,78,12
+SIMULADO,mall,2025-04,terminaciones,Porcelanato,m2,18404.91,83,12
+SIMULADO,mall,2025-05,terminaciones,Porcelanato,m2,18199.79,75,12
+SIMULADO,mall,2025-06,terminaciones,Porcelanato,m2,18116.69,71,12
+SIMULADO,mall,2025-07,terminaciones,Porcelanato,m2,18263.23,76,12
+SIMULADO,mall,2025-08,terminaciones,Porcelanato,m2,18391.86,80,12
+SIMULADO,mall,2025-09,terminaciones,Porcelanato,m2,18214.88,74,12
+SIMULADO,mall,2025-10,terminaciones,Porcelanato,m2,18344.12,78,12
+SIMULADO,mall,2025-11,terminaciones,Porcelanato,m2,18495.78,84,12
+SIMULADO,mall,2025-12,terminaciones,Porcelanato,m2,18397.36,80,12
+SIMULADO,mall,2026-01,terminaciones,Porcelanato,m2,18592.25,86,12
+SIMULADO,mall,2026-02,terminaciones,Porcelanato,m2,18484.8,81,12
+SIMULADO,mall,2026-03,terminaciones,Porcelanato,m2,18692.59,88,12
+SIMULADO,mall,2026-04,terminaciones,Porcelanato,m2,18803.97,93,12
+SIMULADO,mall,2026-05,terminaciones,Porcelanato,m2,18623.41,84,12
+SIMULADO,mall,2026-06,terminaciones,Porcelanato,m2,18815.55,90,12
+SIMULADO,mall,2026-07,terminaciones,Porcelanato,m2,18770.03,87,12
+SIMULADO,mall,2026-08,terminaciones,Porcelanato,m2,18983.45,94,12
+SIMULADO,mall,2026-09,terminaciones,Porcelanato,m2,18807.86,86,12
+SIMULADO,mall,2026-10,terminaciones,Porcelanato,m2,18952.77,91,12
+SIMULADO,mall,2026-11,terminaciones,Porcelanato,m2,19066.74,95.66,12
+SIMULADO,mall,2024-12,terminaciones,Piso vinílico,m2,13900,76,2
+SIMULADO,mall,2025-01,terminaciones,Piso vinílico,m2,13981.54,79,2
+SIMULADO,mall,2025-02,terminaciones,Piso vinílico,m2,13870.3,73,2
+SIMULADO,mall,2025-03,terminaciones,Piso vinílico,m2,13990.27,78,2
+SIMULADO,mall,2025-04,terminaciones,Piso vinílico,m2,14103.01,83,2
+SIMULADO,mall,2025-05,terminaciones,Piso vinílico,m2,13962.66,75,2
+SIMULADO,mall,2025-06,terminaciones,Piso vinílico,m2,13893.78,71,2
+SIMULADO,mall,2025-07,terminaciones,Piso vinílico,m2,13996.88,76,2
+SIMULADO,mall,2025-08,terminaciones,Piso vinílico,m2,14105.33,80,2
+SIMULADO,mall,2025-09,terminaciones,Piso vinílico,m2,14002.23,74,2
+SIMULADO,mall,2025-10,terminaciones,Piso vinílico,m2,14093.12,78,2
+SIMULADO,mall,2025-11,terminaciones,Piso vinílico,m2,14220.74,84,2
+SIMULADO,mall,2025-12,terminaciones,Piso vinílico,m2,14158.06,80,2
+SIMULADO,mall,2026-01,terminaciones,Piso vinílico,m2,14268.59,86,2
+SIMULADO,mall,2026-02,terminaciones,Piso vinílico,m2,14182.39,81,2
+SIMULADO,mall,2026-03,terminaciones,Piso vinílico,m2,14321.27,88,2
+SIMULADO,mall,2026-04,terminaciones,Piso vinílico,m2,14426.7,93,2
+SIMULADO,mall,2026-05,terminaciones,Piso vinílico,m2,14279.03,84,2
+SIMULADO,mall,2026-06,terminaciones,Piso vinílico,m2,14410.13,90,2
+SIMULADO,mall,2026-07,terminaciones,Piso vinílico,m2,14346.62,87,2
+SIMULADO,mall,2026-08,terminaciones,Piso vinílico,m2,14496.09,94,2
+SIMULADO,mall,2026-09,terminaciones,Piso vinílico,m2,14346.38,86,2
+SIMULADO,mall,2026-10,terminaciones,Piso vinílico,m2,14436.09,91,2
+SIMULADO,mall,2026-11,terminaciones,Piso vinílico,m2,14532.57,95.66,2
+SIMULADO,mall,2024-12,terminaciones,Pavimento de caucho,m2,23000,76,4
+SIMULADO,mall,2025-01,terminaciones,Pavimento de caucho,m2,23084.8,79,4
+SIMULADO,mall,2025-02,terminaciones,Pavimento de caucho,m2,22926.54,73,4
+SIMULADO,mall,2025-03,terminaciones,Pavimento de caucho,m2,23113.12,78,4
+SIMULADO,mall,2025-04,terminaciones,Pavimento de caucho,m2,23264.13,83,4
+SIMULADO,mall,2025-05,terminaciones,Pavimento de caucho,m2,23055.93,75,4
+SIMULADO,mall,2025-06,terminaciones,Pavimento de caucho,m2,22963.62,71,4
+SIMULADO,mall,2025-07,terminaciones,Pavimento de caucho,m2,23149.35,76,4
+SIMULADO,mall,2025-08,terminaciones,Pavimento de caucho,m2,23310.39,80,4
+SIMULADO,mall,2025-09,terminaciones,Pavimento de caucho,m2,23170.42,74,4
+SIMULADO,mall,2025-10,terminaciones,Pavimento de caucho,m2,23312.59,78,4
+SIMULADO,mall,2025-11,terminaciones,Pavimento de caucho,m2,23478.52,84,4
+SIMULADO,mall,2025-12,terminaciones,Pavimento de caucho,m2,23357.34,80,4
+SIMULADO,mall,2026-01,terminaciones,Pavimento de caucho,m2,23538.01,86,4
+SIMULADO,mall,2026-02,terminaciones,Pavimento de caucho,m2,23439.07,81,4
+SIMULADO,mall,2026-03,terminaciones,Pavimento de caucho,m2,23667.14,88,4
+SIMULADO,mall,2026-04,terminaciones,Pavimento de caucho,m2,23800.93,93,4
+SIMULADO,mall,2026-05,terminaciones,Pavimento de caucho,m2,23568.57,84,4
+SIMULADO,mall,2026-06,terminaciones,Pavimento de caucho,m2,23720.52,90,4
+SIMULADO,mall,2026-07,terminaciones,Pavimento de caucho,m2,23687.2,87,4
+SIMULADO,mall,2026-08,terminaciones,Pavimento de caucho,m2,23865.68,94,4
+SIMULADO,mall,2026-09,terminaciones,Pavimento de caucho,m2,23701.93,86,4
+SIMULADO,mall,2026-10,terminaciones,Pavimento de caucho,m2,23877.25,91,4
+SIMULADO,mall,2026-11,terminaciones,Pavimento de caucho,m2,23998.64,95.66,4
+SIMULADO,mall,2024-12,terminaciones,Guardapolvo MDF,m,2300,76,1
+SIMULADO,mall,2025-01,terminaciones,Guardapolvo MDF,m,2308.95,79,1
+SIMULADO,mall,2025-02,terminaciones,Guardapolvo MDF,m,2291.14,73,1
+SIMULADO,mall,2025-03,terminaciones,Guardapolvo MDF,m,2308.42,78,1
+SIMULADO,mall,2025-04,terminaciones,Guardapolvo MDF,m,2327.69,83,1
+SIMULADO,mall,2025-05,terminaciones,Guardapolvo MDF,m,2304.92,75,1
+SIMULADO,mall,2025-06,terminaciones,Guardapolvo MDF,m,2292.71,71,1
+SIMULADO,mall,2025-07,terminaciones,Guardapolvo MDF,m,2312.98,76,1
+SIMULADO,mall,2025-08,terminaciones,Guardapolvo MDF,m,2328.63,80,1
+SIMULADO,mall,2025-09,terminaciones,Guardapolvo MDF,m,2310.81,74,1
+SIMULADO,mall,2025-10,terminaciones,Guardapolvo MDF,m,2326.31,78,1
+SIMULADO,mall,2025-11,terminaciones,Guardapolvo MDF,m,2349.35,84,1
+SIMULADO,mall,2025-12,terminaciones,Guardapolvo MDF,m,2342.36,80,1
+SIMULADO,mall,2026-01,terminaciones,Guardapolvo MDF,m,2359.0,86,1
+SIMULADO,mall,2026-02,terminaciones,Guardapolvo MDF,m,2347.83,81,1
+SIMULADO,mall,2026-03,terminaciones,Guardapolvo MDF,m,2372.08,88,1
+SIMULADO,mall,2026-04,terminaciones,Guardapolvo MDF,m,2385.71,93,1
+SIMULADO,mall,2026-05,terminaciones,Guardapolvo MDF,m,2365.77,84,1
+SIMULADO,mall,2026-06,terminaciones,Guardapolvo MDF,m,2384.26,90,1
+SIMULADO,mall,2026-07,terminaciones,Guardapolvo MDF,m,2376.44,87,1
+SIMULADO,mall,2026-08,terminaciones,Guardapolvo MDF,m,2400.97,94,1
+SIMULADO,mall,2026-09,terminaciones,Guardapolvo MDF,m,2382.57,86,1
+SIMULADO,mall,2026-10,terminaciones,Guardapolvo MDF,m,2396.41,91,1
+SIMULADO,mall,2026-11,terminaciones,Guardapolvo MDF,m,2407.51,95.66,1
+SIMULADO,mall,2024-12,terminaciones,Adhesivo cerámico,kg,410,76,2
+SIMULADO,mall,2025-01,terminaciones,Adhesivo cerámico,kg,411.84,79,2
+SIMULADO,mall,2025-02,terminaciones,Adhesivo cerámico,kg,409.79,73,2
+SIMULADO,mall,2025-03,terminaciones,Adhesivo cerámico,kg,412.46,78,2
+SIMULADO,mall,2025-04,terminaciones,Adhesivo cerámico,kg,415.05,83,2
+SIMULADO,mall,2025-05,terminaciones,Adhesivo cerámico,kg,411.95,75,2
+SIMULADO,mall,2025-06,terminaciones,Adhesivo cerámico,kg,409.81,71,2
+SIMULADO,mall,2025-07,terminaciones,Adhesivo cerámico,kg,412.33,76,2
+SIMULADO,mall,2025-08,terminaciones,Adhesivo cerámico,kg,413.83,80,2
+SIMULADO,mall,2025-09,terminaciones,Adhesivo cerámico,kg,411.3,74,2
+SIMULADO,mall,2025-10,terminaciones,Adhesivo cerámico,kg,413.78,78,2
+SIMULADO,mall,2025-11,terminaciones,Adhesivo cerámico,kg,416.39,84,2
+SIMULADO,mall,2025-12,terminaciones,Adhesivo cerámico,kg,415.27,80,2
+SIMULADO,mall,2026-01,terminaciones,Adhesivo cerámico,kg,418.62,86,2
+SIMULADO,mall,2026-02,terminaciones,Adhesivo cerámico,kg,417.02,81,2
+SIMULADO,mall,2026-03,terminaciones,Adhesivo cerámico,kg,419.83,88,2
+SIMULADO,mall,2026-04,terminaciones,Adhesivo cerámico,kg,421.85,93,2
+SIMULADO,mall,2026-05,terminaciones,Adhesivo cerámico,kg,419.12,84,2
+SIMULADO,mall,2026-06,terminaciones,Adhesivo cerámico,kg,421.82,90,2
+SIMULADO,mall,2026-07,terminaciones,Adhesivo cerámico,kg,420.56,87,2
+SIMULADO,mall,2026-08,terminaciones,Adhesivo cerámico,kg,423.11,94,2
+SIMULADO,mall,2026-09,terminaciones,Adhesivo cerámico,kg,419.83,86,2
+SIMULADO,mall,2026-10,terminaciones,Adhesivo cerámico,kg,422.61,91,2
+SIMULADO,mall,2026-11,terminaciones,Adhesivo cerámico,kg,424.54,95.66,2
+SIMULADO,mall,2024-12,terminaciones,Fragüe,kg,1800,76,1
+SIMULADO,mall,2025-01,terminaciones,Fragüe,kg,1811.67,79,1
+SIMULADO,mall,2025-02,terminaciones,Fragüe,kg,1794.26,73,1
+SIMULADO,mall,2025-03,terminaciones,Fragüe,kg,1808.08,78,1
+SIMULADO,mall,2025-04,terminaciones,Fragüe,kg,1820.4,83,1
+SIMULADO,mall,2025-05,terminaciones,Fragüe,kg,1800.66,75,1
+SIMULADO,mall,2025-06,terminaciones,Fragüe,kg,1787.72,71,1
+SIMULADO,mall,2025-07,terminaciones,Fragüe,kg,1802.51,76,1
+SIMULADO,mall,2025-08,terminaciones,Fragüe,kg,1815.21,80,1
+SIMULADO,mall,2025-09,terminaciones,Fragüe,kg,1800.91,74,1
+SIMULADO,mall,2025-10,terminaciones,Fragüe,kg,1812.98,78,1
+SIMULADO,mall,2025-11,terminaciones,Fragüe,kg,1828.75,84,1
+SIMULADO,mall,2025-12,terminaciones,Fragüe,kg,1816.52,80,1
+SIMULADO,mall,2026-01,terminaciones,Fragüe,kg,1832.99,86,1
+SIMULADO,mall,2026-02,terminaciones,Fragüe,kg,1821.15,81,1
+SIMULADO,mall,2026-03,terminaciones,Fragüe,kg,1840.34,88,1
+SIMULADO,mall,2026-04,terminaciones,Fragüe,kg,1854.08,93,1
+SIMULADO,mall,2026-05,terminaciones,Fragüe,kg,1832.64,84,1
+SIMULADO,mall,2026-06,terminaciones,Fragüe,kg,1848.61,90,1
+SIMULADO,mall,2026-07,terminaciones,Fragüe,kg,1840.41,87,1
+SIMULADO,mall,2026-08,terminaciones,Fragüe,kg,1861.09,94,1
+SIMULADO,mall,2026-09,terminaciones,Fragüe,kg,1840.93,86,1
+SIMULADO,mall,2026-10,terminaciones,Fragüe,kg,1854.06,91,1
+SIMULADO,mall,2026-11,terminaciones,Fragüe,kg,1866.34,95.66,1
+SIMULADO,mall,2024-12,terminaciones,Yeso cartón,m2,4300,76,4
+SIMULADO,mall,2025-01,terminaciones,Yeso cartón,m2,4324.52,79,4
+SIMULADO,mall,2025-02,terminaciones,Yeso cartón,m2,4296.61,73,4
+SIMULADO,mall,2025-03,terminaciones,Yeso cartón,m2,4330.1,78,4
+SIMULADO,mall,2025-04,terminaciones,Yeso cartón,m2,4354.46,83,4
+SIMULADO,mall,2025-05,terminaciones,Yeso cartón,m2,4318.69,75,4
+SIMULADO,mall,2025-06,terminaciones,Yeso cartón,m2,4303.01,71,4
+SIMULADO,mall,2025-07,terminaciones,Yeso cartón,m2,4336.22,76,4
+SIMULADO,mall,2025-08,terminaciones,Yeso cartón,m2,4361.66,80,4
+SIMULADO,mall,2025-09,terminaciones,Yeso cartón,m2,4330.69,74,4
+SIMULADO,mall,2025-10,terminaciones,Yeso cartón,m2,4351.03,78,4
+SIMULADO,mall,2025-11,terminaciones,Yeso cartón,m2,4385.16,84,4
+SIMULADO,mall,2025-12,terminaciones,Yeso cartón,m2,4366.43,80,4
+SIMULADO,mall,2026-01,terminaciones,Yeso cartón,m2,4402.84,86,4
+SIMULADO,mall,2026-02,terminaciones,Yeso cartón,m2,4379.64,81,4
+SIMULADO,mall,2026-03,terminaciones,Yeso cartón,m2,4420.49,88,4
+SIMULADO,mall,2026-04,terminaciones,Yeso cartón,m2,4448.8,93,4
+SIMULADO,mall,2026-05,terminaciones,Yeso cartón,m2,4403.83,84,4
+SIMULADO,mall,2026-06,terminaciones,Yeso cartón,m2,4443.63,90,4
+SIMULADO,mall,2026-07,terminaciones,Yeso cartón,m2,4426.73,87,4
+SIMULADO,mall,2026-08,terminaciones,Yeso cartón,m2,4463.79,94,4
+SIMULADO,mall,2026-09,terminaciones,Yeso cartón,m2,4431.36,86,4
+SIMULADO,mall,2026-10,terminaciones,Yeso cartón,m2,4452.99,91,4
+SIMULADO,mall,2026-11,terminaciones,Yeso cartón,m2,4472.86,95.66,4
+SIMULADO,mall,2024-12,terminaciones,Placa de fibrocemento,m2,7900,76,3
+SIMULADO,mall,2025-01,terminaciones,Placa de fibrocemento,m2,7929.6,79,3
+SIMULADO,mall,2025-02,terminaciones,Placa de fibrocemento,m2,7895.04,73,3
+SIMULADO,mall,2025-03,terminaciones,Placa de fibrocemento,m2,7941.53,78,3
+SIMULADO,mall,2025-04,terminaciones,Placa de fibrocemento,m2,7984.35,83,3
+SIMULADO,mall,2025-05,terminaciones,Placa de fibrocemento,m2,7931.29,75,3
+SIMULADO,mall,2025-06,terminaciones,Placa de fibrocemento,m2,7897.5,71,3
+SIMULADO,mall,2025-07,terminaciones,Placa de fibrocemento,m2,7949.04,76,3
+SIMULADO,mall,2025-08,terminaciones,Placa de fibrocemento,m2,7983.15,80,3
+SIMULADO,mall,2025-09,terminaciones,Placa de fibrocemento,m2,7938.48,74,3
+SIMULADO,mall,2025-10,terminaciones,Placa de fibrocemento,m2,7966.45,78,3
+SIMULADO,mall,2025-11,terminaciones,Placa de fibrocemento,m2,8018.81,84,3
+SIMULADO,mall,2025-12,terminaciones,Placa de fibrocemento,m2,7981.56,80,3
+SIMULADO,mall,2026-01,terminaciones,Placa de fibrocemento,m2,8026.59,86,3
+SIMULADO,mall,2026-02,terminaciones,Placa de fibrocemento,m2,7986.24,81,3
+SIMULADO,mall,2026-03,terminaciones,Placa de fibrocemento,m2,8048.03,88,3
+SIMULADO,mall,2026-04,terminaciones,Placa de fibrocemento,m2,8095.33,93,3
+SIMULADO,mall,2026-05,terminaciones,Placa de fibrocemento,m2,8032.58,84,3
+SIMULADO,mall,2026-06,terminaciones,Placa de fibrocemento,m2,8086.75,90,3
+SIMULADO,mall,2026-07,terminaciones,Placa de fibrocemento,m2,8069.4,87,3
+SIMULADO,mall,2026-08,terminaciones,Placa de fibrocemento,m2,8122.0,94,3
+SIMULADO,mall,2026-09,terminaciones,Placa de fibrocemento,m2,8062.85,86,3
+SIMULADO,mall,2026-10,terminaciones,Placa de fibrocemento,m2,8109.22,91,3
+SIMULADO,mall,2026-11,terminaciones,Placa de fibrocemento,m2,8141.25,95.66,3
+SIMULADO,mall,2024-12,terminaciones,Cielo modular,m2,12700,76,7
+SIMULADO,mall,2025-01,terminaciones,Cielo modular,m2,12762.95,79,7
+SIMULADO,mall,2025-02,terminaciones,Cielo modular,m2,12664.2,73,7
+SIMULADO,mall,2025-03,terminaciones,Cielo modular,m2,12748.59,78,7
+SIMULADO,mall,2025-04,terminaciones,Cielo modular,m2,12827.38,83,7
+SIMULADO,mall,2025-05,terminaciones,Cielo modular,m2,12713.39,75,7
+SIMULADO,mall,2025-06,terminaciones,Cielo modular,m2,12659.29,71,7
+SIMULADO,mall,2025-07,terminaciones,Cielo modular,m2,12747.35,76,7
+SIMULADO,mall,2025-08,terminaciones,Cielo modular,m2,12802.93,80,7
+SIMULADO,mall,2025-09,terminaciones,Cielo modular,m2,12726.14,74,7
+SIMULADO,mall,2025-10,terminaciones,Cielo modular,m2,12791.36,78,7
+SIMULADO,mall,2025-11,terminaciones,Cielo modular,m2,12901.89,84,7
+SIMULADO,mall,2025-12,terminaciones,Cielo modular,m2,12858.44,80,7
+SIMULADO,mall,2026-01,terminaciones,Cielo modular,m2,12941.44,86,7
+SIMULADO,mall,2026-02,terminaciones,Cielo modular,m2,12888.92,81,7
+SIMULADO,mall,2026-03,terminaciones,Cielo modular,m2,13008.18,88,7
+SIMULADO,mall,2026-04,terminaciones,Cielo modular,m2,13103.93,93,7
+SIMULADO,mall,2026-05,terminaciones,Cielo modular,m2,12971.34,84,7
+SIMULADO,mall,2026-06,terminaciones,Cielo modular,m2,13050.53,90,7
+SIMULADO,mall,2026-07,terminaciones,Cielo modular,m2,13028.65,87,7
+SIMULADO,mall,2026-08,terminaciones,Cielo modular,m2,13143.1,94,7
+SIMULADO,mall,2026-09,terminaciones,Cielo modular,m2,13058.54,86,7
+SIMULADO,mall,2026-10,terminaciones,Cielo modular,m2,13155.86,91,7
+SIMULADO,mall,2026-11,terminaciones,Cielo modular,m2,13210.37,95.66,7
+SIMULADO,mall,2024-12,terminaciones,Lana mineral,m2,4900,76,3
+SIMULADO,mall,2025-01,terminaciones,Lana mineral,m2,4919.38,79,3
+SIMULADO,mall,2025-02,terminaciones,Lana mineral,m2,4887.41,73,3
+SIMULADO,mall,2025-03,terminaciones,Lana mineral,m2,4925.24,78,3
+SIMULADO,mall,2025-04,terminaciones,Lana mineral,m2,4953.89,83,3
+SIMULADO,mall,2025-05,terminaciones,Lana mineral,m2,4914.07,75,3
+SIMULADO,mall,2025-06,terminaciones,Lana mineral,m2,4888.3,71,3
+SIMULADO,mall,2025-07,terminaciones,Lana mineral,m2,4918.21,76,3
+SIMULADO,mall,2025-08,terminaciones,Lana mineral,m2,4947.16,80,3
+SIMULADO,mall,2025-09,terminaciones,Lana mineral,m2,4914.03,74,3
+SIMULADO,mall,2025-10,terminaciones,Lana mineral,m2,4943.62,78,3
+SIMULADO,mall,2025-11,terminaciones,Lana mineral,m2,4979.08,84,3
+SIMULADO,mall,2025-12,terminaciones,Lana mineral,m2,4950.8,80,3
+SIMULADO,mall,2026-01,terminaciones,Lana mineral,m2,4984.79,86,3
+SIMULADO,mall,2026-02,terminaciones,Lana mineral,m2,4951.33,81,3
+SIMULADO,mall,2026-03,terminaciones,Lana mineral,m2,4999.82,88,3
+SIMULADO,mall,2026-04,terminaciones,Lana mineral,m2,5028.63,93,3
+SIMULADO,mall,2026-05,terminaciones,Lana mineral,m2,4982.8,84,3
+SIMULADO,mall,2026-06,terminaciones,Lana mineral,m2,5023.25,90,3
+SIMULADO,mall,2026-07,terminaciones,Lana mineral,m2,5013.04,87,3
+SIMULADO,mall,2026-08,terminaciones,Lana mineral,m2,5050.65,94,3
+SIMULADO,mall,2026-09,terminaciones,Lana mineral,m2,5013.82,86,3
+SIMULADO,mall,2026-10,terminaciones,Lana mineral,m2,5051.14,91,3
+SIMULADO,mall,2026-11,terminaciones,Lana mineral,m2,5085.83,95.66,3
+SIMULADO,mall,2024-12,terminaciones,Membrana asfáltica,m2,8100,76,6
+SIMULADO,mall,2025-01,terminaciones,Membrana asfáltica,m2,8154.14,79,6
+SIMULADO,mall,2025-02,terminaciones,Membrana asfáltica,m2,8067.25,73,6
+SIMULADO,mall,2025-03,terminaciones,Membrana asfáltica,m2,8141.13,78,6
+SIMULADO,mall,2025-04,terminaciones,Membrana asfáltica,m2,8222.86,83,6
+SIMULADO,mall,2025-05,terminaciones,Membrana asfáltica,m2,8113.67,75,6
+SIMULADO,mall,2025-06,terminaciones,Membrana asfáltica,m2,8051.15,71,6
+SIMULADO,mall,2025-07,terminaciones,Membrana asfáltica,m2,8138.69,76,6
+SIMULADO,mall,2025-08,terminaciones,Membrana asfáltica,m2,8201.19,80,6
+SIMULADO,mall,2025-09,terminaciones,Membrana asfáltica,m2,8123.67,74,6
+SIMULADO,mall,2025-10,terminaciones,Membrana asfáltica,m2,8193.94,78,6
+SIMULADO,mall,2025-11,terminaciones,Membrana asfáltica,m2,8285.1,84,6
+SIMULADO,mall,2025-12,terminaciones,Membrana asfáltica,m2,8234.32,80,6
+SIMULADO,mall,2026-01,terminaciones,Membrana asfáltica,m2,8331.37,86,6
+SIMULADO,mall,2026-02,terminaciones,Membrana asfáltica,m2,8278.74,81,6
+SIMULADO,mall,2026-03,terminaciones,Membrana asfáltica,m2,8366.67,88,6
+SIMULADO,mall,2026-04,terminaciones,Membrana asfáltica,m2,8442.38,93,6
+SIMULADO,mall,2026-05,terminaciones,Membrana asfáltica,m2,8346.93,84,6
+SIMULADO,mall,2026-06,terminaciones,Membrana asfáltica,m2,8416.83,90,6
+SIMULADO,mall,2026-07,terminaciones,Membrana asfáltica,m2,8380.43,87,6
+SIMULADO,mall,2026-08,terminaciones,Membrana asfáltica,m2,8475.87,94,6
+SIMULADO,mall,2026-09,terminaciones,Membrana asfáltica,m2,8390.67,86,6
+SIMULADO,mall,2026-10,terminaciones,Membrana asfáltica,m2,8452.2,91,6
+SIMULADO,mall,2026-11,terminaciones,Membrana asfáltica,m2,8516.59,95.66,6
+SIMULADO,mall,2024-12,terminaciones,Impermeabilizante,L,6700,76,4
+SIMULADO,mall,2025-01,terminaciones,Impermeabilizante,L,6720.56,79,4
+SIMULADO,mall,2025-02,terminaciones,Impermeabilizante,L,6670.2,73,4
+SIMULADO,mall,2025-03,terminaciones,Impermeabilizante,L,6716.03,78,4
+SIMULADO,mall,2025-04,terminaciones,Impermeabilizante,L,6764.03,83,4
+SIMULADO,mall,2025-05,terminaciones,Impermeabilizante,L,6697.84,75,4
+SIMULADO,mall,2025-06,terminaciones,Impermeabilizante,L,6666.65,71,4
+SIMULADO,mall,2025-07,terminaciones,Impermeabilizante,L,6726.93,76,4
+SIMULADO,mall,2025-08,terminaciones,Impermeabilizante,L,6760.53,80,4
+SIMULADO,mall,2025-09,terminaciones,Impermeabilizante,L,6712.21,74,4
+SIMULADO,mall,2025-10,terminaciones,Impermeabilizante,L,6761.57,78,4
+SIMULADO,mall,2025-11,terminaciones,Impermeabilizante,L,6823.96,84,4
+SIMULADO,mall,2025-12,terminaciones,Impermeabilizante,L,6785.07,80,4
+SIMULADO,mall,2026-01,terminaciones,Impermeabilizante,L,6840.55,86,4
+SIMULADO,mall,2026-02,terminaciones,Impermeabilizante,L,6794.88,81,4
+SIMULADO,mall,2026-03,terminaciones,Impermeabilizante,L,6856.3,88,4
+SIMULADO,mall,2026-04,terminaciones,Impermeabilizante,L,6899.79,93,4
+SIMULADO,mall,2026-05,terminaciones,Impermeabilizante,L,6831.25,84,4
+SIMULADO,mall,2026-06,terminaciones,Impermeabilizante,L,6888.69,90,4
+SIMULADO,mall,2026-07,terminaciones,Impermeabilizante,L,6873.32,87,4
+SIMULADO,mall,2026-08,terminaciones,Impermeabilizante,L,6923.44,94,4
+SIMULADO,mall,2026-09,terminaciones,Impermeabilizante,L,6864.88,86,4
+SIMULADO,mall,2026-10,terminaciones,Impermeabilizante,L,6912.68,91,4
+SIMULADO,mall,2026-11,terminaciones,Impermeabilizante,L,6962.09,95.66,4
+SIMULADO,mall,2024-12,terminaciones,Pintura látex,L,4800,76,4
+SIMULADO,mall,2025-01,terminaciones,Pintura látex,L,4825.31,79,4
+SIMULADO,mall,2025-02,terminaciones,Pintura látex,L,4796.56,73,4
+SIMULADO,mall,2025-03,terminaciones,Pintura látex,L,4827.78,78,4
+SIMULADO,mall,2025-04,terminaciones,Pintura látex,L,4855.82,83,4
+SIMULADO,mall,2025-05,terminaciones,Pintura látex,L,4818.34,75,4
+SIMULADO,mall,2025-06,terminaciones,Pintura látex,L,4796.6,71,4
+SIMULADO,mall,2025-07,terminaciones,Pintura látex,L,4825.87,76,4
+SIMULADO,mall,2025-08,terminaciones,Pintura látex,L,4854.53,80,4
+SIMULADO,mall,2025-09,terminaciones,Pintura látex,L,4817.5,74,4
+SIMULADO,mall,2025-10,terminaciones,Pintura látex,L,4850.86,78,4
+SIMULADO,mall,2025-11,terminaciones,Pintura látex,L,4892.61,84,4
+SIMULADO,mall,2025-12,terminaciones,Pintura látex,L,4877.01,80,4
+SIMULADO,mall,2026-01,terminaciones,Pintura látex,L,4920.22,86,4
+SIMULADO,mall,2026-02,terminaciones,Pintura látex,L,4892.11,81,4
+SIMULADO,mall,2026-03,terminaciones,Pintura látex,L,4934.9,88,4
+SIMULADO,mall,2026-04,terminaciones,Pintura látex,L,4959.84,93,4
+SIMULADO,mall,2026-05,terminaciones,Pintura látex,L,4916.46,84,4
+SIMULADO,mall,2026-06,terminaciones,Pintura látex,L,4947.73,90,4
+SIMULADO,mall,2026-07,terminaciones,Pintura látex,L,4930.04,87,4
+SIMULADO,mall,2026-08,terminaciones,Pintura látex,L,4963.93,94,4
+SIMULADO,mall,2026-09,terminaciones,Pintura látex,L,4929.88,86,4
+SIMULADO,mall,2026-10,terminaciones,Pintura látex,L,4959.96,91,4
+SIMULADO,mall,2026-11,terminaciones,Pintura látex,L,4982.33,95.66,4
+SIMULADO,mall,2024-12,terminaciones,Esmalte al agua,L,7600,76,3
+SIMULADO,mall,2025-01,terminaciones,Esmalte al agua,L,7626.77,79,3
+SIMULADO,mall,2025-02,terminaciones,Esmalte al agua,L,7568.15,73,3
+SIMULADO,mall,2025-03,terminaciones,Esmalte al agua,L,7619.17,78,3
+SIMULADO,mall,2025-04,terminaciones,Esmalte al agua,L,7662.92,83,3
+SIMULADO,mall,2025-05,terminaciones,Esmalte al agua,L,7601.38,75,3
+SIMULADO,mall,2025-06,terminaciones,Esmalte al agua,L,7567.76,71,3
+SIMULADO,mall,2025-07,terminaciones,Esmalte al agua,L,7630.5,76,3
+SIMULADO,mall,2025-08,terminaciones,Esmalte al agua,L,7665.0,80,3
+SIMULADO,mall,2025-09,terminaciones,Esmalte al agua,L,7620.32,74,3
+SIMULADO,mall,2025-10,terminaciones,Esmalte al agua,L,7652.82,78,3
+SIMULADO,mall,2025-11,terminaciones,Esmalte al agua,L,7703.97,84,3
+SIMULADO,mall,2025-12,terminaciones,Esmalte al agua,L,7673.62,80,3
+SIMULADO,mall,2026-01,terminaciones,Esmalte al agua,L,7732.27,86,3
+SIMULADO,mall,2026-02,terminaciones,Esmalte al agua,L,7702.55,81,3
+SIMULADO,mall,2026-03,terminaciones,Esmalte al agua,L,7774.36,88,3
+SIMULADO,mall,2026-04,terminaciones,Esmalte al agua,L,7813.0,93,3
+SIMULADO,mall,2026-05,terminaciones,Esmalte al agua,L,7751.48,84,3
+SIMULADO,mall,2026-06,terminaciones,Esmalte al agua,L,7803.74,90,3
+SIMULADO,mall,2026-07,terminaciones,Esmalte al agua,L,7774.68,87,3
+SIMULADO,mall,2026-08,terminaciones,Esmalte al agua,L,7848.22,94,3
+SIMULADO,mall,2026-09,terminaciones,Esmalte al agua,L,7775.54,86,3
+SIMULADO,mall,2026-10,terminaciones,Esmalte al agua,L,7834.59,91,3
+SIMULADO,mall,2026-11,terminaciones,Esmalte al agua,L,7889.07,95.66,3
+SIMULADO,mall,2024-12,terminaciones,Sellador acrílico,L,3900,76,1
+SIMULADO,mall,2025-01,terminaciones,Sellador acrílico,L,3914.32,79,1
+SIMULADO,mall,2025-02,terminaciones,Sellador acrílico,L,3879.45,73,1
+SIMULADO,mall,2025-03,terminaciones,Sellador acrílico,L,3914.42,78,1
+SIMULADO,mall,2025-04,terminaciones,Sellador acrílico,L,3943.51,83,1
+SIMULADO,mall,2025-05,terminaciones,Sellador acrílico,L,3902.93,75,1
+SIMULADO,mall,2025-06,terminaciones,Sellador acrílico,L,3885.24,71,1
+SIMULADO,mall,2025-07,terminaciones,Sellador acrílico,L,3918.23,76,1
+SIMULADO,mall,2025-08,terminaciones,Sellador acrílico,L,3940.33,80,1
+SIMULADO,mall,2025-09,terminaciones,Sellador acrílico,L,3911.49,74,1
+SIMULADO,mall,2025-10,terminaciones,Sellador acrílico,L,3942.2,78,1
+SIMULADO,mall,2025-11,terminaciones,Sellador acrílico,L,3981.76,84,1
+SIMULADO,mall,2025-12,terminaciones,Sellador acrílico,L,3964.36,80,1
+SIMULADO,mall,2026-01,terminaciones,Sellador acrílico,L,3997.76,86,1
+SIMULADO,mall,2026-02,terminaciones,Sellador acrílico,L,3978.72,81,1
+SIMULADO,mall,2026-03,terminaciones,Sellador acrílico,L,4022.37,88,1
+SIMULADO,mall,2026-04,terminaciones,Sellador acrílico,L,4049.08,93,1
+SIMULADO,mall,2026-05,terminaciones,Sellador acrílico,L,4005.54,84,1
+SIMULADO,mall,2026-06,terminaciones,Sellador acrílico,L,4044.36,90,1
+SIMULADO,mall,2026-07,terminaciones,Sellador acrílico,L,4036.37,87,1
+SIMULADO,mall,2026-08,terminaciones,Sellador acrílico,L,4071.09,94,1
+SIMULADO,mall,2026-09,terminaciones,Sellador acrílico,L,4037.54,86,1
+SIMULADO,mall,2026-10,terminaciones,Sellador acrílico,L,4067.19,91,1
+SIMULADO,mall,2026-11,terminaciones,Sellador acrílico,L,4093.3,95.66,1
+SIMULADO,mall,2024-12,terminaciones,Puerta interior,un,85000,76,2
+SIMULADO,mall,2025-01,terminaciones,Puerta interior,un,85472.41,79,2
+SIMULADO,mall,2025-02,terminaciones,Puerta interior,un,84840.49,73,2
+SIMULADO,mall,2025-03,terminaciones,Puerta interior,un,85402.04,78,2
+SIMULADO,mall,2025-04,terminaciones,Puerta interior,un,85870.84,83,2
+SIMULADO,mall,2025-05,terminaciones,Puerta interior,un,85132.94,75,2
+SIMULADO,mall,2025-06,terminaciones,Puerta interior,un,84776.68,71,2
+SIMULADO,mall,2025-07,terminaciones,Puerta interior,un,85464.65,76,2
+SIMULADO,mall,2025-08,terminaciones,Puerta interior,un,85925.56,80,2
+SIMULADO,mall,2025-09,terminaciones,Puerta interior,un,85437.26,74,2
+SIMULADO,mall,2025-10,terminaciones,Puerta interior,un,85907.18,78,2
+SIMULADO,mall,2025-11,terminaciones,Puerta interior,un,86434.05,84,2
+SIMULADO,mall,2025-12,terminaciones,Puerta interior,un,85998.45,80,2
+SIMULADO,mall,2026-01,terminaciones,Puerta interior,un,86504.22,86,2
+SIMULADO,mall,2026-02,terminaciones,Puerta interior,un,86046.24,81,2
+SIMULADO,mall,2026-03,terminaciones,Puerta interior,un,86678.07,88,2
+SIMULADO,mall,2026-04,terminaciones,Puerta interior,un,87140.29,93,2
+SIMULADO,mall,2026-05,terminaciones,Puerta interior,un,86452.66,84,2
+SIMULADO,mall,2026-06,terminaciones,Puerta interior,un,87066.19,90,2
+SIMULADO,mall,2026-07,terminaciones,Puerta interior,un,86773.19,87,2
+SIMULADO,mall,2026-08,terminaciones,Puerta interior,un,87522.79,94,2
+SIMULADO,mall,2026-09,terminaciones,Puerta interior,un,86761.59,86,2
+SIMULADO,mall,2026-10,terminaciones,Puerta interior,un,87324.13,91,2
+SIMULADO,mall,2026-11,terminaciones,Puerta interior,un,87757.95,95.66,2
+SIMULADO,mall,2024-12,terminaciones,Puerta cortafuego,un,360000,76,5
+SIMULADO,mall,2025-01,terminaciones,Puerta cortafuego,un,361655.96,79,5
+SIMULADO,mall,2025-02,terminaciones,Puerta cortafuego,un,358605.69,73,5
+SIMULADO,mall,2025-03,terminaciones,Puerta cortafuego,un,361599.3,78,5
+SIMULADO,mall,2025-04,terminaciones,Puerta cortafuego,un,364470.57,83,5
+SIMULADO,mall,2025-05,terminaciones,Puerta cortafuego,un,360446.43,75,5
+SIMULADO,mall,2025-06,terminaciones,Puerta cortafuego,un,358616.04,71,5
+SIMULADO,mall,2025-07,terminaciones,Puerta cortafuego,un,361630.75,76,5
+SIMULADO,mall,2025-08,terminaciones,Puerta cortafuego,un,364028.6,80,5
+SIMULADO,mall,2025-09,terminaciones,Puerta cortafuego,un,360481.02,74,5
+SIMULADO,mall,2025-10,terminaciones,Puerta cortafuego,un,363541.63,78,5
+SIMULADO,mall,2025-11,terminaciones,Puerta cortafuego,un,367235.82,84,5
+SIMULADO,mall,2025-12,terminaciones,Puerta cortafuego,un,365734.03,80,5
+SIMULADO,mall,2026-01,terminaciones,Puerta cortafuego,un,368851.03,86,5
+SIMULADO,mall,2026-02,terminaciones,Puerta cortafuego,un,366448.96,81,5
+SIMULADO,mall,2026-03,terminaciones,Puerta cortafuego,un,370798.49,88,5
+SIMULADO,mall,2026-04,terminaciones,Puerta cortafuego,un,373355.14,93,5
+SIMULADO,mall,2026-05,terminaciones,Puerta cortafuego,un,369323.41,84,5
+SIMULADO,mall,2026-06,terminaciones,Puerta cortafuego,un,372794.14,90,5
+SIMULADO,mall,2026-07,terminaciones,Puerta cortafuego,un,372019.69,87,5
+SIMULADO,mall,2026-08,terminaciones,Puerta cortafuego,un,375432.79,94,5
+SIMULADO,mall,2026-09,terminaciones,Puerta cortafuego,un,371600.02,86,5
+SIMULADO,mall,2026-10,terminaciones,Puerta cortafuego,un,374179.72,91,5
+SIMULADO,mall,2026-11,terminaciones,Puerta cortafuego,un,376347.11,95.66,5
+SIMULADO,mall,2024-12,terminaciones,Ventana PVC,m2,132000,76,1
+SIMULADO,mall,2025-01,terminaciones,Ventana PVC,m2,132835.01,79,1
+SIMULADO,mall,2025-02,terminaciones,Ventana PVC,m2,131534.72,73,1
+SIMULADO,mall,2025-03,terminaciones,Ventana PVC,m2,132475.54,78,1
+SIMULADO,mall,2025-04,terminaciones,Ventana PVC,m2,133380.32,83,1
+SIMULADO,mall,2025-05,terminaciones,Ventana PVC,m2,131751.37,75,1
+SIMULADO,mall,2025-06,terminaciones,Ventana PVC,m2,130909.11,71,1
+SIMULADO,mall,2025-07,terminaciones,Ventana PVC,m2,132233.54,76,1
+SIMULADO,mall,2025-08,terminaciones,Ventana PVC,m2,133225.68,80,1
+SIMULADO,mall,2025-09,terminaciones,Ventana PVC,m2,132057.82,74,1
+SIMULADO,mall,2025-10,terminaciones,Ventana PVC,m2,132900.22,78,1
+SIMULADO,mall,2025-11,terminaciones,Ventana PVC,m2,134072.64,84,1
+SIMULADO,mall,2025-12,terminaciones,Ventana PVC,m2,133284.71,80,1
+SIMULADO,mall,2026-01,terminaciones,Ventana PVC,m2,134555.72,86,1
+SIMULADO,mall,2026-02,terminaciones,Ventana PVC,m2,133668.06,81,1
+SIMULADO,mall,2026-03,terminaciones,Ventana PVC,m2,135060.96,88,1
+SIMULADO,mall,2026-04,terminaciones,Ventana PVC,m2,136103.86,93,1
+SIMULADO,mall,2026-05,terminaciones,Ventana PVC,m2,134539.81,84,1
+SIMULADO,mall,2026-06,terminaciones,Ventana PVC,m2,135707.61,90,1
+SIMULADO,mall,2026-07,terminaciones,Ventana PVC,m2,135358.14,87,1
+SIMULADO,mall,2026-08,terminaciones,Ventana PVC,m2,136821.02,94,1
+SIMULADO,mall,2026-09,terminaciones,Ventana PVC,m2,135683.93,86,1
+SIMULADO,mall,2026-10,terminaciones,Ventana PVC,m2,136532.46,91,1
+SIMULADO,mall,2026-11,terminaciones,Ventana PVC,m2,137337.0,95.66,1
+SIMULADO,mall,2024-12,terminaciones,Muro cortina,m2,239000,76,13
+SIMULADO,mall,2025-01,terminaciones,Muro cortina,m2,239764.94,79,13
+SIMULADO,mall,2025-02,terminaciones,Muro cortina,m2,238433.65,73,13
+SIMULADO,mall,2025-03,terminaciones,Muro cortina,m2,240477.37,78,13
+SIMULADO,mall,2025-04,terminaciones,Muro cortina,m2,241983.76,83,13
+SIMULADO,mall,2025-05,terminaciones,Muro cortina,m2,239768.18,75,13
+SIMULADO,mall,2025-06,terminaciones,Muro cortina,m2,238536.34,71,13
+SIMULADO,mall,2025-07,terminaciones,Muro cortina,m2,240395.01,76,13
+SIMULADO,mall,2025-08,terminaciones,Muro cortina,m2,241775.19,80,13
+SIMULADO,mall,2025-09,terminaciones,Muro cortina,m2,239782.8,74,13
+SIMULADO,mall,2025-10,terminaciones,Muro cortina,m2,241242.54,78,13
+SIMULADO,mall,2025-11,terminaciones,Muro cortina,m2,243255.99,84,13
+SIMULADO,mall,2025-12,terminaciones,Muro cortina,m2,242536.51,80,13
+SIMULADO,mall,2026-01,terminaciones,Muro cortina,m2,244104.57,86,13
+SIMULADO,mall,2026-02,terminaciones,Muro cortina,m2,242962.7,81,13
+SIMULADO,mall,2026-03,terminaciones,Muro cortina,m2,244947.39,88,13
+SIMULADO,mall,2026-04,terminaciones,Muro cortina,m2,246573.05,93,13
+SIMULADO,mall,2026-05,terminaciones,Muro cortina,m2,243990.49,84,13
+SIMULADO,mall,2026-06,terminaciones,Muro cortina,m2,245882.43,90,13
+SIMULADO,mall,2026-07,terminaciones,Muro cortina,m2,244871.44,87,13
+SIMULADO,mall,2026-08,terminaciones,Muro cortina,m2,246970.46,94,13
+SIMULADO,mall,2026-09,terminaciones,Muro cortina,m2,244782.96,86,13
+SIMULADO,mall,2026-10,terminaciones,Muro cortina,m2,246560.39,91,13
+SIMULADO,mall,2026-11,terminaciones,Muro cortina,m2,248025.06,95.66,13
+SIMULADO,mall,2024-12,terminaciones,Vidrio templado,m2,69000,76,6
+SIMULADO,mall,2025-01,terminaciones,Vidrio templado,m2,69309.43,79,6
+SIMULADO,mall,2025-02,terminaciones,Vidrio templado,m2,68983.95,73,6
+SIMULADO,mall,2025-03,terminaciones,Vidrio templado,m2,69518.18,78,6
+SIMULADO,mall,2025-04,terminaciones,Vidrio templado,m2,70027.89,83,6
+SIMULADO,mall,2025-05,terminaciones,Vidrio templado,m2,69596.23,75,6
+SIMULADO,mall,2025-06,terminaciones,Vidrio templado,m2,69355.82,71,6
+SIMULADO,mall,2025-07,terminaciones,Vidrio templado,m2,69805.16,76,6
+SIMULADO,mall,2025-08,terminaciones,Vidrio templado,m2,70071.59,80,6
+SIMULADO,mall,2025-09,terminaciones,Vidrio templado,m2,69677.23,74,6
+SIMULADO,mall,2025-10,terminaciones,Vidrio templado,m2,70051.26,78,6
+SIMULADO,mall,2025-11,terminaciones,Vidrio templado,m2,70543.35,84,6
+SIMULADO,mall,2025-12,terminaciones,Vidrio templado,m2,70340.61,80,6
+SIMULADO,mall,2026-01,terminaciones,Vidrio templado,m2,70844.76,86,6
+SIMULADO,mall,2026-02,terminaciones,Vidrio templado,m2,70481.69,81,6
+SIMULADO,mall,2026-03,terminaciones,Vidrio templado,m2,71085.77,88,6
+SIMULADO,mall,2026-04,terminaciones,Vidrio templado,m2,71551.86,93,6
+SIMULADO,mall,2026-05,terminaciones,Vidrio templado,m2,71055.19,84,6
+SIMULADO,mall,2026-06,terminaciones,Vidrio templado,m2,71456.6,90,6
+SIMULADO,mall,2026-07,terminaciones,Vidrio templado,m2,71344.89,87,6
+SIMULADO,mall,2026-08,terminaciones,Vidrio templado,m2,71840.56,94,6
+SIMULADO,mall,2026-09,terminaciones,Vidrio templado,m2,71318.08,86,6
+SIMULADO,mall,2026-10,terminaciones,Vidrio templado,m2,71608.93,91,6
+SIMULADO,mall,2026-11,terminaciones,Vidrio templado,m2,71985.23,95.66,6
+SIMULADO,mall,2024-12,terminaciones,Cerradura,un,25500,76,1
+SIMULADO,mall,2025-01,terminaciones,Cerradura,un,25608.99,79,1
+SIMULADO,mall,2025-02,terminaciones,Cerradura,un,25404.81,73,1
+SIMULADO,mall,2025-03,terminaciones,Cerradura,un,25656.68,78,1
+SIMULADO,mall,2025-04,terminaciones,Cerradura,un,25841.42,83,1
+SIMULADO,mall,2025-05,terminaciones,Cerradura,un,25548.35,75,1
+SIMULADO,mall,2025-06,terminaciones,Cerradura,un,25415.44,71,1
+SIMULADO,mall,2025-07,terminaciones,Cerradura,un,25617.47,76,1
+SIMULADO,mall,2025-08,terminaciones,Cerradura,un,25794.72,80,1
+SIMULADO,mall,2025-09,terminaciones,Cerradura,un,25527.1,74,1
+SIMULADO,mall,2025-10,terminaciones,Cerradura,un,25711.8,78,1
+SIMULADO,mall,2025-11,terminaciones,Cerradura,un,25966.55,84,1
+SIMULADO,mall,2025-12,terminaciones,Cerradura,un,25788.28,80,1
+SIMULADO,mall,2026-01,terminaciones,Cerradura,un,26016.36,86,1
+SIMULADO,mall,2026-02,terminaciones,Cerradura,un,25843.49,81,1
+SIMULADO,mall,2026-03,terminaciones,Cerradura,un,26146.74,88,1
+SIMULADO,mall,2026-04,terminaciones,Cerradura,un,26356.83,93,1
+SIMULADO,mall,2026-05,terminaciones,Cerradura,un,26025.95,84,1
+SIMULADO,mall,2026-06,terminaciones,Cerradura,un,26287.06,90,1
+SIMULADO,mall,2026-07,terminaciones,Cerradura,un,26161.86,87,1
+SIMULADO,mall,2026-08,terminaciones,Cerradura,un,26474.32,94,1
+SIMULADO,mall,2026-09,terminaciones,Cerradura,un,26234.92,86,1
+SIMULADO,mall,2026-10,terminaciones,Cerradura,un,26447.57,91,1
+SIMULADO,mall,2026-11,terminaciones,Cerradura,un,26642.12,95.66,1
+SIMULADO,mall,2024-12,terminaciones,Mueble de cocina,m,179000,76,1
+SIMULADO,mall,2025-01,terminaciones,Mueble de cocina,m,180266.54,79,1
+SIMULADO,mall,2025-02,terminaciones,Mueble de cocina,m,178420.54,73,1
+SIMULADO,mall,2025-03,terminaciones,Mueble de cocina,m,180243.04,78,1
+SIMULADO,mall,2025-04,terminaciones,Mueble de cocina,m,181748.42,83,1
+SIMULADO,mall,2025-05,terminaciones,Mueble de cocina,m,179429.11,75,1
+SIMULADO,mall,2025-06,terminaciones,Mueble de cocina,m,178504.17,71,1
+SIMULADO,mall,2025-07,terminaciones,Mueble de cocina,m,180112.94,76,1
+SIMULADO,mall,2025-08,terminaciones,Mueble de cocina,m,181348.79,80,1
+SIMULADO,mall,2025-09,terminaciones,Mueble de cocina,m,179481.3,74,1
+SIMULADO,mall,2025-10,terminaciones,Mueble de cocina,m,181063.56,78,1
+SIMULADO,mall,2025-11,terminaciones,Mueble de cocina,m,182984.87,84,1
+SIMULADO,mall,2025-12,terminaciones,Mueble de cocina,m,181819.71,80,1
+SIMULADO,mall,2026-01,terminaciones,Mueble de cocina,m,183553.45,86,1
+SIMULADO,mall,2026-02,terminaciones,Mueble de cocina,m,182409.07,81,1
+SIMULADO,mall,2026-03,terminaciones,Mueble de cocina,m,184721.53,88,1
+SIMULADO,mall,2026-04,terminaciones,Mueble de cocina,m,185968.03,93,1
+SIMULADO,mall,2026-05,terminaciones,Mueble de cocina,m,183434.26,84,1
+SIMULADO,mall,2026-06,terminaciones,Mueble de cocina,m,185429.75,90,1
+SIMULADO,mall,2026-07,terminaciones,Mueble de cocina,m,184972.88,87,1
+SIMULADO,mall,2026-08,terminaciones,Mueble de cocina,m,187133.06,94,1
+SIMULADO,mall,2026-09,terminaciones,Mueble de cocina,m,185041.58,86,1
+SIMULADO,mall,2026-10,terminaciones,Mueble de cocina,m,186555.81,91,1
+SIMULADO,mall,2026-11,terminaciones,Mueble de cocina,m,187629.47,95.66,1
+SIMULADO,mall,2024-12,terminaciones,Cubierta de granito,m2,112000,76,1
+SIMULADO,mall,2025-01,terminaciones,Cubierta de granito,m2,112449.38,79,1
+SIMULADO,mall,2025-02,terminaciones,Cubierta de granito,m2,111413.1,73,1
+SIMULADO,mall,2025-03,terminaciones,Cubierta de granito,m2,112555.89,78,1
+SIMULADO,mall,2025-04,terminaciones,Cubierta de granito,m2,113457.24,83,1
+SIMULADO,mall,2025-05,terminaciones,Cubierta de granito,m2,112089.15,75,1
+SIMULADO,mall,2025-06,terminaciones,Cubierta de granito,m2,111408.1,71,1
+SIMULADO,mall,2025-07,terminaciones,Cubierta de granito,m2,112562.74,76,1
+SIMULADO,mall,2025-08,terminaciones,Cubierta de granito,m2,113387.21,80,1
+SIMULADO,mall,2025-09,terminaciones,Cubierta de granito,m2,112452.93,74,1
+SIMULADO,mall,2025-10,terminaciones,Cubierta de granito,m2,113428.2,78,1
+SIMULADO,mall,2025-11,terminaciones,Cubierta de granito,m2,114504.03,84,1
+SIMULADO,mall,2025-12,terminaciones,Cubierta de granito,m2,113775.56,80,1
+SIMULADO,mall,2026-01,terminaciones,Cubierta de granito,m2,115050.17,86,1
+SIMULADO,mall,2026-02,terminaciones,Cubierta de granito,m2,114168.92,81,1
+SIMULADO,mall,2026-03,terminaciones,Cubierta de granito,m2,115461.03,88,1
+SIMULADO,mall,2026-04,terminaciones,Cubierta de granito,m2,116410.33,93,1
+SIMULADO,mall,2026-05,terminaciones,Cubierta de granito,m2,115239.1,84,1
+SIMULADO,mall,2026-06,terminaciones,Cubierta de granito,m2,116328.48,90,1
+SIMULADO,mall,2026-07,terminaciones,Cubierta de granito,m2,115882.33,87,1
+SIMULADO,mall,2026-08,terminaciones,Cubierta de granito,m2,117065.57,94,1
+SIMULADO,mall,2026-09,terminaciones,Cubierta de granito,m2,115954.31,86,1
+SIMULADO,mall,2026-10,terminaciones,Cubierta de granito,m2,116759.34,91,1
+SIMULADO,mall,2026-11,terminaciones,Cubierta de granito,m2,117679.39,95.66,1
+SIMULADO,mall,2024-12,terminaciones,Clóset,m,146000,76,1
+SIMULADO,mall,2025-01,terminaciones,Clóset,m,146368.75,79,1
+SIMULADO,mall,2025-02,terminaciones,Clóset,m,145686.53,73,1
+SIMULADO,mall,2025-03,terminaciones,Clóset,m,146699.93,78,1
+SIMULADO,mall,2025-04,terminaciones,Clóset,m,147497.37,83,1
+SIMULADO,mall,2025-05,terminaciones,Clóset,m,146544.04,75,1
+SIMULADO,mall,2025-06,terminaciones,Clóset,m,146208.79,71,1
+SIMULADO,mall,2025-07,terminaciones,Clóset,m,147133.5,76,1
+SIMULADO,mall,2025-08,terminaciones,Clóset,m,147966.85,80,1
+SIMULADO,mall,2025-09,terminaciones,Clóset,m,147296.85,74,1
+SIMULADO,mall,2025-10,terminaciones,Clóset,m,148012.72,78,1
+SIMULADO,mall,2025-11,terminaciones,Clóset,m,149155.65,84,1
+SIMULADO,mall,2025-12,terminaciones,Clóset,m,148689.88,80,1
+SIMULADO,mall,2026-01,terminaciones,Clóset,m,149788.81,86,1
+SIMULADO,mall,2026-02,terminaciones,Clóset,m,149243.84,81,1
+SIMULADO,mall,2026-03,terminaciones,Clóset,m,150087.33,88,1
+SIMULADO,mall,2026-04,terminaciones,Clóset,m,150823.2,93,1
+SIMULADO,mall,2026-05,terminaciones,Clóset,m,149732.44,84,1
+SIMULADO,mall,2026-06,terminaciones,Clóset,m,150613.14,90,1
+SIMULADO,mall,2026-07,terminaciones,Clóset,m,150087.28,87,1
+SIMULADO,mall,2026-08,terminaciones,Clóset,m,151061.88,94,1
+SIMULADO,mall,2026-09,terminaciones,Clóset,m,150184.0,86,1
+SIMULADO,mall,2026-10,terminaciones,Clóset,m,150977.94,91,1
+SIMULADO,mall,2026-11,terminaciones,Clóset,m,151445.36,95.66,1
+SIMULADO,mall,2024-12,terminaciones,Lavamanos,un,57000,76,2
+SIMULADO,mall,2025-01,terminaciones,Lavamanos,un,57277.96,79,2
+SIMULADO,mall,2025-02,terminaciones,Lavamanos,un,56708.46,73,2
+SIMULADO,mall,2025-03,terminaciones,Lavamanos,un,57199.36,78,2
+SIMULADO,mall,2025-04,terminaciones,Lavamanos,un,57663.57,83,2
+SIMULADO,mall,2025-05,terminaciones,Lavamanos,un,56936.46,75,2
+SIMULADO,mall,2025-06,terminaciones,Lavamanos,un,56600.08,71,2
+SIMULADO,mall,2025-07,terminaciones,Lavamanos,un,57068.39,76,2
+SIMULADO,mall,2025-08,terminaciones,Lavamanos,un,57410.61,80,2
+SIMULADO,mall,2025-09,terminaciones,Lavamanos,un,56910.95,74,2
+SIMULADO,mall,2025-10,terminaciones,Lavamanos,un,57393.5,78,2
+SIMULADO,mall,2025-11,terminaciones,Lavamanos,un,57921.0,84,2
+SIMULADO,mall,2025-12,terminaciones,Lavamanos,un,57640.05,80,2
+SIMULADO,mall,2026-01,terminaciones,Lavamanos,un,58208.68,86,2
+SIMULADO,mall,2026-02,terminaciones,Lavamanos,un,57805.65,81,2
+SIMULADO,mall,2026-03,terminaciones,Lavamanos,un,58538.43,88,2
+SIMULADO,mall,2026-04,terminaciones,Lavamanos,un,58960.7,93,2
+SIMULADO,mall,2026-05,terminaciones,Lavamanos,un,58337.41,84,2
+SIMULADO,mall,2026-06,terminaciones,Lavamanos,un,58861.53,90,2
+SIMULADO,mall,2026-07,terminaciones,Lavamanos,un,58586.0,87,2
+SIMULADO,mall,2026-08,terminaciones,Lavamanos,un,59199.83,94,2
+SIMULADO,mall,2026-09,terminaciones,Lavamanos,un,58517.59,86,2
+SIMULADO,mall,2026-10,terminaciones,Lavamanos,un,58947.42,91,2
+SIMULADO,mall,2026-11,terminaciones,Lavamanos,un,59366.15,95.66,2
+SIMULADO,mall,2024-12,terminaciones,Inodoro,un,99000,76,2
+SIMULADO,mall,2025-01,terminaciones,Inodoro,un,99323.5,79,2
+SIMULADO,mall,2025-02,terminaciones,Inodoro,un,98759.78,73,2
+SIMULADO,mall,2025-03,terminaciones,Inodoro,un,99410.09,78,2
+SIMULADO,mall,2025-04,terminaciones,Inodoro,un,100116.52,83,2
+SIMULADO,mall,2025-05,terminaciones,Inodoro,un,99106.44,75,2
+SIMULADO,mall,2025-06,terminaciones,Inodoro,un,98738.21,71,2
+SIMULADO,mall,2025-07,terminaciones,Inodoro,un,99526.04,76,2
+SIMULADO,mall,2025-08,terminaciones,Inodoro,un,100154.72,80,2
+SIMULADO,mall,2025-09,terminaciones,Inodoro,un,99437.36,74,2
+SIMULADO,mall,2025-10,terminaciones,Inodoro,un,100043.75,78,2
+SIMULADO,mall,2025-11,terminaciones,Inodoro,un,100884.77,84,2
+SIMULADO,mall,2025-12,terminaciones,Inodoro,un,100455.01,80,2
+SIMULADO,mall,2026-01,terminaciones,Inodoro,un,101280.76,86,2
+SIMULADO,mall,2026-02,terminaciones,Inodoro,un,100792.06,81,2
+SIMULADO,mall,2026-03,terminaciones,Inodoro,un,101554.77,88,2
+SIMULADO,mall,2026-04,terminaciones,Inodoro,un,102318.64,93,2
+SIMULADO,mall,2026-05,terminaciones,Inodoro,un,101365.97,84,2
+SIMULADO,mall,2026-06,terminaciones,Inodoro,un,102208.11,90,2
+SIMULADO,mall,2026-07,terminaciones,Inodoro,un,101787.92,87,2
+SIMULADO,mall,2026-08,terminaciones,Inodoro,un,102732.36,94,2
+SIMULADO,mall,2026-09,terminaciones,Inodoro,un,102035.96,86,2
+SIMULADO,mall,2026-10,terminaciones,Inodoro,un,102678.71,91,2
+SIMULADO,mall,2026-11,terminaciones,Inodoro,un,103148.95,95.66,2
+SIMULADO,mall,2024-12,terminaciones,Grifería,un,48000,76,2
+SIMULADO,mall,2025-01,terminaciones,Grifería,un,48214.35,79,2
+SIMULADO,mall,2025-02,terminaciones,Grifería,un,47731.35,73,2
+SIMULADO,mall,2025-03,terminaciones,Grifería,un,48193.14,78,2
+SIMULADO,mall,2025-04,terminaciones,Grifería,un,48551.63,83,2
+SIMULADO,mall,2025-05,terminaciones,Grifería,un,47947.36,75,2
+SIMULADO,mall,2025-06,terminaciones,Grifería,un,47676.66,71,2
+SIMULADO,mall,2025-07,terminaciones,Grifería,un,48159.25,76,2
+SIMULADO,mall,2025-08,terminaciones,Grifería,un,48489.08,80,2
+SIMULADO,mall,2025-09,terminaciones,Grifería,un,48089.5,74,2
+SIMULADO,mall,2025-10,terminaciones,Grifería,un,48418.68,78,2
+SIMULADO,mall,2025-11,terminaciones,Grifería,un,48919.24,84,2
+SIMULADO,mall,2025-12,terminaciones,Grifería,un,48655.1,80,2
+SIMULADO,mall,2026-01,terminaciones,Grifería,un,49091.63,86,2
+SIMULADO,mall,2026-02,terminaciones,Grifería,un,48783.61,81,2
+SIMULADO,mall,2026-03,terminaciones,Grifería,un,49347.38,88,2
+SIMULADO,mall,2026-04,terminaciones,Grifería,un,49724.44,93,2
+SIMULADO,mall,2026-05,terminaciones,Grifería,un,49134.02,84,2
+SIMULADO,mall,2026-06,terminaciones,Grifería,un,49641.95,90,2
+SIMULADO,mall,2026-07,terminaciones,Grifería,un,49423.49,87,2
+SIMULADO,mall,2026-08,terminaciones,Grifería,un,49961.05,94,2
+SIMULADO,mall,2026-09,terminaciones,Grifería,un,49421.58,86,2
+SIMULADO,mall,2026-10,terminaciones,Grifería,un,49792.94,91,2
+SIMULADO,mall,2026-11,terminaciones,Grifería,un,50119.48,95.66,2
+SIMULADO,mall,2024-12,terminaciones,Revestimiento de fachada,m2,32800,76,7
+SIMULADO,mall,2025-01,terminaciones,Revestimiento de fachada,m2,32971.37,79,7
+SIMULADO,mall,2025-02,terminaciones,Revestimiento de fachada,m2,32744.01,73,7
+SIMULADO,mall,2025-03,terminaciones,Revestimiento de fachada,m2,33027.74,78,7
+SIMULADO,mall,2025-04,terminaciones,Revestimiento de fachada,m2,33236.93,83,7
+SIMULADO,mall,2025-05,terminaciones,Revestimiento de fachada,m2,32913.51,75,7
+SIMULADO,mall,2025-06,terminaciones,Revestimiento de fachada,m2,32733.93,71,7
+SIMULADO,mall,2025-07,terminaciones,Revestimiento de fachada,m2,33018.61,76,7
+SIMULADO,mall,2025-08,terminaciones,Revestimiento de fachada,m2,33194.63,80,7
+SIMULADO,mall,2025-09,terminaciones,Revestimiento de fachada,m2,32990.11,74,7
+SIMULADO,mall,2025-10,terminaciones,Revestimiento de fachada,m2,33199.22,78,7
+SIMULADO,mall,2025-11,terminaciones,Revestimiento de fachada,m2,33462.52,84,7
+SIMULADO,mall,2025-12,terminaciones,Revestimiento de fachada,m2,33282.26,80,7
+SIMULADO,mall,2026-01,terminaciones,Revestimiento de fachada,m2,33577.62,86,7
+SIMULADO,mall,2026-02,terminaciones,Revestimiento de fachada,m2,33421.4,81,7
+SIMULADO,mall,2026-03,terminaciones,Revestimiento de fachada,m2,33760.96,88,7
+SIMULADO,mall,2026-04,terminaciones,Revestimiento de fachada,m2,33977.77,93,7
+SIMULADO,mall,2026-05,terminaciones,Revestimiento de fachada,m2,33666.52,84,7
+SIMULADO,mall,2026-06,terminaciones,Revestimiento de fachada,m2,33920.16,90,7
+SIMULADO,mall,2026-07,terminaciones,Revestimiento de fachada,m2,33824.87,87,7
+SIMULADO,mall,2026-08,terminaciones,Revestimiento de fachada,m2,34138.67,94,7
+SIMULADO,mall,2026-09,terminaciones,Revestimiento de fachada,m2,33880.74,86,7
+SIMULADO,mall,2026-10,terminaciones,Revestimiento de fachada,m2,34132.4,91,7
+SIMULADO,mall,2026-11,terminaciones,Revestimiento de fachada,m2,34333.01,95.66,7
+SIMULADO,mall,2024-12,terminaciones,Señalética,un,18500,76,3
+SIMULADO,mall,2025-01,terminaciones,Señalética,un,18622.91,79,3
+SIMULADO,mall,2025-02,terminaciones,Señalética,un,18455.92,73,3
+SIMULADO,mall,2025-03,terminaciones,Señalética,un,18643.64,78,3
+SIMULADO,mall,2025-04,terminaciones,Señalética,un,18814.62,83,3
+SIMULADO,mall,2025-05,terminaciones,Señalética,un,18569.86,75,3
+SIMULADO,mall,2025-06,terminaciones,Señalética,un,18455.26,71,3
+SIMULADO,mall,2025-07,terminaciones,Señalética,un,18645.0,76,3
+SIMULADO,mall,2025-08,terminaciones,Señalética,un,18769.48,80,3
+SIMULADO,mall,2025-09,terminaciones,Señalética,un,18614.92,74,3
+SIMULADO,mall,2025-10,terminaciones,Señalética,un,18753.08,78,3
+SIMULADO,mall,2025-11,terminaciones,Señalética,un,18958.22,84,3
+SIMULADO,mall,2025-12,terminaciones,Señalética,un,18829.65,80,3
+SIMULADO,mall,2026-01,terminaciones,Señalética,un,18991.82,86,3
+SIMULADO,mall,2026-02,terminaciones,Señalética,un,18851.94,81,3
+SIMULADO,mall,2026-03,terminaciones,Señalética,un,19046.99,88,3
+SIMULADO,mall,2026-04,terminaciones,Señalética,un,19185.72,93,3
+SIMULADO,mall,2026-05,terminaciones,Señalética,un,18979.34,84,3
+SIMULADO,mall,2026-06,terminaciones,Señalética,un,19174.2,90,3
+SIMULADO,mall,2026-07,terminaciones,Señalética,un,19086.11,87,3
+SIMULADO,mall,2026-08,terminaciones,Señalética,un,19297.58,94,3
+SIMULADO,mall,2026-09,terminaciones,Señalética,un,19097.66,86,3
+SIMULADO,mall,2026-10,terminaciones,Señalética,un,19274.76,91,3
+SIMULADO,mall,2026-11,terminaciones,Señalética,un,19383.22,95.66,3

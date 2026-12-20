@@ -2,11 +2,15 @@
 import json
 import sqlite3
 import threading
+from . import conocimiento
 from datetime import datetime, timezone
 
 TABLAS = """
 create table if not exists mensajes (id integer primary key autoincrement, tenant_id text not null, de text not null, texto text not null, cuando text not null, tarjeta text);
 create index if not exists mensajes_empresa on mensajes (tenant_id, id);
+create table if not exists revisiones_alba (
+    mensaje_id integer primary key references mensajes(id), tenant_id text not null,
+    factores text not null, escenario text);
 create table if not exists votos_alba (
     mensaje_id integer primary key references mensajes(id), voto text not null check(voto in ('si','no')),
     actualizado text not null);
@@ -20,6 +24,7 @@ class Memoria:
         self._con = sqlite3.connect(ruta, check_same_thread=False)
         self._con.row_factory = sqlite3.Row
         self._con.executescript(TABLAS)
+        self.idf = conocimiento.indexar(self._con)
         if "comentario" not in [c["name"] for c in self._con.execute("pragma table_info(votos_alba)")]:
             self._con.execute("alter table votos_alba add column comentario text")
         self._candado = threading.Lock()
@@ -30,11 +35,14 @@ class Memoria:
         with self._candado:
             return self._turnos.setdefault(tenant, threading.Lock())
 
-    def anotar(self, tenant, de, texto, tarjeta=None):
+    def anotar(self, tenant, de, texto, tarjeta=None, *, revisiones=None, escenario=None):
         cuando = datetime.now(timezone.utc).isoformat()
         with self._candado, self._con:
             i = self._con.execute("insert into mensajes (tenant_id, de, texto, cuando, tarjeta) values (?,?,?,?,?)",
                                   (tenant, de, texto, cuando, json.dumps(tarjeta, ensure_ascii=False) if tarjeta else None)).lastrowid
+            if revisiones or escenario:
+                self._con.execute("insert into revisiones_alba values (?,?,?,?)",
+                                  (i, tenant, json.dumps(revisiones), json.dumps(escenario) if escenario else None))
         return {"id": i, "de": de, "texto": texto, "cuando": cuando, "tarjeta": tarjeta}
 
     def mensajes(self, tenant, ultimos=100):
@@ -53,6 +61,15 @@ class Memoria:
                 self._con.execute("insert or replace into votos_alba (mensaje_id, voto, actualizado, comentario) values (?,?,?,?)",
                                   (mensaje_id, voto, datetime.now(timezone.utc).isoformat(), (comentario or "").strip() or None))
             return True
+
+    def ultimo_escenario(self, tenant, obra):
+        """Consulta solo el historial de este hilo y esta obra, incluso tras reiniciar."""
+        with self._candado:
+            fila = self._con.execute(
+                "select escenario from revisiones_alba where tenant_id=? and escenario is not null "
+                "and json_extract(escenario, '$[0]')=? order by mensaje_id desc limit 1",
+                (tenant, obra)).fetchone()
+        return json.loads(fila["escenario"])[1] if fila else None
 
     def estado(self, tenant):
         with self._candado:

@@ -1,4 +1,3 @@
-import {orquestador} from './mockup/orquestador.js';
 // Qué hicieron los agentes, contado con los eventos que anotaron los servicios (GET /v1/eventos). No decide nada.
 // Solo pide dos cosas, y con un clic: las preguntas rápidas. Usan las mismas rutas que la vista del gerente.
 // Regla: cada movimiento sale de un evento. Si un evento no está, ese paso no se muestra.
@@ -15,7 +14,9 @@ const CINCO = ['caja', 'financiamiento', 'contratos', 'materiales', 'planificaci
 const TEMA = {financiamiento: 'cómo financiarse', obra: 'cómo van las obras', detalle: 'un problema de la obra', cosa: 'un problema de la obra', explicar: 'por qué pasa', macro: 'el informe de la Cámara', borradores: 'los borradores',
   esperar: 'dejarlo para después', aprobar: 'aprobar', rechazar: 'rechazar', saludo: 'un saludo', capacidades: 'qué puede hacer', crear_obra: 'crear una obra', sin_dato: 'un dato que Bunker no tiene', seguimiento: 'sigue lo anterior', decision: 'responde a lo que Alba preguntó', respaldo: 'de qué documento sale', tpm: 'el alza de la TPM', tpm_ventas: 'las ventas si sube la tasa', simulacion: 'una simulación en 3D'};
 const REPOSO = id => ({gerente: 'Espera el aviso de Alba', economia: 'Información pública', mundo: 'Dólar y cobre', chile: 'TPM y construcción', comuna: 'Casas nuevas', normas: 'Jornada laboral', visita: ''})[id] ?? 'Descansando';
-const EJEMPLO = await pedir('ejemplo/historia', {espera: 3000}).catch(e => e.estado === 404 ? null : {falla: true});   // la obra con historia existe solo en la demo
+const muestra = new URLSearchParams(location.search).get('modo') === 'muestra';
+if (muestra) document.body.classList.add('muestra-oficina');
+const EJEMPLO = muestra ? null : await pedir('ejemplo/historia', {espera: 3000}).catch(e => e.estado === 404 ? null : {falla: true});   // la obra con historia existe solo en la demo
 if (!EJEMPLO) { delete NOMBRE.historico; delete OBRA.PUESTOS.historico; delete OBRA.OBJETOS.archivador; }
 const COLOR = {trabaja: '#ffd24a', hecho: '#5fe3bf', duda: '#ffd24a', falla: '#ff4d2e'};
 const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -511,7 +512,6 @@ addEventListener('keydown', e => {
   tecleado = (tecleado + e.key.toLowerCase()).slice(-5);
   if (tecleado === 'habbo' && salas.obra) { tecleado = ''; disfrazar(); }
 });
-orquestador($('#oficina'), etiquetas, NOMBRE, ROL);
 // Dólar y cobre del día, si el servidor ya los leyó. Si no, quedan los cargados a mano, con su fecha.
 async function alDia(cifras) {
   try {
@@ -533,6 +533,8 @@ try {
   escena = salas.obra;
   await document.fonts.ready; for (const s in salas) salas[s].mirar(s === donde);
   $('#carga').remove(); limpiar(); document.body.dataset.lista = Object.values(salas).flatMap(s => s.sinCamino()).join('; ') || 'si';
-  mirar(); ofrecer(); if (EJEMPLO) leerHistoria();
+  if (!muestra) {
+    mirar(); ofrecer(); if (EJEMPLO) leerHistoria();
+  }
   if (new URLSearchParams(location.search).get('extra') === '1') disfrazar();
 } catch (e) { console.error(e); $('#carga').textContent = 'No pudimos dibujar la oficina. Recarga la página.'; }

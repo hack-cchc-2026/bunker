@@ -12,6 +12,9 @@ class Revision(unittest.TestCase):
     def test_configuracion(self):
         with patch.dict(os.environ, {}, clear=True):
             self.assertEqual(app.intervalo_revision(), 0)
+            self.assertEqual(app.intervalo_revision(demo=True), 300)
+            os.environ["BUNKER_REVISION_SEGUNDOS"] = "0"
+            self.assertEqual(app.intervalo_revision(demo=True), 0)
             for valor in ("-1", "59", "86401", "dos"):
                 os.environ["BUNKER_REVISION_SEGUNDOS"] = valor
                 with self.assertRaises(ValueError):

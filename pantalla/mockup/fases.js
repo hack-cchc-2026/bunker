@@ -7,9 +7,12 @@ export const preguntas = [
   ['Flujo de pagos', 'Cuotas vencidas', 'Revisar multas']
 ];
 export function control(o) {
-  return `<label class="fase">Fase de la obra
-    <select id="fase-obra">${fases.map((f,i)=>`<option value="${i}" ${o.etapa===i?'selected':''}>${f}</option>`).join('')}</select>
-  </label>`;
+  return `<div class="fase">
+    <span>Fase de la obra · ${fases[o.etapa].split(' · ')[1]}</span>
+    <div id="fase-obra" role="group" aria-label="Fase de la obra">
+      ${fases.map((f,i)=>`<button type="button" data-fase="T${i+1}" aria-label="${f}" title="${f}" aria-pressed="${o.etapa===i}">T${i+1}</button>`).join('')}
+    </div>
+  </div>`;
 }
 export function escenario(o) {
   const sacos = {'edificio-norte':800,'mall-poniente':1500}[o.id] ?? 1000;

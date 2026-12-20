@@ -30,9 +30,25 @@ def hay():
 
 def _pedir(instruccion, contenido):
     """Lo que contestó, como JSON. None si no hay modelo, si tarda o si contesta otra cosa."""
-    if not hay():
+    if os.environ.get("BUNKER_LLM_RESPALDO") != "1":
         return None
-    url, llave, cual = conexiones.modelo()
+    configuracion = conexiones.modelo()
+    if not configuracion:
+        return None
+    return _enviar(*configuracion, instruccion, contenido)
+
+
+def pedir_json(url, instruccion, contenido):
+    """Las consultas financieras locales nunca heredan la conexión de la empresa."""
+    from urllib.parse import urlsplit
+    if not url or urlsplit(url).hostname not in ("127.0.0.1", "localhost", "::1"):
+        return None
+    opciones = {"model": os.environ.get("BUNKER_LLM_MODELO", "qwen3.6:27b"),
+                "temperature": 0, "reasoning_effort": "none"}
+    return _enviar(url, os.environ.get("BUNKER_LLM_LLAVE", "ollama"), opciones, instruccion, contenido)
+
+
+def _enviar(url, llave, cual, instruccion, contenido):
     usado.set(True)
     try:
         r = httpx.post(url.rstrip("/") + "/chat/completions", timeout=ESPERA, trust_env=False, headers={"Authorization": f"Bearer {llave}"},

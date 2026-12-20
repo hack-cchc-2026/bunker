@@ -81,3 +81,22 @@ Con la llave de la empresa en `X-Bunker-Llave`:
 - La conversación vive en memoria, salvo que se indique un archivo en `BUNKER_CONVERSACION`.
 - Habla primero cuando alguien abre la conversación: no manda notificaciones al celular.
 - Las cifras de la CChC las leyó una IA y falta que una persona las apruebe.
+
+## Revisión al consultar la obra
+
+Antes de una pregunta operativa, Alba pide al orquestador revisar los datos vigentes de la obra. Sin obra indicada revisa la cartera del semáforo. Se omiten saludos breves, confirmaciones, órdenes y emergencias. La revisión puede actualizar, cerrar o escalar avisos reales. El chat de las fichas no puede decidir ni enviar.
+
+Prueba en Edificio T3 de constructora-piloto con el plazo original de 30 días.
+1. «En Edificio T3, si me pagan a 75 días, paramos 10 días y gasto 8 millones extra, ¿qué hago?»
+2. «¿Y si paramos 3 semanas?»
+3. «¿Y si me pagan a 90 días?»
+
+Se proyectan los saldos mensuales del flujo guardado con los tres supuestos. También se puede sumar un alza en compras pendientes de acero, hormigón, terminaciones o todos los materiales. Por ejemplo, «En Edificio T3, si me pagan a 75 días y sube el acero 20 %, ¿cómo queda la caja?». El porcentaje se aplica a las compras futuras de la partida, sin modificar el presupuesto guardado. Si se cruza el límite y se indicó un plazo de cobro, se prueba además cobrar 15 días antes cuando el contrato lo permite. No incluye gastos recurrentes ni suma dos veces hallazgos que podrían coincidir. El modelo local opcional puede clasificar cantidades expresas en preguntas ambiguas. Los importes salen del cálculo.
+
+La tabla SQLite revisiones_alba vincula cada respuesta con el resultado de la revisión y los supuestos, sin reemplazar el contrato ni el presupuesto. Para mantener historial y avisos al reiniciar, configurar BUNKER_CONVERSACION y BUNKER_BANDEJA con rutas distintas en un directorio privado fuera del repositorio. Por defecto son temporales. No reutilizar estos archivos entre una prueba y una demo limpia. El buzón de ejemplo sigue en memoria.
+
+### Conocimiento financiero local
+
+Al iniciar Alba se reconstruye la tabla SQLite `conocimiento_financiero` desde las 46 variables de `datos/variables.json`. Los vectores son léxicos, con frecuencia de términos binaria, frecuencia inversa de documentos y similitud coseno. El catálogo contiene hipótesis del equipo y se mantiene separado de los hallazgos privados. No es un índice semántico de contratos ni un repositorio de importes oficiales.
+
+La recuperación selecciona hasta dos fichas. Cuando BUNKER_LLM_URL apunta al modelo local, este puede seleccionar identificadores de variables y hallazgos de la revisión actual. El servidor limita la selección a fuentes conocidas y arma el texto con ellas. El modelo no escribe cifras ni ejecuta pagos. Sin modelo se usa el índice local. Si no hay coincidencias, se conserva el análisis de los agentes sin añadir una fuente financiera. Las referencias se guardan junto a la revisión. Las consultas personales no entrenan el modelo.

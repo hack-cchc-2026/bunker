@@ -58,11 +58,25 @@ def financiamiento(obra_id: str, tenant: str = Depends(empresa), dias_avisados: 
 
 
 @app.get("/v1/adverso")
-def adverso(obra_id: str, tenant: str = Depends(empresa), dias: int = Query(0, ge=0, le=365), costo_clp: int = Query(0, ge=0, le=10**12)):
+def adverso(obra_id: str, tenant: str = Depends(empresa), dias: int = Query(0, ge=0, le=365), costo_clp: int = Query(0, ge=0, le=10**12),
+            brent: float | None = None, base: float | None = None,
+            acero: float | None = None, fijo: float | None = None,
+            pago_dias: int | None = Query(None, ge=1, le=365),
+            material: Literal["hormigon","acero","terminaciones","todos"] | None = None,
+            pct: float | None = Query(None, gt=0, le=300)):
     """La caja y el programa si la obra se detiene o aparece un costo. Es una simulación: no guarda nada ni cambia los avisos."""
     vecinos = _obra(tenant, obra_id)
     try:
-        r = {"obra_id": obra_id, "dias": dias, "costo_clp": costo_clp, "antes": vecinos.proyectar(con_meses=True), "despues": vecinos.proyectar(costo_clp, dias, con_meses=True), "programa": None}
+        cambios = {k:v for k,v in (("pago_dias",pago_dias),("material",material),("pct",pct)) if v is not None}
+        insumos = {k:v for k,v in dict(brent=brent, base=base, acero=acero, fijo=fijo).items() if v is not None}
+        if insumos:
+            cambios.update(insumos=insumos, tipo_obra=vecinos.tipo_obra)
+        r = {"obra_id": obra_id, "dias": dias, "costo_clp": costo_clp, "antes": vecinos.proyectar(con_meses=True),
+             "despues": vecinos.proyectar(costo_clp, dias, con_meses=True, **cambios), "programa": None}
+        if insumos:
+            if not r["despues"].get("sensibilidad"):
+                raise HTTPException(409, "Caja no confirmó la simulación de insumos")
+            r["sensibilidad"] = r["despues"]["sensibilidad"]
     except FallaVecino as e:
         raise HTTPException(e.codigo if e.codigo in (409, 422) else 502, str(e)) from None
     if dias:
