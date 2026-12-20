@@ -13,7 +13,7 @@ import httpx
 from bunker_shared import conexiones
 from bunker_shared.cliente import FallaVecino
 
-from . import adverso, entender
+from . import adverso, animacion, entender
 from .conversar import Asistente
 from .memoria import Memoria
 
@@ -96,6 +96,12 @@ def pensar(datos, antes, texto, calculo=""):
 class ConVoz(Asistente):
     """La misma Asistente: entiende, pregunta a los agentes y arma la tarjeta igual. Solo cambia quién redacta."""
     en_ficha = False  # el chat de la ficha de una obra contesta con el cálculo de esa obra, sin la voz general
+
+    def _decir(self, texto, tarjeta=None):
+        if self.pregunta and not self.en_ficha and not texto.startswith("No pude"):  # cuando habla primero o no pudo revisar, sin animación
+            antes = [m["texto"] for m in reversed(self.m.mensajes(self.tenant, 13)) if m["de"] == "gerente"][1:]  # sin el que se está contestando
+            tarjeta = animacion.con(self, self.pregunta, tarjeta, antes)
+        return super()._decir(texto, tarjeta)
 
     def _contestar(self, texto, visto=None):
         r, tarjeta = super()._contestar(texto, visto)
