@@ -1,3 +1,4 @@
+import {consultarObra} from './obras.js';
 // Variante B: conversación con Alba. Respuestas preparadas para el mockup; no usa un modelo ni guarda nada.
 import {activarVotos, valoracion} from './valoracion.js';
 import {CASOS, barra} from './casos.js';
@@ -12,17 +13,23 @@ const fila = (c) => `<button class="linea" data-pide="caso" data-caso="${c.id}">
 const salidas = (c) => `<p class="dice">${c.nombre}: yo partiría por la primera.</p><ul class="opciones">${c.salidas.map(([t, d, si]) => `<li class="${si ? 'si' : ''}"><b>${t}</b><small>${d}</small></li>`).join('')}</ul><p><small>Decide: ${c.decide}. Me baso en: ${c.fuente}.</small></p><div class="acc"><button class="pri" data-pide="aprobar" data-caso="${c.id}">Aprobar la primera</button><button data-pide="no" data-caso="${c.id}">Ahora no</button></div>`;
 const reporte = () => `<p class="dice">Tu reporte está listo.</p><p>Es un PDF con los tres casos: qué pasa, cuánto cuesta y qué se puede hacer.</p><div class="acc"><a class="boton pri" href="reporte-bunker.pdf" target="_blank">Abrir el PDF</a><a class="boton" href="#/reporte">Ver el correo</a></div>`;
 
-function responder(t) {
-  const q = t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  if (/reporte|pdf|correo|informe/.test(q)) return reporte();
-  const c = /mirador|firm|oferta|margen/.test(q) ? 'mirador' : /colegio|llega|plazo|gantt|fecha|atras/.test(q) ? 'colegio' : /t3|caja|factoring|banco|pag|plata/.test(q) ? 'edificio' : null;
-  if (c) return /salida|que hago|hago|opcion|factoring|banco|puedo|conviene/.test(q) ? salidas(caso(c)) : alerta(caso(c));
-  if (/obra|como va|hoy|alerta|resumen/.test(q)) return CASOS.map((x) => `<p><b>${x.nombre}:</b> ${x.corto.toLowerCase()}, ${x.cifra}.</p>`).join('');
-  return '<p>En este mockup puedo hablar de Mirador, Colegio y Edificio T3, o prepararte el reporte.</p>';
-}
 function decir(de, html) { hilo.push({de, html}); dibujar(); }
 function contestar(html) { pensando = true; dibujar(); setTimeout(() => { pensando = false; decir('alba', html); }, matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 650); }
-function preguntar(t) { if (!t.trim() || pensando) return; hilo.push({de: 'yo', html: `<p>${esc(t)}</p>`}); contestar(responder(t)); }
+async function preguntar(t) {
+  if (!t.trim() || pensando) return;
+  hilo.push({de: 'yo', html: `<p>${esc(t)}</p>`});
+  if (/^prepara el reporte$/i.test(t.trim())) {
+    contestar('<small>Informe de ejemplo</small>'+reporte());
+    return;
+  }
+  pensando = true;
+  dibujar();
+  let texto, grafico="";
+  try { texto = await consultarObra({id:'cartera'}, t, g=>grafico=g); }
+  catch { texto = 'No pude consultar a Alba. No hay proyección verificada. Vuelve a intentarlo.'; }
+  pensando = false;
+  decir('alba', texto.split('\n\n').map(parrafo=>`<p>${esc(parrafo)}</p>`).join('')+grafico);
+}
 
 const CHISPA = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 16v5M16.5 18.5h5"/></svg>';
 function dibujar() {
@@ -36,7 +43,7 @@ function dibujar() {
 }
 export function vistaChat(c) {
   ctx = c;
-  if (!hilo.length) hilo.push({de: 'alba', html: `<p>Revisé tus cinco obras. Tres están mal. La más urgente es Edificio T3:</p>${alerta(caso('edificio'))}`});
+  if (!hilo.length) hilo.push({de: 'alba', html: `<p>Ejemplo de cartera · Edificio T3. Para simular cambios, escribe el nombre de la obra y los supuestos.</p>${alerta(caso('edificio'))}`});
   return `<div class="chat"><section class="lado"><h1>Tus obras</h1><div class="lista-b">${[...CASOS].reverse().map(fila).join('')}${ctx.otras.map(([n, c, l, d]) => `<a class="linea" href="#/obras/${n[0]}"><span class="luz ${c}">${l}</span><span><b>${n[1]}</b><small>${d}</small></span></a>`).join('')}</div></section>
   <section class="charla" aria-label="Conversación con Alba"><div id="hilo" role="log" aria-live="polite" tabindex="0"></div><form id="escribe"><div class="sug-b">${['¿Qué hago en Edificio T3?', '¿Cómo van mis obras?', 'Prepara el reporte'].map((t) => `<button type="button" data-dice="${t}">${t}</button>`).join('')}</div><div class="caja-t"><label class="saltar" for="texto">Escríbele a Alba</label><input id="texto" placeholder="Pregúntale a Alba" autocomplete="off" maxlength="300"><button class="pri">Enviar</button></div><small>Alba compara y propone. No firma, no paga y no envía nada.</small></form></section></div>`;
 }

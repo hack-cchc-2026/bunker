@@ -47,3 +47,25 @@ test('Alba distingue las obras y consulta partidas y riesgos específicos',()=>{
   assert.match(respuesta(escuela,[],caso('colegio'),'avance'),/35 %/);
   assert.doesNotMatch(respuesta(obras[2],[],null,'riesgos'),/314/);
 });
+
+test('La consulta envía el identificador de la obra y presenta la serie calculada',async t=>{
+  const {consultarObra}=await import('../pantalla/mockup/obras.js');
+  t.mock.method(globalThis,'fetch',async (ruta,op)=>{
+    assert.equal(ruta,'/v1/mensajes');
+    assert.equal(op.headers['X-Bunker-Pantalla'],'1');
+    assert.deepEqual(JSON.parse(op.body),{texto:'¿Y si paramos?',obra_id:'edificio'});
+    return {ok:true,json:async()=>({texto:'Resultado',tarjeta:{datos:{meses:[{mes:'2027-03-01',despues_clp:-500}]}}})};
+  });
+  assert.match(await consultarObra(edificio,'¿Y si paramos?'),/Resultado.*2027-03.*500/);
+});
+
+test('El gráfico compara los tres flujos y rechaza fechas no válidas',async()=>{
+  const {flujoAlba}=await import('../pantalla/mockup/flujo-alba.js');
+  const meses=['2026-12-01','2027-01-01'].map(mes=>({mes,antes_clp:420000000,despues_clp:-345100000,solucion_clp:160000000}));
+  const html=flujoAlba({meses,propuesta:{pago_dias:45}});
+  assert.equal(html.match(/<polyline/g).length,3);
+  assert.match(html,/-345,1/);
+  assert.match(html,/45 días/);
+  meses[0].mes='<img src=x>';
+  assert.equal(flujoAlba({meses}),'');
+});

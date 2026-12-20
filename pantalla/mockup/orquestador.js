@@ -8,10 +8,14 @@ export function orquestador(oficina, etiquetas, nombres, roles) {
   const alternar=document.createElement('button');
   alternar.id='alternar-red';
   alternar.type='button';
-  alternar.textContent='Ver oficina';
+  red.hidden=true;
+  alternar.textContent='Ver orquestador';
+  alternar.setAttribute('aria-controls',red.id);
+  alternar.setAttribute('aria-expanded','false');
   oficina.append(red,alternar);
   alternar.onclick=()=>{
     red.hidden=!red.hidden;
+    alternar.setAttribute('aria-expanded',String(!red.hidden));
     alternar.textContent=red.hidden?'Ver orquestador':'Ver oficina';
     for(const sala of oficina.querySelectorAll('.sala')) sala.style.visibility=red.hidden?'':'hidden';
   };

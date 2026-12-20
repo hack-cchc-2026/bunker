@@ -3,6 +3,7 @@
 Solo se usa lo que pasa el control de `riesgo/curar.py` (rango, fecha, salto y segunda fuente). Si una fuente falla, sigue lo último válido con su fecha.
 Apagado salvo con BUNKER_MERCADO=1: entonces nadie sale a internet y las pantallas muestran lo cargado a mano.
 """
+from . import sucesos
 import os
 import sys
 import threading
@@ -12,7 +13,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 RIESGO = Path(__file__).resolve().parents[3] / "riesgo"
-CUALES, CADA = ("dolar", "cobre", "tpm"), 3600
+CUALES, CADA = ("dolar", "cobre", "tpm", "petroleo"), 3600
 PAGINA = {"dolar": "https://mindicador.cl/api/dolar", "cobre": "https://mindicador.cl/api/libra_cobre", "tpm": "https://mindicador.cl/api/tpm"}
 _cifras, _estado = {}, {"leido": None}
 
@@ -22,7 +23,7 @@ def _en_chile(valor, decimales):
 
 
 def escrito(id, valor):
-    return {"dolar": f"${_en_chile(valor, 2)}", "cobre": f"US$ {_en_chile(valor, 2)}", "tpm": f"{_en_chile(valor, 2)} %"}[id]
+    return {"petroleo": f"US$ {_en_chile(valor, 2)}/barril", "dolar": f"${_en_chile(valor, 2)}", "cobre": f"US$ {_en_chile(valor, 2)}", "tpm": f"{_en_chile(valor, 2)} %"}[id]
 
 
 def actualizar(curar=None):
@@ -43,14 +44,22 @@ def actualizar(curar=None):
 
 
 def ver():
-    return {**_estado, "cifras": dict(_cifras)}
+    cifras = dict(_cifras)
+    if "petroleo" in cifras:
+        hoy = datetime.now(ZoneInfo("America/Santiago")).date()
+        if (hoy - datetime.fromisoformat(cifras["petroleo"]["fecha"]).date()).days > 45:
+            cifras.pop("petroleo")
+    return {**_estado, "cifras": cifras}
 
 
 def _siempre():
     while True:
         try:
             actualizar()
+            _estado["sucesos"] = sucesos.leer()
+            _estado["fuente_disponible"] = True
         except Exception as falla:  # noqa: BLE001 - una fuente rara no puede botar el servicio
+            _estado.update(sucesos=[], fuente_disponible=False)
             print(f"Mercado: no se pudo leer ({type(falla).__name__})", file=sys.stderr)
         time.sleep(CADA if len(_cifras) == len(CUALES) else 300)
 

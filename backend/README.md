@@ -105,7 +105,7 @@ Si no está en `orquestador/agentes.json`, se agrega ahí. `levantar.py` lo cone
 - La salida recomendada se compara contra quedarse sin caja, no contra una línea roja más alta.
 - Un aviso aprobado vuelve a pedir decisión si cambia, aunque sea solo un día más de atraso.
 - El aviso de pago que llega por correo vive en memoria, y su respaldo es el mismo correo: el supervisor no tiene otra fuente para confirmarlo.
-- Con `--pantalla` o `--demo`, `BUNKER_REVISION_SEGUNDOS=300` vuelve a revisar las tres obras de la pantalla cinco minutos después de terminar cada ciclo. Usa la hora real para escalar y omite el adelanto simulado de cinco horas. El valor por defecto es 0 (apagado). Admite 60 a 86400 segundos. Usar un solo lanzador. Si falla una llamada, sigue con la próxima obra y reintenta en el ciclo siguiente. No recupera ciclos perdidos al apagar ni conecta un correo real.
+- Con `--demo`, el lanzador revisa las obras al inicio y cinco minutos después de terminar cada ciclo. Actualiza avisos y escala los vencidos con la hora real. Si una llamada falla, sigue con las demás obras. `BUNKER_REVISION_SEGUNDOS=0` desactiva el ciclo. Se puede configurar entre 60 y 86400 segundos. Con `--pantalla` viene apagado. Usar un lanzador por cartera. Las consultas de Alba también revisan la obra.
 - Los plazos para decidir corren de noche y en feriados.
 - Quien aprueba escribe su cargo. Falta unirlo con las cuentas de la API.
 - Alba cita documentos solo del Edificio T3 y del Edificio Norte. Los busca con reglas: muchas preguntas quedan en «no lo pude confirmar». [La medición](biblioteca/README.md#cita-el-documento-correcto).

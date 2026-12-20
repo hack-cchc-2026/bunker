@@ -76,11 +76,15 @@ if (dentro) {
       }
     }
     mostrarRegistro(leerDecisiones());
+    // Las fichas viven en la cartera. La oficina usa su propio marco en vivo.
+    const rutaCartera = (sec, ruta) => SECCIONES.some(([a]) => a === '#/' + sec)
+      || (sec === 'agentes' && ruta.startsWith('#/agentes/'));
     const titulo = document.title;
     // k: la sección. direccion: una página precisa de esa sección, por ejemplo el 3D de lo que se acaba de conversar.
     const ir = (k, direccion) => {
       const s = SECCIONES.find(([a]) => clave(a) === k) ?? SECCIONES[0]; k = clave(s[0]);
-      const de = !k ? null : s[0][0] === '#' ? 'maqueta' : k, url = de && (direccion ?? (de === 'maqueta' ? MAQUETA + s[0] : new URL(s[0], location.href).href));
+      const enPanel = s[0][0] === '#' || (k === 'agentes' && direccion?.startsWith(MAQUETA + '#/agentes/'));
+      const de = !k ? null : enPanel ? 'maqueta' : k, url = de && (direccion ?? (de === 'maqueta' ? MAQUETA + s[0] : new URL(s[0], location.href).href));
       if (de) {
         const nuevo = !marcos[de], m = marcos[de] ??= Object.assign(document.createElement('iframe'), {className: 'seccion'});
         if (nuevo) cuerpo.append(m);
@@ -112,7 +116,12 @@ if (dentro) {
         const ruta = e.data.seccionCartera;
         const sec = ruta.split('/')[1];
         if (ruta !== m.contentWindow.location.hash) return;
-        if (SECCIONES.some(([a]) => a === '#/' + sec)) {
+        if (ruta === '#/agentes') {
+          history.replaceState(null, '', ruta);
+          ir('agentes');
+          return;
+        }
+        if (rutaCartera(sec, ruta)) {
           const hash = inicio && ruta === '#/inicio' ? '' : ruta;
           if (location.hash !== hash) history.replaceState(null,'',location.pathname+location.search+hash);
           m.dataset.url = m.contentWindow.location.href;
@@ -140,7 +149,7 @@ if (dentro) {
     const leer = () => {
       const k = location.hash.replace(/^#\/?/, '') || (inicio ? 'inicio' : '');
       const sec = k.split('/')[0];
-      if (k.includes('/') && SECCIONES.some(([a]) => a === '#/'+sec)) ir(sec, MAQUETA+'#/'+k);
+      if (k.includes('/') && rutaCartera(sec, '#/'+k)) ir(sec, MAQUETA+'#/'+k);
       else ir(k === 'alba' ? '' : k);
     };
     const marca = cabecera?.querySelector(':scope>b');   // el nombre también lleva al inicio

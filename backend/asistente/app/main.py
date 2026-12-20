@@ -14,7 +14,7 @@ from bunker_shared.seguridad import empresa
 from fastapi import Depends, Header, HTTPException
 from pydantic import Field
 
-from . import cerebro, relato, tpm
+from . import cerebro, entender, relato, revision, tpm
 from .dominio import GERENTE
 from .memoria import Memoria
 from .papeles import Papeles
@@ -49,6 +49,10 @@ class Vecinos(Papeles):
         finally:
             self.consultas.append({**c, "fin": time.time()})
 
+    def revisar(self, obra):
+        return self._llamar("orquestador", "consulto", "POST", os.environ["BUNKER_ORQUESTADOR_URL"] + "/v1/revisar",
+                            "la revisión de la obra", cuerpo={"obra_id": obra}, espera=20)
+
     def avisos(self):
         return self._llamar("notificaciones", "consulto", "GET", os.environ["BUNKER_NOTIFICACIONES_URL"] + "/v1/avisos", "la bandeja de avisos", reintentos=1)
 
@@ -59,7 +63,11 @@ class Vecinos(Papeles):
         return self._llamar("orquestador", "consulto", "GET", os.environ["BUNKER_ORQUESTADOR_URL"] + "/v1/financiamiento", "el cálculo de la caja", reintentos=1,
                       espera=30, params={"obra_id": obra, **cambios})
 
+    admite_insumos = True
+
     def adverso(self, obra, golpe):
+        golpe = dict(golpe)
+        golpe.update(golpe.pop("insumos", {}))
         return self._llamar("orquestador", "consulto", "GET", os.environ["BUNKER_ORQUESTADOR_URL"] + "/v1/adverso", "el cálculo de la obra", reintentos=1,
                             espera=30, params={"obra_id": obra, **golpe})
 
@@ -87,7 +95,14 @@ class Vecinos(Papeles):
                             espera=30)  # si hay correo, espera a saber si salió
 
 
+class Consulta(Vecinos):
+    """Las fichas solo consultan, aunque se escriba una orden en el chat."""
+    def decidir(self, p):
+        raise FallaVecino("decisiones deshabilitadas en esta ficha", "solo lectura")
+
+
 class Mensaje(Base):
+    obra_id: str | None = Field(default=None, max_length=64, pattern=r"^[a-zA-Z0-9_-]+$")
     texto: str = Field(min_length=1, max_length=1200, pattern=r"\S")
     visto: int | None = Field(default=None, ge=1)
     enviar_a: Direccion | None = None
@@ -139,10 +154,35 @@ def mensaje(m: Mensaje, tenant: str = Depends(empresa), suya: str | None = Depen
     # Alba entiende con el modelo de esta empresa, si conectó uno. La demo compartida no gasta mensajes de prueba.
     conexiones.atender(suya or tenant, con_tope=bool(suya) or os.environ.get("BUNKER_CON_CUENTAS") != "1")
     with memoria.turno(suya or tenant):
-        if suya:  # lo que pregunta una empresa registrada no se anota en el registro que todos ven
-            return Curioso(memoria, suya, Mirones(x_bunker_llave, tenant), INFORME).responder(m.texto, m.visto)
-        inicio, alba = time.time(), Asistente(memoria, tenant, Vecinos(x_bunker_llave, tenant, m.enviar_a), INFORME)
+        inicio = time.time()
+        if m.obra_id:
+            vecinos = Consulta(x_bunker_llave, tenant)
+            try:
+                obras = vecinos.semaforo()
+            except FallaVecino:
+                return {"texto": "No pude verificar la obra. Vuelve a intentarlo."}
+            elegida = next((o for o in obras if o["obra_id"] == m.obra_id), None)
+            dichas, otra = entender.obras_de(m.texto, obras)
+            if m.obra_id != "cartera" and (not elegida or otra or any(o != elegida for o in dichas)):
+                return {"texto": "No pude vincular esta consulta a la obra seleccionada. Revisa la ficha."}
+            if m.enviar_a or m.visto or entender.es_orden(m.texto):
+                return {"texto": "Esta ficha solo simula. Revisa las decisiones en Alba."}
+            hilo = json.dumps([suya or tenant, m.obra_id])
+            alba = (Curioso if suya else Asistente)(memoria, hilo, vecinos, INFORME)
+            alba.en_ficha = True
+            alba.fija = elegida
+            alba.e["pendiente"] = None
+            if elegida:
+                alba.e["ultimo"] = [m.obra_id, ""]
+        elif suya:
+            alba = Curioso(memoria, suya, Mirones(x_bunker_llave, tenant), INFORME)
+        else:
+            alba = Asistente(memoria, tenant, Vecinos(x_bunker_llave, tenant, m.enviar_a), INFORME)
+        if suya:  # Las consultas privadas quedan fuera del registro compartido.
+            return alba.responder(m.texto, m.visto)
         registro.anotar(tenant, lambda: [evento("alba", "recibio")])
+        if m.obra_id:  # el análisis completo va en la ficha de la obra; el chat general contesta corto
+            alba.revisiones = revision.evaluar(alba, m.texto)
         r = alba.responder(m.texto, m.visto)
         registro.anotar(tenant, lambda: relato.de_respuesta(alba.paso, r, alba.v.consultas, inicio))
         return r

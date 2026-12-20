@@ -93,6 +93,7 @@ async def cabeceras(pedido: Request, seguir):
 
 
 class Mensaje(Base):
+    obra_id: str | None = Field(default=None, max_length=64, pattern=r"^[a-zA-Z0-9_-]+$")
     texto: str = Field(min_length=1, max_length=1200, pattern=r"\S")
     visto: int | None = Field(default=None, ge=1)
     enviar_a: Direccion | None = None  # va aparte del texto: Alba no la lee ni la elige
@@ -134,7 +135,7 @@ def valorar(v: Valoracion, suya: str | None = Depends(cuenta)):
 
 @app.post("/v1/mensajes", dependencies=[Depends(misma_pagina)])
 def mensaje(m: Mensaje, suya: str | None = Depends(cuenta)):
-    return pasar("POST", "ASISTENTE", "/v1/mensajes", "asistente", cuerpo=m.model_dump(), espera=60, cuenta=suya)
+    return pasar("POST", "ASISTENTE", "/v1/mensajes", "asistente", cuerpo=m.model_dump(exclude={"obra_id"} if m.obra_id is None else set()), espera=60, cuenta=suya)
 
 
 @app.get("/v1/correos", dependencies=[Depends(misma_pagina)])
@@ -345,6 +346,23 @@ def ver_historia():
 def avanzar_historia(p: historia.Paso):
     """Hace llegar documentos fijos a esa obra. El navegador solo dice cuál de los dos pasos."""
     return historia.avanzar(p.paso)
+
+
+@app.get("/v1/exposicion", dependencies=[Depends(misma_pagina)])
+def exposicion(obra_id: str = Query(pattern=r"^[a-zA-Z0-9_-]{1,64}$")):
+    """Lectura proactiva de la obra autorizada. Mantiene intacto el hilo del gerente."""
+    vista = mercado.ver()
+    brent = vista["cifras"].get("petroleo")
+    salida = {"brent":brent, "sucesos":vista.get("sucesos", []), "estado":"sin precio"}
+    if brent:
+        try:
+            r = pasar("GET", "ORQUESTADOR", "/v1/adverso", "orquestador",
+                      params={"obra_id":obra_id,"brent":brent["numero"]}, espera=15)
+        except HTTPException:
+            return {**salida, "estado":"sin proyección"}
+        if r.get("sensibilidad"):
+            return {**salida, "estado":"calculado", "sensibilidad":r["sensibilidad"]}
+    return salida
 
 
 @app.get("/", include_in_schema=False)
