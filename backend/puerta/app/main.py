@@ -8,18 +8,19 @@ from bunker_shared.agente import crear
 from bunker_shared.cliente import FallaVecino, llamar
 from bunker_shared.contratos import Base
 from fastapi import Depends, Header, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import FileResponse, RedirectResponse
 from pydantic import Field
 
-from . import historia
+from . import archivos, historia
 
 app = crear("puerta", docs_url=None, redoc_url=None, openapi_url=None)
 # Un nombre ajeno que apunte a esta máquina no puede hacerse pasar por la pantalla.
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", *filter(None, os.environ.get("BUNKER_PUERTA_NOMBRES", "").split(","))])
 PANTALLA = Path(__file__).resolve().parents[3] / "pantalla"
 CORREO = Path(__file__).resolve().parent.parent / "correo-ejemplo.json"
-ARCHIVOS = {"alba-nueva.html", "alba-nueva.css", "alba-nueva.js", "gerente.html", "gerente.js", "gerente-datos.js", "gerente-ejemplo.json", "gerente.css", "recorrido.css", "simulacion.js", "estilo.css", "mando.css", "avisos.css",
+ARCHIVOS = {"alba-nueva.html", "alba-nueva.css", "alba-nueva.js", "alba-archivos.js", "gerente.html", "gerente.js", "gerente-datos.js", "gerente-ejemplo.json", "gerente.css", "recorrido.css", "simulacion.js", "estilo.css", "mando.css", "avisos.css",
             "barlow-400.woff2", "barlow-600.woff2", "barlow-condensed-700.woff2",
             "obra3d.html", "obra3d.css", *(x.name for patron in ("obra3d*.js", "obra3d-datos*.json") for x in PANTALLA.glob(patron)),
             "agentes.html", "agentes.css", "agentes.js", "agentes-economia.json", "agentes-oficina.js", "agentes-historia.js", "oficina/LICENSE", *(f"oficina/{x.name}" for x in (PANTALLA / "oficina").glob("*.png")),
@@ -73,6 +74,18 @@ def mensaje(m: Mensaje):
 @app.get("/v1/correos", dependencies=[Depends(misma_pagina)])
 def correos():
     return pasar("GET", "BUZON", "/v1/correos", "buzon", reintentos=1)
+
+
+@app.post("/v1/archivos", status_code=201, dependencies=[Depends(misma_pagina)])
+async def subir_archivo(pedido: Request, x_bunker_nombre: str = Header(default="", max_length=1000)):
+    """El archivo va tal cual en el cuerpo y su nombre, en una cabecera. Dice qué entendió y no cambia nada."""
+    datos = await archivos.recibir(pedido)
+    return await run_in_threadpool(archivos.leer, archivos.limpiar(x_bunker_nombre), datos, pasar)
+
+
+@app.post("/v1/archivos/{id}/decision", dependencies=[Depends(misma_pagina)])
+def decidir_archivo(id: str, d: archivos.Decision):
+    return archivos.decidir(id, d, pasar)
 
 
 @app.get("/v1/eventos", dependencies=[Depends(misma_pagina)])

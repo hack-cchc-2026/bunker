@@ -3,6 +3,7 @@
 Recibe el correo donde la inmobiliaria dice a cuántos días pagará. Si se entiende, guarda el dato y pide la revisión de la obra. No contesta ni envía nada.
 
 - `POST /v1/correos {obra_id, de, asunto, texto}` → `{id, leido, dias_avisados, por_confirmar, motivo}`. `por_confirmar` es verdadero si el correo se entendió, pero mejora el plazo: no cambia nada hasta que lo confirme una persona.
+- `POST /v1/lecturas {paginas}`: qué diría de ese texto, con página, frase y obra. No guarda nada. Lo usa la puerta antes de pedirle el «Sí» al gerente; con el «Sí», la carta entra por `/v1/correos` con `medio: "archivo"`.
 - `GET /v1/correos`: los de esa empresa, el más nuevo primero.
 - `GET /v1/plazo?obra_id=`: el plazo que vale ahora en `datos`. Alba lo mira antes de registrar una aprobación.
 
@@ -12,7 +13,7 @@ Todas las rutas piden la llave de la empresa. La empresa sale de la llave, nunca
 Reglas en código, sin IA, en `app/lectura.py`. No busca palabras prohibidas: acepta solo formas afirmativas conocidas.
 
 1. Busca la frase del plazo: «pagaremos los estados de pago a 75 días», «el plazo de pago pasa de 30 a 75 días», «a 75 días y no a 30».
-2. Quita esa frase, los saludos y pocas frases neutras, como «incluye los ya presentados».
+2. Quita esa frase, los renglones de membrete (ciudad y fecha de los últimos 60 días, «Señores», razón social, número de página), los saludos y pocas frases neutras, como «incluye los ya presentados».
 3. Si queda cualquier otra cosa en el asunto o en el texto, no cambia nada y responde «No queda claro: lo revisa una persona».
 
 Así quedan a revisión las negaciones, condiciones, reenvíos, citas, otros pagos y dos plazos distintos. También si nombra otra obra: solo acepta el nombre de la obra del correo, que pide a `datos`. El plazo va de 1 a 365 días.

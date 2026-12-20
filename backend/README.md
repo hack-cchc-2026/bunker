@@ -41,7 +41,7 @@ flowchart LR
 | `orquestador` | Corre a los agentes a la vez, junta sus efectos, recalcula la meta, ordena por prioridad y decide si vigilar, notificar o escalar | Listo |
 | `notificaciones` | Deja borradores por cargo y urgencia, guarda la decisión y sube al gerente general lo que nadie decidió a tiempo | Listo. No envía nada |
 | `asistente` | Alba conversa con el gerente: habla primero, explica, compara con otro supuesto, muestra de qué documento salió un dato y pide confirmar | Listo. Se ve en `pantalla/gerente.html` |
-| `puerta` | Lo único que ve el navegador: entrega la pantalla y deja pasar cinco pedidos. Guarda la llave de la empresa | Listo, sin ingreso con clave |
+| `puerta` | Lo único que ve el navegador: entrega la pantalla y deja pasar siete pedidos. Guarda la llave de la empresa | Listo, sin ingreso con clave |
 | `bunker_shared/registro.py` | Anota en memoria quién trabajó, cuánto demoró y qué encontró, para ver a los agentes en `pantalla/agentes.html`. Sin el texto del correo ni de las preguntas | Listo. Si falla, la revisión sigue |
 | `biblioteca` | Documentos de cada obra por sección, con cita y con permiso. Alba los cita cuando le preguntan de dónde salió un dato | Conectada a Alba, con documentos inventados. Contratos puede citar el documento de cada condición, pero **viene apagado**. Los agentes calculan solo con `datos` |
 | `historico` | Todas las versiones de una obra: qué cambió, qué no calza y de dónde sale cada número | Listo. En la demo, solo con la obra de ejemplo aparte |

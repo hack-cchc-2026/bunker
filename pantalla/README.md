@@ -42,6 +42,7 @@ Otra cara de `gerente.html`, con la misma lógica: carga `gerente.js` sin copiar
 - **Las obras son edificios y sus luces muestran el semáforo.** Cuando falta caja, el Edificio T3 queda encendido hasta el día que aguanta y de ahí al pago arde en naranjo. No calcula nada: lee lo que la página ya muestra.
 - **Al elegir una obra para simular** se arma una maqueta desde cero y se queda hasta elegir otra. La maqueta es un dibujo; la simulación con cifras está en `obra3d.html`.
 - **Voz:** el micrófono y la voz son los del navegador. El micrófono solo funciona con https o en `localhost`. Chrome puede enviar el audio a los servidores de Google para reconocerlo: en una empresa real hay que decidirlo antes. Si Alba espera un «Sí», lo escuchado queda escrito y lo envía la persona.
+- **Subir un archivo** (`alba-archivos.js`): con el clip o arrastrándolo. Alba muestra qué entendió, con página y frase, y espera «Sí, úsalo». Con el «Sí», los agentes revisan la obra y ella habla, igual que con el correo. Del contrato muestra las condiciones y no cambia nada. Ejemplos en `backend/puerta/ejemplos/`; límites en `backend/puerta/README.md`.
 - Sin 3D en el navegador, la conversación funciona igual. Con «reducir movimiento» no hay animaciones.
 
 ## Gerente general: `gerente.html` (T196 y T202)
