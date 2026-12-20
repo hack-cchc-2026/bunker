@@ -12,6 +12,7 @@ from pathlib import Path
 import httpx
 from bunker_shared import conexiones
 from bunker_shared.cliente import FallaVecino
+from bunker_shared.contratos import en_palabras
 
 from . import adverso, animacion, entender
 from .conversar import Asistente
@@ -336,6 +337,28 @@ class ConVoz(Asistente):
             return ""
         return f"{a['obra']}. {a['titulo']}. Qué hacer: {a['texto']} Respaldo: {a['respaldo']}"
 
+    def _cuanto_sube(self, texto):
+        """Cuánto encarece la tasa el financiamiento del Edificio T3. Lo calcula el agente con el pago a 75 días, el caso que se muestra en pantalla."""
+        t = entender.normal(texto)
+        nombra = re.search(r"\btpm\b|politica monetaria|banco central", t)
+        if re.search(r"\b(mirador|colegio|ventas?|vend\w+|viviendas?)\b|\bque es\b|\d+ dias", t) or not (
+                nombra and re.search(r"\bafect\w+|\bcuanto\b|\bpuntos?\b|\bimpact\w+", t)
+                or re.search(r"\b(sub\w+|aument\w+|encarec\w+)\b.*\b(costos?|credito|financiamiento|financiero)\b|\bcostos? financieros?\b.*\bsub\w+", t)
+                or re.search(r"\bafecta\b.*\b(esa|esta|la) (tasa|alza)\b", t)):
+            return None
+        d = self.v.tpm()
+        m = re.search(r"(\d+(?:[.,]\d+)?|un|medio) puntos?\b", t)
+        alza = {"un": 1.0, "medio": .5}.get(m[1]) or float(m[1].replace(",", ".")) if m else d["ahora_pct"] - d["antes_pct"]
+        hoy = self.v.financiamiento("edificio", {"dias_avisados": 75})
+        con = self.v.financiamiento("edificio", {"dias_avisados": 75, "tasa_linea_pct": hoy["tasa_linea_pct"] + alza / 12})
+        costo = lambda f: next(o["costo_clp"] for o in f["opciones"] if o["id"] == hoy["recomendada"])
+        mas = costo(con) - costo(hoy)
+        puntos = f"{alza:.2f}".rstrip("0").rstrip(".").replace(".", ",")
+        que = f"Si la TPM sube {puntos} {'punto' if alza <= 1 else 'puntos'}" if m else f"Con el alza de la TPM, de {d['antes_pct']:.2f} % a {d['ahora_pct']:.2f} %".replace(".", ",")
+        return (f"{que}, financiar el Edificio T3 costaría {en_palabras(mas)} más, sobre {en_palabras(costo(hoy))} en {hoy['horizonte_meses']} meses. "
+                "Lo que más pesa es el plazo de pago, no la tasa: si la inmobiliaria acepta pagar a 45 días, no necesitas financiarte. "
+                "Supone el pago a 75 días y que tu banco pasa toda el alza a la línea.")
+
     def _contestar(self, texto, visto=None):
         r, tarjeta = super()._contestar(texto, visto)
         if (not encendida() or self.en_ficha or self.e["pendiente"] or self.paso["tema"] in TAL_CUAL or (tarjeta or {}).get("tipo") == "borradores"
@@ -343,6 +366,14 @@ class ConVoz(Asistente):
             return r, tarjeta
         if (tarjeta or {}).get("tipo") == "simulacion":  # «simula un colegio» pide otra obra, no el caso Colegio
             return r, tarjeta
+        try:
+            if sube := self._cuanto_sube(texto):
+                self.e["abierto"] = None
+                return sube, None
+            if self.paso["tema"] == "tpm" and "que es" in entender.normal(texto):
+                r, tarjeta = self._cuanto_sube("cuanto afecta la tpm") or r, None  # el mismo caso de 75 días, no el plazo del contrato
+        except (FallaVecino, LookupError, TypeError, StopIteration):
+            pass
         del_aviso = self._del_aviso(texto)
         if del_aviso:  # sigue hablando del aviso que tiene abierto: no se le contesta con el resumen de las tres obras
             r, tarjeta = del_aviso, None
