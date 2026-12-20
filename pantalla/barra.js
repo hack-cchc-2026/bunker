@@ -12,7 +12,8 @@ const SECCIONES = [
   ['#/reporte', 'Reporte', 'M6 3h9l4 4v14H6zM14 3v5h5M9 17v-3M12.5 17v-6M16 17v-2'],
   ['ajustes.html', 'Ajustes', 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5zM9 14.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5z'],
 ];
-const cuerpo = document.body, pagina = a => new URL(a, location.href).pathname.split('/').pop(), aqui = pagina(location.href) || 'alba-nueva.html', PORTADA = 'alba-nueva.html';
+const cuerpo = document.body, PORTADA = 'alba-nueva.html', pagina = a => { const p = new URL(a, location.href).pathname.split('/').pop(); return !p || p === 'home' ? PORTADA : p; }, aqui = pagina(location.href);
+if (location.pathname === `/${PORTADA}` && self === top) history.replaceState(null, '', `/home${location.search}${location.hash}`);   // la portada se llama /home
 const dentro = self !== top, MAQUETA = new URL('mockup/index.html', location.href).href;
 const PROPIAS = ['obra3d.html', 'agentes.html', 'ajustes.html'];
 const simple = e => !(e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey);

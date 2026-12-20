@@ -223,7 +223,13 @@ def avanzar_historia(p: historia.Paso):
 
 @app.get("/", include_in_schema=False)
 def inicio():
-    return RedirectResponse("/alba-nueva.html")
+    return RedirectResponse("/home")
+
+
+@app.get("/home", include_in_schema=False)
+def portada():
+    """La vista de Alba, con una dirección corta. La anterior, /alba-nueva.html, sigue funcionando."""
+    return FileResponse(PANTALLA / "alba-nueva.html")
 
 
 @app.get("/{archivo:path}", include_in_schema=False)
