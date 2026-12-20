@@ -117,3 +117,6 @@ body.con-agentes{--panel:calc((100vw - var(--ancho-menu,0px))/2)}body.con-agente
 .con-agentes #ver-agentes{right:var(--panel)}.con-agentes #hilo,.con-agentes #escribir{padding-inline:20px 60px!important}
 body:is(.en-seccion,.con-caso,.en-demo) :is(#ver-agentes,#panel-agentes){display:none}
 @media(max-width:980px){#ver-agentes{top:auto;bottom:130px;transform:none;min-height:120px}body.con-agentes{--panel:100vw}body.con-agentes>main#gerente{padding-right:0!important}.con-agentes #ver-agentes{right:0}#panel-agentes{bottom:0}}
+
+/* La carta o los supuestos, abiertos: van encima de la conversación y de la caja de texto. */
+body.en-demo.obra-adelante #demo{position:absolute;inset:0;z-index:3}
