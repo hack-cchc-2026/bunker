@@ -162,3 +162,4 @@ body.noche:has(#correo.hay:not(.plegado)) .obras li p{display:none} .noche .obra
 .noche .obras .tres .cara{grid-row:1/4;width:40px;height:40px}
 .avisos-abiertos.noche .obras .tres button{animation:llega .5s cubic-bezier(.16,1,.3,1) backwards}.avisos-abiertos.noche .obras .tres button:nth-child(1){animation-delay:.3s}.avisos-abiertos.noche .obras .tres button:nth-child(2){animation-delay:.7s}.avisos-abiertos.noche .obras .tres button:nth-child(3){animation-delay:1.1s}@keyframes llega{from{opacity:0;transform:translateX(60px)}}
 @media(prefers-reduced-motion:reduce){.avisos-abiertos.noche .obras .tres button{animation:none}}
+#ver-prompt{display:inline-block;margin-top:8px;padding:6px 0;font-size:15px;color:var(--mut)}

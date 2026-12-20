@@ -7,4 +7,15 @@
     <label class="fila"><span>Hora</span><input type="time" id="hora" required></label>
     <div class="fila"><p id="estado" role="status">Cargando…</p><button type="button" id="ahora">Revisar ahora</button></div></form>
   <section><h2>Demo guiada</h2><p>Muestra en la conversación los pasos, uno a uno.</p><label class="fila"><span>Mostrar los pasos</span><input type="checkbox" id="guiada" role="switch"></label></section>
-</main><script type="module" src="ajustes.js"></script><script type="module" src="barra.js"></script></body></html>
+  <section id="cerebro"><h2>Cómo piensa Alba</h2><p>Primero prueba con reglas fijas. Si no bastan, le pregunta a un modelo con estos prompts. El modelo solo elige de una lista: las cifras las calculan los agentes.</p>
+    <div class="fila"><span>Modelo</span><p id="modelo" role="status">Cargando…</p></div><div id="prompts"></div></section>
+  <section id="apis"><h2>APIs conectadas</h2><p id="apis-dice" role="status">Cargando…</p><div id="apis-lista" hidden>
+    <form id="openai" class="api" autocomplete="off"><div class="fila"><span>OpenAI</span><p class="como"></p></div>
+      <div class="datos"><label>Llave<input name="llave" type="password" autocomplete="off" spellcheck="false" placeholder="sk-…" minlength="20" maxlength="400" required></label>
+        <label class="cual" hidden>Modelo<select name="modelo"></select></label><button>Revisar llave</button></div><button type="button" class="quitar" hidden>Desconectar</button><p class="dice" role="status"></p></form>
+    <form id="resend" class="api" autocomplete="off"><div class="fila"><span>Resend (correo)</span><p class="como"></p></div>
+      <div class="datos"><label>Llave<input name="llave" type="password" autocomplete="off" spellcheck="false" placeholder="re_…" minlength="10" maxlength="200" required></label>
+        <label>Alba escribe desde<input name="remitente" type="email" placeholder="alba@tuempresa.cl" required></label><label>Alba recibe en (opcional)<input name="recibe_en" type="email"></label>
+        <label>Quiénes le pueden escribir, separados por coma<input name="autorizados"></label><button>Conectar</button></div><button type="button" class="quitar" hidden>Desconectar</button><p class="dice" role="status"></p></form>
+    <p class="nota">Las llaves se guardan cifradas y no vuelven a mostrarse. Lo que gastes lo cobra cada servicio en tu cuenta.</p></div></section>
+</main><script type="module" src="ajustes.js"></script><script type="module" src="ajustes-alba.js"></script><script type="module" src="barra.js"></script></body></html>

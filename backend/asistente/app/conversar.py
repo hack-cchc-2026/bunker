@@ -7,6 +7,7 @@ from bunker_shared.contratos import en_palabras
 from . import adverso, borradores, dominio, entender, mercado, modelo, respaldo, simular, tpm, vigencia
 
 AYUDA = "¿En qué te ayudo?"
+PUEDO = "Soy Alba. Te digo cómo van tus obras, cuánto aguanta la caja, qué salida conviene si no te pagan y qué dicen tus contratos y correos. Prueba con «¿qué hay pendiente?»."
 
 
 class Asistente:
@@ -112,12 +113,12 @@ class Asistente:
             tema = entender.por_reglas(entender.sin_obra(texto, suyas[0]["nombre"]))
         tema = tema or entender.tema_de(texto)
         self.paso = {"como": entender.como(texto, tema), "tema": tema, "ia_en_documentos": busco}
-        if tema not in ("sin_dato", "esperar", "saludo", "borradores") and entender.obras_dichas(texto):
+        if tema not in ("sin_dato", "esperar", "saludo", "capacidades", "borradores") and entender.obras_dichas(texto):
             semaforo = self.v.semaforo()
             if desconocida := entender.obras_de(texto, semaforo)[1]:
                 self.e["ajeno"] = self.e["ultimo"]  # «apruébalo» después de esto no es el aviso de antes
                 return self._no_esta(desconocida, semaforo), None
-        if tema in ("aprobar", "rechazar", "esperar", "saludo", "borradores"):
+        if tema in ("aprobar", "rechazar", "esperar", "saludo", "capacidades", "borradores"):
             return self._tema(tema, texto)
         if tema in ("obra", "detalle", "macro") and entender.supone(entender.normal(texto)):
             if r := self._caso_raro(texto):
@@ -227,6 +228,8 @@ class Asistente:
             return dominio.explicar(a) if a else ("¿Qué quieres que te explique? Puedo partir por lo pendiente de tus obras.", None)
         if tema == "saludo":
             return AYUDA, None
+        if tema == "capacidades":
+            return PUEDO, None
         return f"Eso no lo sé, y prefiero no inventarlo. {AYUDA}", None
 
     @staticmethod
