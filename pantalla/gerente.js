@@ -406,11 +406,15 @@ function pintar(xs, pendiente) {
   hilo.dataset.firma = firma;
   if (pendiente) hilo.dataset.pendiente = 1; else delete hilo.dataset.pendiente;
   if (!primera && !pregunto && !propio()) plegar(false);   // en el celular, el correo le deja el lugar a Alba
-  // Si preguntó por una obra y la respuesta es su demo, el chat se vuelve la demo. Con una tabla que leer, se abre con el botón.
-  const ultimo = xs.at(-1), ruta = pregunto && !pendiente && ultimo?.de === 'asistente' ? demoSola(ultimo.tarjeta) : '';
-  if (ruta) abrirDemo(ruta, ultimo.texto);
-  else if (enDemo() && pendiente) $('#demo p').textContent = 'Alba está revisando…';
-  else cerrarDemo();
+  // Cuando llega una respuesta nueva que es la demo de una obra, el chat se vuelve la demo. Con una tabla que leer, se abre con el botón.
+  // Manda el mensaje de Alba, no el momento: si otra persona escribe en la misma conversación, la demo no se cierra.
+  const nuevo = xs[ultima], visto = hilo.dataset.visto;
+  if (pendiente) { if (enDemo()) $('#demo p').textContent = 'Alba está revisando…'; }
+  else if (String(nuevo?.id) !== visto) {
+    hilo.dataset.visto = String(nuevo?.id);
+    const ruta = primera ? '' : demoSola(nuevo?.tarjeta);
+    if (ruta) abrirDemo(ruta, nuevo.texto); else cerrarDemo();
+  } else if (enDemo() && pregunto) $('#demo p').textContent = nuevo?.texto ?? '';
   if (primera || pregunto || sigue) mostrarUltimo(primera);
   else if (xs.at(-1)?.de === 'asistente' && !aLaVista()) $('#nuevo').hidden = false;   // no se mueve a quien está leyendo: se le avisa
 }
