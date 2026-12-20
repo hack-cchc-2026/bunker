@@ -9,6 +9,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import httpx
+from bunker_shared import conexiones
 
 URL = "https://api.resend.com/emails"
 ESPERA = 4  # segundos por intento. La decisión ya está guardada: el gerente no espera más que esto
@@ -20,11 +21,14 @@ class NoSalio(Exception):
     """El motivo, en palabras que puede leer el gerente. Nunca trae la llave."""
 
 
-def encendido():
-    return os.environ.get("BUNKER_CORREO") == "1"
+def encendido(tenant=None):
+    """La empresa que conectó su Resend envía con su cuenta. Las demás, solo si se pidió con BUNKER_CORREO=1."""
+    return os.environ.get("BUNKER_CORREO") == "1" or conexiones.leer(tenant, "resend") is not None
 
 
-def _llave():
+def _llave(tenant=None):
+    if propia := conexiones.leer(tenant, "resend"):
+        return propia["llave"], propia["remitente"]
     ruta = Path(os.environ.get("BUNKER_CORREO_LLAVE_ARCHIVO") or "~/.config/hack/resend-alba.env").expanduser()
     try:
         pares = dict(x.split("=", 1) for x in ruta.read_text(encoding="utf-8").splitlines() if "=" in x and not x.lstrip().startswith("#"))
@@ -57,9 +61,9 @@ def armar(a):
     return " ".join(f"{a['obra']}: {a['titulo']}".split()), html, texto
 
 
-def enviar(a, para, idempotencia):
+def enviar(a, para, idempotencia, tenant=None):
     """El id que entrega Resend si aceptó el correo. Si no, NoSalio. Repite una sola vez, con la misma clave: Resend no lo manda dos veces."""
-    llave, remitente = _llave()
+    llave, remitente = _llave(tenant)
     asunto, html, texto = armar(a)
     for intento in (1, 2):
         try:

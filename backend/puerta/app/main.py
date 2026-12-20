@@ -2,10 +2,12 @@
 import hmac
 import json
 import os
+import re
 import signal
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from typing import Literal
 from urllib.parse import quote
 
 from bunker_shared.agente import crear
@@ -39,6 +41,23 @@ def misma_pagina(x_bunker_pantalla: str | None = Header(default=None)):
     """Otra página abierta en el mismo navegador no puede agregar esta cabecera sin permiso, y aquí no se da."""
     if x_bunker_pantalla != "1":
         raise HTTPException(403, "El pedido no viene de la pantalla de Bunker")
+
+
+def cuenta(x_bunker_cuenta: str | None = Header(default=None), x_bunker_sello: str = Header(default="")):
+    """La empresa registrada que escribe, o None si es la demo compartida. El sello prueba que lo dice el sitio público y no el navegador."""
+    if x_bunker_cuenta is None:
+        return None
+    llave = os.environ.get("BUNKER_CUENTAS_LLAVE", "")
+    if len(llave) < 32 or not re.fullmatch(r"[0-9a-f]{32}", x_bunker_cuenta) or not hmac.compare_digest(hmac.new(llave.encode(), x_bunker_cuenta.encode(), "sha256").hexdigest().encode(), x_bunker_sello.encode()):
+        raise HTTPException(403, "No pudimos comprobar tu empresa")
+    return x_bunker_cuenta
+
+
+def con_cuenta(suya: str | None = Depends(cuenta)):
+    """Donde varias personas comparten la demo, nadie deja ahí su llave."""
+    if suya is None and os.environ.get("BUNKER_CUENTAS_LLAVE"):
+        raise HTTPException(403, "La demo es compartida. Para conectar tu cuenta, entra con tu acceso de empresa")
+    return suya
 
 
 def excel(nombre, datos):
@@ -102,13 +121,13 @@ def cargadas():
 
 
 @app.get("/v1/conversacion", dependencies=[Depends(misma_pagina)])
-def conversacion():
-    return pasar("GET", "ASISTENTE", "/v1/conversacion", "asistente", espera=40)
+def conversacion(suya: str | None = Depends(cuenta)):
+    return pasar("GET", "ASISTENTE", "/v1/conversacion", "asistente", espera=40, cuenta=suya)
 
 
 @app.post("/v1/mensajes", dependencies=[Depends(misma_pagina)])
-def mensaje(m: Mensaje):
-    return pasar("POST", "ASISTENTE", "/v1/mensajes", "asistente", cuerpo=m.model_dump(), espera=60)
+def mensaje(m: Mensaje, suya: str | None = Depends(cuenta)):
+    return pasar("POST", "ASISTENTE", "/v1/mensajes", "asistente", cuerpo=m.model_dump(), espera=60, cuenta=suya)
 
 
 @app.get("/v1/correos", dependencies=[Depends(misma_pagina)])
@@ -220,6 +239,36 @@ def correo_entrante(c: Entrante):
     if not obra:
         return {"leido": False, "motivo": "No nombra una sola obra"}
     return pasar("POST", "BUZON", "/v1/correos", "buzon", cuerpo={**c.model_dump(), "obra_id": obra}, espera=90)
+
+
+def conexion(metodo, suya, ruta="", cuerpo=None):
+    """Las cuentas propias de la empresa las guarda `asistente`. Si algo no sirve, la persona lee por qué; la llave no vuelve."""
+    try:
+        return llamar(metodo, os.environ["BUNKER_ASISTENTE_URL"] + "/v1/conexiones" + ruta, "asistente", llave=os.environ["BUNKER_LLAVE_EMPRESA"], cuerpo=cuerpo, espera=45, cuenta=suya)
+    except FallaVecino as e:
+        if e.codigo in (404, 409):
+            raise HTTPException(e.codigo, e.detalle or "No se pudo conectar") from None
+        raise HTTPException(422 if e.codigo == 422 else 502, "Revisa los datos: hay algo mal escrito" if e.codigo == 422 else "No pudimos guardar la conexión. Intenta de nuevo") from None
+
+
+@app.get("/v1/conexiones", dependencies=[Depends(misma_pagina)])
+def ver_conexiones(suya: str | None = Depends(con_cuenta)):
+    return conexion("GET", suya)
+
+
+@app.post("/v1/conexiones/openai/modelos", dependencies=[Depends(misma_pagina)])
+def ver_modelos(datos: dict, suya: str | None = Depends(con_cuenta)):
+    return conexion("POST", suya, "/openai/modelos", datos)
+
+
+@app.put("/v1/conexiones/{servicio}", dependencies=[Depends(misma_pagina)])
+def conectar(servicio: Literal["openai", "resend"], datos: dict, suya: str | None = Depends(con_cuenta)):
+    return conexion("PUT", suya, "/" + servicio, datos)
+
+
+@app.delete("/v1/conexiones/{servicio}", dependencies=[Depends(misma_pagina)])
+def desconectar(servicio: Literal["openai", "resend"], suya: str | None = Depends(con_cuenta)):
+    return conexion("DELETE", suya, "/" + servicio)
 
 
 def se_reinicia():

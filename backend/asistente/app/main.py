@@ -3,14 +3,15 @@ import json
 import os
 import time
 from pathlib import Path
+from typing import Literal
 
-from bunker_shared import registro
+from bunker_shared import conexiones, registro
 from bunker_shared.agente import crear
 from bunker_shared.cliente import FallaVecino, llamar
 from bunker_shared.contratos import Base, Direccion
 from bunker_shared.registro import evento
 from bunker_shared.seguridad import empresa
-from fastapi import Depends, Header
+from fastapi import Depends, Header, HTTPException
 from pydantic import Field
 
 from . import relato, tpm
@@ -91,9 +92,29 @@ class Mensaje(Base):
     enviar_a: Direccion | None = None
 
 
+class Curioso(Asistente):
+    """Para una empresa registrada en el sitio: mira la obra de ejemplo, que es de todos, en una conversación solo suya. No decide nada."""
+
+    def _pedir_decision(self, tema, texto):
+        return "Esta es una obra de ejemplo: aquí puedes preguntarme, pero no aprobar ni rechazar.", None
+
+
+class Mirones(Vecinos):
+    def decidir(self, p):
+        raise FallaVecino("notificaciones", "una empresa registrada no decide en la obra de ejemplo")
+
+
+def cuenta(tenant: str = Depends(empresa), x_bunker_cuenta: str | None = Header(default=None, pattern=r"^[0-9a-f]{32}$")):
+    """La empresa registrada en el sitio que escribe, o None si es la propia empresa. La anuncia la puerta, que ya la comprobó."""
+    return x_bunker_cuenta and f"{tenant}/{x_bunker_cuenta}"
+
+
 @app.get("/v1/conversacion")
-def conversacion(tenant: str = Depends(empresa), x_bunker_llave: str = Header()):
-    with memoria.turno(tenant):
+def conversacion(tenant: str = Depends(empresa), suya: str | None = Depends(cuenta), x_bunker_llave: str = Header()):
+    with memoria.turno(suya or tenant):
+        if suya:
+            Curioso(memoria, suya, Mirones(x_bunker_llave, tenant), INFORME).ponerse_al_dia()
+            return {"mensajes": memoria.mensajes(suya)}
         inicio, alba = time.time(), Asistente(memoria, tenant, Vecinos(x_bunker_llave, tenant), INFORME)
         alba.ponerse_al_dia()
         if alba.dijo:  # la pantalla pregunta cada pocos segundos: solo se anota si habló
@@ -102,10 +123,76 @@ def conversacion(tenant: str = Depends(empresa), x_bunker_llave: str = Header())
 
 
 @app.post("/v1/mensajes")
-def mensaje(m: Mensaje, tenant: str = Depends(empresa), x_bunker_llave: str = Header()):
-    with memoria.turno(tenant):
+def mensaje(m: Mensaje, tenant: str = Depends(empresa), suya: str | None = Depends(cuenta), x_bunker_llave: str = Header()):
+    # Alba entiende con el modelo de esta empresa, si conectó uno. La demo compartida no gasta mensajes de prueba.
+    conexiones.atender(suya or tenant, con_tope=bool(suya) or os.environ.get("BUNKER_CON_CUENTAS") != "1")
+    with memoria.turno(suya or tenant):
+        if suya:  # lo que pregunta una empresa registrada no se anota en el registro que todos ven
+            return Curioso(memoria, suya, Mirones(x_bunker_llave, tenant), INFORME).responder(m.texto, m.visto)
         inicio, alba = time.time(), Asistente(memoria, tenant, Vecinos(x_bunker_llave, tenant, m.enviar_a), INFORME)
         registro.anotar(tenant, lambda: [evento("alba", "recibio")])
         r = alba.responder(m.texto, m.visto)
         registro.anotar(tenant, lambda: relato.de_respuesta(alba.paso, r, alba.v.consultas, inicio))
         return r
+
+
+class LlaveOpenAI(Base):
+    llave: str = Field(min_length=20, max_length=400)
+
+
+class OpenAI(LlaveOpenAI):
+    modelo: str = Field(min_length=1, max_length=100, pattern=r"^[A-Za-z0-9._:\-]+$")
+
+
+class Resend(Base):
+    llave: str = Field(min_length=10, max_length=200)
+    remitente: Direccion
+    recibe_en: Direccion | None = None  # sin ella, Alba solo envía
+    autorizados: list[Direccion] = Field(default=[], max_length=50)  # quiénes le pueden escribir
+
+
+def con_conexiones():
+    if not conexiones.encendido():
+        raise HTTPException(404, "No existe")
+
+
+def _conectar(accion, *datos):
+    try:
+        return accion(*datos)
+    except conexiones.NoSirve as e:
+        raise HTTPException(409, str(e)) from None
+
+
+def de_quien(tenant: str = Depends(empresa), suya: str | None = Depends(cuenta)):
+    return suya or tenant
+
+
+@app.get("/v1/conexiones", dependencies=[Depends(con_conexiones)])
+def ver_conexiones(tenant: str = Depends(de_quien)):
+    return conexiones.resumen(tenant)
+
+
+@app.post("/v1/conexiones/openai/modelos", dependencies=[Depends(con_conexiones)])
+def ver_modelos(c: LlaveOpenAI, _: str = Depends(empresa)):
+    """No guarda la llave: solo dice qué modelos ofrece esa cuenta."""
+    return {"modelos": _conectar(conexiones.modelos_openai, c.llave)}
+
+
+@app.put("/v1/conexiones/openai", dependencies=[Depends(con_conexiones)])
+def conectar_openai(c: OpenAI, tenant: str = Depends(de_quien)):
+    _conectar(conexiones.conectar_openai, tenant, c.llave, c.modelo)
+    return conexiones.resumen(tenant)
+
+
+@app.put("/v1/conexiones/resend", dependencies=[Depends(con_conexiones)])
+def conectar_resend(c: Resend, tenant: str = Depends(de_quien)):
+    if "/" in tenant:
+        raise HTTPException(409, "Por ahora cada empresa conecta solo su OpenAI")
+    _conectar(conexiones.conectar_resend, tenant, c.llave, c.remitente, c.recibe_en, c.autorizados)
+    return conexiones.resumen(tenant)
+
+
+@app.delete("/v1/conexiones/{servicio}", dependencies=[Depends(con_conexiones)])
+def desconectar(servicio: Literal["openai", "resend"], tenant: str = Depends(de_quien)):
+    conexiones.borrar(tenant, servicio)
+    return conexiones.resumen(tenant)

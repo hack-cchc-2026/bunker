@@ -5,6 +5,7 @@ import json
 import os
 
 import httpx
+from bunker_shared import conexiones
 
 SIN_MODELO = (None, None)
 ESPERA = 10
@@ -20,18 +21,18 @@ COMPROBAR = ("Recibes una pregunta y una frase de un documento. ¿La frase conte
 
 def hay():
     """Solo si se pide con BUNKER_LLM_RESPALDO=1. El modelo conectado para lo demás no basta."""
-    return bool(os.environ.get("BUNKER_LLM_URL")) and os.environ.get("BUNKER_LLM_RESPALDO") == "1"
+    return os.environ.get("BUNKER_LLM_RESPALDO") == "1" and bool(conexiones.modelo())
 
 
 def _pedir(instruccion, contenido):
     """Lo que contestó, como JSON. None si no hay modelo, si tarda o si contesta otra cosa."""
     if not hay():
         return None
-    url = os.environ["BUNKER_LLM_URL"]
+    url, llave, cual = conexiones.modelo()
     usado.set(True)
     try:
-        r = httpx.post(url.rstrip("/") + "/chat/completions", timeout=ESPERA, trust_env=False, headers={"Authorization": f"Bearer {os.environ.get('BUNKER_LLM_LLAVE', 'ollama')}"},
-                       json={"model": os.environ.get("BUNKER_LLM_MODELO", "qwen3.6:27b"), "temperature": 0, "reasoning_effort": "none", "response_format": {"type": "json_object"},
+        r = httpx.post(url.rstrip("/") + "/chat/completions", timeout=ESPERA, trust_env=False, headers={"Authorization": f"Bearer {llave}"},
+                       json={**cual, "response_format": {"type": "json_object"},
                              "messages": [{"role": "system", "content": instruccion}, {"role": "user", "content": json.dumps(contenido, ensure_ascii=False)}]})
         dicho = json.loads(r.raise_for_status().json()["choices"][0]["message"]["content"])
     except (httpx.HTTPError, ValueError, LookupError, TypeError):
