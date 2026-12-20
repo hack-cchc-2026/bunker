@@ -17,6 +17,7 @@ async function leerGrabado() {
 }
 export const enVivo = !ejemplo;
 export const obras = async () => enVivo ? pedir('semaforo') : (await leerGrabado()).obras;
+export const importantes = async () => enVivo ? pedir('importantes').catch(() => []) : [];   // si fallan, quedan las obras
 export const mensajes = async () => (enVivo ? await pedir('conversacion') : await leerGrabado()).mensajes;
 export const decir = (texto, visto) => pedir('mensajes', {texto, visto});
 

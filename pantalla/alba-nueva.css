@@ -79,3 +79,63 @@ body.noche:has(#correo.hay:not(.plegado)) .obras li p{display:none} .noche .obra
 @media(max-width:480px){:is(#clip,#mic){width:44px}.noche .caja-texto{gap:6px}.noche .caja-texto textarea{font-size:17px;padding-inline:13px}.noche .caja-texto .pri{padding:0 13px}}
 @media(prefers-reduced-motion:reduce){.noche :is(.espera,.pensando) i:nth-of-type(2){height:20px}.noche :is(.espera,.pensando) i:nth-of-type(3){height:30px}}
 .noche .caja-texto textarea::placeholder{white-space:nowrap}
+
+/* Las obras como alertas: una tarjeta por obra, con el color de su caja. */
+.noche .obras h1 small{display:block;font:600 18px/1.3 B,Arial;color:#c9dbd5;margin-bottom:6px}
+.noche .obras ul{display:grid;gap:10px;padding:26px 20px 12px 28px}
+.noche .obras li,.noche .obras li:last-child{align-items:center;padding:12px 16px;border:2px solid var(--luz-obra);border-radius:10px;background:color-mix(in srgb,var(--luz-obra) 13%,#081416)}
+.noche .obras li[data-luz=verde]{border-color:#2b4d49;background:#0b1b1ce0}
+.noche .obras li p,.noche .obras li:not(:first-child) p,body.noche:has(#correo.hay) .obras li p{display:block;grid-column:2;margin:0}
+.noche .obras li small{grid-column:2}
+.noche .obras .ver-alerta{grid-column:3;grid-row:2;align-self:center;min-height:40px;padding:6px 16px;border-radius:20px;font-size:16px;white-space:nowrap;background:#0b1b1c;border:1px solid var(--luz-obra);color:#fff}.noche .obras .ver-alerta:hover{background:#123831}
+@media(min-width:981px) and (max-height:820px){.noche .obras ul{gap:7px;padding-top:10px}.noche .obras li,.noche .obras li:last-child{padding:7px 14px}.noche .obras li p{font-size:15px}.noche .obras h1 small{font-size:15px;margin:0}.noche .obras .ver-alerta{min-height:34px;font-size:15px}}
+@media(max-width:980px){.noche .obras ul{padding:12px 14px}.noche .obras ul{gap:8px}.noche .obras li,.noche .obras li:last-child{padding:8px 12px}.noche .obras .ver-alerta{min-height:44px;padding:6px 12px}}
+
+/* Menos botones: quedan el correo, las tres alertas (se toca la tarjeta entera), el clip y Enviar. El 3D y los agentes se abren en su propia pestaña. */
+.mando.noche>header>a:is(#ver-obra,.entrada,#simulacion),.noche :is(#simular,#sugerencias,#mic,#parlante){display:none!important}
+.noche .obras li{position:relative}.noche .obras .ver-alerta,.noche .obras .ver-alerta:hover{position:absolute;inset:0;width:100%;height:100%;min-height:0;padding:0;border:0;border-radius:8px;background:none;color:transparent;font-size:0;cursor:pointer}
+.noche .obras li:has(.ver-alerta:hover){background:#123831}.noche .obras .ver-alerta:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.noche .obras li p{grid-column:2/-1!important}
+
+/* Los tres avisos que importan. La lista de obras sigue en la página para la ciudad, pero no se muestra. */
+.noche .obras .tres{order:2;display:grid;gap:12px;padding:26px 20px 28px 28px;background:linear-gradient(transparent,#050c0fd9 26%)}.noche .obras .tres~ul{display:none}
+.noche .obras .tres{gap:0}.noche .obras .tres button{display:grid;grid-template-columns:40px minmax(0,1fr);gap:1px 14px;width:100%;text-align:left;padding:14px 8px;border:0;border-top:1px solid #1a3532;border-radius:0;background:none;color:#fff;cursor:pointer;animation:sube .6s cubic-bezier(.16,1,.3,1) backwards}.noche .obras .tres button:first-child{border-top:0}.noche .obras .tres button:nth-child(2){animation-delay:.25s}.noche .obras .tres button:nth-child(3){animation-delay:.5s}.noche .obras .tres button:hover{background:#0f2b28}
+.noche .obras .tres svg{grid-row:1/4;width:40px;height:40px;padding:8px;border-radius:50%;background:#123831;fill:none;stroke:var(--menta);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.noche .obras .tres [data-grave=critica] svg{background:#3a1a0c;stroke:var(--sodio)}
+.noche .obras .tres .quien{display:flex;justify-content:space-between;gap:12px;font:400 15px/1.4 B,Arial;color:#a9c0b9}.noche .obras .tres strong{font-weight:600;color:var(--menta)}.noche .obras .tres [data-grave=critica] strong{color:var(--sodio)}
+.noche .obras .tres b{font:600 19px/1.3 B,Arial}.noche .obras .tres .donde{font:400 15px/1.4 B,Arial;color:#a9c0b9}
+.noche .alba>.dice{font-size:26px}
+@media(max-width:980px){.noche .obras .tres{padding:12px 14px}}
+
+/* Minimalismo: sin frases de relleno. */
+.noche :is(.sin-correo,.limite){display:none}.noche #correo:not(.hay){background:none;border:0}.noche .vacio h2{font-size:26px}
+
+/* La barra de secciones vive en barra.css. Aquí, solo lo que ajusta esta pantalla. */
+@media(min-width:981px){.noche>header>.ejemplo{margin-left:auto}.mando.noche>main#gerente{grid-template-columns:minmax(400px,38vw) minmax(0,1fr)}.noche #hilo,.noche #escribir{padding-left:36px}}
+
+/* La ciudad es fondo: tenue, suave y sin bordes marcados. Lo que se lee son los avisos. */
+.noche #ciudad{opacity:.42;filter:blur(1.6px) saturate(.65);-webkit-mask-image:linear-gradient(transparent 4%,#000 24%,#000 42%,transparent 72%);mask-image:linear-gradient(transparent 4%,#000 24%,#000 42%,transparent 72%)}.noche #rotulos{opacity:.55}.noche #rotulos p{font-size:14px;font-weight:400}
+
+/* El caso de un aviso, en el lugar de la conversación. */
+.con-caso #hilo{display:none!important}#caso{flex:1;min-height:0;overflow-y:auto;padding:28px 36px;outline:0;animation:sube .5s cubic-bezier(.16,1,.3,1)}
+#caso header{display:flex;align-items:center;gap:12px;padding:0;background:none;border:0;font:400 16px/1.4 B,Arial;color:#a9c0b9}#caso strong{color:var(--menta);font-weight:600}#caso header button{margin-left:auto;width:44px;min-height:44px;padding:0;border:0;border-radius:50%;background:none;color:#c9dbd5;font-size:18px}#caso header button:hover{background:#14352f}
+#caso h2{font:700 34px/1.12 BC;color:#fff;margin:10px 0 0;max-width:26ch;text-wrap:balance}#caso .monto{font:700 56px/1 BC;color:var(--sodio);margin:14px 0 0}
+#caso h3{font:600 16px/1.3 B,Arial;color:#a9c0b9;margin:28px 0 8px}#caso p:not(.monto){font-size:20px;line-height:1.45;color:#fff;max-width:56ch;margin:0}
+#caso ul{list-style:none;margin:0;padding:0}#caso li{padding:5px 0 5px 28px;position:relative;font-size:17px;line-height:1.4;color:#d5e3de;animation:sube .5s cubic-bezier(.16,1,.3,1) backwards}#caso li::before{content:"✓";position:absolute;left:2px;color:var(--menta);font-weight:700}#caso li:nth-child(1){animation-delay:.3s}#caso li:nth-child(2){animation-delay:.5s}#caso li:nth-child(3){animation-delay:.7s}#caso li:nth-child(4){animation-delay:.9s}#caso li:nth-child(n+5){animation-delay:1.1s}
+#caso .tira{display:flex;gap:3px;margin-top:22px;max-width:620px}#caso .tira span{min-width:max-content;padding:11px 14px;background:#1c5a4c;color:#fff;font:600 16px/1.3 B,Arial;border-radius:6px 0 0 6px;animation:llena .9s cubic-bezier(.16,1,.3,1) backwards}#caso .tira .mas{background:var(--sodio);color:#1d0c02;border-radius:0 6px 6px 0;animation-delay:.6s}
+.noche .obras .tres button[aria-pressed=true]{background:#0f2b28}
+@media(max-width:980px){#caso{padding:20px 18px calc(var(--caja,130px) + 20px)}#caso h2{font-size:28px}#caso .monto{font-size:44px}#caso .tira{flex-wrap:wrap}}
+#caso .falta-fuente li::before{content:"?";color:var(--sodio)}
+@media(min-width:981px) and (max-height:820px){#caso{padding:14px 36px}#caso h2{font-size:29px;margin-top:4px;max-width:40ch}#caso .monto{font-size:44px;margin-top:8px}#caso .tira{margin-top:14px}#caso h3{margin:16px 0 4px}#caso li{padding-block:2px;font-size:16px}#caso p:not(.monto){font-size:18px}}
+
+/* Un aviso por decidir es una alerta: naranja. Si es crítico, rojo. El verde queda para lo que está en orden. */
+.noche .obras .tres button svg{background:#3a1f0c;stroke:#ff9d4d}.noche .obras .tres button strong,#caso header strong{color:#ff9d4d}
+.noche .obras .tres button[data-grave=critica] svg{background:#3d120c;stroke:#ff6a57}.noche .obras .tres button[data-grave=critica] strong{color:#ff6a57}
+.noche .obras .tres button:is(:hover,[aria-pressed=true]){background:#24170d}#caso .tira span:not(.mas){background:#2b4d49}
+
+/* El correo llega solo, a la hora de Ajustes: la portada no tiene botón. La franja aparece cuando hay correo o algo falló. */
+.noche #correo [data-llegar],.noche #correo:not(.hay):not(:has(p:not(:empty))){display:none!important}
+
+/* La demo guiada: una línea sobre la caja de texto. */
+#guia{display:flex;align-items:center;gap:10px 14px;margin-bottom:12px}#guia[hidden]{display:none}#guia p{margin:0;font-size:17px;line-height:1.3;color:#fff}#guia small{display:block;font-size:14px;color:#a9c0b9}#guia span{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
+#guia button{min-height:40px;border-radius:20px;background:none}#guia [data-paso]{flex:none;width:40px;padding:0;border:0;font-size:26px;line-height:1;color:#c9dbd5}#guia [data-paso]:disabled{opacity:.3}#guia .opcion{padding:6px 16px;font-size:16px;border-color:var(--menta);color:#fff}#guia .opcion:hover{background:#123831}
+@media(max-width:980px){#guia{flex-wrap:wrap}#guia p{flex:1}#guia span{order:9;flex:1 0 100%;margin:0}}

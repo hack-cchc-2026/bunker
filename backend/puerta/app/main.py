@@ -10,26 +10,26 @@ from urllib.parse import quote
 from bunker_shared.agente import crear
 from bunker_shared.cliente import FallaVecino, llamar
 from bunker_shared.contratos import Base
-from fastapi import Depends, Header, HTTPException, Query, Request
+from fastapi import BackgroundTasks, Depends, Header, HTTPException, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import FileResponse, RedirectResponse, Response
 from pydantic import Field
 
-from . import archivos, gantt, gantt_ver, historia, obra_3d
+from . import archivos, gantt, gantt_ver, historia, obra_3d, programa
 
 app = crear("puerta", docs_url=None, redoc_url=None, openapi_url=None)
 # Un nombre ajeno que apunte a esta máquina no puede hacerse pasar por la pantalla.
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", *filter(None, os.environ.get("BUNKER_PUERTA_NOMBRES", "").split(","))])
 PANTALLA = Path(__file__).resolve().parents[3] / "pantalla"
 CORREO = Path(__file__).resolve().parent.parent / "correo-ejemplo.json"
-ARCHIVOS = {"alba-nueva.html", "alba-nueva.css", "alba-nueva.js", "alba-archivos.js", "alba-gantt.js", "alba-gantt.css", "ventana-excel.js", "ventana-excel.css", "agentes-chat.js", "adverso.css", "gerente.html", "gerente.js", "gerente-datos.js", "gerente-ejemplo.json", "gerente.css", "recorrido.css", "simulacion.js", "estilo.css", "mando.css", "avisos.css",
+ARCHIVOS = {"guia.js", "ajustes.html", "ajustes.css", "ajustes.js", "barra.css", "barra.js", "alba-nueva.html", "alba-nueva.css", "alba-nueva.js", "alba-archivos.js", "alba-gantt.js", "alba-gantt.css", "ventana-excel.js", "ventana-excel.css", "agentes-chat.js", "adverso.css", "gerente.html", "gerente.js", "gerente-datos.js", "gerente-ejemplo.json", "gerente.css", "recorrido.css", "simulacion.js", "estilo.css", "mando.css", "avisos.css",
             "barlow-400.woff2", "barlow-600.woff2", "barlow-condensed-700.woff2",
             "obra3d.html", "obra3d.css", *(x.name for patron in ("obra3d*.js", "obra3d-datos*.json") for x in PANTALLA.glob(patron)),
             "agentes.html", "agentes.css", "agentes.js", "agentes-economia.json", "agentes-oficina.js", "agentes-historia.js", "oficina/LICENSE", *(f"oficina/{x.name}" for x in (PANTALLA / "oficina").glob("*.png")),
             "obra3d/three.module.min.js", "obra3d/three.core.min.js", "obra3d/LICENSE"}
 ARRANQUE = uuid.uuid4().hex  # cambia cada vez que la demo parte: así la pantalla sabe que ya es la nueva
-REGLAS = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+REGLAS = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'self'; frame-src 'self' http://*:19004"  # las secciones se abren dentro de la aplicación; 19004 es el mockup
 
 
 def misma_pagina(x_bunker_pantalla: str | None = Header(default=None)):
@@ -53,7 +53,7 @@ def pasar(metodo, vecino, ruta, servicio, **mas):
 async def cabeceras(pedido: Request, seguir):
     r = await seguir(pedido)
     r.headers["Content-Security-Policy"] = REGLAS
-    r.headers["X-Frame-Options"] = "DENY"
+    r.headers["X-Frame-Options"] = "SAMEORIGIN"
     r.headers["X-Content-Type-Options"] = "nosniff"
     r.headers["Cache-Control"] = "no-store" if pedido.url.path.startswith("/v1/") else "no-cache"
     return r
@@ -67,6 +67,13 @@ class Mensaje(Base):
 @app.get("/v1/semaforo", dependencies=[Depends(misma_pagina)])
 def semaforo():
     return pasar("GET", "NOTIFICACIONES", "/v1/semaforo", "notificaciones", reintentos=1)
+
+
+@app.get("/v1/importantes", dependencies=[Depends(misma_pagina)])
+def importantes():
+    """Los tres avisos por decidir que van primero. La bandeja ya los entrega por gravedad y prioridad."""
+    abiertos = [a for a in pasar("GET", "NOTIFICACIONES", "/v1/avisos", "notificaciones", reintentos=1) if a["estado"] == "por_decidir"]
+    return [{**{k: a[k] for k in ("obra_id", "titulo", "severidad", "texto", "respaldo")}, "agente": a["clave"].split("/")[0], "cuando": a["pendiente_desde"]} for a in abiertos[:3]]
 
 
 @app.get("/v1/conversacion", dependencies=[Depends(misma_pagina)])
@@ -177,6 +184,28 @@ def reiniciar():
         raise HTTPException(409, "Esta demo no se puede reiniciar desde aquí")
     os.kill(padre, signal.SIGHUP)
     return {"arranque": ARRANQUE}
+
+
+diario = programa.Diario(correo_de_ejemplo)
+if os.environ.get("BUNKER_DEMO") == "1":
+    diario.partir()
+
+
+@app.get("/v1/ajustes/correo", dependencies=[Depends(solo_demo), Depends(misma_pagina)])
+def ver_programa():
+    return diario.ver()
+
+
+@app.put("/v1/ajustes/correo", dependencies=[Depends(solo_demo), Depends(misma_pagina)])
+def programar(p: programa.Programa):
+    """A qué hora se revisa el correo cada día. No revisa nada todavía."""
+    return diario.guardar(p)
+
+
+@app.post("/v1/ajustes/correo/revisar", status_code=202, dependencies=[Depends(solo_demo), Depends(misma_pagina)])
+def revisar_ahora(tareas: BackgroundTasks):
+    tareas.add_task(diario.ahora)
+    return {"revisando": True}
 
 
 @app.get("/v1/ejemplo/historia", dependencies=[Depends(solo_demo), Depends(misma_pagina)])
