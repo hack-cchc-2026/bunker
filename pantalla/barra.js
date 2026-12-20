@@ -6,6 +6,7 @@ const SECCIONES = [
   ['alba-nueva.html', 'Chat Alba', 'M4 4h16v13H9l-5 4zM8 9h8M8 13h5'],
   ['#/inicio', 'Inicio', 'M3 11l9-8 9 8M5 9.5V21h14V9.5M10 21v-6h4v6'],
   ['#/obras', 'Obras', 'M4 21V8l8-5 8 5v13M2 21h20M9 21v-5h6v5M8 10h.01M12 10h.01M16 10h.01M8 13h.01M16 13h.01'],
+  ['presupuesto.html', 'Presupuesto', 'M3 3v18h18M7 16v-4M12 16V6M17 16V9'],
   ['crear-obra.html', 'Crear obra', 'M4 4h11l5 5v11H4zM12 9v7M8.5 12.5h7'],
   ['obra3d.html?proyecto=t3', 'Obra en 3D', 'M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10'],
   ['obras-estado.html', 'Obras del Estado', 'M3 21h18M5 21V10M19 21V10M9 21V10M15 21V10M2 10h20L12 3z'],
@@ -20,7 +21,7 @@ const cuerpo = document.body, PORTADA = 'alba-nueva.html', pagina = a => { const
 const inicio = location.pathname === '/home' && !new URLSearchParams(location.search).has('ejemplo');
 if (location.pathname === `/${PORTADA}` && self === top) history.replaceState(null, '', `/home${location.search}${location.hash || '#/alba'}`);   // la portada se llama /home
 const dentro = self !== top, MAQUETA = new URL('mockup/index.html', location.href).href;
-const PROPIAS = ['crear-obra.html', 'obra3d.html', 'agentes.html', 'ajustes.html', 'obras-estado.html'];
+const PROPIAS = ['presupuesto.html', 'crear-obra.html', 'obra3d.html', 'agentes.html', 'ajustes.html', 'obras-estado.html'];
 const simple = e => !(e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey);
 
 if (dentro) {
@@ -109,6 +110,21 @@ if (dentro) {
     document.addEventListener('click', e => { const a = e.target.closest('a[href]'); if (a && !nav.contains(a) && !a.target && simple(e) && a.origin === location.origin && PROPIAS.includes(pagina(a.href))) { e.preventDefault(); abrirPagina(a.href); } });
     addEventListener('message', e => { if (e.origin !== location.origin || typeof e.data?.bunkerIr !== 'string') return; const u = new URL(e.data.bunkerIr, location.href); if (u.origin === location.origin && [PORTADA, ...PROPIAS].includes(pagina(u))) abrirPagina(u.href); });
     addEventListener('message', e => {
+      const origen = marcos.presupuesto;
+      if (origen && !origen.hidden && e.origin === location.origin && e.source === origen.contentWindow &&
+          typeof e.data?.consultaPresupuesto === 'string') {
+        const campo = document.querySelector('#texto');
+        const texto = [campo?.value, e.data.consultaPresupuesto].filter(Boolean).join('\n');
+        if (!campo || texto.length > campo.maxLength) {
+          origen.contentWindow.postMessage({presupuestoError:true},location.origin);
+          return;
+        }
+        anotar(''); ir('');
+        campo.value = texto;
+        campo.dispatchEvent(new Event('input',{bubbles:true}));
+        campo.focus();
+        return;
+      }
       const m = marcos.maqueta;
       if (!m || m.hidden || e.source !== m.contentWindow || e.origin !== location.origin) return;
       if (Array.isArray(e.data?.registroDemo)) mostrarRegistro(e.data.registroDemo);

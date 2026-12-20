@@ -194,6 +194,13 @@ async function barra() {
     assert.equal(todos('iframe:not([hidden])').length,a.dataset.seccion ? 1 : 0);
   }
   assert.deepEqual(errores,[]);
+  $('#barra [data-seccion=presupuesto]').click();
+  const marco=$('iframe:not([hidden])');
+  assert(marco.src.endsWith('/presupuesto.html'));
+  const consulta={consultaPresupuesto:'Revisa el presupuesto de Acero'};
+  dispatchEvent(new w.MessageEvent('message',{origin:location.origin,source:marco.contentWindow,data:consulta}));
+  assert.equal($('#texto').value,consulta.consultaPresupuesto);
+  assert.equal($('#barra [aria-current]').dataset.seccion,'');
   console.log(todos('#barra a').length,'secciones y menú con Escape');
 }
 async function ajustes() {

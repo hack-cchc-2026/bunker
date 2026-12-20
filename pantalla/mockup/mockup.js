@@ -253,7 +253,7 @@ function obra(id, tab = 'situacion', aviso) {
   return `<a class="volver" href="#/obras">← Obras</a>
     <div class="cabeza cab-obra"><div><h1>${o.nombre}</h1><p>${o.simulada?'Simulación':'Datos'} al ${o.contrato && !o.simulada ? dia(o.contrato.fecha) : '19-12-2026'}</p></div>
     ${control(o)} ${o.simulada?`<a class="volver" href="#/obras/${id}/${tab}">Volver al corte de la obra</a>`:luz(o)}
-    ${accesoAlba}<button id="exportar-obra">Exportar</button></div>
+    ${accesoAlba}<a class="volver" href="/home#/presupuesto" target="_top" data-presupuesto="${id}">Presupuesto</a><button id="exportar-obra">Exportar</button></div>
     <nav class="pestanas" style="display:flex" aria-label="${o.nombre}">${TABS.map(([k,t])=>`<a href="#/obras/${id}/${k}${sufijo}" ${k===tab?'aria-current="page"':''}>${t}${k==='riesgos' && !o.simulada && cant?' ('+cant+')':''}</a>`).join('')}</nav>
     ${contenido(o,tab,aviso)}`;
 }
@@ -504,3 +504,13 @@ pintar();
 
 mercadoAlDia().catch(() => {});   // sin servidor queda lo cargado a mano
 if (self !== top) document.documentElement.classList.add('en-marco');   // dentro de la aplicación manda el menú de afuera
+
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-presupuesto]');
+  if (!a || self === top || e.ctrlKey || e.metaKey) return;
+  e.preventDefault();
+  const url = new URL('/presupuesto.html',location.href);
+  url.searchParams.set('obra',a.dataset.presupuesto);
+  url.searchParams.set('nombre',OBRAS[a.dataset.presupuesto].nombre);
+  parent.postMessage({bunkerIr:url.href},location.origin);
+});
