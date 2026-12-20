@@ -19,7 +19,7 @@ const OTROS_PLAZOS = ['60', '90']; // cada uno es un archivo aparte
 const PROYECTOS = {t3: 'Edificio T3', 'seis-pisos': 'Edificio de 6 pisos', casas: 'Conjunto de 24 casas', ...Object.fromEntries(Object.entries(OTRAS).map(([k, x]) => [k, x.nombre]))};
 
 const INCRUSTADA = new URLSearchParams(location.search).has('incrustada');   // dentro de la conversación con Alba
-document.body.classList.toggle('incrustada', INCRUSTADA);
+document.body.classList.toggle('incrustada', INCRUSTADA); document.body.classList.toggle('fondo', new URLSearchParams(location.search).has('fondo'));
 async function iniciar() {
   const p = new URLSearchParams(location.search), frase = p.get('describe'), reglas = frase === null ? null : entender(frase), deIA = reglas && await describir(frase, reglas), pide3d = deIA?.pide ?? reglas, elige = pide3d ? pide3d.proyecto ?? 't3' : p.get('proyecto'), pedido = pide3d ? pide3d.dias ?? null : p.get('dias'), decidido = p.get('momento') === 'rescate' && p.get('decidido') === '1',
     deGrilla = elige !== null && Object.hasOwn(DE_GRILLA, elige), cual = deGrilla || (elige !== null && Object.hasOwn(PROYECTOS, elige)) ? elige : 't3', dias3 = PLAZOS.includes(pedido) ? pedido : PLAZOS[1],
