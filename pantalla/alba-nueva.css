@@ -120,3 +120,6 @@ body.noche:has(#correo.hay:not(.plegado)) .obras li p{display:none} .noche .obra
 @media(min-width:981px){#barras#barras{position:fixed;left:10px;top:8px;z-index:2}body.noche{padding-left:64px}#barra{width:64px;padding-inline:9px}#barra a{justify-content:center;padding:0}#barra a span{display:none}.noche>header>b{position:static}.noche>header>.ejemplo{margin-left:auto}
 body.noche.abierta{padding-left:196px}.abierta #barra{width:196px;padding-inline:12px}.abierta #barra a{justify-content:flex-start;padding:0 13px}.abierta #barra a span{display:inline}}
 @media(max-width:980px){body:not(.abierta) #barra{display:none}#barra{flex-direction:column}}
+
+/* La ciudad es fondo: tenue, suave y sin bordes marcados. Lo que se lee son los avisos. */
+.noche #ciudad{opacity:.42;filter:blur(1.6px) saturate(.65);-webkit-mask-image:linear-gradient(transparent 4%,#000 24%,#000 42%,transparent 72%);mask-image:linear-gradient(transparent 4%,#000 24%,#000 42%,transparent 72%)}.noche #rotulos{opacity:.55}.noche #rotulos p{font-size:14px;font-weight:400}
