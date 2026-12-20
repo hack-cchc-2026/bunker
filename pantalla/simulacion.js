@@ -41,6 +41,6 @@ export function alIr3d(donde) {
 /** Al revés: la dirección a la que se vuelve. Solo acepta las dos páginas propias. */
 export function volverDel3d() {
   let d = null; try { d = sessionStorage.getItem(DESDE); } catch { /* vuelve a Alba */ }
-  if (d === 'alba-nueva.html') return [d, 'volver a Alba'];
-  return ['agentes.html', 'agentes.html#economia'].includes(d) ? [d, 'volver a los agentes'] : ['gerente.html', 'volver a Alba'];
+  if (d === 'gerente.html') return [d, 'volver a Alba'];
+  return ['agentes.html', 'agentes.html#economia'].includes(d) ? [d, 'volver a los agentes'] : ['alba-nueva.html', 'volver a Alba'];
 }

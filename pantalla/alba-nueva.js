@@ -67,7 +67,7 @@ function llego(art, nuevo) {
     }
     art.style.setProperty('--tras', `${Math.min(n, 60) * 26 + 120}ms`); art.classList.add('entra');
   }
-  if (voz.habla) decirEnVoz(art);
+  if (voz.habla && !oyendo) decirEnVoz(art);   // con el micrófono abierto se oiría a sí misma
 }
 
 // --- Hablar con Alba. Escucha y lee en voz alta el navegador; lo escuchado va por la misma caja de texto. ---
@@ -116,12 +116,13 @@ mic.onclick = () => {
     if (!final) { oido.textContent = fallo; return; }
     if (grabada) { oido.textContent = `Te escuché: «${final}». Esta es la muestra grabada: aquí Alba no contesta.`; return; }
     voz.habla = Boolean(sintesis); pintarParlante();
-    caja.value = final; caja.dispatchEvent(new Event('input'));
-    // Si Alba espera un «Sí» para registrar una decisión, lo escuchado queda escrito y la persona lo envía.
-    if ($('#hilo>article:last-child .decision .botones')) { oido.textContent = 'Te escuché. Revisa lo escrito y toca Enviar.'; caja.focus(); return; }
+    const previo = caja.value.trim(); caja.value = previo ? `${previo} ${final}` : final; caja.dispatchEvent(new Event('input'));
+    // Si había algo escrito, o Alba espera un «Sí» para registrar una decisión, lo escuchado queda escrito y la persona lo envía.
+    if (previo || $('#hilo>article:last-child .decision .botones')) { oido.textContent = 'Te escuché. Revisa lo escrito y toca Enviar.'; caja.focus(); return; }
     oido.textContent = ''; $('#escribir').requestSubmit();
   };
-  mic.setAttribute('aria-pressed', 'true'); document.body.classList.add('oyendo'); oido.textContent = 'Te escucho…'; voz.estado = 'oye'; o.start(); medirVoz();
+  mic.setAttribute('aria-pressed', 'true'); document.body.classList.add('oyendo'); oido.textContent = 'Te escucho…'; voz.estado = 'oye';
+  try { o.start(); medirVoz(); } catch { fallo = 'No pude abrir el micrófono. Escríbeme.'; o.onend(); }
 };
 function moverVoz(t) {
   const meta = voz.estado === 'oye' ? medidor ? medidor.leer() : .35 + .25 * Math.sin(t * 7) * Math.sin(t * 2.3) : voz.estado === 'habla' ? voz.meta = Math.max(.25, voz.meta * .965) : 0;
@@ -242,7 +243,7 @@ function ciudad() {
     const peor = filas.length ? cual(filas[0]) : 't3'; grave = peor;
     if (E.t3.tope) { dTope.innerHTML = `<b>Día ${E.t3.tope[0]}</b> se acaba la caja`; dPago.innerHTML = `<b>Día ${E.t3.tope[1]}</b> llega el pago`; }
     const antesPensaba = pensando;
-    pensando = Boolean($('#hilo .pensando')) || Boolean($('#correo [aria-disabled]'));
+    pensando = Boolean($('#hilo :is(.pensando,.archivo[aria-busy])')) || Boolean($('#correo [aria-disabled]'));
     if (pensando && !antesPensaba) { onda(0x7ff5d2); } else if (antesPensaba && !pensando) onda(E[grave].luz === 'rojo' ? 0xff7a2b : 0x7ff5d2);
     const sim = ultimo?.querySelector('.t-simulacion a:not(details a)') ?? (ultimo?.querySelector('.t-simulacion')?.tagName === 'DIV' ? ultimo.querySelector('a[href*="describe"]') : null);
     pedida = sim && !pensando ? tipoDe(decodeURIComponent(sim.getAttribute('href'))) : null;

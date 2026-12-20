@@ -18,7 +18,7 @@ from fastapi import Depends, HTTPException
 from fastapi.responses import JSONResponse
 from pydantic import AwareDatetime, Field, SecretStr
 
-from . import drive
+from . import carpetas, drive
 from .almacen import AlmacenCaido, AlmacenDrive, AlmacenLocal, ContenidoMalo, EntradaDrive, EntradaLocal, MuyGrande
 from .versiones import SIN_LEER, Choque, NoCalza, Versiones
 
@@ -33,11 +33,12 @@ class Original(Base):
     nombre: str = Field(min_length=1, max_length=200)
     huella: str = Field(pattern=r"^[0-9a-f]{64}$")
     donde: str = Field(min_length=1, max_length=300)
+    carpeta: Literal[*carpetas.TEMAS] | None = None  # en qué carpeta de tema lo dejó una persona. None: suelto en la entrada
 
 
 class DeEntrada(Base):
     """De qué archivo de la carpeta de entrada viene. Con esto no se procesa dos veces."""
-    archivo: str = Field(min_length=1, max_length=255)
+    archivo: str = Field(min_length=1, max_length=300)
     marca: str = Field(min_length=1, max_length=120)
 
 
@@ -218,6 +219,8 @@ def conectar(app, casos, corrida):
             raise HTTPException(422, "Un pronóstico dice con qué documentos se calculó")
         if n.tipo == SIN_LEER and n.estado != "a_revisar":
             raise HTTPException(422, "Un archivo que no se supo leer lo revisa una persona")
+        if n.entrada and n.tipo != SIN_LEER and carpetas.no_cabe(n.entrada.marca, n.tipo):
+            raise HTTPException(422, f"Por la carpeta donde está, ese archivo de tipo {n.tipo} lo revisa una persona")
         if n.original and n.tipo != SIN_LEER:  # no se anota una referencia que no se puede volver a leer
             try:
                 registro.originales(c).comprobar(n.original.huella, n.original.donde)
@@ -256,12 +259,14 @@ def conectar(app, casos, corrida):
 
     @app.get("/v1/entrada")
     def mirar_entrada(c=Depends(corrida)):
-        """Los archivos de la carpeta de entrada que todavía no se procesan."""
+        """Los archivos de la carpeta de entrada que todavía no se procesan, sueltos o por tema, y las carpetas que no se miraron."""
         exigir(c, "supervisor")
-        ya = registro.v.procesados(*registro.donde(c))
-        return {"archivos": [a for a in registro.entrada(c).listar() if (a["id"], a["marca"]) not in ya]}
+        donde = registro.donde(c)
+        archivos, ignoradas = registro.entrada(c).mirar()
+        espera_por_carpeta = lambda id: (v := registro.v.una(*donde, id))["tipo"] == SIN_LEER and bool((v["contenido"] or {}).get("por_carpeta"))
+        return {"archivos": carpetas.pendientes(carpetas.con_tema(archivos), registro.v.entradas(*donde), espera_por_carpeta), "ignoradas": ignoradas}
 
-    @app.post("/v1/entrada/{id}/original", status_code=201)
+    @app.post("/v1/entrada/{id:path}/original", status_code=201)
     def guardar_original(id: str, c=Depends(corrida)):
         """Copia un archivo de la entrada al almacén de originales y lo entrega. La carpeta de entrada no se toca."""
         exigir(c, "supervisor")
@@ -274,7 +279,7 @@ def conectar(app, casos, corrida):
             huella = almacen.guardar(contenido, archivo["nombre"])
         except MuyGrande as e:
             raise HTTPException(413, str(e)) from None
-        return {"original": {"nombre": archivo["nombre"][:200], "huella": huella, "donde": almacen.donde(huella)}, "contenido": base64.b64encode(contenido).decode()}
+        return {"original": {"nombre": archivo["nombre"][:200], "huella": huella, "donde": almacen.donde(huella), "carpeta": archivo["carpeta"]}, "contenido": base64.b64encode(contenido).decode()}
 
     @app.get("/v1/versiones")
     def todas(empresa: bool = False, c=Depends(corrida)):

@@ -15,7 +15,7 @@ from pydantic import Field, SecretStr
 from . import pronostico
 from .documentos import preparar, preparar_lista
 from .dominio import contrastar
-from .entrada import ORDEN, NoSeLee, leer_archivo, sin_leer
+from .entrada import ORDEN, NoSeLee, duda_de_carpeta, leer_archivo, sin_leer, su_espera
 
 app = crear("supervisor")
 
@@ -79,33 +79,39 @@ def revisar_entrada(_=Depends(solo("orquestador")), p: str = Depends(permiso)):
     """Registra los archivos nuevos de la carpeta de entrada. Cada uno queda como versión o esperando a una persona; ninguno se pierde ni se repite.
 
     Si el almacén se cae a la mitad, lo ya registrado vale y lo demás se toma la próxima vez."""
-    hechos = []
+    hechos, ignoradas = [], []
     try:
-        pendientes = datos("GET", "/v1/entrada", p, espera=40)["archivos"]
+        mirada = datos("GET", "/v1/entrada", p, espera=40)
+        pendientes, ignoradas = mirada["archivos"], mirada["ignoradas"]
         leidos = []
         for a in pendientes[:POR_VEZ]:
-            original, d, motivo = None, None, a["problema"] and f"El archivo {a['problema']}"
+            original, d, motivo, por_carpeta = None, None, a["problema"] and f"El archivo {a['problema']}", False
             if not motivo:
                 try:
                     r = datos("POST", f"/v1/entrada/{quote(a['id'], safe='')}/original", p, espera=120)
                     original = r["original"]  # antes de leer: si no se entiende, la fila igual lleva su original
-                    d = leer_archivo(a["nombre"], base64.b64decode(r["contenido"]))
+                    motivo = a["duda"]
+                    if not motivo:
+                        d = leer_archivo(a["nombre"], base64.b64decode(r["contenido"]))
+                        motivo = duda_de_carpeta(a, d)
+                    por_carpeta = bool(motivo)
                 except NoSeLee as e:
                     motivo = str(e)
                 except FallaVecino as e:
                     if e.codigo != 413:
                         raise
                     motivo = "El archivo es demasiado grande"
-            leidos.append((a, original, d, motivo))
-        for a, original, d, motivo in sorted(leidos, key=lambda x: ORDEN.index(x[2].tipo) if x[2] else len(ORDEN)):
+            leidos.append((a, original, None if motivo else d, motivo, por_carpeta))
+        for a, original, d, motivo, por_carpeta in sorted(leidos, key=lambda x: ORDEN.index(x[2].tipo) if x[2] else len(ORDEN)):
             leido = datos("GET", "/v1/vigentes", p)
             if d:
                 try:
                     cuerpo = preparar(d, leido) | {"original": original}
+                    cuerpo["reemplaza_a"] = sorted({*cuerpo["reemplaza_a"], *su_espera(a, leido)})
                 except ValueError as e:
                     motivo = str(e)
             if motivo:
-                cuerpo = sin_leer(a, original, motivo, leido)
+                cuerpo = sin_leer(a, original, motivo, leido, por_carpeta)
             try:
                 r = datos("POST", "/v1/versiones", p, cuerpo=cuerpo | {"entrada": {"archivo": a["id"], "marca": a["marca"]}}, espera=40)
             except FallaVecino as e:
@@ -113,11 +119,11 @@ def revisar_entrada(_=Depends(solo("orquestador")), p: str = Depends(permiso)):
                     raise
                 continue  # otro ciclo lo tomó recién, o cambió el documento que reemplaza: si sigue pendiente, vuelve a aparecer
             v = r["version"]
-            hechos.append({"archivo": a["nombre"], "resultado": "por_revisar_por_una_persona" if motivo else v["estado"] if r["nueva"] else "sin_cambios", "motivo": motivo or cuerpo["motivo"],
+            hechos.append({"archivo": a["nombre"], "carpeta": a["carpeta"], "resultado": "por_revisar_por_una_persona" if motivo else v["estado"] if r["nueva"] else "sin_cambios", "motivo": motivo or cuerpo["motivo"],
                            "id": v["id"], "tipo": v["tipo"], "nombre": v["nombre"], "version": v["version"]})
     except FallaVecino as e:
-        return {"archivos": hechos, "quedan": None, "falla": SIN_ALMACEN if e.codigo == CAIDO else str(e)}
-    return {"archivos": hechos, "quedan": len(pendientes) - len(hechos), "falla": None}
+        return {"archivos": hechos, "ignoradas": ignoradas, "quedan": None, "falla": SIN_ALMACEN if e.codigo == CAIDO else str(e)}
+    return {"archivos": hechos, "ignoradas": ignoradas, "quedan": len(pendientes) - len(hechos), "falla": None}
 
 
 @app.post("/v1/pronostico")

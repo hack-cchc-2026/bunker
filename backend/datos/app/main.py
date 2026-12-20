@@ -96,6 +96,16 @@ def plazo_vigente(tenant_id: str, obra_id: str, _=Depends(solo("buzon"))):
         raise HTTPException(404, str(e)) from None
 
 
+@app.get("/v1/condiciones")
+def condiciones(tenant_id: str, obra_id: str, _=Depends(solo("buzon"))):
+    """Lo que Bunker tiene hoy del contrato, para compararlo con uno que se suba. Solo se lee."""
+    try:
+        hoy = (casos.tema(tenant_id, obra_id, "contratos")[1] or {}).get("condiciones", {})
+    except NoExiste as e:
+        raise HTTPException(404, str(e)) from None
+    return {campo: {"valor": c["valor"], "confirmada": bool(c.get("confirmada_por"))} for campo, c in hoy.items()}
+
+
 @app.delete("/v1/corridas/{run_id}")
 def cerrar(run_id: str, _=Depends(solo("orquestador"))):
     corridas.cerrar(run_id)
