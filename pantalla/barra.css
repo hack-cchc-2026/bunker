@@ -22,7 +22,7 @@ html:has(.obra3d.con-barra){font-size:min(calc((100vw - 64px)/192),.9259259vh)}b
 /* Un único ancho para el menú y el marco. La portada conserva su estado. */
 body.en-seccion{overflow:hidden}
 body.en-seccion:not(.en-inicio)>main#gerente{visibility:hidden}
-body.en-seccion iframe.seccion{margin:0;padding:0;max-width:none;border:0;border-radius:0;box-sizing:border-box;display:block}
+body.en-seccion iframe.seccion{position:fixed!important;margin:0;padding:0;max-width:none;border:0;border-radius:0;box-sizing:border-box;display:block}
 body.en-seccion iframe.seccion[hidden]{display:none}
 @media(min-width:981px){
  body.con-barra{--ancho-menu:64px}
