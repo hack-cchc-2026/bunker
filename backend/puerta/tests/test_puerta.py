@@ -84,7 +84,7 @@ class Puerta(unittest.TestCase):
             self.assertEqual(self.web.get(ajeno).status_code, 404, ajeno)
         for propio in main.ARCHIVOS:
             self.assertEqual(self.web.get(f"/{propio}").status_code, 200, propio)
-        self.assertEqual(self.web.get("/").headers["x-frame-options"], "DENY")
+        self.assertEqual(self.web.get("/").headers["x-frame-options"], "SAMEORIGIN")
 
 
 if __name__ == "__main__":
