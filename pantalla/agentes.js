@@ -263,7 +263,7 @@ async function mostrar(nueva) {
   if (este === cambio) salas[VECINA[donde]]?.mirar(false);
 }
 const direccion = s => s === 'economia' ? '#economia' : location.pathname + location.search;
-function camara(s) { foco = s; verSeguir(); if (!siguiendo || s === donde) return Promise.resolve(); history.replaceState(null, '', direccion(s)); return mostrar(s); }
+function camara(s) { if (s !== 'obra') laHistoria.cerrar(); foco = s; verSeguir(); if (!siguiendo || s === donde) return Promise.resolve(); history.replaceState(null, '', direccion(s)); return mostrar(s); }
 function navegar(s, {atras = false} = {}) {
   if (s === donde) return;
   siguiendo = false; verSeguir(); if (!atras) history.pushState(null, '', direccion(s)); mostrar(s);

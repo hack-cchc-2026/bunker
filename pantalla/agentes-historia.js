@@ -4,7 +4,7 @@ const TIPOS = {gantt: 'programa de obra', presupuesto: 'control de costos', cont
 const PAPEL = {'informe-inspeccion': 'informe de inspección'};
 const papel = n => PAPEL[n.replace(/\.\w+$/, '')] ?? n.replace(/\.\w+$/, '').replaceAll('-', ' ');
 const lista = xs => xs.length > 1 ? `${xs.slice(0, -1).join(', ')} ${/^h?i(?!e)/i.test(xs.at(-1)) ? 'e' : 'y'} ${xs.at(-1)}` : xs[0] ?? '';
-const claro = t => t.replace(/de tipo (\w+)/g, (_, x) => `de ${TIPOS[x] ?? x}`).replace(/[\w-]+\.(mpp|xlsx|pdf|json|eml)\b/g, x => `«${papel(x)}»`);
+const claro = t => t.replace(/(\d) %/g, '$1\u00a0%').replace(/de tipo (\w+)/g, (_, x) => `de ${TIPOS[x] ?? x}`).replace(/[\w-]+\.(mpp|xlsx|pdf|json|eml)\b/g, x => `«${papel(x)}»`);
 const atraso = ({min, max}) => max <= 0 ? 'Sin atraso' : min === max ? `${max} ${max === 1 ? 'día' : 'días'} de atraso` : `${min} a ${max} días de atraso`;
 const ESTADO = {vigente: 'Vigente', a_revisar: 'Espera a una persona', reemplazado: 'Reemplazada'};
 const MOTIVO = 'Cambio chico, dentro del umbral';
@@ -20,15 +20,14 @@ export function historia({$, nodo, poner, trabajar, terminar, paso, espera, esce
     caja.querySelector('ol').replaceChildren(...linea.map(v => {
       const li = nodo('li', '', {estado: v.estado}), que = nodo('p'), texto = nodo('div');
       que.append(nodo('strong', atraso(v.desvio_dias)), nodo('span', ESTADO[v.estado] ?? v.estado));
-      texto.append(que, nodo('p', v.de_version ? `Versión ${v.de_version} → ${v.version}. Cambió: ${lista(v.documentos.map(papel)) || 'el cálculo'}.` : `Versión ${v.version}. Es la primera medición.`),
-        nodo('p', [v.calculo && `Calculó: ${v.calculo}`, v.decidio ? `Aprobó: ${minuscula(v.decidio)}, de ejemplo` : v.estado === 'a_revisar' && `Falta decidir: ${minuscula(v.motivo || MOTIVO)}`].filter(Boolean).join('. ') + '.'));
+      texto.append(que, nodo('p', `${v.de_version ? `Versión ${v.de_version} → ${v.version}. Cambió: ${lista(v.documentos.map(papel)) || 'el cálculo'}.` : `Versión ${v.version}. Es la primera medición.`} ${[v.calculo && `Calculó: ${v.calculo}`, v.decidio ? `Aprobó: ${minuscula(v.decidio)}, de ejemplo` : v.estado === 'a_revisar' && `Falta decidir: ${minuscula(claro(v.motivo || MOTIVO))}`].filter(Boolean).join('. ')}.`));
       li.append(nodo('time', fecha(v.medido_el)), texto); return li;
     }));
   }
   function cerrar() { if (caja.hidden) return; const dentro = caja.contains(document.activeElement); caja.hidden = true; if (dentro) (volverA?.isConnected ? volverA : $('#repetir')).focus({preventScroll: true}); }
   function abrir(desde) {
     if (!datos) return;
-    dibujar(); caja.hidden = false; caja.scrollTop = desde ? 0 : caja.scrollHeight; volverA = desde;
+    dibujar(); caja.hidden = false; const ol = caja.querySelector('ol'); ol.scrollTop = desde ? 0 : ol.scrollHeight; volverA = desde;
     if (desde) caja.querySelector('button').focus({preventScroll: true});   // al terminar una historia se abre sola y no mueve el foco
   }
   caja.querySelector('button').onclick = cerrar; caja.onkeydown = e => { if (e.key === 'Escape') cerrar(); };
@@ -40,7 +39,7 @@ export function historia({$, nodo, poner, trabajar, terminar, paso, espera, esce
     await Promise.all(quienes.map(([id]) => escena().volar('orquestador', id, {dura: .6})));
     quienes.forEach(([id]) => trabajar(id, 'Leyendo…', 'lee')); await espera(900);
     for (const [id, x] of quienes) {
-      const bien = x.estado === 'ok', [uno, ...mas] = x.hallazgos, dice = !bien ? 'No pudo leer su documento' : uno ? `Encontró: ${minuscula(uno)}` : 'No encontró problemas';
+      const bien = x.estado === 'ok', [uno, ...mas] = x.hallazgos, dice = !bien ? r.alertas.length ? 'No leyó: hay más de un documento' : 'No pudo leer su documento' : uno ? `Encontró: ${minuscula(uno)}` : 'No encontró problemas';
       terminar(id, bien ? 'hecho' : 'duda', dice, bien && mas.length ? {texto: `y ${cuantos(mas.length, 'aviso más', 'avisos más')}`} : null);
       const item = nodo('li', '', {tono: bien ? 'ok' : 'duda'}); item.append(nodo('b', `${NOMBRE[id]}: `), punto(minuscula(dice.replace('Encontró: ', '')))); ul.append(item); await espera(220);
     }
@@ -69,7 +68,7 @@ export function historia({$, nodo, poner, trabajar, terminar, paso, espera, esce
     paso(`El histórico anotó ${cuantos(r.anotados, 'cambio', 'cambios')} en su registro${nueva?.de_version ? `, de la versión ${nueva.de_version} a la ${nueva.version}` : ''}.`); await espera(500);
     if (r.avisos) { trabajar('notificaciones', 'Guarda los avisos'); await escena().volar('orquestador', 'notificaciones'); await espera(500); terminar('notificaciones', 'hecho', `${cuantos(r.avisos, 'aviso', 'avisos')} en la bandeja`); paso(`Notificaciones dejó ${cuantos(r.avisos, 'aviso', 'avisos')} en la bandeja de esa obra. Nada se envía.`); }
     terminar('orquestador', 'duda', 'Espera a una persona');
-    paso(`Espera a una persona. ${nueva ? punto(nueva.motivo || MOTIVO) : 'Tiene que decir cuál documento vale.'}${vigente ? ` Mientras tanto sigue vigente la versión ${vigente.version}.` : ''}`, {tono: 'duda'});
+    paso(`Espera a una persona. ${nueva ? punto(claro(nueva.motivo || MOTIVO)) : 'Tiene que decir cuál documento vale.'}${vigente ? ` Mientras tanto sigue vigente la versión ${vigente.version}.` : ''}`, {tono: 'duda'});
     await espera(900); datos = r; abrir();
   }
   return {contar, abrir, cerrar, guardar(d) { datos = d; }};

@@ -451,7 +451,7 @@ class Oficina(unittest.TestCase):
                 self.assertEqual(self.b.avisos(), [])  # nada del gerente cambió
 
                 self.abrir(ancho, alto)  # al recargar, lo último sigue ahí y no se anima solo
-                expect(linea).to_be_hidden()
+                expect(self.pg.locator("#linea")).to_be_hidden()
                 self.pg.get_by_role("button", name="Ver de nuevo").click()
                 self.contado("Llegó un documento")
                 self.assertEqual(self.fallas, [])

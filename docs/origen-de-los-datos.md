@@ -11,6 +11,7 @@
 | Programa, avance e informe de inspección | Igual | Inventado | `planificacion.json` |
 | Condiciones del banco y del factoring | Supuestos nuestros. No es una cotización | Inventado, por validar | `financiamiento.json` |
 | Correo que avisa pago a 75 días | Texto fijo, escrito para la demo | Inventado | `backend/puerta/correo-ejemplo.json` |
+| Obra de ejemplo con historia, en la oficina de los agentes | La escribimos durante el evento: cuatro mediciones, de octubre a diciembre, y un programa que no calza. Las aprobaciones pasadas también son de ejemplo | Inventado | `backend/puerta/historia-ejemplo.json` |
 | $314,9 millones, 56 días, $39,4 millones | Los calcula el motor con los datos de arriba | Calculado | `motor/`, `backend/agente-caja`, `backend/agente-financiamiento` |
 | Lo que Alba cuenta de la economía | Cuatro informes públicos de la CChC de 2026, con página y cita. Las cifras las extrajo una IA | Público | `datos/macro-cchc.json` |
 | El alza de la TPM que explica Alba | Comunicado del Banco Central y serie de mindicador.cl. Cargada a mano el 19-12-2026 | Público | `datos/tpm.json` |
