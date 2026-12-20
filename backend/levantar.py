@@ -7,7 +7,7 @@
   python backend/levantar.py --demo       como --pantalla, con otra empresa inventada (constructora-piloto): su Edificio T3 parte con pago
                                           a 30 días y se puede hacer llegar el correo de ejemplo. Para volver al inicio, se apaga y se parte de nuevo
 
-Escucha solo en 127.0.0.1, en puertos libres, salvo la pantalla si se pide otra dirección. No tiene ingreso con clave. Las llaves se crean al partir y no se guardan. Los datos son inventados.
+Escucha solo en 127.0.0.1, en puertos libres, salvo la pantalla si se pide otra dirección. BUNKER_AGENTES_LEEN=1 hace que Contratos cite el documento de cada condición; viene apagado. No tiene ingreso con clave. Las llaves se crean al partir y no se guardan. Los datos son inventados.
 Un agente entra cuando existe su app/main.py: no hay que editar este archivo.
 """
 import json
@@ -72,6 +72,10 @@ class Backend:
         # Con estas llaves `datos` sabe quién llama. Cada uno conoce solo la suya.
         self._hacia_datos = {n: secrets.token_urlsafe(32) for n in self.carpetas if n in ("buzon", "supervisor", "historico") or self.carpetas[n].startswith("agente-")}
         self._lectura = {e: secrets.token_urlsafe(32) for e in empresas}  # de Alba hacia la biblioteca: solo lee documentos de esa empresa
+        # Con BUNKER_AGENTES_LEEN=1, Contratos abre los documentos que respaldan sus avisos. Su llave hacia la biblioteca no es la de `datos`.
+        self._hacia_biblioteca = {n: secrets.token_urlsafe(32) for n in ("contratos",) if os.environ.get("BUNKER_AGENTES_LEEN") == "1" and {n, "biblioteca"} <= self.carpetas.keys()}
+        if self._hacia_biblioteca:
+            self._hacia_datos["biblioteca"] = secrets.token_urlsafe(32)  # solo para preguntar de quién es un permiso
         self._persona = {e: secrets.token_urlsafe(32) for e in empresas}  # con la que una persona aprueba una versión. La comprueban el supervisor y `datos`
         self._demo = demo
         self._salida = subprocess.DEVNULL if silencio else None
@@ -107,9 +111,13 @@ class Backend:
             if "biblioteca" in self.urls:
                 e["BUNKER_BIBLIOTECA_URL"] = self.urls["biblioteca"]
                 e["BUNKER_BIBLIOTECA_LLAVES"] = ",".join(f"{t}:{s}" for t, s in self._lectura.items())
-        if nombre == "biblioteca":  # los agentes todavía no la usan: solo conoce las llaves de lectura, que no sirven en otro servicio
+        if nombre == "biblioteca":  # sin agentes que lean, solo conoce las llaves de lectura, que no sirven en otro servicio
             e["BUNKER_LLAVES_LECTURA"] = ",".join(f"{t}:{s}" for t, s in self._lectura.items())
             del e["BUNKER_LLAVES"]
+            if self._hacia_biblioteca:
+                e["BUNKER_LLAVES"], e["BUNKER_DATOS_URL"] = ",".join(f"{n}:{s}" for n, s in self._hacia_biblioteca.items()), self.urls["datos"]
+        if nombre in self._hacia_biblioteca:
+            e["BUNKER_BIBLIOTECA_URL"], e["BUNKER_BIBLIOTECA_LLAVE"] = self.urls["biblioteca"], self._hacia_biblioteca[nombre]
         if nombre == "buzon":
             e["BUNKER_ORQUESTADOR_URL"], e["BUNKER_INVENTADO"] = self.urls["orquestador"], "1"
         if nombre == "puerta":  # atiende a una sola empresa: la de ejemplo

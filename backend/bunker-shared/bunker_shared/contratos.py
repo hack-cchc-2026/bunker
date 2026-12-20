@@ -30,6 +30,22 @@ class Entrada(Base):
     disparador: Literal["diario", "documento_nuevo"] = "diario"
 
 
+CITA_MAXIMA = 2000
+
+
+class Documento(Base):
+    """El papel que respalda un dato, leído en `biblioteca`. Informa: no cambia el dato ni decide. `cita` es texto ajeno: se muestra como cita y nada más."""
+    estado: Literal["coincide", "por_confirmar"]
+    nota: str = Field(min_length=1, max_length=600)  # la escribe el código
+    documento: str | None = Field(default=None, max_length=64)  # con la sección y la huella se vuelve a pedir
+    seccion: str | None = Field(default=None, max_length=64)
+    huella: str | None = Field(default=None, max_length=16)
+    titulo: str | None = Field(default=None, max_length=200)
+    pagina: int | None = Field(default=None, ge=1)
+    fecha: date | None = None
+    cita: str | None = Field(default=None, max_length=CITA_MAXIMA)
+
+
 class Evidencia(Base):
     """De dónde sale el dato. `ref` se puede volver a pedir; `valor` es lo que el agente leyó ahí."""
     tipo: Literal["documento", "fila"]
@@ -38,6 +54,7 @@ class Evidencia(Base):
     fecha: date  # la del dato, no la de la revisión
     pagina: int | None = Field(default=None, ge=1)  # solo si sale de un documento
     cita: str | None = Field(default=None, max_length=600)
+    documento: Documento | None = Field(default=None, exclude_if=lambda x: x is None)  # sin él, la salida es la de siempre
 
 
 class EfectoCaja(Base):
@@ -132,6 +149,7 @@ class Aviso(Base):
     datos_al: AwareDatetime | None = None  # de cuándo son los datos con que se calculó
     prioridad: int = Field(default=0, ge=0)  # solo ordena: no es un monto en juego
     orden_por: str = Field(default="", max_length=400)  # cómo se calculó la prioridad
+    documentos: list[Documento] = Field(default_factory=list, exclude_if=lambda x: not x)  # lo que se leyó en los papeles. Informa: no es parte de lo que se aprueba
 
 
 def severidad_por_monto(clp):

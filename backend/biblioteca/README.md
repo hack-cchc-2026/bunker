@@ -2,7 +2,7 @@
 
 Único dueño de los documentos de cada obra: correos, actas, informes, anexos, guías y contratos. Los agentes no guardan copia ni memoria común: cada uno pide lo suyo, sección por sección, con cita. **Todos sus documentos son inventados.**
 
-**Qué está conectado:** Alba, la asistente del gerente, la lee para contestar «¿de dónde salió ese dato?». **Qué no:** los agentes. Siguen trabajando con `datos`, y ninguna cifra ni aviso sale de aquí. Lo que se mide más abajo es la entrega de documentos a los agentes; lo de Alba se mide [aparte](#qué-lee-alba).
+**Qué está conectado:** Alba, la asistente del gerente, la lee para contestar «¿de dónde salió ese dato?». **Contratos puede citarla, y viene apagado** ([cómo](#contratos-cita-su-documento)). **Qué no:** los otros agentes. Todos calculan con `datos`, y ninguna cifra ni aviso sale de aquí. Lo que se mide más abajo es la entrega de documentos a los agentes; lo de Alba se mide [aparte](#qué-lee-alba).
 
 ```bash
 python backend/biblioteca/mostrar.py     # ¿en qué documento dice que pagarán a 75 días?
@@ -75,6 +75,16 @@ El tema se pone **por sección**, no por documento. Una sección de dos temas se
 
 La lista de contratos completos es fija. Existe por un caso concreto: la cláusula «si cede facturas, el banco podrá suspender los giros» estaba rotulada solo como contratos y financiamiento no la habría visto.
 
+## Contratos cita su documento
+Viene apagado. Se enciende con `BUNKER_AGENTES_LEEN=1 python backend/levantar.py --demo`.
+
+- **Qué hace:** por cada condición del contrato que cita un aviso, abre la sección que dice `respalda` ese dato y agrega documento, página y cita. Si un anexo la reemplazó, abre el anexo.
+- **Cuándo dice «por confirmar»:** si la cifra o la frase no calzan, si no hay documento o hay más de uno, o si falta un anexo. No elige ni corrige.
+- **Qué no hace:** no busca por significado, no usa un modelo y no cambia cifras, severidad, orden ni caja. Compara la cifra y la frase; no entiende el resto de la cláusula.
+- **Si `biblioteca` falla o no responde en 2 segundos,** el aviso sale igual que siempre, sin documento.
+- **Su llave hacia aquí es distinta de la que usa con `datos`,** y solo ve su tema en la obra de su permiso.
+- **Dónde se ve:** en `documento`, dentro de la evidencia, y en `documentos`, dentro del aviso. Todavía no en la pantalla. No es parte de lo que se aprueba: si cambia, no reabre una decisión.
+
 ## Qué lee Alba
 Para el gerente, un tema de una obra más sus contratos completos, en `GET /v1/gerente/lectura`. No hay índice común.
 
@@ -112,7 +122,7 @@ Para el gerente, un tema de una obra más sus contratos completos, en `GET /v1/g
 
 | Ruta | Quién | Qué entrega |
 |---|---|---|
-| `GET /v1/secciones` | un agente | la lista de lo suyo, sin texto; los anexos que faltan; cuántas secciones de su obra no ve |
+| `GET /v1/secciones` | un agente | la lista de lo suyo, sin texto, y qué datos de su tema respalda cada una; los anexos que faltan; cuántas secciones de su obra no ve |
 | `POST /v1/abrir` | un agente | una sección completa |
 | `GET /v1/lectura-completa` | un agente | sus contratos completos y qué falta |
 | `POST /v1/cita` | el supervisor | una sección ya citada |
@@ -141,7 +151,7 @@ El catálogo se arma al partir, leyendo `documentos/`. No guarda nada propio: se
 ### Antes de cargar documentos reales
 - **El texto puede crear secciones.** Una línea «## nombre | p. 1 | temas» dentro de un documento se lee como una sección nueva, con el tema que ella diga. Hay que separar los rótulos del texto.
 - **Un archivo malo impide partir el servicio,** por ejemplo uno sin fecha o con un «##» suelto. Debería quedar fuera ese archivo, con aviso, y atender el resto.
-- **Al conectar a los agentes, cada uno necesita una llave hacia `biblioteca` distinta de la que usa con `datos`.** Si fuera la misma, la biblioteca podría pedir datos haciéndose pasar por él.
+- **Al conectar a los otros agentes, cada uno necesita, como Contratos, una llave hacia `biblioteca` distinta de la que usa con `datos`.** Si fuera la misma, la biblioteca podría pedir datos haciéndose pasar por él.
 
 ## Para repetir la prueba por significado
 En un entorno aparte, con `onnxruntime` 1.32.0, `tokenizers` 0.23.3 y `numpy`: baja `onnx/` y `tokenizer.json` de `huggingface.co/intfloat/multilingual-e5-small` (MIT, revisión `614241f6`) y corre `BUNKER_VECTORES=<carpeta> python backend/biblioteca/evaluar.py`. El servicio no lo necesita.
