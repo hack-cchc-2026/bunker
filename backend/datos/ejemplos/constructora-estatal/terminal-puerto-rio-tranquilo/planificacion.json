@@ -1,0 +1,51 @@
+{
+ "actualizado": "2026-12-19T09:00:00-03:00",
+ "datos": {
+  "fecha": "2026-12-19",
+  "fecha_avance": "2026-12-18",
+  "gasto_general_dia_clp": 540000.0,
+  "partidas": [
+   {
+    "id": "movimiento_de_tierra",
+    "nombre": "Movimiento de tierra",
+    "inicio": "2026-09-01",
+    "termino": "2027-01-14",
+    "avance_programado_pct": 80,
+    "avance_pct": 81,
+    "critica": true
+   },
+   {
+    "id": "estructura",
+    "nombre": "Estructura de madera y acero",
+    "inicio": "2026-11-08",
+    "termino": "2027-06-20",
+    "avance_programado_pct": 18,
+    "avance_pct": 18,
+    "critica": true
+   },
+   {
+    "id": "terminaciones",
+    "nombre": "Terminaciones y andenes",
+    "inicio": "2027-05-07",
+    "termino": "2027-11-25",
+    "avance_programado_pct": 0,
+    "avance_pct": 0,
+    "critica": true
+   }
+  ]
+ },
+ "respaldos": {
+  "planificacion/movimiento_de_tierra/avance_pct": {
+   "valor": 81,
+   "documento": "Supuesto del ejercicio, no es un dato del mandante"
+  },
+  "planificacion/estructura/avance_pct": {
+   "valor": 18,
+   "documento": "Supuesto del ejercicio, no es un dato del mandante"
+  },
+  "planificacion/terminaciones/avance_pct": {
+   "valor": 0,
+   "documento": "Supuesto del ejercicio, no es un dato del mandante"
+  }
+ }
+}

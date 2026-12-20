@@ -7,6 +7,8 @@
   python backend/levantar.py --demo       como --pantalla, con otra empresa inventada (constructora-piloto): su Edificio T3 parte con pago
                                           a 30 días y se puede hacer llegar el correo de ejemplo. Para volver al inicio, se escribe !clear en el chat de Alba
 
+Con BUNKER_EMPRESA=constructora-estatal, --demo atiende a la empresa de las cinco obras del Estado.
+
 Escucha solo en 127.0.0.1, en puertos libres, salvo la pantalla si se pide otra dirección. BUNKER_AGENTES_LEEN=1 hace que Contratos cite el documento de cada condición; viene apagado. BUNKER_CORREO=1 deja que el gerente mande por correo un aviso que aprobó (notificaciones/README.md); viene apagado. No tiene ingreso con clave. Las llaves se crean al partir y no se guardan. Los datos son inventados.
 Un agente entra cuando existe su app/main.py: no hay que editar este archivo.
 """
@@ -29,6 +31,7 @@ import httpx  # noqa: E402
 from bunker_shared.cliente import FallaVecino, llamar  # noqa: E402
 
 DEMO, PILOTO, OBRA = "constructora-demo", "constructora-piloto", "edificio"
+ESTATAL = "constructora-estatal"  # cinco obras del Estado: monto, plazo y mandante de Mercado Público; lo demás, supuesto (scripts/obras_cargadas.py)
 HISTORIA = json.loads((AQUI / "puerta" / "historia-ejemplo.json").read_text(encoding="utf-8"))  # la obra con historia de la demo, en su propia empresa
 OPCIONALES = {"biblioteca": "Alba sigue sin mostrar documentos", "historico": "La oficina sigue sin la obra con historia", "economia": "La obra con historia no puede calcular"}
 
@@ -129,6 +132,8 @@ class Backend:
             e["BUNKER_ORQUESTADOR_URL"] = self.urls["orquestador"]  # solo para leer el registro de eventos
             e["BUNKER_BUZON_URL"], e["BUNKER_DEMO"] = self.urls["buzon"], "1" if self._demo else "0"
             e |= {k: os.environ[k] for k in ("BUNKER_ENTRANTE_LLAVE",) if k in os.environ}  # los correos reales que le llegan a Alba; apagado por defecto
+            if self.empresa == ESTATAL:
+                e["BUNKER_ESTATAL"] = "1"
             if self._reinicia:  # a quién avisarle que la demo parte de nuevo
                 e["BUNKER_REINICIO"] = str(os.getpid())
             if self._temporal:  # solo sirve para la empresa de ejemplo. La llave de la persona no llega aquí
@@ -266,9 +271,9 @@ def intervalo_revision():
     return segundos
 
 
-def revisar_cartera(backend):
+def revisar_cartera(backend, obras=OBRAS_PANTALLA):
     # El orquestador actualiza los avisos y escala vencimientos con la hora real.
-    for obra in OBRAS_PANTALLA:
+    for obra in obras:
         try:
             r = backend.revisar(obra=obra, disparador="diario")
         except FallaVecino as error:
@@ -279,12 +284,12 @@ def revisar_cartera(backend):
         print(f"Revisión de {obra}: {pendientes} pendientes, {len(r['escalados'])} escalados", flush=True)
 
 
-def quedar(backend=None, intervalo=0):
+def quedar(backend=None, intervalo=0, obras=OBRAS_PANTALLA):
     try:
         while True:
             time.sleep(intervalo or 3600)
             if intervalo:
-                revisar_cartera(backend)
+                revisar_cartera(backend, obras)
     except KeyboardInterrupt:
         pass
 
@@ -304,16 +309,18 @@ def con_pantalla(demo=False):
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))  # al detenerlo, apaga también los servicios
     if demo:
         signal.signal(signal.SIGHUP, reiniciar)
-    with Backend(pantalla=(direccion, int(puerto)), demo=demo, reinicia=demo) as b:
+    estatal = demo and os.environ.get("BUNKER_EMPRESA") == ESTATAL
+    obras = sorted(x.name for x in (AQUI / "datos" / "ejemplos" / ESTATAL).iterdir() if x.is_dir()) if estatal else OBRAS_PANTALLA
+    with Backend(pantalla=(direccion, int(puerto)), demo=demo, reinicia=demo, empresas=(ESTATAL, "constructora-dos") if estatal else None) as b:
         if intervalo:
-            revisar_cartera(b)
+            revisar_cartera(b, obras)
         else:
-            for obra in OBRAS_PANTALLA:
+            for obra in obras:
                 b.revisar(obra=obra)
         if not demo and not intervalo:  # en la demo no se simulan horas: lo grave recién llega con el correo
             b.escalar(datetime.now(timezone.utc) + timedelta(hours=5))
         print(f"Vista del gerente: {b.urls['puerta']}/home", flush=True)
-        quedar(b, intervalo)
+        quedar(b, intervalo, obras)
 
 
 def main():

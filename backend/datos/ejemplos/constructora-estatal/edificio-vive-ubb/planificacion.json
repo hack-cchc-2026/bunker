@@ -1,0 +1,51 @@
+{
+ "actualizado": "2026-12-19T09:00:00-03:00",
+ "datos": {
+  "fecha": "2026-12-19",
+  "fecha_avance": "2026-12-18",
+  "gasto_general_dia_clp": 470000.0,
+  "partidas": [
+   {
+    "id": "obra_gruesa",
+    "nombre": "Obra gruesa",
+    "inicio": "2026-06-01",
+    "termino": "2027-02-26",
+    "avance_programado_pct": 74,
+    "avance_pct": 75,
+    "critica": true
+   },
+   {
+    "id": "instalaciones",
+    "nombre": "Instalaciones",
+    "inicio": "2026-10-14",
+    "termino": "2027-06-18",
+    "avance_programado_pct": 26,
+    "avance_pct": 21,
+    "critica": false
+   },
+   {
+    "id": "terminaciones",
+    "nombre": "Terminaciones",
+    "inicio": "2027-01-12",
+    "termino": "2027-08-25",
+    "avance_programado_pct": 0,
+    "avance_pct": 0,
+    "critica": true
+   }
+  ]
+ },
+ "respaldos": {
+  "planificacion/obra_gruesa/avance_pct": {
+   "valor": 75,
+   "documento": "Supuesto del ejercicio, no es un dato del mandante"
+  },
+  "planificacion/instalaciones/avance_pct": {
+   "valor": 21,
+   "documento": "Supuesto del ejercicio, no es un dato del mandante"
+  },
+  "planificacion/terminaciones/avance_pct": {
+   "valor": 0,
+   "documento": "Supuesto del ejercicio, no es un dato del mandante"
+  }
+ }
+}

@@ -1,0 +1,23 @@
+{
+ "actualizado": "2026-12-19T09:00:00-03:00",
+ "datos": {
+  "fecha": "2026-12-19",
+  "materiales": [
+   {
+    "id": "cemento",
+    "nombre": "Cemento",
+    "unidad": "sacos",
+    "partida": "faenas",
+    "avance": 0.0385,
+    "presupuesto_total": 5200,
+    "despachado": 900,
+    "en_bodega": 700,
+    "precio_clp": 5400,
+    "consumo_diario": 12,
+    "plazo_entrega_dias": 7,
+    "pedido_llega": null
+   }
+  ]
+ },
+ "respaldos": {}
+}
