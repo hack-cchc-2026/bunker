@@ -27,6 +27,8 @@ class Votos(unittest.TestCase):
         m._con.close()
         main.memoria = Memoria(self.ruta)
         self.assertEqual(main.memoria.mensajes(hilo)[-1]["voto"], "no")
+        main.valorar(main.Valoracion(mensaje_id=respuesta["id"], voto="no", comentario=" Faltó el monto "), "empresa", hilo)
+        self.assertEqual(main.memoria.mensajes(hilo)[-1]["comentario"], "Faltó el monto")
         votar("si")
         votar(None)
         self.assertNotIn("voto", main.memoria.mensajes(hilo)[-1])
