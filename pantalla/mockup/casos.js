@@ -1,6 +1,6 @@
 // Los tres casos de la demo. Mirador y Colegio: cifras del ensayo del equipo (19-12-2026), inventadas. Edificio T3: motor de Bunker.
 export const CASOS = [
-  {id: 'mirador', aviso: 'oferta/margen', momento: 'Oferta', pregunta: '¿Firmamos?', nombre: 'Mirador', etapa: 0, tono: '#73f2ca', altura: 0,
+  {id: 'mirador', aviso: 'oferta/margen', momento: 'Oferta', pregunta: '¿Firmamos?', nombre: 'Mirador', etapa: 0, tono: '#1F7550', altura: 0,
     cifra: '−$320 millones', corto: 'Pierdes plata si firmas', dice: 'Si firmas Mirador, pierdes <strong>$320 millones</strong>.',
     detalle: 'El estudio de suelo pide excavar 6 metros, no 2. Además subieron la excavación y el acero. Construir cuesta $2.720 millones y te ofrecen $2.400.',
     barra: {base: 2400, total: 2720, dentro: 'Te ofrecen $2.400 millones', fuera: 'Cuesta $2.720'},
@@ -8,7 +8,7 @@ export const CASOS = [
     decide: 'Gerente general', fuente: 'Estudio de suelo y cotizaciones (inventados)',
     voz: 'No firmes Mirador así: perderías <strong>$320 millones</strong>.', lei: 'Leí el estudio de suelo: hay que excavar 6 metros, no 2. También subieron la excavación y el acero.', haria: 'Yo volvería a cotizar y negociaría desde $2.850 millones.',
     evidencia: [['Profundidad de excavación', '6 metros; la oferta usó 2', 'Estudio de suelo (inventado)'], ['Excavación', '$50.000 por m³', 'Cotización nueva (inventada)'], ['Acero', '$2.200 por kilo', 'Cotización nueva (inventada)']]},
-  {id: 'colegio', aviso: 'programa/atraso', momento: 'Obra', pregunta: '¿Llegamos?', nombre: 'Colegio', etapa: 1, tono: '#ffc180', altura: 3,
+  {id: 'colegio', aviso: 'programa/atraso', momento: 'Obra', pregunta: '¿Llegamos?', nombre: 'Colegio', etapa: 1, tono: '#9C4A1C', altura: 3,
     cifra: '57 días tarde', corto: 'No llegas a la fecha prometida', dice: 'Colegio va <strong>57 días tarde</strong>.',
     detalle: 'Prometiste terminar el 16 de marzo y va para el 12 de mayo. La estructura va en 35 % y debería estar lista.',
     barra: {base: 166, total: 223, dentro: 'Prometido: 16 de marzo', fuera: 'Va para el 12 de mayo'},
@@ -16,7 +16,7 @@ export const CASOS = [
     decide: 'Jefe de obra', fuente: 'Carta Gantt en Excel (inventada)',
     voz: 'Colegio no llega a la fecha: va <strong>57 días tarde</strong>.', lei: 'Revisé la carta Gantt: la estructura va en 35 % y debería estar lista.', haria: 'Yo adelantaría las carpetas de entrega. Recuperas 20 días; quedan 37 de atraso.',
     evidencia: [['Estructura', '35 % de avance, debería ir en 100 %', 'Carta Gantt en Excel, al 19-12-2026 (inventada)'], ['Fecha prometida', '16-03-2027', 'Carta Gantt en Excel (inventada)']]},
-  {id: 'edificio', aviso: 'caja/falta', momento: 'Caja', pregunta: '¿Cómo pagamos?', nombre: 'Edificio T3', etapa: 1, tono: '#a6d4ff', altura: 6,
+  {id: 'edificio', aviso: 'caja/falta', momento: 'Caja', pregunta: '¿Cómo pagamos?', nombre: 'Edificio T3', etapa: 1, tono: '#2F4A6D', altura: 6,
     cifra: '−$314,9 millones', corto: 'Te falta caja desde enero', dice: 'Te van a faltar <strong>$314,9 millones</strong> en Edificio T3.',
     detalle: 'La inmobiliaria pagará a 75 días, no a 30. Tu caja aguanta hasta 56. Falta plata desde enero, y marzo es el peor mes.',
     barra: {base: 56, total: 75, dentro: 'Tu caja aguanta 56 días', fuera: 'Pagan a 75'},

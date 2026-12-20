@@ -91,6 +91,14 @@ const AG = {
   notificaciones: {n: 'Notificaciones', g: 1, que: 'Deja borradores para el cargo que decide y sube lo que nadie resolvió a tiempo.', lee: 'Los avisos ya revisados', propone: 'A quién avisar y con qué urgencia', redacta: true, guarda: 'La decisión y quién la tomó'},
   alba: {n: 'Alba', g: 2, que: 'Conversa con el gerente, explica y pide confirmar.', lee: 'Avisos, semáforo y documentos citables', propone: 'Comparar salidas con otro supuesto', redacta: true, guarda: 'Tu decisión, solo si la confirmas'},
 };
+// El dibujo de cada programa. Gmail y Planillas se reconocen por su forma; los demás muestran para qué sirven, no su logo.
+const DIBUJO = {
+  gmail: '<path d="M4 19V7l8 6 8-6v12" fill="none" stroke="#ea4335" stroke-width="3" stroke-linejoin="round"/><path d="M4 8v11" stroke="#4285f4" stroke-width="3" stroke-linecap="round"/><path d="M20 8v11" stroke="#34a853" stroke-width="3" stroke-linecap="round"/>',
+  sheets: '<path d="M5 2h10l5 5v15H5z" fill="#1a9b52"/><path d="M15 2l5 5h-5z" fill="#8ed1ab"/><path d="M8 11h9v8H8zM8 15h9M12.500 11v8" fill="none" stroke="#fff" stroke-width="1.500"/>',
+  iconstruye: 'M3 4h3l2.500 11h10L21 7H7M10 19.500h.01M17 19.500h.01', procore: 'M4 21h16M8 21V4M5 7h15M8 4l9 3M17 7v5M15 12h4v3h-4z',
+  calidad: 'M8 4H5v17h14V4h-3M8 2.500h8v4H8zM8.500 14l2.500 2.500 4.500-5', bodega: 'M3 21V9l9-5 9 5v12M7 21v-9h10v9M7 16.500h10', buk: 'M9 11a3.500 3.500 0 100-7 3.500 3.500 0 000 7zM2.500 20c0-4 2.500-6 6.500-6s6.500 2 6.500 6M16 4.500a3.500 3.500 0 010 6M18 14.500c2.300.8 3.500 2.600 3.500 5.500',
+};
+const dibujoApp = (a) => `<span class="logo" style="background:${a.g ? a.c : '#fff'}" aria-hidden="true">${a.g ? `<svg class="i" viewBox="0 0 24 24"><path d="${DIBUJO[a.id]}"/></svg>` : `<svg viewBox="0 0 24 24">${DIBUJO[a.id]}</svg>`}</span>`;
 const pausados = new Set(), sinObra = new Set();
 
 const APPS = [
@@ -198,19 +206,19 @@ function grafico(series) {
   const lo = Math.min(0, Math.floor(Math.min(...v) / 200) * 200), hi = Math.ceil(Math.max(...v) / 200) * 200;
   const x = (i) => L + i * (W - L - R) / (meses.length - 1), y = (k) => T + (hi - k) * (H - T - B) / (hi - lo);
   let s = '';
-  for (let k = lo; k <= hi; k += 200) s += `<line x1="${L}" x2="${W - R}" y1="${y(k)}" y2="${y(k)}" stroke="${k ? '#1f3d39' : '#a9c0b9'}" stroke-width="${k ? 1 : 1.5}"/><text x="${L - 10}" y="${y(k) + 4}" text-anchor="end">${k < 0 ? '−' : ''}$${Math.abs(k)}</text>`;
+  for (let k = lo; k <= hi; k += 200) s += `<line x1="${L}" x2="${W - R}" y1="${y(k)}" y2="${y(k)}" stroke="${k ? '#E4E0D8' : '#5F6573'}" stroke-width="${k ? 1 : 1.5}"/><text x="${L - 10}" y="${y(k) + 4}" text-anchor="end">${k < 0 ? '−' : ''}$${Math.abs(k)}</text>`;
   meses.forEach((f, i) => { if (i % (cel ? 4 : 2) === 0) s += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${MES[+f.slice(5, 7) - 1]}${i && f.slice(5, 7) !== '01' ? '' : ` ${f.slice(0, 4)}`}</text>`; });
   for (const q of series) s += `<polyline fill="none" stroke="${q.c}" stroke-width="2.5" stroke-linejoin="round" points="${q.d.map((p, i) => `${x(i)},${y(p.saldo / 1e6)}`).join(' ')}"/>`;
   const ult = series.at(-1), min = ult.d.reduce((a, p, i) => p.saldo < ult.d[a].saldo ? i : a, 0);
-  s += `<circle cx="${x(min)}" cy="${y(ult.d[min].saldo / 1e6)}" r="5" fill="${ult.c}" stroke="#0d2022" stroke-width="2"/><text class="dir" x="${x(min)}" y="${y(ult.d[min].saldo / 1e6) - 13}" text-anchor="middle">${mm(ult.d[min].saldo)}</text><line class="cruz" y1="${T}" y2="${H - B}" stroke="#a9c0b9" visibility="hidden"/>`;
+  s += `<circle cx="${x(min)}" cy="${y(ult.d[min].saldo / 1e6)}" r="5" fill="${ult.c}" stroke="#FFFFFF" stroke-width="2"/><text class="dir" x="${x(min)}" y="${y(ult.d[min].saldo / 1e6) - 13}" text-anchor="middle">${mm(ult.d[min].saldo)}</text><line class="cruz" y1="${T}" y2="${H - B}" stroke="#5F6573" visibility="hidden"/>`;
   grafico.ahora = {series, x, W, L, R, meses};
   return `${series.length > 1 ? `<div class="leyenda">${series.map((q) => `<span><i style="--c:${q.c}"></i>${q.n}</span>`).join('')}</div>` : ''}<div class="grafico" tabindex="0" role="img" aria-label="Saldo de caja por mes. La tabla de abajo tiene todos los valores"><svg viewBox="0 0 ${W} ${H}">${s}</svg><div class="tip" hidden></div></div>
   <details><summary>Ver la tabla</summary><div class="desliza"><table><tr><th>Mes</th>${series.map((q) => `<th class="num">${q.n}</th>`).join('')}</tr>${meses.map((f, i) => `<tr><td>${mes(f)}</td>${series.map((q) => `<td class="num">${mm(q.d[i].saldo)}</td>`).join('')}</tr>`).join('')}</table></div></details>`;
 }
 function caja(o) {
-  const N = 12, malo = o.meta.peor_saldo_clp < 0, base = {n: 'Si paga a 30 días', c: '#1fae8a', d: D.caja[30].slice(0, N)};
+  const N = 12, malo = o.meta.peor_saldo_clp < 0, base = {n: 'Si paga a 30 días', c: '#2F4A6D', d: D.caja[30].slice(0, N)};
   const s = o.salidas, orden = malo ? [...s.opciones].sort((a, b) => (b.id === s.recomendada) - (a.id === s.recomendada) || b.alcanza - a.alcanza) : [];
-  return `<div class="dos"><section class="hoja"><h2>${malo ? 'La caja cruza cero en enero' : 'La caja no baja de cero'}</h2><p style="margin:4px 0 14px;color:var(--gris)">Saldo a fin de mes, en millones de pesos</p>${grafico(malo ? [base, {n: 'Si paga a 75 días, como avisó', c: '#e8702a', d: D.caja[75].slice(0, N)}] : [{...base, n: 'Saldo'}])}</section>
+  return `<div class="dos"><section class="hoja"><h2>${malo ? 'La caja cruza cero en enero' : 'La caja no baja de cero'}</h2><p style="margin:4px 0 14px;color:var(--gris)">Saldo a fin de mes, en millones de pesos</p>${grafico(malo ? [base, {n: 'Si paga a 75 días, como avisó', c: '#B8622E', d: D.caja[75].slice(0, N)}] : [{...base, n: 'Saldo'}])}</section>
   <div class="pila"><section class="hoja">${dl(malo ? [['Primer mes sin caja', mes(o.meta.cruza_en)], ['Peor mes', mes(o.meta.peor_mes)], ['Falta', mm(-o.meta.peor_saldo_clp)], ['La caja aguanta pagos hasta a', `${s.equilibrio_dias} días`]] : [['Pagan a', `${o.pago.dias_avisados} días`], ['Peor mes, a 6 meses', mes(o.meta.peor_mes)], ['Saldo en ese mes', mm(o.meta.peor_saldo_clp)]])}</section>
   ${malo ? `<section class="hoja"><h2>Salidas</h2><p>Primero pide un calendario de pago a 45 días: no cuesta. Si no aceptan:</p><ul class="opciones" style="margin-top:14px">${orden.map((x) => `<li class="${x.id === s.recomendada ? 'si' : ''}"><b>${esc(x.nombre)}</b><span class="num">${x.costo_clp ? mm(x.costo_clp) : 'Sin costo'}</span><small>${x.id === s.recomendada ? 'La que menos cuesta, de las que alcanzan' : x.alcanza ? 'Alcanza' : x.por_que_no ? 'No alcanza el cupo de $200 millones' : 'No alcanza'}</small></li>`).join('')}</ul><p style="margin:12px 0"><small>Costo en 10 meses, con tasas supuestas.</small></p><a class="boton pri" href="#/obras/edificio/riesgos/${encodeURIComponent('financiamiento/pago/salida')}">Revisar y decidir</a></section>` : ''}</div></div>`;
 }
@@ -245,7 +253,7 @@ function general() {
   const con = [['edificio', 75], ['mall-poniente', 30], ['edificio-norte', 30]].map(([k, d]) => ({o: OBRAS[k], d: D.caja[d].slice(0, 12)}));
   const total = con[0].d.map((x, i) => ({mes: x.mes, saldo: con.reduce((s, c) => s + c.d[i].saldo, 0)})), peor = total.reduce((a, b) => b.saldo < a.saldo ? b : a), bien = peor.saldo > 0;
   return `<div class="cabeza"><div><h1>${bien ? 'La empresa tiene caja, pero una obra no' : 'A la empresa le falta caja'}</h1><p>Caja general de la empresa: la suma de tus obras.</p></div><span class="luz ${bien ? 'amarillo' : 'rojo'}">${bien ? 'Ojo' : 'Mal'}</span></div>
-  <div class="dos"><section class="hoja"><h2>Caja de toda la empresa</h2><p style="margin:4px 0 14px">Saldo a fin de mes, en millones de pesos</p>${grafico([{n: 'Saldo', c: '#1fae8a', d: total}])}</section>
+  <div class="dos"><section class="hoja"><h2>Caja de toda la empresa</h2><p style="margin:4px 0 14px">Saldo a fin de mes, en millones de pesos</p>${grafico([{n: 'Saldo', c: '#2F4A6D', d: total}])}</section>
   <section class="hoja"><h2>Obra por obra, en ${mes(peor.mes)}</h2>${con.map(({o, d}) => { const v = d.find((x) => x.mes === peor.mes).saldo; return `<a class="linea" href="#/obras/${o.id}/caja"><span class="luz ${v < 0 ? 'rojo' : 'verde'}">${v < 0 ? 'Mal' : 'Bien'}</span><b>${o.nombre}</b><span class="num val">${mm(v)}</span></a>`; }).join('')}<div class="linea"><span></span><b>Total empresa</b><b class="num">${mm(peor.saldo)}</b></div><p style="margin-top:12px"><small>Para usar esa plata en Edificio T3, finanzas debe confirmar que se puede mover entre obras. Faltan las cajas de Mirador y Colegio.</small></p></section></div>`;
 }
 function macro() {
@@ -280,7 +288,7 @@ function agentes(id = 'caja') {
 }
 
 function integraciones(marcada) {
-  const carta = (a) => `<article class="hoja app ${a.id === marcada ? 'marcado' : ''}"><header><span class="logo" style="background:${a.c}">${a.l}</span><div><h3>${a.n}</h3><small>${a.on ? 'Conectada (simulado)' : 'Sin conectar'}</small></div></header><p>${a.que}</p><div class="etqs">${a.ag.map((k) => `<a class="etq" href="#/agentes/${k}">${AG[k].n}</a>`).join('')}</div><button class="${a.on ? '' : 'pri'}" data-app="${a.id}">${a.on ? 'Administrar' : 'Conectar'}</button></article>`;
+  const carta = (a) => `<article class="hoja app ${a.id === marcada ? 'marcado' : ''}"><header>${dibujoApp(a)}<div><h3>${a.n}</h3><small>${a.on ? 'Conectada (simulado)' : 'Sin conectar'}</small></div></header><p>${a.que}</p><div class="etqs">${a.ag.map((k) => `<a class="etq" href="#/agentes/${k}">${ico(k)}${AG[k].n}</a>`).join('')}</div><button class="${a.on ? '' : 'pri'}" data-app="${a.id}">${a.on ? 'Administrar' : 'Conectar'}</button></article>`;
   return `<div class="cabeza"><div><h1>Integraciones</h1><p>Bunker lee lo que tu empresa ya usa. Cada conexión dice qué agentes reciben los datos.</p></div></div><h2 class="grupo" style="margin-top:0">Google</h2><div class="integra">${APPS.filter((a) => !a.g).map(carta).join('')}</div><h2 class="grupo">Software de construcción</h2><div class="integra">${APPS.filter((a) => a.g).map(carta).join('')}</div>`;
 }
 const noHay = () => `<div class="cabeza"><div><h1>No encontramos esta página</h1><p><a href="#/">Volver al inicio</a></p></div></div>`;

@@ -90,3 +90,5 @@ dialog{border:0;border-radius:18px;padding:26px 28px;width:min(500px,calc(100vw 
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
 .en-marco aside,.en-marco #variante{display:none!important}html.en-marco body{grid-template-columns:minmax(0,1fr)!important}
+
+.app .logo svg{width:26px;height:26px;color:#fff}.app .etq{display:inline-flex;align-items:center;gap:6px}.app .etq svg{width:15px;height:15px;flex:none}

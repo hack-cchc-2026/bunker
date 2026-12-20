@@ -33,7 +33,7 @@ const AGENTE = {caja: 'Caja', financiamiento: 'Financiamiento', contratos: 'Cont
 // Cada aviso lo dice el agente que lo encontró, con la hora en que avisó. El monto va aparte para que la frase quede corta.
 const importa = (a, xs) => {
   const o = xs.find(x => x.obra_id === a.obra_id)?.nombre ?? '', [, dice, monto] = a.titulo.match(/^(.*?), (?:faltan )?(\$[\d.]+)$/) ?? [, a.titulo, ''];
-  return `<button type="button" data-grave="${esc(a.severidad)}" data-caso="${xs.casos.push({...a, obra: o, dice, monto}) - 1}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12v11H6zM12 8V4M9 4h6M10 13h.01M14 13h.01M3 12v4M21 12v4"/></svg><span class="quien"><strong>${AGENTE[a.agente] ? `Agente de ${AGENTE[a.agente]}` : 'Bunker'}</strong>${a.cuando ? `<time datetime="${esc(a.cuando)}">${hora(a.cuando)}</time>` : ''}</span><b>${enMillones(dice)}</b><span class="donde">${esc(o)}${monto ? ` · ${enMillones(monto)}` : ''}</span></button>`;
+  return `<button type="button" data-grave="${esc(a.severidad)}" data-caso="${xs.casos.push({...a, obra: o, dice, monto}) - 1}"><i class="cara" aria-hidden="true"></i><span class="quien"><strong>${AGENTE[a.agente] ? `Agente de ${AGENTE[a.agente]}` : 'Bunker'}</strong>${a.cuando ? `<time datetime="${esc(a.cuando)}">${hora(a.cuando)}</time>` : ''}</span><b>${enMillones(dice)}</b><span class="donde">${esc(o)}${monto ? ` · ${enMillones(monto)}` : ''}</span></button>`;
 };
 // Al tocar un aviso se abre su caso: qué encontró el agente, qué revisó y qué propone. Todo viene del aviso; aquí no se calcula nada más que el largo de la barra.
 let casos = [];
@@ -49,7 +49,7 @@ function verCaso(i) {
   if (!c) return;
   const [, que, fuentes] = c.respaldo.match(/^([^:]+): (.*)$/) ?? [, '', c.respaldo];
   caja.setAttribute('aria-label', `Caso: ${c.dice}`);
-  caja.innerHTML = `<header><strong>${AGENTE[c.agente] ? `Agente de ${AGENTE[c.agente]}` : 'Bunker'}</strong>${c.cuando ? `<time datetime="${esc(c.cuando)}">${hora(c.cuando)}</time>` : ''}<button type="button" data-cerrar-caso aria-label="Cerrar el caso">✕</button></header>
+  caja.innerHTML = `<header><i class="cara" aria-hidden="true"></i><strong>Alba</strong>${AGENTE[c.agente] ? `<span>Lo encontró el agente de ${AGENTE[c.agente]}</span>` : ''}${c.cuando ? `<time datetime="${esc(c.cuando)}">${hora(c.cuando)}</time>` : ''}<button type="button" data-cerrar-caso aria-label="Cerrar el caso">✕</button></header>
     <h2>${enMillones(c.dice)}</h2>${c.monto ? `<p class="monto">${enMillones(c.monto)}</p>` : ''}${barra(c)}
     <h3>${/^calza/i.test(que) ? 'Lo comprobé en' : esc(que)}</h3><ul${/^calza/i.test(que) ? '' : ' class="falta-fuente"'}>${fuentes.split(', ').map(f => `<li>${esc(f)}</li>`).join('')}</ul>
     <h3>Propongo</h3><p>${enMillones(punto(c.texto))}</p>`;
@@ -63,6 +63,24 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarCaso(); });
 document.addEventListener('submit', cerrarCaso, true);   // al escribirle a Alba, vuelve la conversación
+// La campana: cuántos avisos dejó Alba. Al tocarla se abre la lista, y al elegir uno Alba lo muestra en la conversación.
+const campana = Object.assign(document.createElement('button'), {type: 'button', id: 'campana', hidden: true, innerHTML: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg><b></b>'});
+campana.dataset.bandeja = ''; campana.setAttribute('aria-expanded', 'false');
+if (deNoche) document.querySelector('body>header').append(campana);
+let saludo = false;
+function contarAvisos() {
+  campana.hidden = !casos.length; campana.querySelector('b').textContent = casos.length; campana.setAttribute('aria-label', `Avisos de Alba: ${casos.length}`);
+  document.body.classList.toggle('hay-avisos', casos.length > 0); if (!casos.length) bandeja(false);
+  else if (!saludo) { saludo = true; bandeja(true, false); }   // al cargar, los avisos aparecen solos, sin quitarle el foco a la caja de texto
+}
+function bandeja(abre, foco = true) { document.body.classList.toggle('avisos-abiertos', abre); campana.setAttribute('aria-expanded', String(abre)); if (abre && foco) $('.lado [data-caso]')?.focus({preventScroll: true}); }
+if (deNoche) {
+  document.addEventListener('click', e => {
+    if (e.target.closest('[data-bandeja]')) bandeja(!document.body.classList.contains('avisos-abiertos'));
+    else if (e.target.closest('[data-caso]') || !e.target.closest('.lado')) bandeja(false);
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('avisos-abiertos')) { bandeja(false); campana.focus(); } });
+}
 const contadas = {};   // obra → la decisión que ya se mostró: un cambio posterior se cuenta como cambio
 const deAlba = m => m.de === 'asistente';
 // obra → cuándo quedó registrada la aprobación: es la hora del mensaje con los borradores que sigue a la confirmación.
@@ -94,10 +112,10 @@ async function verObras(pedido, t) {
     }
     if (nuevas.length) anunciar(nuevas.map(o => `${o.nombre} cambió. ${luz(o.color)}: ${punto(o.razon)}`).join(' '));
     for (const o of xs) vistas[o.obra_id] = o;
-    html = xs.length ? `<h1 id="titular">${deNoche ? '<small>Alertas de tu inmobiliaria</small>' : ''}${tres.length > 1 ? `${tres.length} cosas por decidir` : titular(xs)}</h1>${tres.length ? `<div class="tres">${tres.map(a => importa(a, xs)).join('')}</div>` : ''}<ul>${xs.map(fila).join('')}</ul>`
+    html = xs.length ? `<h1 id="titular">${tres.length ? `Alba te dejó ${tres.length === 1 ? 'un aviso' : `${tres.length} avisos`}` : titular(xs)}</h1>${tres.length ? `<div class="tres">${tres.map(a => importa(a, xs)).join('')}</div>` : ''}<ul>${xs.map(fila).join('')}</ul>`
       : '<h1 id="titular">Todavía no hay obras</h1><p class="nota">Cuando se revise la primera, aquí verás cómo está.</p>';
   } catch { html = '<h1 id="titular">No pudimos revisar tus obras</h1><p class="nota">No significa que estén bien: todavía no sabemos.</p>'; }
-  if (deNoche) casos = (await pedido.catch(() => ({}))).casos ?? [];
+  if (deNoche) { casos = (await pedido.catch(() => ({}))).casos ?? []; contarAvisos(); }
   if ($('#obras').dataset.html === html) return;
   const filas = () => [...document.querySelectorAll('#obras li')], antes = Object.fromEntries(filas().map(li => [li.dataset.obra, li.offsetTop]));
   $('#obras').innerHTML = html; $('#obras').dataset.html = html;
@@ -334,7 +352,7 @@ function pintar(xs, pendiente) {
   const hilo = $('#hilo'), primera = !('firma' in hilo.dataset), pregunto = Boolean(pendiente) || 'pendiente' in hilo.dataset;
   const sigue = propio() && (hilo.scrollHeight - hilo.scrollTop - hilo.clientHeight < 80 || Math.abs(hilo.scrollTop - destino) < 8);
   const ultima = xs.findLastIndex(m => m.de === 'asistente');
-  poner(hilo, [...(xs.length || pendiente ? [] : [deNoche ? '<div class="vacio"><h2>¿En qué te ayudo?</h2></div>' : '<div class="vacio"><h2>Nada urgente por ahora</h2><p>Alba está atenta a tus obras. Si algo se pone grave, te escribe aquí.</p></div>']), ...xs.map((m, i) => { const sola = xs[i - 1]?.de !== 'gerente', es = i === ultima && !pendiente; return burbuja(m, es, sola, es ? al3d(xs, i, sola) : ''); }),
+  poner(hilo, [...(xs.length || pendiente ? [] : [deNoche ? '<div class="vacio"><i class="cara" aria-hidden="true"></i><h2>¿En qué te ayudo?</h2><button type="button" data-bandeja>Ver los avisos que te dejé</button></div>' : '<div class="vacio"><h2>Nada urgente por ahora</h2><p>Alba está atenta a tus obras. Si algo se pone grave, te escribe aquí.</p></div>']), ...xs.map((m, i) => { const sola = xs[i - 1]?.de !== 'gerente', es = i === ultima && !pendiente; return burbuja(m, es, sola, es ? al3d(xs, i, sola) : ''); }),
     ...(pendiente ? [`<article class="yo"><p>${esc(pendiente)}</p></article>`, '<article class="alba pensando"><header><b>Alba</b></header><p role="status">Revisando<i></i><i></i><i></i></p></article>'] : [])]);
   hilo.dataset.firma = firma;
   if (pendiente) hilo.dataset.pendiente = 1; else delete hilo.dataset.pendiente;
