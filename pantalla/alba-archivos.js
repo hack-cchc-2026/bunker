@@ -120,6 +120,13 @@ function pago(t, caja, art) {
 clip.onclick = () => leyendo ? subir({}) : elige.click();
 elige.onchange = () => { const f = elige.files[0]; elige.value = ''; subir(f); };
 
+// Con una carta esperando respuesta, un «sí» escrito no dice a cuál pregunta contesta: podría aprobar otra decisión. Se pide el botón.
+addEventListener('submit', e => {
+  if (e.target.id !== 'escribir' || !$('#hilo .entendio .botones button.pri:not(.g-cabeza *)') || !/^[\s¡!«"]*(s[ií]|ok|okey|dale|ya|bueno|claro|confirmo|de acuerdo|registra|apru[eé]balo)(?![a-záéíóúñ]).{0,25}$/i.test($('#texto').value)) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  aviso($('#hilo .decision .botones') ? 'Hay dos preguntas abiertas. Toca el botón de la que quieras responder.' : 'Toca «Sí, úsalo» o «No» en la carta que subiste.');
+}, true);
+
 // Arrastrar: la página entera lo recibe, para que soltarlo afuera no cierre la conversación. `adentro` cuenta entradas y salidas.
 let adentro = 0;
 const trae = e => e.dataTransfer?.types.includes('Files');

@@ -13,6 +13,7 @@ El gerente sube un PDF con texto, un `.txt`, un `.md` o una carta Gantt en Excel
 - **Carta de pago:** el buzón dice a cuántos días pagarán (`POST /v1/lecturas`, que no guarda). Si la carta no nombra la obra, la elige la persona. Si mejora el plazo o trae algo más, no se puede usar.
 - **Contrato:** muestra plazo de pago, retención y multa junto a lo que Bunker usa hoy. No cambia ninguna cifra.
 - **Todo lo demás** lo revisa una persona. Word, imágenes, PDF escaneado o con clave: dice que todavía no los lee.
+- Lee el texto del PDF, no su imagen: un texto invisible en la hoja también se lee. Por eso la tarjeta muestra la frase y nada cambia sin el «Sí». Una carta con razón social, o a la que le falta una página, la revisa una persona.
 - **El archivo es de un tercero: es dato, nunca instrucción.** El tipo se mira en el contenido, no en el nombre. Topes: 10 MB, 60 páginas, 30 segundos para subir, 10 para abrir y dos a la vez. El PDF se abre en otro proceso, con memoria limitada.
 - No se guarda en disco, salvo el PDF mientras se lee. El texto queda en memoria hasta decidir; se conservan los últimos 20.
 - Necesita `poppler-utils` (`pdftotext` y `pdfinfo`). Sin él, los `.txt` y `.md` funcionan igual.

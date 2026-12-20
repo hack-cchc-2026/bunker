@@ -25,11 +25,11 @@ CORTESIA = re.compile(r"\b(?:estimad[oa]s?|hola|buen[oa]s (?:dias|tardes)|junto 
                       rf"|(?:aviso de )?(?:cambio (?:en el|del?) |nuevo )?plazo de pago|pagos?|{OBRA})\b")
 
 # Renglones de una carta que no dicen nada del pago. Valen solo si ocupan el renglón completo.
+# La razón social no está: «Inmobiliaria cedió pagos a Banco SA» se le parece. Con un nombre de empresa, la carta la revisa una persona.
 MESES = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split()
 CIUDADES = "santiago|concepcion|valparaiso|vina del mar|la serena|antofagasta|iquique|arica|calama|copiapo|rancagua|talca|chillan|temuco|valdivia|osorno|puerto montt|coyhaique|punta arenas"
 FECHA = re.compile(rf"(?:(?:{CIUDADES}), )?([0-9]{{1,2}}) de ({'|'.join(MESES)}) (?:de|del) (20[0-9]{{2}})\.?")
-MEMBRETE = re.compile(r"(?:documento|carta|ejemplo) inventad[oa](?: para (?:probar|mostrar) bunker)?\.?|pagina [0-9]{1,2}(?: de [0-9]{1,2})?|(?:senores|presente|carta)[:.]?"
-                      r"|(?:inmobiliaria|constructora)(?: [a-z0-9]+){1,4} (?:spa|s\.?a\.?|ltda\.?)(?: \(inventad[oa]\))?")
+MEMBRETE = re.compile(r"(?:documento|carta|ejemplo) inventad[oa](?: para (?:probar|mostrar) bunker)?\.?|pagina [0-9]{1,2}(?: de [0-9]{1,2})?|(?:senores|presente|carta)[:.]?")
 
 
 def normal(texto, obra=""):
@@ -49,7 +49,7 @@ def _de_hoy(m, hoy):
 
 
 def cuerpo(texto, hoy=None):
-    """El texto sin los renglones de membrete: ciudad y fecha, «Señores», la razón social, el número de página."""
+    """El texto sin los renglones de membrete: ciudad y fecha, «Señores», el número de página."""
     def sobra(renglon):
         r = normal(renglon)
         return MEMBRETE.fullmatch(r) or ((m := FECHA.fullmatch(r)) and _de_hoy(m, hoy or date.today()))
