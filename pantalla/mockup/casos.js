@@ -12,7 +12,7 @@ export const CASOS = [
     cifra: '57 días tarde', corto: 'No llegas a la fecha prometida', dice: 'Colegio va <strong>57 días tarde</strong>.',
     detalle: 'Prometiste terminar el 16 de marzo y va para el 12 de mayo. La estructura va en 35 % y debería estar lista.',
     barra: {base: 166, total: 223, dentro: 'Prometido: 16 de marzo', fuera: 'Va para el 12 de mayo'},
-    salidas: [['Adelantar las carpetas de entrega', 'Recupera 20 días: termina el 22 de abril. Quedan 37 de atraso', true], ['Recuperar la estructura', 'El jefe de obra define cómo'], ['No hacer nada', 'Al ritmo actual, termina el 27 de agosto']],
+    salidas: [['Adelantar las carpetas de entrega', 'Recupera 20 días: termina el 22 de abril. Quedan 37 de atraso', true], ['Recuperar la estructura', 'El jefe de obra define cómo'], ['No hacer nada', 'Termina el 12 de mayo, 57 días tarde']],
     decide: 'Jefe de obra', fuente: 'Carta Gantt en Excel (inventada)',
     voz: 'Colegio no llega a la fecha: va <strong>57 días tarde</strong>.', lei: 'Revisé la carta Gantt: la estructura va en 35 % y debería estar lista.', haria: 'Yo adelantaría las carpetas de entrega. Recuperas 20 días; quedan 37 de atraso.',
     evidencia: [['Estructura', '35 % de avance, debería ir en 100 %', 'Carta Gantt en Excel, al 19-12-2026 (inventada)'], ['Fecha prometida', '16-03-2027', 'Carta Gantt en Excel (inventada)']]},

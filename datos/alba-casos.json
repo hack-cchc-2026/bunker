@@ -7,7 +7,7 @@
  {
   "nombre": "Colegio",
   "etapa": "Obra",
-  "texto": "Obra Colegio (etapa: Obra). Colegio va 57 días tarde. Prometiste terminar el 16 de marzo y va para el 12 de mayo. La estructura va en 35 % y debería estar lista. Opciones: Adelantar las carpetas de entrega (propuesta de Bunker): Recupera 20 días: termina el 22 de abril. Quedan 37 de atraso; Recuperar la estructura: El jefe de obra define cómo; No hacer nada: Al ritmo actual, termina el 27 de agosto. Decide: Jefe de obra. Fuente: Carta Gantt en Excel. Yo adelantaría las carpetas de entrega. Recuperas 20 días; quedan 37 de atraso. Estructura: 35 % de avance, debería ir en 100 %: Carta Gantt en Excel, al 19-12-2026; Fecha prometida: 16-03-2027: Carta Gantt en Excel"
+  "texto": "Obra Colegio (etapa: Obra). Colegio va 57 días tarde. Prometiste terminar el 16 de marzo y va para el 12 de mayo. La estructura va en 35 % y debería estar lista. Opciones: Adelantar las carpetas de entrega (propuesta de Bunker): Recupera 20 días: termina el 22 de abril. Quedan 37 de atraso; Recuperar la estructura: El jefe de obra define cómo; No hacer nada: Termina el 12 de mayo, 57 días tarde. Decide: Jefe de obra. Fuente: Carta Gantt en Excel. Yo adelantaría las carpetas de entrega. Recuperas 20 días; quedan 37 de atraso. Estructura: 35 % de avance, debería ir en 100 %: Carta Gantt en Excel, al 19-12-2026; Fecha prometida: 16-03-2027: Carta Gantt en Excel"
  },
  {
   "nombre": "Edificio T3",
