@@ -252,10 +252,35 @@ class Backend:
                       cuerpo={"tenant_id": empresa or self.empresa, "ahora": ahora.isoformat()})["escalados"]
 
 
-def quedar():
+OBRAS_PANTALLA = (OBRA, "edificio-norte", "mall-poniente")
+
+
+def intervalo_revision():
+    segundos = int(os.environ.get("BUNKER_REVISION_SEGUNDOS", "0"))
+    if segundos != 0 and not 60 <= segundos <= 86400:
+        raise ValueError("BUNKER_REVISION_SEGUNDOS debe ser 0 o entre 60 y 86400")
+    return segundos
+
+
+def revisar_cartera(backend):
+    # El orquestador actualiza los avisos y escala vencimientos con la hora real.
+    for obra in OBRAS_PANTALLA:
+        try:
+            r = backend.revisar(obra=obra, disparador="diario")
+        except FallaVecino as error:
+            print(f"Revisión fallida en {obra}: {error}. Se reintentará en el próximo ciclo.", file=sys.stderr, flush=True)
+            continue
+        pendientes = len(r["sin_revisar"]) + len(r["sin_conectar"])
+        pendientes += sum(a["estado"] == "no_entregado" for a in r["avisos"])
+        print(f"Revisión de {obra}: {pendientes} pendientes, {len(r['escalados'])} escalados", flush=True)
+
+
+def quedar(backend=None, intervalo=0):
     try:
         while True:
-            time.sleep(3600)
+            time.sleep(intervalo or 3600)
+            if intervalo:
+                revisar_cartera(backend)
     except KeyboardInterrupt:
         pass
 
@@ -270,17 +295,21 @@ def reiniciar(*_):
 
 
 def con_pantalla(demo=False):
+    intervalo = intervalo_revision()
     direccion, _, puerto = os.environ.get("BUNKER_PANTALLA", "127.0.0.1:0").rpartition(":")
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))  # al detenerlo, apaga también los servicios
     if demo:
         signal.signal(signal.SIGHUP, reiniciar)
     with Backend(pantalla=(direccion, int(puerto)), demo=demo, reinicia=demo) as b:
-        for obra in (OBRA, "edificio-norte", "mall-poniente"):
-            b.revisar(obra=obra)
-        if not demo:  # en la demo no se simulan horas: lo grave recién llega con el correo
+        if intervalo:
+            revisar_cartera(b)
+        else:
+            for obra in OBRAS_PANTALLA:
+                b.revisar(obra=obra)
+        if not demo and not intervalo:  # en la demo no se simulan horas: lo grave recién llega con el correo
             b.escalar(datetime.now(timezone.utc) + timedelta(hours=5))
         print(f"Vista del gerente: {b.urls['puerta']}/home", flush=True)
-        quedar()
+        quedar(b, intervalo)
 
 
 def main():
