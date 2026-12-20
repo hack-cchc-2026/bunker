@@ -19,7 +19,7 @@ export const enVivo = !ejemplo;
 export const obras = async () => enVivo ? pedir('semaforo') : (await leerGrabado()).obras;
 export const importantes = async () => enVivo ? pedir('importantes').catch(() => null) : [];   // si fallan, quedan las obras
 export const mensajes = async () => (enVivo ? await pedir('conversacion') : await leerGrabado()).mensajes;
-export const decir = (texto, visto, enviar_a, pedido) => pedir('mensajes', {texto, visto, ...(enviar_a && {enviar_a}), ...(pedido && {pedido})});
+export const decir = (texto, visto, enviar_a, pedido, aviso) => pedir('mensajes', {texto, visto, ...(enviar_a && {enviar_a}), ...(pedido && {pedido}), ...(aviso && {aviso})});
 /** Los pasos que dio Alba para contestar esa pregunta, en orden: cada uno es una llamada que hizo el servidor. */
 export const pasosDe = async pedido => {
   const {eventos} = await pedir('eventos'), vuelta = eventos.find(e => e.datos?.pedido === pedido)?.vuelta, pasos = new Map();

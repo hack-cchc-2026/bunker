@@ -96,6 +96,7 @@ class Mensaje(Base):
     obra_id: str | None = Field(default=None, max_length=64, pattern=r"^[a-zA-Z0-9_-]+$")
     texto: str = Field(min_length=1, max_length=1200, pattern=r"\S")
     visto: int | None = Field(default=None, ge=1)
+    aviso: str | None = Field(default=None, max_length=200)  # la clave del aviso que abrió antes de escribir
     enviar_a: Direccion | None = None  # va aparte del texto: Alba no la lee ni la elige
     pedido: str | None = Field(default=None, pattern=r"^[0-9a-f]{16}$")  # une la pregunta con los pasos que muestra la pantalla
 
@@ -109,7 +110,7 @@ def semaforo():
 def importantes():
     """Los tres avisos por decidir que van primero. La bandeja ya los entrega por gravedad y prioridad."""
     abiertos = [a for a in pasar("GET", "NOTIFICACIONES", "/v1/avisos", "notificaciones", reintentos=1) if a["estado"] == "por_decidir"]
-    return [{**{k: a[k] for k in ("obra_id", "titulo", "severidad", "texto", "respaldo")}, "agente": a["clave"].split("/")[0], "cuando": a["pendiente_desde"]} for a in abiertos[:3]]
+    return [{**{k: a[k] for k in ("obra_id", "clave", "titulo", "severidad", "texto", "respaldo")}, "agente": a["clave"].split("/")[0], "cuando": a["pendiente_desde"]} for a in abiertos[:3]]
 
 
 @app.get("/v1/cargadas", dependencies=[Depends(misma_pagina)])
@@ -136,7 +137,7 @@ def valorar(v: Valoracion, suya: str | None = Depends(cuenta)):
 
 @app.post("/v1/mensajes", dependencies=[Depends(misma_pagina)])
 def mensaje(m: Mensaje, suya: str | None = Depends(cuenta)):
-    return pasar("POST", "ASISTENTE", "/v1/mensajes", "asistente", cuerpo=m.model_dump(exclude={"obra_id"} if m.obra_id is None else set()), espera=60, cuenta=suya)
+    return pasar("POST", "ASISTENTE", "/v1/mensajes", "asistente", cuerpo=m.model_dump(exclude={k for k in ("obra_id", "aviso") if getattr(m, k) is None}), espera=60, cuenta=suya)
 
 
 @app.get("/v1/correos", dependencies=[Depends(misma_pagina)])

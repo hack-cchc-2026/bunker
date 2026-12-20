@@ -124,6 +124,7 @@ class Mensaje(Base):
     obra_id: str | None = Field(default=None, max_length=64, pattern=r"^[a-zA-Z0-9_-]+$")
     texto: str = Field(min_length=1, max_length=1200, pattern=r"\S")
     visto: int | None = Field(default=None, ge=1)
+    aviso: str | None = Field(default=None, max_length=200)
     pedido: str | None = Field(default=None, pattern=r"^[0-9a-f]{16}$")  # para que la pantalla encuentre los pasos de su pregunta
     enviar_a: Direccion | None = None
 
@@ -198,6 +199,8 @@ def mensaje(m: Mensaje, tenant: str = Depends(empresa), suya: str | None = Depen
             alba = Curioso(memoria, suya, Mirones(x_bunker_llave, tenant), INFORME)
         else:
             alba = Asistente(memoria, tenant, Vecinos(x_bunker_llave, tenant, m.enviar_a), INFORME)
+        if m.aviso and not m.obra_id:
+            alba.abrir(m.aviso)
         if suya:  # Las consultas privadas quedan fuera del registro compartido.
             return alba.responder(m.texto, m.visto)
         registro.anotar(tenant, lambda: [evento("alba", "recibio", pedido=m.pedido)])

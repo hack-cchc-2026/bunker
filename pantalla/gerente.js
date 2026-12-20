@@ -37,7 +37,7 @@ const importa = (a, xs) => {
   return `<button type="button" data-grave="${esc(a.severidad)}" data-caso="${xs.casos.push({...a, obra: o, dice, monto}) - 1}"><i class="cara" aria-hidden="true"></i><span class="quien"><strong>${AGENTE[a.agente] ? `Agente de ${AGENTE[a.agente]}` : 'Bunker'}</strong>${a.cuando ? `<time datetime="${esc(a.cuando)}">${hora(a.cuando)}</time>` : ''}</span><b>${enMillones(dice)}</b><span class="donde">${esc(o)}${monto ? ` · ${enMillones(monto)}` : ''}</span></button>`;
 };
 // Al tocar un aviso se abre su caso: qué encontró el agente, qué revisó y qué propone. Todo viene del aviso; aquí no se calcula nada más que el largo de la barra.
-let casos = [];
+let casos = [], porContar = null;   // porContar: el aviso que abrió y que Alba todavía no sabe que vio
 const num = t => Number(t.replaceAll('.', ''));
 function barra(c) {   // lo acordado y lo que se pasó. Si el aviso no trae las dos cifras, no hay barra
   const de = (t, r) => t.match(r)?.[1];
@@ -46,24 +46,24 @@ function barra(c) {   // lo acordado y lo que se pasó. Si el aviso no trae las 
   return base && mas ? `<div class="tira"><span style="flex:${num(base)}">${uno(esc(base))}</span><span class="mas" style="flex:${num(mas)}">${dos(esc(mas))}</span></div>` : '';
 }
 function verCaso(i) {
-  const c = casos[i], caja = $('#caso') ?? Object.assign(document.createElement('section'), {id: 'caso', tabIndex: -1});
+  const c = casos[i], caja = $('#caso') ?? Object.assign(document.createElement('article'), {id: 'caso', tabIndex: -1});
   if (!c) return;
+  porContar = c.clave; caja.dataset.aparte = 1;   // va en la conversación: lo que se escriba queda debajo
   const [, que, fuentes] = c.respaldo.match(/^([^:]+): (.*)$/) ?? [, '', c.respaldo];
   caja.setAttribute('aria-label', `Caso: ${c.dice}`);
   caja.innerHTML = `<header><i class="cara" aria-hidden="true"></i><strong>Alba</strong>${AGENTE[c.agente] ? `<span>Lo encontró el agente de ${AGENTE[c.agente]}</span>` : ''}${c.cuando ? `<time datetime="${esc(c.cuando)}">${hora(c.cuando)}</time>` : ''}<button type="button" data-cerrar-caso aria-label="Cerrar el caso">✕</button></header>
     <h2>${enMillones(c.dice)}</h2>${c.monto ? `<p class="monto">${enMillones(c.monto)}</p>` : ''}${barra(c)}
     <h3>${/^calza/i.test(que) ? 'Lo comprobé en' : esc(que)}</h3><ul${/^calza/i.test(que) ? '' : ' class="falta-fuente"'}>${fuentes.split(', ').map(f => `<li>${esc(f)}</li>`).join('')}</ul>
     <h3>Propongo</h3><p>${enMillones(punto(c.texto))}</p>`;
-  $('#hilo').before(caja); document.body.classList.add('con-caso'); caja.scrollTop = 0; caja.focus({preventScroll: innerWidth > 980});
+  $('#hilo').append(caja); caja.focus({preventScroll: true}); caja.scrollIntoView({block: 'nearest', behavior: quieto() ? 'auto' : 'smooth'});
   for (const b of document.querySelectorAll('[data-caso]')) b.setAttribute('aria-pressed', String(Number(b.dataset.caso) === i));
 }
-function cerrarCaso() { $('#caso')?.remove(); document.body.classList.remove('con-caso'); for (const b of document.querySelectorAll('[data-caso]')) b.removeAttribute('aria-pressed'); }
+function cerrarCaso() { $('#caso')?.remove(); porContar = null; for (const b of document.querySelectorAll('[data-caso]')) b.removeAttribute('aria-pressed'); }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-caso],[data-cerrar-caso],[data-decir],[data-llegar]');
-  if (b) 'caso' in b.dataset ? verCaso(Number(b.dataset.caso)) : cerrarCaso();
+  if (b && 'caso' in b.dataset) verCaso(Number(b.dataset.caso)); else if (b && 'cerrarCaso' in b.dataset) cerrarCaso();
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarCaso(); });
-document.addEventListener('submit', cerrarCaso, true);   // al escribirle a Alba, vuelve la conversación
 // La campana: cuántos avisos dejó Alba. Al tocarla se abre la lista, y al elegir uno Alba lo muestra en la conversación.
 const campana = Object.assign(document.createElement('button'), {type: 'button', id: 'campana', hidden: true, innerHTML: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg><b></b>'});
 campana.dataset.bandeja = ''; campana.setAttribute('aria-expanded', 'false');
@@ -479,7 +479,7 @@ async function enviar(texto) {
   let fallo = false;
   const pedido = [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join(''), alTerminar = seguirPasos(pedido);
   let dicho = null;
-  try { dicho = await decir(texto, vistos.findLast(m => m.de === 'asistente')?.id ?? null, para, pedido); } catch { fallo = true; }
+  try { dicho = await decir(texto, vistos.findLast(m => m.de === 'asistente')?.id ?? null, para, pedido, porContar); porContar = null; } catch { fallo = true; }
   const pasos = await alTerminar(); if (dicho?.id) trabajo.set(dicho.id, pasos);
   ocupada = false;
   const o = obras(), m = mensajes(), t = turno;   // la respuesta no espera la vuelta que iba a medias
