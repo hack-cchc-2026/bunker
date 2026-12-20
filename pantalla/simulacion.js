@@ -19,7 +19,8 @@ export function calculoEn(vistos, a) {
 // Los nombres de los archivos que subiste viajan en la dirección, para que el 3D diga con cuál se mueve la obra.
 let plazo = '', carta = '', diasCarta = null, programa = '', ultimos = [];
 const GANTT = 'bunker-gantt';   // al volver del 3D, la pantalla recarga: así no se olvida tu Gantt
-try { programa = sessionStorage.getItem(GANTT) ?? ''; } catch { /* sin memoria, se sube de nuevo */ }
+// Recargar la página es empezar de nuevo: se olvida.
+try { if (performance.getEntriesByType('navigation')[0]?.type === 'reload') sessionStorage.removeItem(GANTT); programa = sessionStorage.getItem(GANTT) ?? ''; } catch { /* sin memoria, se sube de nuevo */ }
 export function plazoLeido(cartas) {
   const c = cartas?.find(c => c.leido && c.obra_id === EN_3D.obra_id), dias = c?.dias_avisados;
   diasCarta = dias ?? null;
