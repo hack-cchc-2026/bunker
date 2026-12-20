@@ -98,7 +98,7 @@ class Gantt(unittest.TestCase):
             with pg.expect_download() as baja:
                 boton.click()
             self.assertEqual(baja.value.suggested_filename, f"Carta Gantt {fin} - simulación.xlsx")
-            self.assertEqual(load_workbook(baja.value.path()).sheetnames, ["Carta Gantt", "Barras", "Supuestos"])
+            self.assertEqual(load_workbook(io.BytesIO(Path(baja.value.path()).read_bytes())).sheetnames, ["Carta Gantt", "Barras", "Supuestos"])
             if CAPTURAS:
                 (Path(CAPTURAS) / "3d.xlsx").write_bytes(Path(baja.value.path()).read_bytes())
 
