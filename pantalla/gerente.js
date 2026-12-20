@@ -97,11 +97,11 @@ function decisiones() {
 let vistas = {};   // obra → cómo estaba en la vuelta anterior
 const quieto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 async function verObras(pedido, t) {
-  let html, nuevas = [];
+  let html, nuevas = [], siguientes = [];
   try {
-    const xs = await pedido, tres = deNoche ? await importantes() : [];
-    xs.casos = [];
+    const [xs, tres] = await Promise.all([pedido, deNoche ? importantes() : []]);
     if (t !== turno) return;   // ya se pidió algo más nuevo
+    xs.casos = [];
     for (const [obra, cuando] of Object.entries(decisiones())) if (!vistas[obra]) contadas[obra] = cuando;   // al recargar, ya estaba contada
     nuevas = xs.filter(o => { const v = vistas[o.obra_id]; return v && (v.color !== o.color || v.razon !== o.razon); });
     for (const o of nuevas) {   // puede seguir en rojo y estar peor: si cambia la razón, también se avisa
@@ -114,8 +114,10 @@ async function verObras(pedido, t) {
     for (const o of xs) vistas[o.obra_id] = o;
     html = xs.length ? `<h1 id="titular">${tres.length ? `Alba te dejó ${tres.length === 1 ? 'un aviso' : `${tres.length} avisos`}` : titular(xs)}</h1>${tres.length ? `<div class="tres">${tres.map(a => importa(a, xs)).join('')}</div>` : ''}<ul>${xs.map(fila).join('')}</ul>`
       : '<h1 id="titular">Todavía no hay obras</h1><p class="nota">Cuando se revise la primera, aquí verás cómo está.</p>';
+    siguientes = xs.casos;
   } catch { html = '<h1 id="titular">No pudimos revisar tus obras</h1><p class="nota">No significa que estén bien: todavía no sabemos.</p>'; }
-  if (deNoche) { casos = (await pedido.catch(() => ({}))).casos ?? []; contarAvisos(); }
+  if (t !== turno) return;
+  if (deNoche) { casos = siguientes; contarAvisos(); }
   if ($('#obras').dataset.html === html) return;
   const filas = () => [...document.querySelectorAll('#obras li')], antes = Object.fromEntries(filas().map(li => [li.dataset.obra, li.offsetTop]));
   $('#obras').innerHTML = html; $('#obras').dataset.html = html;

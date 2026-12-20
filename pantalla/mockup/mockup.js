@@ -182,6 +182,7 @@ function obras() {
 }
 
 function obra(id, tab = 'etapa', aviso) {
+  if (!Object.hasOwn(OBRAS, id) || !TABS.some(([k]) => k === tab)) return noHay();
   const o = OBRAS[id];
   if (!o) return noHay();
   const cuerpo = o.vistas?.[tab] || {etapa, caja, riesgos, planificacion, desviaciones}[tab] || (o.vistas?.etapa ?? etapa);
@@ -252,9 +253,9 @@ function desviaciones(o) {
 function general() {
   const con = [['edificio', 75], ['mall-poniente', 30], ['edificio-norte', 30]].map(([k, d]) => ({o: OBRAS[k], d: D.caja[d].slice(0, 12)}));
   const total = con[0].d.map((x, i) => ({mes: x.mes, saldo: con.reduce((s, c) => s + c.d[i].saldo, 0)})), peor = total.reduce((a, b) => b.saldo < a.saldo ? b : a), bien = peor.saldo > 0;
-  return `<div class="cabeza"><div><h1>${bien ? 'La empresa tiene caja, pero una obra no' : 'A la empresa le falta caja'}</h1><p>Caja general de la empresa: la suma de tus obras.</p></div><span class="luz ${bien ? 'amarillo' : 'rojo'}">${bien ? 'Ojo' : 'Mal'}</span></div>
-  <div class="dos"><section class="hoja"><h2>Caja de toda la empresa</h2><p style="margin:4px 0 14px">Saldo a fin de mes, en millones de pesos</p>${grafico([{n: 'Saldo', c: '#2F4A6D', d: total}])}</section>
-  <section class="hoja"><h2>Obra por obra, en ${mes(peor.mes)}</h2>${con.map(({o, d}) => { const v = d.find((x) => x.mes === peor.mes).saldo; return `<a class="linea" href="#/obras/${o.id}/caja"><span class="luz ${v < 0 ? 'rojo' : 'verde'}">${v < 0 ? 'Mal' : 'Bien'}</span><b>${o.nombre}</b><span class="num val">${mm(v)}</span></a>`; }).join('')}<div class="linea"><span></span><b>Total empresa</b><b class="num">${mm(peor.saldo)}</b></div><p style="margin-top:12px"><small>Para usar esa plata en Edificio T3, finanzas debe confirmar que se puede mover entre obras. Faltan las cajas de Mirador y Colegio.</small></p></section></div>`;
+  return `<div class="cabeza"><div><h1>${bien ? 'El saldo conjunto es positivo' : 'El saldo conjunto llega a cero o menos'}</h1><p>Proyección de ${con.length} de ${Object.keys(OBRAS).length} obras. Quedan fuera ${Object.values(OBRAS).filter(o => !con.some(c => c.o === o)).map(o => o.nombre).join(' y ')}.</p></div><span class="luz ${bien ? 'amarillo' : 'rojo'}">${bien ? 'Ojo' : 'Mal'}</span></div>
+  <div class="dos"><section class="hoja"><h2>Caja de las obras incluidas</h2><p style="margin:4px 0 14px">Saldo a fin de mes, en millones de pesos</p>${grafico([{n: 'Saldo', c: '#2F4A6D', d: total}])}</section>
+  <section class="hoja"><h2>Obra por obra, en ${mes(peor.mes)}</h2>${con.map(({o, d}) => { const v = d.find((x) => x.mes === peor.mes).saldo; return `<a class="linea" href="#/obras/${o.id}/caja"><span class="luz ${v < 0 ? 'rojo' : 'verde'}">${v < 0 ? 'Mal' : 'Bien'}</span><b>${o.nombre}</b><span class="num val">${mm(v)}</span></a>`; }).join('')}<div class="linea"><span></span><b>Total de las obras incluidas</b><b class="num">${mm(peor.saldo)}</b></div><p style="margin-top:12px"><small>Para usar esa plata en Edificio T3, finanzas debe confirmar que se puede mover entre obras.</small></p></section></div>`;
 }
 function macro() {
   const otras = NOTICIAS.filter((x) => !ECON.some((e) => e[0] === x.id));
@@ -272,6 +273,7 @@ function unaNoticia(id) {
 }
 
 function agentes(id = 'caja') {
+  if (!Object.hasOwn(AG, id)) return noHay();
   const a = AG[id];
   if (!a) return noHay();
   const act = !pausados.has(id), hall = Object.values(OBRAS).flatMap((o) => o.avisos.filter((x) => x.agente === id).map((x) => ({x, o})));
@@ -305,7 +307,11 @@ function menu(sec, a, b, total) {
   $('#barras').setAttribute('aria-expanded', ancho); $('#barras').title = ancho ? 'Cerrar el menú' : 'Abrir el menú';
 }
 function pintar(mover) {
-  const [sec = '', a, b, c] = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
+  let ruta;
+  try { ruta = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent); }
+  catch { ruta = ['invalida']; }
+  if (Object.hasOwn(Object.prototype, ruta[0])) ruta = ['invalida'];
+  const [sec = '', a, b, c] = ruta;
   document.body.classList.toggle('b-chat', sec === 'chat');
   const total = Object.values(OBRAS).reduce((s, o) => s + abiertos(o), 0);
   menu(sec, a, b || 'etapa', total);
@@ -313,9 +319,17 @@ function pintar(mover) {
   $('#vista').innerHTML = v();
   $('#variante').innerHTML = [['', 'A', 'Panel'], ['chat', 'B', 'Chat']].map(([k, l, t]) => `<a href="#/${k}" ${(k === 'chat') === (sec === 'chat') ? 'aria-current="true"' : ''} title="Variante ${l}: ${t}"><b>${l}</b><span class="t">${t}</span></a>`).join('');
   if (sec === 'chat') alMostrar();
+  if (self !== top) {
+    $('#vista').insertAdjacentHTML('afterbegin', '<p class="nota-demo">Demo · Datos de ejemplo · Los cambios del panel son temporales</p>');
+    parent.postMessage({rutaPanel: true}, location.origin);
+  }
   $('.pestanas [aria-current], .lista [aria-current]')?.scrollIntoView({block: 'nearest', inline: 'center'});
   if (mover) { const m = $('.marcado'); if (m) m.scrollIntoView({block: 'center'}); else scrollTo(0, 0); $('#vista').focus({preventScroll: true}); }
 }
+$('.saltar').addEventListener('click', e => {
+  e.preventDefault();
+  $('#vista').focus();
+});
 let reloj;
 function decir(t) { const p = $('#aviso'); p.textContent = t; p.classList.add('ver'); clearTimeout(reloj); reloj = setTimeout(() => p.classList.remove('ver'), 3500); }
 function abrir(a) {

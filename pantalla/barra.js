@@ -35,6 +35,12 @@ if (dentro) {
   const abrir = si => { cuerpo.classList.toggle('abierta', si); barras.setAttribute('aria-expanded', String(si)); dispatchEvent(new Event('resize')); };
   const ancha = matchMedia('(min-width:981px)');
   barras.onclick = () => { const si = !cuerpo.classList.contains('abierta'); abrir(si); try { if (ancha.matches) localStorage.setItem('bunker-barra', si ? '1' : ''); } catch { /* sin memoria */ } };
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || !cuerpo.classList.contains('abierta') || document.querySelector('dialog[open]')) return;
+    if (ancha.matches && !nav.contains(e.target) && e.target !== barras) return;
+    abrir(false);
+    barras.focus();
+  });
   const cabecera = document.querySelector('body>header');
   if (cabecera) { cabecera.prepend(barras); cabecera.append(nav); } else cuerpo.prepend(barras, nav);
   const marcar = k => { for (const a of nav.children) a.dataset.seccion === k ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); };
@@ -45,6 +51,18 @@ if (dentro) {
   if (aqui === PORTADA) {
     const marcos = {}, portada = [...cuerpo.children].filter(x => x.tagName !== 'SCRIPT' && x !== cabecera);
     const titulo = document.title;
+    // El marco de la cartera se reutiliza. Sus enlaces internos también cambian la sección.
+    addEventListener('message', e => {
+      const m = marcos.maqueta;
+      if (!m || m.hidden || e.origin !== location.origin || e.source !== m.contentWindow || !e.data?.rutaPanel) return;
+      const u = m.contentWindow.location;
+      m.dataset.url = u.href;
+      const seccion = SECCIONES.find(([a]) => a === '#/' + u.hash.split('/')[1]);
+      if (!seccion) return;
+      marcar(clave(seccion[0]));
+      m.title = seccion[1];
+      document.title = 'Bunker: ' + m.title;
+    });
     // k: la sección. direccion: una página precisa de esa sección, por ejemplo el 3D de lo que se acaba de conversar.
     const ir = (k, direccion) => {
       const s = SECCIONES.find(([a]) => clave(a) === k) ?? SECCIONES[0]; k = clave(s[0]);
