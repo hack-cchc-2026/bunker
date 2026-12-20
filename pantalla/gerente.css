@@ -120,3 +120,15 @@ body:is(.en-seccion,.con-caso,.en-demo) :is(#ver-agentes,#panel-agentes){display
 
 /* La carta o los supuestos, abiertos: van encima de la conversación y de la caja de texto. */
 body.en-demo.obra-adelante #demo{position:absolute;inset:0;z-index:3}
+
+/* La obra al lado del chat, sin taparse; o a pantalla completa, con el chat en una burbuja. */
+.demo-modos{position:absolute;left:16px;top:14px;display:flex;gap:8px;z-index:2}.demo-modos button,#burbuja-alba{min-height:44px;padding:8px 14px;border:1px solid #CFC6B4;border-radius:10px;background:#fff;color:#141821;font:600 15px/1.2 B,Arial;cursor:pointer}
+#burbuja-alba{display:none;position:absolute;left:22px;bottom:22px;z-index:2;align-items:center;gap:10px;padding:8px 20px 8px 8px;border:0;border-radius:40px;background:#B8622E;color:#fff;font-size:18px;box-shadow:0 8px 26px #0E142040}.demo-full #burbuja-alba{display:flex}.demo-full [data-demo-modo=full]{display:none}
+@media(min-width:981px){
+body.en-demo .charla{grid-template-columns:minmax(380px,38%) minmax(0,1fr)}
+body.en-demo:not(.obra-adelante) #demo{position:relative;inset:auto;grid-area:1/2/3/3;overflow:hidden;border-left:1px solid #DDD8CE}body.en-demo #hilo{grid-area:1/1;width:auto;padding:20px 22px 8px 24px}body.en-demo #escribir{grid-area:2/1;padding:8px 22px 18px 24px}
+#demo iframe{width:133.334%;height:133.334%;transform:scale(.75);transform-origin:0 0}
+body.en-demo.demo-full:not(.obra-adelante) #demo{grid-column:1/3;border:0}.demo-full :is(#hilo,#escribir){display:none!important}
+}
+@media(max-width:980px){.demo-modos [data-demo-modo=full]{display:none}.demo-modos{top:auto;bottom:8px;left:auto;right:8px}}
+.obra-adelante .demo-modos,.obra-adelante #burbuja-alba{display:none!important}

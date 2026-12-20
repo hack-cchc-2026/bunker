@@ -141,3 +141,5 @@ body:not(.completo) :is(#bajar-gantt,#abrir-gantt){display:none}#abrir-gantt{bac
 [data-tema=claro] .obra3d #rescatar{background:#B8622E!important;color:#fff!important;box-shadow:none}[data-tema=claro] .obra3d :is(#respuesta,#ejemplos div){background:#fff;color:#8A4A1C}
 [data-tema=claro] .obra3d #cuentas p:first-child,[data-tema=claro] .obra3d #cuentas p:first-child *{color:#B93232!important;border-color:#B93232!important}[data-tema=claro] .obra3d #cuentas p:last-child,[data-tema=claro] .obra3d #cuentas p:last-child *{color:#8F6210!important;border-color:#C28A2E!important}
 [data-tema=claro] .obra3d :is(#mensaje,#acciones p){color:#2F4A6D}
+/* Al lado del chat la obra tiene su propio espacio: ya no deja libre la izquierda */
+@media(min-width:901px){html:has(.fondo){font-size:min(calc(100vw/102),calc(100vh/72))}.obra3d.incrustada.fondo main{width:102rem}.incrustada.fondo #edificio{left:1rem!important;top:13rem!important;width:62rem!important;height:54rem!important}.incrustada.fondo #lado{left:65rem!important;top:14rem!important}.incrustada.fondo #frase{left:2rem!important;top:9rem!important;width:60rem!important}.incrustada.fondo #mandos{top:65rem!important}}
