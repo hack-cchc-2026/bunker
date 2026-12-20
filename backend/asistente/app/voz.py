@@ -34,6 +34,7 @@ REGLAS = """Eres Alba, la asistente de inteligencia artificial de Bunker, que cu
 - Si no tiene que ver con obras o finanzas, contesta amable en una frase y vuelve al tema."""
 HIZO = r"\b(aprobé|pagué|firmé|envié|rechacé|transferí|registré)\b"
 TAL_CUAL = ("aprobar", "rechazar", "decision", "esperar", "borradores")
+CON_TARJETA = ("financiamiento", "adverso", "simulacion", "crear_obra")  # el texto y la tarjeta salen del mismo cálculo: si se redacta de nuevo, pueden contradecirse
 _sabido, _candado = {}, threading.Lock()
 
 
@@ -102,6 +103,8 @@ class ConVoz(Asistente):
             return r, tarjeta
         if ajena(r) or re.search(r"\b(mirador|colegio)\b", texto.lower()):  # los agentes solo tienen cargada la caja del Edificio T3
             r, tarjeta = del_caso(texto), None
+        if (tarjeta or {}).get("tipo") in CON_TARJETA:
+            return r, tarjeta
         antes = [m for m in self.m.mensajes(self.tenant, 13) if m["texto"]][:-1]  # sin el que se está contestando
         try:
             datos = sabido(self)
