@@ -298,8 +298,8 @@ document.addEventListener('click', e => {
   for (const m of document.querySelectorAll('#hilo .animacion')) m.outerHTML = verDeNuevo(m.firstElementChild.getAttribute('src').replace('&incrustada=1', ''));
   b.outerHTML = marco(b.dataset.animacion);
 });
-// Por dentro mide siempre 1000 x 560 y se achica entera: así se ve igual en cualquier ancho. En el teléfono se ordena en una columna.
-new ResizeObserver(([x]) => $('#hilo').style.setProperty('--achica', Math.min(960, x.contentRect.width) / 1000)).observe($('#hilo'));
+// Por dentro mide siempre 1000 x 560 y se achica entera: así se ve igual en cualquier ancho, y en una pantalla baja deja lugar para lo que dijo Alba. En el teléfono se ordena en una columna.
+new ResizeObserver(([x]) => $('#hilo').style.setProperty('--achica', Math.min(960, x.contentRect.width, Math.max(620, (x.contentRect.height - 290) / .56)) / 1000)).observe($('#hilo'));
 const crear_obra = (_, ultima) => `<a class="boton${ultima ? ' ver3d' : ''}" href="crear-obra.html">Crear una obra</a>`;
 const enteras = junto;
 // Un caso malo, simulado: cómo cambia la caja, qué ya no sirve del plan anterior y qué hacer primero.
@@ -357,7 +357,7 @@ function mostrarUltimo(primera) {   // deja a la vista el comienzo de lo último
   const hilo = $('#hilo'), m = hilo.lastElementChild;
   const desde = m.previousElementSibling?.classList.contains('yo') ? m.previousElementSibling : m, techo = propio() ? hilo.getBoundingClientRect().top : $('body>header').offsetHeight;
   let sube = desde.getBoundingClientRect().top - techo - 18;
-  const botones = m.querySelector('.decision .botones, .animacion');   // «Sí» y «No», o la obra en 3D, quedan a la vista aunque el texto sea largo
+  const botones = m.querySelector('.decision .botones') ?? (m.querySelectorAll('.tarjeta').length === 1 ? m.querySelector('.animacion+.boton') : null);   // «Sí» y «No» quedan a la vista aunque el texto sea largo. La obra en 3D también, si no hay otra tarjeta que leer antes
   if (botones) sube = Math.max(sube, botones.getBoundingClientRect().bottom - (propio() ? $('#escribir').getBoundingClientRect().top : innerHeight - $('#escribir').offsetHeight) + 16);
   if (propio()) {
     destino = Math.min(hilo.scrollTop + sube, hilo.scrollHeight - hilo.clientHeight);
