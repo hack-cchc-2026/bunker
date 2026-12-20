@@ -88,9 +88,10 @@ def textos(imagen, espera):
     url = os.environ.get("BUNKER_LLM_URL")
     if not url or espera < 3 or not turno.acquire(timeout=espera):
         return None
+    modelo = os.environ.get("BUNKER_LLM_MODELO", "gemma3:27b")  # los de OpenAI no aceptan «temperature» ni «max_tokens»
     try:
         r = httpx.post(url.rstrip("/") + "/chat/completions", timeout=espera, trust_env=False, headers={"Authorization": f"Bearer {os.environ.get('BUNKER_LLM_LLAVE', 'ollama')}"},
-                       json={"model": os.environ.get("BUNKER_LLM_MODELO", "gemma3:27b"), "temperature": 0, "max_tokens": 500, "response_format": {"type": "json_object"},
+                       json={"model": modelo, **({"reasoning_effort": "low", "max_completion_tokens": 3000} if modelo.startswith("gpt-") else {"temperature": 0, "max_tokens": 500}), "response_format": {"type": "json_object"},
                              "messages": [{"role": "user", "content": [{"type": "text", "text": PIDE}, {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{imagen}"}}]}]})
         r.raise_for_status()
         x = json.loads(r.json()["choices"][0]["message"]["content"])
