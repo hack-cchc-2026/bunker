@@ -64,11 +64,221 @@ La idea de fondo: una constructora puede salvar su caja quebrando a su contratis
 - **Alba conversa.** En la demo principal, por escrito. En la segunda, por voz. Consulta la obra con el permiso de la persona que entró y responde con las cifras del motor. Si dice mal una, vale la de la pantalla. Es opcional y usa un servicio externo, ElevenLabs: [qué sale del servidor](docs/arquitectura.md#qué-sale-del-servidor).
 - **La persona decide.** Bunker no paga y no firma. Solo envía, si se enciende, el aviso que la persona aprobó y a quien ella escribió.
 
+## Arquitectura de los agentes
+Así trabaja la demo principal. Cada caja es un programa aparte, con sus propias llaves.
+
+```mermaid
+flowchart TD
+  G([Gerente general]) <-->|pregunta, aprueba o corrige| P[Pantalla]
+  P <--> A[Alba<br/>conversa y explica]
+  P -->|correo o revisión a la hora programada| B[Buzón<br/>lee el plazo de pago]
+  B -->|pide revisar la obra| O[Orquestador<br/>reparte el trabajo y junta los resultados]
+  A -->|pide un cálculo| O
+  O --> C & F & K & M & L
+  subgraph AG [Cinco agentes, a la vez. Reglas, sin IA]
+    C[Caja]
+    F[Financiamiento]
+    K[Contratos]
+    M[Materiales]
+    L[Planificación]
+  end
+  C & F & K & M & L -->|permiso corto, solo su tema| D[(Datos de la obra)]
+  O -->|evidencia de cada hallazgo| S[Supervisor<br/>busca una segunda fuente]
+  S --> D
+  O -->|avisos| N[Notificaciones<br/>esperan una decisión]
+  A -->|lee avisos y registra la decisión| N
+  A -.->|solo si las reglas no entienden la pregunta| I[Modelo abierto<br/>elige el tema, no calcula]
+  N -.->|solo si se enciende y el gerente escribe la dirección| R[Correo con el aviso aprobado]
+```
+
+- **Los agentes no se hablan entre sí.** El orquestador llama a cada uno con un permiso corto, para una sola obra.
+- **Si un agente falla, los demás siguen.** La obra no queda en verde: se avisa qué faltó revisar.
+- **Nada se aprueba solo.** La decisión queda unida al texto exacto que leyó el gerente. Si el aviso cambió, hay que leerlo de nuevo.
+
+El detalle de cada servicio está en [`backend/`](backend/README.md). La segunda demo tiene [su propio diagrama](docs/arquitectura.md).
+
+## Modelos de datos
+Cada demo guarda lo suyo y no comparten datos. Los diagramas muestran las columnas principales.
+
+### Demo principal: SQLite
+Cada servicio tiene su propia base y ninguno lee la de otro. En la demo, los avisos y la conversación viven en memoria, y las versiones en un archivo temporal. Todo se borra al apagar.
+
+**Avisos y decisiones** ([código](backend/notificaciones/app/bandeja.py)). Las líneas punteadas unen tablas por empresa, obra y clave del aviso; la base no declara esa relación.
+
+```mermaid
+erDiagram
+  obras ||..o{ avisos : tiene
+  avisos ||..o{ registro : "deja historia"
+  avisos ||..o{ envios : "se envía por correo"
+  obras {
+    text tenant_id PK
+    text obra_id PK
+    text nombre
+    text revisada_al
+    text falto "qué no se pudo revisar"
+  }
+  avisos {
+    text tenant_id PK
+    text obra_id PK
+    text clave PK
+    text severidad
+    text para "cargo que decide"
+    text titulo
+    text respaldo
+    text estado
+  }
+  registro {
+    text tenant_id
+    text obra_id
+    text clave
+    text cuando
+    text que
+    text cargo
+    text huella "identifica lo que leyó"
+  }
+  envios {
+    text tenant_id PK
+    text obra_id PK
+    text clave PK
+    text huella PK
+    text para
+    text estado
+  }
+```
+
+**Documentos con versiones** ([código](backend/datos/app/versiones.py)). Los usa la obra con historia, en la oficina de los agentes. Solo se agregan filas: la base rechaza cambiar o borrar.
+
+```mermaid
+erDiagram
+  versiones ||--o{ estados : "cambia de estado"
+  versiones ||--o{ entradas : "llegó en un archivo"
+  versiones |o--o{ versiones : "anexo de"
+  versiones {
+    integer id PK
+    text rut_empresa
+    text obra_id
+    text tipo
+    text nombre
+    integer version
+    text hash_contenido
+    integer anexo_de FK
+    real confianza
+    text fuente
+  }
+  estados {
+    integer n PK
+    integer version_id FK
+    text estado "vigente, a_revisar o reemplazado"
+    text quien
+    text motivo
+  }
+  entradas {
+    integer n PK
+    integer version_id FK
+    text archivo
+    text marca
+  }
+  historico {
+    integer n PK
+    text rut_empresa
+    text obra_id
+    text que
+    text quien
+    text cuando
+  }
+```
+
+La conversación con Alba usa otras dos tablas, `mensajes` y `estado`, separadas por empresa ([código](backend/asistente/app/memoria.py)).
+
+### Segunda demo: PostgreSQL
+El esquema completo está en [`api/esquema.sql`](api/esquema.sql).
+
+```mermaid
+erDiagram
+  empresas |o--o{ proyectos : tiene
+  empresas ||--o{ usuarios : tiene
+  usuarios ||--o{ sesiones : abre
+  proyectos ||--o{ partidas : "se divide en"
+  partidas ||--o{ flujo : "mes a mes"
+  proyectos ||--o{ supuestos : usa
+  proyectos ||--o{ cobros : "estados de pago"
+  proyectos ||--o{ avisos : recibe
+  empresas {
+    text id PK
+    text nombre
+  }
+  usuarios {
+    text correo PK
+    text empresa FK
+    text persona
+    text rol "ve, propone o aprueba"
+    text clave "solo el hash"
+  }
+  sesiones {
+    text token PK "solo el hash"
+    text correo FK
+    timestamptz vence
+  }
+  proyectos {
+    text id PK
+    text empresa FK
+    text nombre
+    text rol "inmobiliaria, constructora o contratista"
+    numeric caja_inicial
+  }
+  partidas {
+    text proyecto PK, FK
+    text id PK
+    text sentido "ingreso o egreso"
+    text tipo
+  }
+  flujo {
+    text proyecto PK, FK
+    text partida PK, FK
+    int mes PK
+    numeric original
+    numeric proyectado
+    numeric real
+  }
+  supuestos {
+    text proyecto PK, FK
+    text id PK
+    numeric valor
+    text fuente
+  }
+  cobros {
+    text proyecto PK, FK
+    text id PK
+    numeric monto
+    date presentado
+    date pago_anunciado
+    date pagado
+  }
+  avisos {
+    bigint id PK
+    text proyecto FK
+    text tipo
+    jsonb propuesta
+    text estado
+    text decidido_por
+  }
+  acciones {
+    bigint id PK
+    timestamptz cuando
+    text persona
+    text accion
+    text proyecto
+    text resultado "hecho, negado o fallido"
+  }
+```
+
+`acciones` no tiene relaciones a propósito: es el registro de quién hizo qué. Solo se agregan filas, y recargar una obra no lo borra. Aparte, `intentos` cuenta los ingresos con clave fallidos.
+
 ## Las cinco preguntas del desafío
 | Pregunta | Respuesta |
 |---|---|
 | **¿Quién es su dueño?** | El gerente general. Cada aviso dice además qué cargo decide |
-| **¿Cuándo actúa?** | Cuando llega un correo que cambia el plazo de pago o cuando se le pide revisar una obra. Todavía no tiene un reloj propio; la segunda demo sí puede revisar cada día a las 7:00 |
+| **¿Cuándo actúa?** | Cuando llega un correo que cambia el plazo de pago o cuando se le pide revisar una obra. En Ajustes se programa la hora de la revisión diaria; en la demo, a esa hora llega el correo de ejemplo. La segunda demo puede revisar cada día a las 7:00 |
 | **¿Hasta dónde llega solo?** | Detecta, calcula, compara, recomienda y redacta. No aprueba, no paga y no firma. Solo envía por correo un aviso ya aprobado, a quien escriba el gerente; viene apagado |
 | **¿Cómo se corrige?** | La persona cambia el plazo o la tasa y Alba recalcula, o rechaza y explica por qué. La decisión queda registrada mientras la demo está encendida |
 | **¿Qué necesita en una empresa real?** | La caja de la obra por mes, los estados de pago, los contratos, el programa y los materiales, más alguien que decida. Además, ingreso con clave, base de datos, conexión a su correo y validar los supuestos |
