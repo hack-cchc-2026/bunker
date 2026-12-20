@@ -22,7 +22,8 @@ export default {
        "valor": 75.0,
        "fecha": "2026-12-19",
        "pagina": null,
-       "cita": null
+       "cita": null,
+       "documento": "Correo de la inmobiliaria del 19-12-2026 (inventado)"
       }
      ],
      "accion_recomendada": "Acordar un calendario de pago con la inmobiliaria: que los estados de pago se paguen a 45 días, con fechas fijas. Si un pago llega entero en el segundo mes, podrían faltar $66.600.000",
@@ -54,7 +55,8 @@ export default {
        "valor": 75.0,
        "fecha": "2026-12-19",
        "pagina": null,
-       "cita": null
+       "cita": null,
+       "documento": "Correo de la inmobiliaria del 19-12-2026 (inventado)"
       },
       {
        "tipo": "documento",
@@ -62,7 +64,8 @@ export default {
        "valor": 1.5,
        "fecha": "2026-12-18",
        "pagina": null,
-       "cita": null
+       "cita": null,
+       "documento": "Cotización de factoring del 18-12-2026 (inventada)"
       }
      ],
      "accion_recomendada": "Si no aceptan un calendario de pago, combinar la línea del banco y factoring, cediendo 2 estados de pago. Cuesta $39.381.782 en 10 meses. Pedir la cotización por escrito antes de decidir. Si el cliente no paga, hay que devolver el adelanto",
@@ -94,7 +97,8 @@ export default {
        "valor": 0.05,
        "fecha": "2026-03-02",
        "pagina": 3,
-       "cita": "Por cada día de atraso en la entrega de la obra, la Constructora pagará una multa equivalente al 0,05% del precio del contrato."
+       "cita": "Por cada día de atraso en la entrega de la obra, la Constructora pagará una multa equivalente al 0,05% del precio del contrato.",
+       "documento": null
       }
      ],
      "accion_recomendada": "Revisar la página 3 del contrato y confirmar o corregir el dato",
@@ -126,7 +130,8 @@ export default {
        "valor": 0.0,
        "fecha": "2026-12-18",
        "pagina": null,
-       "cita": null
+       "cita": null,
+       "documento": "Cartola al 18-12-2026 (inventada)"
       },
       {
        "tipo": "fila",
@@ -134,7 +139,8 @@ export default {
        "valor": "2026-10-15",
        "fecha": "2026-10-15",
        "pagina": null,
-       "cita": null
+       "cita": null,
+       "documento": "Carátula con timbre del mandante (inventada)"
       },
       {
        "tipo": "fila",
@@ -142,7 +148,8 @@ export default {
        "valor": 14280000.0,
        "fecha": "2026-10-15",
        "pagina": null,
-       "cita": null
+       "cita": null,
+       "documento": "Factura del adicional 2 (inventada)"
       },
       {
        "tipo": "documento",
@@ -150,7 +157,8 @@ export default {
        "valor": 30.0,
        "fecha": "2026-03-02",
        "pagina": 2,
-       "cita": "El Mandante pagará cada estado de pago a los 30 (treinta) días corridos contados desde su presentación."
+       "cita": "El Mandante pagará cada estado de pago a los 30 (treinta) días corridos contados desde su presentación.",
+       "documento": "Acta de adjudicación (inventada)"
       },
       {
        "tipo": "fila",
@@ -158,7 +166,8 @@ export default {
        "valor": 600000.0,
        "fecha": "2026-10-30",
        "pagina": null,
-       "cita": null
+       "cita": null,
+       "documento": "Liquidación del mandante (inventada)"
       }
      ],
      "accion_recomendada": "Cobrar por escrito al mandante y citar el plazo de 30 días (página 2 del contrato)",
@@ -191,7 +200,8 @@ export default {
        "valor": 2400.0,
        "fecha": "2026-12-19",
        "pagina": null,
-       "cita": null
+       "cita": null,
+       "documento": "Suma de las guías de despacho de porcelanato (inventadas)"
       },
       {
        "tipo": "documento",
@@ -199,7 +209,8 @@ export default {
        "valor": 350.0,
        "fecha": "2026-12-19",
        "pagina": null,
-       "cita": null
+       "cita": null,
+       "documento": "Conteo de bodega del 18-12-2026 (inventado)"
       },
       {
        "tipo": "documento",
@@ -207,7 +218,8 @@ export default {
        "valor": 0.25,
        "fecha": "2026-12-19",
        "pagina": null,
-       "cita": null
+       "cita": null,
+       "documento": "Avance de pavimentos en el libro de obra (inventado)"
       }
      ],
      "accion_recomendada": "Salieron de bodega 2.050 m² y al avance le corresponden 1.500. Antes de reponer, contar lo que queda en terreno y revisar cubicación, pérdidas y trabajos rehechos",
@@ -237,7 +249,8 @@ export default {
        "valor": 58.0,
        "fecha": "2026-12-18",
        "pagina": null,
-       "cita": null
+       "cita": null,
+       "documento": "Informe de la inspección técnica del 18-12-2026 (inventado)"
       }
      ],
      "accion_recomendada": "Acordar cómo recuperar los días de obra gruesa, pisos 9 al 14 y confirmar la fecha de término de la obra",
@@ -267,7 +280,8 @@ export default {
        "valor": 28.0,
        "fecha": "2026-12-18",
        "pagina": null,
-       "cita": null
+       "cita": null,
+       "documento": "Informe de la inspección técnica del 18-12-2026 (inventado)"
       }
      ],
      "accion_recomendada": "Revisar el avance de instalación eléctrica, pisos 1 al 8 en la próxima reunión de obra",
@@ -566,7 +580,8 @@ export default {
        "valor": 0.05,
        "fecha": "2026-03-02",
        "pagina": 3,
-       "cita": "Por cada día de atraso en la entrega de la obra, la Constructora pagará una multa equivalente al 0,05% del precio del contrato."
+       "cita": "Por cada día de atraso en la entrega de la obra, la Constructora pagará una multa equivalente al 0,05% del precio del contrato.",
+       "documento": null
       }
      ],
      "accion_recomendada": "Revisar la página 3 del contrato y confirmar o corregir el dato",
@@ -598,7 +613,8 @@ export default {
        "valor": 28.0,
        "fecha": "2026-12-18",
        "pagina": null,
-       "cita": null
+       "cita": null,
+       "documento": "Informe de la inspección técnica del 18-12-2026 (inventado)"
       }
      ],
      "accion_recomendada": "Revisar el avance de instalación eléctrica, pisos 1 al 8 en la próxima reunión de obra",

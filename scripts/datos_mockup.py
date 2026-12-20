@@ -49,8 +49,14 @@ obras = {}
 for ruta in ("edificio", "mall-poniente", "edificio-norte"):
     avisos = []
     for nombre, modulo in AGENTES.items():
+        respaldos = json.loads((EJEMPLOS / ruta / f"{nombre}.json").read_text())["respaldos"]
+        if ruta == "edificio" and nombre in ("caja", "financiamiento"):
+            respaldos[f"{nombre}/pago/dias_avisados"] = {"documento": "Correo de la inmobiliaria del 19-12-2026 (inventado)"}
         for h in modulo.revisar(leer(ruta, nombre)):
-            avisos.append({"agente": nombre, **h.model_dump(mode="json")})
+            a = {"agente": nombre, **h.model_dump(mode="json")}
+            for e in a["evidencia"]:  # el documento de la segunda fuente
+                e["documento"] = respaldos.get(e["ref"], {}).get("documento")
+            avisos.append(a)
     obras[ruta] = {**json.loads((EJEMPLOS / ruta / "obra.json").read_text()), "avisos": avisos,
                    "partidas": leer(ruta, "planificacion")["partidas"], "materiales": leer(ruta, "materiales")["materiales"],
                    "contrato": leer(ruta, "contratos"), "pago": leer(ruta, "caja")["pago"],
