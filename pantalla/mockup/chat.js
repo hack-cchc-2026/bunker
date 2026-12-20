@@ -9,7 +9,7 @@ const caso = (id) => CASOS.find((c) => c.id === id);
 const alerta = (c) => `<div class="al" style="--tono:${c.tono}"><p class="dice">${c.dice}</p><p>${c.detalle}</p>${barra(c.barra)}<div class="acc"><button class="pri" data-pide="salidas" data-caso="${c.id}">Ver las salidas</button></div></div>`;
 const fila = (c) => `<button class="linea" data-pide="caso" data-caso="${c.id}"><span class="luz ${ctx.decidido(c) ? 'amarillo' : 'rojo'}">${ctx.decidido(c) ? 'Decidido' : 'Mal'}</span><span><b>${c.nombre}</b><small>${c.corto}</small></span><em class="num">${c.cifra}</em></button>`;
 const salidas = (c) => `<p class="dice">${c.nombre}: yo partiría por la primera.</p><ul class="opciones">${c.salidas.map(([t, d, si]) => `<li class="${si ? 'si' : ''}"><b>${t}</b><small>${d}</small></li>`).join('')}</ul><p><small>Decide: ${c.decide}. Me baso en: ${c.fuente}.</small></p><div class="acc"><button class="pri" data-pide="aprobar" data-caso="${c.id}">Aprobar la primera</button><button data-pide="no" data-caso="${c.id}">Ahora no</button></div>`;
-const reporte = () => `<p class="dice">Tu reporte está listo.</p><p>Es un PDF con los tres casos: qué pasa, cuánto cuesta y qué se puede hacer.</p><div class="acc"><a class="boton pri" href="reporte.html" target="_blank">Abrir el PDF</a><a class="boton" href="#/reporte">Ver el correo</a></div>`;
+const reporte = () => `<p class="dice">Tu reporte está listo.</p><p>Es un PDF con los tres casos: qué pasa, cuánto cuesta y qué se puede hacer.</p><div class="acc"><a class="boton pri" href="reporte-bunker.pdf" target="_blank">Abrir el PDF</a><a class="boton" href="#/reporte">Ver el correo</a></div>`;
 
 function responder(t) {
   const q = t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
