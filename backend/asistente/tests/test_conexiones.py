@@ -64,6 +64,19 @@ class Conexiones(unittest.TestCase):
         self.assertEqual((r.status_code, r.json()["detail"]), (409, "OpenAI no aceptó la llave"))
         self.assertFalse(self.pedir("GET").json()["openai"]["conectado"])
 
+    def test_muestra_el_prompt_que_de_verdad_manda(self):
+        ver = lambda: self.web.get("/v1/cerebro", headers={"X-Bunker-Llave": A})
+        self.assertEqual((ver().json()["modelo"], any(p["activo"] for p in ver().json()["prompts"])), (None, False))
+        self.pedir("PUT", "/openai", json={"llave": LLAVE, "modelo": "uno"})
+        r = ver()
+        self.assertEqual((r.json()["modelo"], r.json()["propio"]), ("uno", True))
+        self.assertNotIn("xxxx", r.text)
+        conexiones.empresa_actual.set("uno")
+        with patch.object(entender.httpx, "post", return_value=responde(200, {"choices": [{"message": {"content": '{"tema": "ninguno"}'}}]})) as post:
+            entender._con_modelo("algo raro")
+        self.assertEqual(post.call_args.kwargs["json"]["messages"][0]["content"], r.json()["prompts"][0]["texto"])
+        self.assertEqual(conexiones.prueba_quedan("uno"), conexiones.prueba_total())  # mirar no gasta mensajes
+
     def test_resend_revisa_los_dominios(self):
         self.red.return_value = responde(200, DOMINIOS)
         datos = {"llave": "re_" + "x" * 20, "remitente": "alba@uno.cl", "recibe_en": "alba@correo.uno.cl", "autorizados": ["Pagos@Cliente.cl"]}

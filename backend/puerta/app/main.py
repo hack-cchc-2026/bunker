@@ -29,7 +29,7 @@ PANTALLA = Path(__file__).resolve().parents[3] / "pantalla"
 ESTATAL = os.environ.get("BUNKER_ESTATAL") == "1"  # la empresa de las cinco obras del Estado
 CORREO = Path(__file__).resolve().parent.parent / ("correo-ejemplo-estatal.json" if ESTATAL else "correo-ejemplo.json")
 CARGADAS = Path(__file__).resolve().parent.parent / "obras-cargadas.json"
-ARCHIVOS = {"obras-estado.html", "obras-estado.css", "obras-estado.js", "obras-estado.json", "crear-obra.html", "crear-obra.css", "crear-obra.js", "crear-obra-escena.js", "crear-obra-programa.js", "gantt-ejemplo.xlsx", "plano-ejemplo.png", "obsidiana.css", "inter.woff2", "manrope.woff2", "jetbrains-mono.woff2", "guia.js", "ajustes.html", "ajustes.css", "ajustes.js", "barra.css", "barra.js", "alba-nueva.html", "alba-nueva.css", "alba-nueva.js", "alba-archivos.js", "alba-gantt.js", "alba-gantt.css", "ventana-excel.js", "ventana-excel.css", "agentes-chat.js", "adverso.css", "gerente.html", "gerente.js", "gerente-datos.js", "gerente-ejemplo.json", "gerente.css", "recorrido.css", "simulacion.js", "estilo.css", "mando.css", "avisos.css",
+ARCHIVOS = {"obras-estado.html", "obras-estado.css", "obras-estado.js", "obras-estado.json", "crear-obra.html", "crear-obra.css", "crear-obra.js", "crear-obra-escena.js", "crear-obra-programa.js", "gantt-ejemplo.xlsx", "plano-ejemplo.png", "obsidiana.css", "inter.woff2", "manrope.woff2", "jetbrains-mono.woff2", "guia.js", "ajustes.html", "ajustes.css", "ajustes.js", "ajustes-alba.js", "barra.css", "barra.js", "alba-nueva.html", "alba-nueva.css", "alba-nueva.js", "alba-archivos.js", "alba-gantt.js", "alba-gantt.css", "ventana-excel.js", "ventana-excel.css", "agentes-chat.js", "adverso.css", "gerente.html", "gerente.js", "gerente-datos.js", "gerente-ejemplo.json", "gerente.css", "recorrido.css", "simulacion.js", "estilo.css", "mando.css", "avisos.css",
             "barlow-400.woff2", "barlow-600.woff2", "barlow-condensed-700.woff2",
             "obra3d.html", "obra3d.css", *(x.name for patron in ("obra3d*.js", "obra3d-datos*.json") for x in PANTALLA.glob(patron)),
             "agentes.html", "agentes.css", "agentes.js", "agentes-economia.json", "agentes-oficina.js", "agentes-historia.js", "oficina/LICENSE", *(f"oficina/{x.name}" for x in (PANTALLA / "oficina").glob("*.png")),
@@ -251,6 +251,15 @@ def conexion(metodo, suya, ruta="", cuerpo=None):
         if e.codigo in (404, 409):
             raise HTTPException(e.codigo, e.detalle or "No se pudo conectar") from None
         raise HTTPException(422 if e.codigo == 422 else 502, "Revisa los datos: hay algo mal escrito" if e.codigo == 422 else "No pudimos guardar la conexión. Intenta de nuevo") from None
+
+
+@app.get("/v1/cerebro", dependencies=[Depends(misma_pagina)])
+def ver_cerebro(suya: str | None = Depends(cuenta)):
+    """El modelo y los prompts de Alba, para mostrarlos en Ajustes. No trae llaves, así que la demo compartida también lo ve."""
+    try:
+        return llamar("GET", os.environ["BUNKER_ASISTENTE_URL"] + "/v1/cerebro", "asistente", llave=os.environ["BUNKER_LLAVE_EMPRESA"], cuenta=suya)
+    except FallaVecino:
+        raise HTTPException(502, "No pudimos leer cómo piensa Alba. Intenta de nuevo") from None
 
 
 @app.get("/v1/conexiones", dependencies=[Depends(misma_pagina)])

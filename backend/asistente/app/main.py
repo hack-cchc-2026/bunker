@@ -14,7 +14,7 @@ from bunker_shared.seguridad import empresa
 from fastapi import Depends, Header, HTTPException
 from pydantic import Field
 
-from . import relato, tpm
+from . import cerebro, relato, tpm
 from .conversar import Asistente
 from .dominio import GERENTE
 from .memoria import Memoria
@@ -166,6 +166,12 @@ def _conectar(accion, *datos):
 
 def de_quien(tenant: str = Depends(empresa), suya: str | None = Depends(cuenta)):
     return suya or tenant
+
+
+@app.get("/v1/cerebro")
+def ver_cerebro(tenant: str = Depends(de_quien)):
+    """Con qué modelo y con qué prompts trabaja Alba. Solo se mira."""
+    return cerebro.ver(tenant)
 
 
 @app.get("/v1/conexiones", dependencies=[Depends(con_conexiones)])

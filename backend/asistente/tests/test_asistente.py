@@ -260,6 +260,14 @@ class Conversar(unittest.TestCase):
         self.assertIn("5 %", r["texto"])
         self.assertEqual(list(r["tarjeta"]["datos"]["informes"]), ["mach70_act"])
 
+    def test_saluda_aunque_se_escriba_mal(self):
+        for frase in ("holaa", "Holaaa!!", "holi", "ola", "wena", "buenaaas", "aló", "¿qué tal?", "¿cómo estás?", "holaa Alba"):
+            self.assertEqual(self.decir(frase), "¿En qué te ayudo?", frase)
+
+    def test_cuenta_lo_que_puede_hacer(self):
+        for frase in ("¿quién eres?", "¿qué puedes hacer?", "hola, ¿qué sabes hacer?", "¿en qué me puedes ayudar?", "ayuda"):
+            self.assertIn("cómo van tus obras", self.decir(frase), frase)
+
     def test_lo_que_no_sabe_lo_dice(self):
         self.assertIn("prefiero no inventarlo", self.decir("¿quién ganó el partido?"))
 
@@ -539,6 +547,10 @@ class Entender(unittest.TestCase):
                             ("¿por qué?", "explicar"), ("apruébalo", "aprobar"), ("no lo apruebes", "rechazar"), ("no lo aprueben", "rechazar"), ("hola", "saludo"), ("no tengo dudas, apruébalo hoy", "aprobar"), ("no lo rechazo", "esperar"), ("¿qué avisos ya se aprobaron?", "obra"), ("me atrasaron el pago, ¿qué hago?", "financiamiento"), ("la inmobiliaria está atrasada en el pago, ¿qué hago?", "financiamiento"), ("no lo apruebes, el dólar subió", "rechazar"),
                             ("¿quién ganó el partido?", None)):
             self.assertEqual(entender.tema_de(frase), tema, frase)
+
+    def test_un_saludo_no_tapa_otra_pregunta(self):
+        for frase, tema in (("¿qué tal si me pagan a 90 días?", "financiamiento"), ("holaa, ¿cómo van mis obras?", "obra"), ("¿cómo estás viendo la caja, me alcanza la plata?", "financiamiento"), ("¿qué puedes hacer si no me pagan?", "financiamiento")):
+            self.assertEqual(entender.por_reglas(frase), tema, frase)
 
     def test_numeros(self):
         for frase, espera in (("si me pagan a 90 días", {"dias_avisados": 90}), ("a ciento veinte días", {"dias_avisados": 120}), ("en tres meses", {"dias_avisados": 90}),

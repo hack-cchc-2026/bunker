@@ -179,6 +179,13 @@ def conectar_resend(tenant, llave, remitente, recibe_en=None, autorizados=()):
     guardar(tenant, "resend", llave=llave, remitente=remitente, recibe_en=recibe_en, autorizados=sorted({a.lower() for a in autorizados}))
 
 
+def nombre_modelo(tenant):
+    """(nombre, si es de su propia cuenta), solo para mostrarlo: no descuenta mensajes de prueba ni entrega la llave."""
+    if propia := leer(tenant, "openai"):
+        return propia["modelo"], True
+    return (os.environ.get("BUNKER_LLM_MODELO", "qwen3.6:27b") if os.environ.get("BUNKER_LLM_URL") else None), False
+
+
 def modelo():
     """(dirección, llave, parámetros) del modelo de la empresa que escribió. Sin uno propio, usa el de Bunker mientras le queden mensajes de prueba.
     None si no hay ninguno: Alba sigue contestando con sus reglas."""
