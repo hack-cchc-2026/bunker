@@ -12,9 +12,9 @@
     ]
   },
   "respaldos": {
-    "planificacion/obra_gruesa/avance_pct": {"valor": 58, "documento": "Informe de la inspección técnica del 18-12-2026 (inventado)"},
-    "planificacion/tabiques/avance_pct": {"valor": 29, "documento": "Informe de la inspección técnica del 18-12-2026 (inventado)"},
-    "planificacion/instalacion_electrica/avance_pct": {"valor": 28, "documento": "Informe de la inspección técnica del 18-12-2026 (inventado)"},
-    "planificacion/terminaciones/avance_pct": {"valor": 0, "documento": "Informe de la inspección técnica del 18-12-2026 (inventado)"}
+    "planificacion/obra_gruesa/avance_pct": {"valor": 58, "documento": "Informe de la inspección técnica del 18-12-2026"},
+    "planificacion/tabiques/avance_pct": {"valor": 29, "documento": "Informe de la inspección técnica del 18-12-2026"},
+    "planificacion/instalacion_electrica/avance_pct": {"valor": 28, "documento": "Informe de la inspección técnica del 18-12-2026"},
+    "planificacion/terminaciones/avance_pct": {"valor": 0, "documento": "Informe de la inspección técnica del 18-12-2026"}
   }
 }

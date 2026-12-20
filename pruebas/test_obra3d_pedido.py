@@ -124,9 +124,9 @@ class Pedido(unittest.TestCase):
             with self.subTest(frase=x["frase"]):
                 avisa = " ".join(r["avisos"])
                 self.assertEqual(r["proyecto"], x["obra"] or "edificio-10")
-                self.assertEqual(("No simulo es" in avisa and "Te muestro un ejemplo inventado: un " in avisa, NO_HAY in avisa), (x["que"] == "ese", x["que"] == "nada"))
+                self.assertEqual(("No simulo es" in avisa and "Te muestro un ejemplo: un " in avisa, NO_HAY in avisa), (x["que"] == "ese", x["que"] == "nada"))
                 self.assertEqual("Es lo más parecido que tengo." in avisa, x.get("clase", False))
-                self.assertEqual("Es un ejemplo inventado: un " in avisa, x.get("libre", False))
+                self.assertEqual("Es un ejemplo: un " in avisa, x.get("libre", False))
                 self.assertEqual(f"Dejé fuera {x.get('fuera')}." in avisa, "fuera" in x)
 
     def test_una_frase_larga_no_congela_la_pagina(self):

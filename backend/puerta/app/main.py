@@ -14,7 +14,7 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import FileResponse, RedirectResponse, Response
 from pydantic import Field
 
-from . import archivos, gantt, gantt_ver, historia
+from . import archivos, gantt, gantt_ver, historia, obra_3d
 
 app = crear("puerta", docs_url=None, redoc_url=None, openapi_url=None)
 # Un nombre ajeno que apunte a esta máquina no puede hacerse pasar por la pantalla.
@@ -118,6 +118,15 @@ def gantt_de_la_simulacion(datos: str = Query(max_length=80), dias: str | None =
         raise HTTPException(404, "No existe")
     archivo = f"Carta Gantt {d['obra']}, pago a {d['pago']['avisado_dias']} días - simulación.xlsx", gantt.gantt_escribir.simulacion(d)
     return gantt_ver.ver(*archivo) if ver else excel(*archivo)
+
+
+@app.get("/v1/obra3d/archivos", dependencies=[Depends(misma_pagina)])
+def obra_con_archivos(dias: int = Query(ge=30, le=120), id_gantt: str | None = Query(default=None, alias="gantt", max_length=80)):
+    """El Edificio T3 en 3D con lo que dicen los archivos subidos. Se calcula al pedirlo y no se guarda."""
+    partidas = gantt.para_3d(id_gantt) if id_gantt else None
+    if id_gantt and not partidas:
+        raise HTTPException(404, "Esa carta Gantt ya venció. Súbela de nuevo")
+    return Response(obra_3d.simular(dias, partidas), media_type="application/json")
 
 
 @app.get("/v1/eventos", dependencies=[Depends(misma_pagina)])

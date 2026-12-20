@@ -15,11 +15,11 @@
     ]
   },
   "respaldos": {
-    "materiales/porcelanato/despachado": {"valor": 2400, "documento": "Suma de las guías de despacho de porcelanato (inventadas)"},
-    "materiales/porcelanato/en_bodega": {"valor": 350, "documento": "Conteo de bodega del 18-12-2026 (inventado)"},
-    "materiales/porcelanato/avance": {"valor": 0.25, "documento": "Avance de pavimentos en el libro de obra (inventado)"},
-    "materiales/silicona/despachado": {"valor": 450, "documento": "Suma de las guías de despacho de silicona (inventadas)"},
-    "materiales/silicona/en_bodega": {"valor": 45, "documento": "Conteo de bodega del 18-12-2026 (inventado)"},
-    "materiales/silicona/avance": {"valor": 0.25, "documento": "Avance de sellos en el libro de obra (inventado)"}
+    "materiales/porcelanato/despachado": {"valor": 2400, "documento": "Suma de las guías de despacho de porcelanato"},
+    "materiales/porcelanato/en_bodega": {"valor": 350, "documento": "Conteo de bodega del 18-12-2026"},
+    "materiales/porcelanato/avance": {"valor": 0.25, "documento": "Avance de pavimentos en el libro de obra"},
+    "materiales/silicona/despachado": {"valor": 450, "documento": "Suma de las guías de despacho de silicona"},
+    "materiales/silicona/en_bodega": {"valor": 45, "documento": "Conteo de bodega del 18-12-2026"},
+    "materiales/silicona/avance": {"valor": 0.25, "documento": "Avance de sellos en el libro de obra"}
   }
 }

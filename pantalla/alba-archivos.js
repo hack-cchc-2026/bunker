@@ -2,6 +2,7 @@
 // El archivo es de un tercero: su nombre y su texto entran siempre con textContent, nunca como HTML.
 import {enVivo} from './gerente-datos.js';
 import {gantt} from './alba-gantt.js';
+import {cartaUsada, EN_3D, ganttLeida} from './simulacion.js';
 const $ = s => document.querySelector(s);
 const quieto = matchMedia('(prefers-reduced-motion: reduce)'), TOPE = 10 * 1024 * 1024;
 const nodo = (tipo, clase, texto, ...hijos) => { const n = document.createElement(tipo); if (clase) n.className = clase; if (texto) n.textContent = texto; n.append(...hijos.filter(Boolean)); return n; };
@@ -62,7 +63,7 @@ function tarjeta(t, art) {
   if (t.estado === 'no_se_lee') caja.append(nodo('h3', '', 'No pude leerlo'), nodo('p', '', `${punto(t.motivo)} No cambié nada.`));
   else if (t.estado === 'revisar') caja.append(nodo('h3', '', t.dias ? `Dice que pagarán a ${dias(t.dias)}` : 'Lo revisa una persona'), ...t.citas.map(cita), nodo('p', '', `${punto(t.motivo)} No cambié nada.`));
   else if (t.estado === 'contrato') contrato(t, caja);
-  else if (t.estado === 'gantt') gantt(t.gantt, caja, nodo);
+  else if (t.estado === 'gantt') { gantt(t.gantt, caja, nodo); const ruta = ganttLeida(art.querySelector('.subido span').textContent, t.gantt); if (ruta) caja.querySelector('.g-cabeza .botones').prepend(al3d(ruta)); }
   else pago(t, caja, art);
   return caja;
 }
@@ -82,6 +83,9 @@ function contrato(t, caja) {
   }
   caja.append(lista, nodo('p', 'despues', 'Las condiciones las confirma el administrador de contrato.'));
 }
+
+// Cada archivo abre su propia simulación: este enlace no cambia aunque después se suba otro.
+const al3d = ruta => Object.assign(nodo('a', 'pri al3d', 'Ver esta obra en 3D'), {href: ruta});
 
 function pago(t, caja, art) {
   const h = nodo('h3', 'plazo', 'Pagarán a ', nodo('strong', '', dias(t.dias))), antes = t.vigente && (t.vigente === t.dias ? 'Es el mismo plazo que ya estaba avisado.' : `Hasta ahora el aviso era a ${dias(t.vigente)}.`);
@@ -106,6 +110,7 @@ function pago(t, caja, art) {
       const r = await pedir(`/${t.id}/decision`, JSON.stringify({usar, obra_id: obra ?? null}), {'Content-Type': 'application/json'});
       const resto = r.motivo.replace(/^Pagarán a \d+ días?\.?\s*/, '');
       ya.replaceWith(nodo('p', r.usado ? 'listo' : 'despues', r.usado ? resto ? punto(resto) : 'Listo. Los agentes ya revisaron la obra con este plazo.' : punto(r.motivo)));
+      if (r.usado && (obra ?? t.obra?.obra_id) === EN_3D.obra_id) caja.append(nodo('div', 'botones', '', al3d(cartaUsada(art.querySelector('.subido span').textContent, t.dias))));
       if (r.usado) { esperarAAlba(); dispatchEvent(new Event('bunker:al-dia')); }
     } catch (e) {   // si la respuesta se perdió, se puede repetir: se manda una sola vez
       va = false; ya.replaceWith(botones); dice.textContent = e.name === 'TimeoutError' || e instanceof TypeError ? 'No alcancé a saber si se usó. Toca de nuevo.' : punto(e.message); dice.setAttribute('role', 'alert'); caja.append(dice);

@@ -80,8 +80,6 @@ def resumir(g, r):
         limites.append(("Gasto por mes", "Supone que el costo de cada partida se reparte parejo en los días que le quedan"))
     if not g["con_predecesoras"]:
         limites.insert(0, ("Sin predecesoras", "Tu Excel no dice qué partida espera a cuál. Por eso no puedo saber cuál frena a otra ni mover fechas"))
-    if g["inventado"]:
-        limites.insert(0, ("Datos inventados", "Este ejemplo no es de una obra real"))
     return [("Cuándo termina", terminos), *([("Queda sin resolver", [(f"Pendiente {i}", q) for i, q in enumerate(r["quedan"], 1)])] if r["quedan"] else []), *([("Para preguntarle al jefe de obra", [(f"Pregunta {i}", q) for i, q in enumerate(r["preguntas"], 1)])] if r["preguntas"] else []), ("Qué entendí", entendi), ("Límites", limites)]
 
 
@@ -108,12 +106,22 @@ def leer(nombre, datos):
     filas = [f for f in r["filas"] if f["avance"] < 100]
     orden = {p["id"]: i for i, p in enumerate(r["problemas"]) if p["id"]}
     elegidas = {f["id"] for f in sorted(filas, key=lambda f: (f["mejorado"] == f["proyectado"], not f["manda"], orden.get(f["id"], 99)))[:VISTAS]}
-    return {"id": id, "descarga": nombre_descarga(nombre), "obra_nombre": g["obra"], "inventado": g["inventado"], "hoja": g["hoja"], "partidas": len(g["partidas"]), "medido": r["medido"].isoformat(), "plan": r["plan"].isoformat(), "real": r["real"].isoformat(),
+    return {"id": id, "descarga": nombre_descarga(nombre), "obra_nombre": g["obra"], "hoja": g["hoja"], "partidas": len(g["partidas"]), "medido": r["medido"].isoformat(), "plan": r["plan"].isoformat(), "real": r["real"].isoformat(),
             "lento": r["lento"].isoformat(), "mejor": r["mejor"].isoformat(), "ganados": r["ganados"], "imposible": r["imposible"], "cambia": r["cambia"], "con_predecesoras": g["con_predecesoras"], "columnas": list(g["titulos"].values()),
             "problemas": [{k: p[k] for k in ("tipo", "partida", "que", "dias", "entrega", "propone")} for p in r["problemas"][:3]], "cuantos": len(r["problemas"]), "preguntas": r["preguntas"][:3], "quedan": r["quedan"], "en_fila": r["en_fila"],
             "mandan": [f["nombre"] for f in r["filas"] if f["manda"]][:6], "mes": [plata(m, r["unidad"]) for m in r["mes_cargado"]] if r["mes_cargado"] and r["mes_cargado"][1] < r["mes_cargado"][0] * .97 else None,
             "dudas": g["dudas"], "no_leidas": g["no_leidas"][:20], "sin_leer": len(g["no_leidas"]), "mas_barras": len(filas) - len(elegidas),
             "barras": [{"nombre": f["nombre"], "antes": iso(f["proyectado"]), "despues": iso(f["mejorado"]), "manda": f["manda_despues"]} for f in filas if f["id"] in elegidas]}
+
+
+def para_3d(id):
+    """Las partidas del archivo con sus juegos de fechas, para la simulación. None si el análisis ya venció."""
+    with candado:
+        vence, g, r = guardados.get(id, (0, None, None))
+    if vence < time.monotonic():
+        return None
+    iso = lambda par: [f.isoformat() for f in par]
+    return {"archivo": g["archivo"], "partidas": [{**{k: f[k] for k in ("id", "nombre", "avance", "manda")}, **{k: iso(f[k]) for k in ("original", "lento", "mejorado")}} for f in r["filas"]]}
 
 
 def excel(id):

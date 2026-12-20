@@ -412,7 +412,7 @@ class Oficina(unittest.TestCase):
                 relato, linea, historico = self.pg.locator("#relato"), self.pg.locator("#linea"), self.pg.locator("[data-quien=historico]")
                 boton = self.pg.locator("[data-rapida=historia]")
                 historico.click()
-                expect(linea.locator(".rotulo")).to_have_text("Obra de ejemplo, datos inventados")
+                expect(linea.locator(".rotulo")).to_have_text("Obra de ejemplo")
                 expect(linea.locator("li")).to_have_count(3)
                 expect(linea).to_contain_text("nadie las decidió de verdad")
                 self.pg.keyboard.press("Escape")
@@ -423,7 +423,7 @@ class Oficina(unittest.TestCase):
                 boton.dblclick()
                 expect(self.pg.locator("body[data-reproduce]")).to_have_count(1, timeout=20000)
                 parte = time.monotonic()
-                expect(self.pg.locator("#cuando")).to_contain_text("Obra de ejemplo, datos inventados")
+                expect(self.pg.locator("#cuando")).to_contain_text("Obra de ejemplo")
                 expect(linea).to_be_visible(timeout=30000)  # al terminar se abre sola
                 print(f"\nHistoria en {ancho}: {time.monotonic() - parte:.1f} s")
                 self.assertLess(time.monotonic() - parte, 20)

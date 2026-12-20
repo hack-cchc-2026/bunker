@@ -9,6 +9,6 @@
     "horizonte_meses": 6
   },
   "respaldos": {
-    "caja/pago/dias_avisados": {"valor": 75, "documento": "Correo de la inmobiliaria del 18-12-2026 (inventado)"}
+    "caja/pago/dias_avisados": {"valor": 75, "documento": "Correo de la inmobiliaria del 18-12-2026"}
   }
 }

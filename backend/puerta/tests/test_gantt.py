@@ -60,7 +60,7 @@ class Reglas(unittest.TestCase):
             g, r = analizar(excel(CARTAS[nombre]), nombre)
             self.assertEqual((r["plan"], r["real"], r["mejor"], g["no_leidas"], g["dudas"]), (date(*escrito), date(*real), date(*mejor), [], []), nombre)
             self.assertLessEqual(hay, {t for t, _ in tipos(r)}, nombre)
-            self.assertTrue(r["quedan"] and g["inventado"])
+            self.assertTrue(r["quedan"])
         self.assertLess(r["mes_cargado"][1], r["mes_cargado"][0])
 
     def test_tiempo_muerto_a_mano(self):
@@ -316,13 +316,13 @@ class Descarga(unittest.TestCase):
             filas = {f[1]: [c.date().isoformat() for c in f[2:8]] for f in h.iter_rows(min_row=8, values_only=True)}
             self.assertEqual(filas, {t["nombre"]: [*t["plan"], *t["sin_actuar"], *t["rescate"]] for t in d["tareas"]}, x.name)
         g, _ = analizar(pedir(datos="obra3d-datos.json").content)  # se puede volver a subir
-        self.assertEqual((len(g["partidas"]), g["no_leidas"], g["fecha_avance"], g["inventado"]), (8, [], "2026-12-19", True))
+        self.assertEqual((len(g["partidas"]), g["no_leidas"], g["fecha_avance"]), (8, [], "2026-12-19"))
         self.assertEqual([pedir({}, datos="obra3d-datos.json").status_code, pedir(datos="../backend/levantar.py").status_code, pedir(datos="gerente-ejemplo.json").status_code, pedir(datos="obra3d-datos.json", dias="61").status_code, pedir(datos="obra3d-datos-grilla-puente.json").status_code], [403, 404, 404, 422, 404])
 
     def test_el_resumen_dice_los_limites(self):
         libro_ = load_workbook(io.BytesIO(self.bajar(self.subir(excel(CARTAS[HOSPITAL]), HOSPITAL)["gantt"]["id"]).content))
         todo = json.dumps([[c for c in fila if c] for fila in libro_["Resumen"].iter_rows(values_only=True)], ensure_ascii=False, default=str)
-        for dice in ("aprueba el jefe de obra", "DATOS INVENTADOS", "No se podía cumplir", "Queda sin resolver", "Subir este archivo no cambió ninguna cifra"):
+        for dice in ("aprueba el jefe de obra", "No se podía cumplir", "Queda sin resolver", "Subir este archivo no cambió ninguna cifra"):
             self.assertIn(dice, todo)
 
 

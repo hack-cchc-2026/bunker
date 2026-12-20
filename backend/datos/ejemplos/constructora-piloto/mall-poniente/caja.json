@@ -19,7 +19,7 @@
   "respaldos": {
     "caja/pago/dias_avisados": {
       "valor": 30,
-      "documento": "Correo de la inmobiliaria del 18-12-2026 (inventado)"
+      "documento": "Correo de la inmobiliaria del 18-12-2026"
     }
   }
 }

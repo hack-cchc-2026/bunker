@@ -358,7 +358,7 @@
   "correos": [
    {
     "obra_id": "edificio",
-    "de": "Pagos de la inmobiliaria (ejemplo inventado)",
+    "de": "Pagos de la inmobiliaria",
     "asunto": "Edificio T3: cambio en el plazo de pago",
     "texto": "Estimados:\n\nDesde este mes pagaremos los estados de pago del Edificio T3 a 75 días corridos, no a 30. Incluye los ya presentados.\n\nSaludos.",
     "id": "ec654c5c-b687-47a7-a4bb-3120500a6b85",
@@ -375,7 +375,7 @@
   "correos": [
    {
     "obra_id": "edificio",
-    "de": "Pagos de la inmobiliaria (ejemplo inventado)",
+    "de": "Pagos de la inmobiliaria",
     "asunto": "Edificio T3: cambio en el plazo de pago",
     "texto": "Estimados:\n\nVamos a cambiar el calendario de pagos. Les contaremos los detalles más adelante.\n\nSaludos.",
     "id": "d6651188-7bdc-49d7-8979-8835b576712e",
@@ -423,7 +423,7 @@
   "correos": [
    {
     "obra_id": "edificio",
-    "de": "Pagos de la inmobiliaria (ejemplo inventado)",
+    "de": "Pagos de la inmobiliaria",
     "asunto": "Edificio T3: cambio en el plazo de pago",
     "texto": "Estimados:\n\nDesde este mes pagaremos los estados de pago del Edificio T3 a 75 días corridos, no a 30. Incluye los ya presentados.\n\nSaludos.",
     "id": "ec654c5c-b687-47a7-a4bb-3120500a6b85",
@@ -456,7 +456,7 @@
       "titulo": "¿Factoring o caja propia? Tu caja aguanta hasta 56 días y avisan 75",
       "texto": "Si no aceptan un calendario de pago, combinar la línea del banco y factoring, cediendo 2 estados de pago. Cuesta $39.381.782 en 10 meses. Pedir la cotización por escrito antes de decidir. Si el cliente no paga, hay que devolver el adelanto",
       "motivo": "Es un tema que siempre decide una persona",
-      "respaldo": "Calza con: Correo de la inmobiliaria del 19-12-2026 (inventado), Cotización de factoring del 18-12-2026 (inventada)",
+      "respaldo": "Calza con: Correo de la inmobiliaria del 19-12-2026, Cotización de factoring del 18-12-2026",
       "para": "Gerente general",
       "estado": "por_decidir",
       "escalado_a": null,

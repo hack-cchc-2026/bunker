@@ -72,7 +72,12 @@ export function cual(frase) {
   const esa = new RegExp(REGLA.publica).test(t) || new RegExp(REGLA.nombre).test(conMayusculas.slice(dicha.index + dicha[0].length)) || (new RegExp(REGLA.esa_misma).test(t.slice(0, m.index)) && !new RegExp(REGLA.cola_libre).test(sigue));
   return esa ? {...base, que: 'ese', fuera} : {...base, que: 'propia', fuera, libre: true, clase: new RegExp(REGLA.clase).test(sigue)};
 }
-export const noSimulo = c => `No simulo ${NOMBRES[c.palabra].replace(/^el/, 'ese').replace(/^la/, 'esa')}. Te muestro un ejemplo inventado: ${EJEMPLOS[c.obra]}.`;
+/** Con qué archivos se simula la obra. */
+export function conArchivos(p, dias) {
+  const nombre = k => (p.get(k) ?? '').slice(0, 80), carta = nombre('carta'), programa = p.get('gantt') && nombre('programa');
+  return [`Simulación de ${[programa && `«${programa}»`, carta && `«${carta}»`].filter(Boolean).join(' y ') || 'tus archivos'}, con pago a ${dias} días.`];
+}
+export const noSimulo = c => `No simulo ${NOMBRES[c.palabra].replace(/^el/, 'ese').replace(/^la/, 'esa')}. Te muestro un ejemplo: ${EJEMPLOS[c.obra]}.`;
 const dejoFuera = c => c.fuera ? [`Dejé fuera ${NOMBRES[c.fuera]}.`] : [];
 
 const UNIDADES = ['cero', 'un', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez', 'once', 'doce', 'trece', 'catorce', 'quince', 'dieciseis', 'diecisiete', 'dieciocho', 'diecinueve', 'veinte', 'veintiun', 'veintidos', 'veintitres', 'veinticuatro', 'veinticinco', 'veintiseis', 'veintisiete', 'veintiocho', 'veintinueve'];
@@ -130,7 +135,7 @@ function propiaDe(c, t) {
   const {nombre, tamano, mide} = OTRAS[c.obra], n = t.match(mide), avisos = [];
   if (c.que === 'ese') avisos.push(noSimulo(c));
   else if (SE_PARECE.includes(c.palabra)) avisos.push(`No tengo un modelo de ${NOMBRES[c.palabra].slice(3)}. Te muestro un ${nombre[0].toLowerCase()}${nombre.slice(1)}.`);
-  else if (c.libre) avisos.push(`Es un ejemplo inventado: ${EJEMPLOS[c.obra]}.${c.clase ? ' Es lo más parecido que tengo.' : ''}`);
+  else if (c.libre) avisos.push(`Es un ejemplo: ${EJEMPLOS[c.obra]}.${c.clase ? ' Es lo más parecido que tengo.' : ''}`);
   else if (n && Number(n[1]) !== numeroDe(tamano)) avisos.push(`Te muestro uno de ${tamano}, lo más parecido que tengo calculado.`);
   return {tipo: c.obra, avisos: [...avisos, ...dejoFuera(c)]};
 }

@@ -151,7 +151,7 @@ const pct = n => `${Number(n).toLocaleString('es-CL', {minimumFractionDigits: 2,
 const fecha = t => /^\d{4}-\d\d-\d\d/.test(t ?? '') ? t.slice(0, 10).split('-').reverse().join('-') : '';
 const hayTpm = e => e?.quien === 'economia' && e.estado !== 'falla' && e.datos.ahora_pct != null;
 const muro = {};   // los cuatro monitores de la pared; lo que dicen sale de agentes-economia.json y, la TPM, del último evento
-const pantallaTpm = ({antes_pct: antes, ahora_pct: hoy, fecha: dia, ejemplo}) => { muro.chile.lineas = [[pct(hoy), 30, 20, '#fff', true], [`TPM${antes == null ? '' : `, antes ${pct(antes)}`}`, 43, 9], [ejemplo ? 'Ejemplo inventado' : fecha(dia) ? `Desde el ${fecha(dia)}` : '', 54, 8.5]]; };
+const pantallaTpm = ({antes_pct: antes, ahora_pct: hoy, fecha: dia, ejemplo}) => { muro.chile.lineas = [[pct(hoy), 30, 20, '#fff', true], [`TPM${antes == null ? '' : `, antes ${pct(antes)}`}`, 43, 9], [ejemplo ? 'Ejemplo' : fecha(dia) ? `Desde el ${fecha(dia)}` : '', 54, 8.5]]; };
 async function economia(c) {
   const {antes_pct: antes, ahora_pct: hoy, ejemplo} = c.datos, dia = fecha(c.datos.fecha), eco = salas.economia;
   poner('alba', 'trabaja', 'Va a Economía'); await escena.salir('alba');
@@ -160,8 +160,8 @@ async function economia(c) {
   if (!hayTpm(c)) { terminar('chile', 'falla', 'Sin el dato'); paso('Economía no entregó la TPM.', {ms: c.ms, tono: 'falla'}); await espera(600); }
   else {
     pantallaTpm(c.datos); eco.prender('CHILE'); eco.poner('chile', {lleva: 'hoja'});
-    poner('chile', 'trabaja', antes == null ? `TPM: ${pct(hoy)}` : `TPM: ${pct(antes)} → ${pct(hoy)}`, {texto: [ejemplo && 'Ejemplo inventado', dia && `Desde el ${dia}`].filter(Boolean).join(' · ') || 'Información pública', duda: ejemplo});
-    paso(`Alba pasó a la sala de Economía. Chile mostró la TPM: ${antes == null ? pct(hoy) : `de ${pct(antes)} a ${pct(hoy)}`}${dia ? `, desde el ${dia}` : ''}. ${ejemplo ? 'El alza es un ejemplo inventado.' : 'Es información pública cargada a mano, igual para todas las empresas.'}`, {ms: c.ms, tono: c.estado});
+    poner('chile', 'trabaja', antes == null ? `TPM: ${pct(hoy)}` : `TPM: ${pct(antes)} → ${pct(hoy)}`, {texto: [ejemplo && 'Ejemplo', dia && `Desde el ${dia}`].filter(Boolean).join(' · ') || 'Información pública', duda: ejemplo});
+    paso(`Alba pasó a la sala de Economía. Chile mostró la TPM: ${antes == null ? pct(hoy) : `de ${pct(antes)} a ${pct(hoy)}`}${dia ? `, desde el ${dia}` : ''}. ${ejemplo ? 'El alza es un ejemplo.' : 'Es información pública cargada a mano, igual para todas las empresas.'}`, {ms: c.ms, tono: c.estado});
     await espera(2000); terminar('chile', 'hecho', etiquetas.chile.children[1].textContent); eco.poner('chile', {lleva: null});
   }
   eco.poner('visita', {lleva: hayTpm(c) ? 'hoja' : null}); await eco.salir('visita');
@@ -234,7 +234,7 @@ async function pregunta(h) {
   poner('alba', 'trabaja', 'Responde'); await escena.ir('alba', 'gerente'); etiquetas.alba.classList.remove('anda');
   terminar('gerente', confirma ? 'duda' : 'hecho', borradores ? `${cuantos(borradores, 'borrador', 'borradores')} para revisar` : confirma ? 'Decide' : 'Tiene la respuesta');
   poner('alba', 'hecho', borradores ? `Dejó ${cuantos(borradores, 'borrador', 'borradores')}` : confirma ? 'Pide confirmar' : 'Respondió');
-  paso(borradores ? `Alba dejó ${cuantos(borradores, 'borrador', 'borradores')} para copiar. Nada se envía.` : confirma ? 'Alba pidió confirmar antes de registrar. Todavía no se decide nada.' : h.fin.datos.tarjeta === 'respaldo' ? 'Alba le respondió al gerente y citó el documento.' : h.fin.datos.tarjeta === 'simulacion' ? 'Alba le dejó al gerente una simulación con datos inventados. Se abre con «Simulación lista».' : 'Alba le respondió al gerente.');
+  paso(borradores ? `Alba dejó ${cuantos(borradores, 'borrador', 'borradores')} para copiar. Nada se envía.` : confirma ? 'Alba pidió confirmar antes de registrar. Todavía no se decide nada.' : h.fin.datos.tarjeta === 'respaldo' ? 'Alba le respondió al gerente y citó el documento.' : h.fin.datos.tarjeta === 'simulacion' ? 'Alba le dejó al gerente una simulación. Se abre con «Simulación lista».' : 'Alba le respondió al gerente.');
   if (!consultados.length) paso('No consultó a ninguno de los cinco agentes.', {tono: 'nota'});
   await espera(1600); await escena.volver('alba');
 }

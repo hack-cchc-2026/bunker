@@ -60,7 +60,7 @@ class Puerta(unittest.TestCase):
             self.assertEqual(self.web.post("/v1/ejemplo/correo", headers=PROPIA, json={"texto": "otro"}).status_code, 201)
         self.assertEqual(self.vecino.call_args.args[:2], ("POST", "http://buzon/v1/correos"))
         self.assertEqual(self.vecino.call_args.kwargs["llave"], LLAVE)
-        self.assertIn("inventado", self.vecino.call_args.kwargs["cuerpo"]["de"])
+        self.assertIn("inmobiliaria", self.vecino.call_args.kwargs["cuerpo"]["de"])
 
     def test_junta_los_eventos_en_orden_aunque_falte_un_servicio(self):
         def responder(metodo, url, servicio, **mas):
