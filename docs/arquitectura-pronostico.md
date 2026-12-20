@@ -67,7 +67,8 @@ En Drive, cada obra tiene dos carpetas: `entrada`, donde las personas dejan arch
 
 1. Se mira la carpeta de entrada. La tabla `entradas` dice qué archivos ya se procesaron: el mismo no entra dos veces, aunque dos ciclos corran a la vez. Si alguien lo cambia, cuenta como otro.
 2. Cada archivo nuevo se copia a `originales` y se registra como versión. Después corre el ciclo, una sola vez.
-3. **Lo que Bunker no sabe leer queda esperando a una persona,** con el motivo y su original. No se inventa el contenido ni entra en el cálculo. Hoy solo lee fichas JSON. Un PDF, una planilla, un `.dwg` o un documento de Google quedan por revisar.
+3. **La entrada puede venir ordenada por tema:** `1-contratos`, `2-pagos-y-caja`, `3-materiales`, `4-programa` y `5-por-clasificar`. Los archivos sueltos siguen valiendo. La carpeta es una pista, no una confirmación: si lo leído es otro tipo de documento, si está por clasificar o si hay otro con su nombre y distinto contenido, no entra en el cálculo y espera a una persona. Cuando alguien lo mueve, se vuelve a mirar. Bunker no mueve nada.
+4. **Lo que Bunker no sabe leer queda esperando a una persona,** con el motivo y su original. No se inventa el contenido ni entra en el cálculo. Hoy solo lee fichas JSON. Un PDF, una planilla, un `.dwg` o un documento de Google quedan por revisar.
 
 **Antes de calcular se comprueba cada original.** Si alguien lo cambió, lo borró o lo movió, no se calcula con él: el pronóstico anterior sigue vigente y el aviso dice cuál es. Se arregla dejando el archivo bueno en la entrada. Se comprueban otra vez cuando una persona aprueba, porque pudieron cambiar mientras esperaba.
 
@@ -138,7 +139,8 @@ El mentor proponía publicar solo los cambios bajo el umbral. Lo dejamos para cu
 - **Leer los archivos de verdad.** Los documentos del ejemplo son fichas JSON, ya leídas. No se abre ningún `.mpp`, PDF ni planilla.
 - **La pantalla para decidir.** La oficina de los agentes muestra la historia de la obra de ejemplo, pero ahí no se aprueba nada. Aprobar una versión se hace por la API o en la terminal.
 - **El reloj.** Un documento que llega por la API dispara el ciclo. La carpeta de entrada y la revisión diaria existen, pero alguien tiene que llamarlas: Drive no avisa solo.
-- **Materiales y financiamiento** no leen todavía obras versionadas.
+- **Materiales y financiamiento** no leen todavía obras versionadas. En `3-materiales` hoy solo entra un respaldo.
+- **Una carpeta de la empresa,** con lo que vale para todas sus obras (`00-empresa`). Tampoco se lee un nivel «obras» entre la empresa y la obra.
 
 **Límites del cálculo**
 - Días corridos y dependencias de término a inicio. Sin feriados, recursos ni lluvia.

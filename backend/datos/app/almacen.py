@@ -9,9 +9,12 @@ import hashlib
 import os
 import re
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Protocol
+
+from .carpetas import TEMAS
 
 HUELLA = re.compile(r"[0-9a-f]{64}")
 CAMBIO = "cambió después de registrarlo"
@@ -133,17 +136,25 @@ class EntradaLocal:
         self._carpeta, self._maximo = Path(carpeta), maximo
 
     def listar(self):
-        """`marca` cambia si cambia el archivo: con ella se sabe si ya se procesó. `problema`: por qué no se puede traer."""
+        return self.mirar()[0]
+
+    def mirar(self):
+        """(archivos, carpetas ignoradas). `marca` cambia si cambia el archivo: con ella se sabe si ya se procesó. `problema`: por qué no se puede traer. `carpeta`: su tema, o None si está suelto."""
         if not self._carpeta.is_dir():
-            return []
-        archivos = []
-        for a in sorted(self._carpeta.iterdir()):
-            if a.is_file() and not a.is_symlink() and not a.name.startswith("."):
+            return [], []
+        visibles = lambda carpeta: [a for a in sorted(carpeta.iterdir()) if not a.name.startswith(".")]
+        sueltos = visibles(self._carpeta)
+        temas = [a for a in sueltos if a.name in TEMAS and a.is_dir() and not a.is_symlink()]
+        archivos, ignoradas = [], [a.name for a in sueltos if a.is_dir() and a not in temas]
+        for carpeta, a in [(None, a) for a in sueltos] + [(t.name, a) for t in temas for a in visibles(t)]:
+            if a.is_dir() and carpeta:
+                ignoradas.append(f"{carpeta}/{a.name}")
+            if a.is_file() and not a.is_symlink():
                 e = a.stat()
                 grande = e.st_size > self._maximo
-                archivos.append({"id": a.name, "nombre": a.name, "marca": f"{e.st_size}-{e.st_mtime_ns}" if grande else huella_de(a.read_bytes()),
+                archivos.append({"id": f"{carpeta}/{a.name}" if carpeta else a.name, "carpeta": carpeta, "nombre": a.name, "marca": f"{e.st_size}-{e.st_mtime_ns}" if grande else huella_de(a.read_bytes()),
                                  "fecha": datetime.fromtimestamp(e.st_mtime, timezone.utc).date().isoformat(), "problema": "es demasiado grande" if grande else None})
-        return archivos
+        return archivos, ignoradas
 
     def traer(self, id):
         if id not in {a["id"] for a in self.listar()}:
@@ -159,9 +170,25 @@ class EntradaDrive:
         self._drive, self._ruta = drive, (empresa, obra, "entrada")
 
     def listar(self):
+        return self.mirar()[0]
+
+    def _sueltos(self):
+        """(lo que está directo en `entrada`, {tema: id de su carpeta}). Un acceso directo no es una carpeta, aunque apunte a una: no se sigue."""
         carpeta = self._drive.carpeta(*self._ruta)
-        return [{"id": f["id"], "nombre": f["name"], "marca": f.get("sha256Checksum") or f"modificado {f['modifiedTime']}", "fecha": f["modifiedTime"][:10], "problema": self._problema(f)}
-                for f in (self._drive.listar(carpeta) if carpeta else ()) if f["mimeType"] != self._drive.CARPETA]
+        sueltos, temas = self._drive.listar(carpeta) if carpeta else [], {}
+        for f in sueltos:
+            if f["mimeType"] == self._drive.CARPETA and f["name"] in TEMAS:
+                temas.setdefault(f["name"], f["id"])  # Drive permite dos con el mismo nombre: vale la primera y la otra se avisa
+        return sueltos, temas
+
+    def mirar(self):
+        sueltos, temas = self._sueltos()
+        with ThreadPoolExecutor(max_workers=len(TEMAS)) as grupo:
+            todos = [(None, sueltos), *zip(temas, grupo.map(self._drive.listar, temas.values()))]
+        es_carpeta = lambda f: f["mimeType"] == self._drive.CARPETA
+        return ([{"id": f["id"], "carpeta": tema, "nombre": f["name"], "marca": f.get("sha256Checksum") or f"modificado {f['modifiedTime']}", "fecha": f["modifiedTime"][:10], "problema": self._problema(f)}
+                 for tema, lista in sorted(todos, key=lambda x: x[0] or "") for f in lista if not es_carpeta(f)],
+                [f"{tema}/{f['name']}" if tema else f["name"] for tema, lista in todos for f in lista if es_carpeta(f) and f["id"] not in temas.values()])
 
     def _problema(self, f):
         if f["mimeType"].startswith("application/vnd.google-apps."):  # documentos de Google y accesos directos: estos últimos podrían apuntar fuera de la carpeta
@@ -169,6 +196,7 @@ class EntradaDrive:
         return "es demasiado grande" if int(f.get("size", 0)) > self._drive.maximo else None
 
     def traer(self, id):
-        if not self._drive.es_de(self._drive.archivo(id), self._drive.carpeta(*self._ruta)):
+        f = self._drive.archivo(id)
+        if not self._drive.es_de(f, self._drive.carpeta(*self._ruta)) and not any(self._drive.es_de(f, tema) for tema in self._sueltos()[1].values()):
             raise LookupError("Ese archivo no está en la carpeta de entrada")
         return self._drive.bajar(id)

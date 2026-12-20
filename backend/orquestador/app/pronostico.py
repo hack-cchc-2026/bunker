@@ -179,7 +179,14 @@ def revisar_entrada(obra_id: str, tenant: str = Depends(empresa)):
     """Mira la carpeta de entrada de la obra. Si hay algo nuevo, lo registra y corre el ciclo. También lo corre si la vez anterior se cortó antes de calcular."""
     v = vecinos_de(obra_id, tenant)
     r = pedir(v, "supervisor", "POST", "/v1/entrada", espera=280)
-    return {**r, "ciclo": ciclo(v) if r["archivos"] or not pedir(v, "historico", "GET", "/v1/linea")["al_dia"] else None}
+    r["ciclo"] = ciclo(v) if r["archivos"] or not pedir(v, "historico", "GET", "/v1/linea")["al_dia"] else None
+    if r["ignoradas"]:
+        try:
+            v.avisar(Aviso(clave="pronostico/carpetas", tenant_id=v.tenant, obra_id=v.obra, severidad="media", para="Administrador de obra", requiere_decision=False, titulo="Hay carpetas en la entrada que Bunker no mira",
+                           texto=f"Los archivos de estas carpetas no se leyeron: {', '.join(r['ignoradas'])}"[:2000], motivo="Solo se miran las cinco carpetas de tema, con su nombre exacto y sin otras adentro"))
+        except FallaVecino:
+            pass  # la respuesta lo dice igual
+    return r
 
 
 @rutas.post("/ciclo")

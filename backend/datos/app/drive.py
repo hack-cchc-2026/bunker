@@ -3,7 +3,7 @@
 Solo trabaja en una unidad y dentro de una carpeta base:
   BUNKER_DRIVE_LLAVE    ruta al archivo de la cuenta de servicio. Nunca se copia ni se muestra
   BUNKER_DRIVE_UNIDAD   id de la unidad compartida
-  BUNKER_DRIVE_CARPETA  id de la carpeta base. Adentro: <empresa>/<obra>/entrada y <empresa>/<obra>/originales
+  BUNKER_DRIVE_CARPETA  id de la carpeta base. Adentro: <empresa>/<obra>/entrada, con o sin carpetas por tema, y <empresa>/<obra>/originales
   BUNKER_DRIVE_MAX_MB   tamaño máximo de un archivo (10)
 
 Lee con un permiso de solo lectura. Escribe con otro, `drive.file`, que solo alcanza los archivos que creó Bunker: ni por error toca los de una persona.

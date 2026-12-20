@@ -31,6 +31,24 @@ Si `obra.json` dice `"versionada": true`, los documentos de esa obra no salen de
 - `GET /v1/entrada` y `POST /v1/entrada/{id}/original`: solo el supervisor. Los archivos nuevos de la carpeta de entrada, y la copia de uno al almacén de originales.
 - `constructora-versiones` es la empresa inventada de este caso, con un RUT de mentira.
 
+### La carpeta de entrada
+Los archivos pueden ir sueltos en `<empresa>/<obra>/entrada` o en una de estas cinco carpetas. Vale igual en Google Drive y en la carpeta local.
+
+| Carpeta | Documentos que entran |
+|---|---|
+| `1-contratos` | contrato, anexo, configuración (los supuestos de la obra), respaldo |
+| `2-pagos-y-caja` | flujo de caja, presupuesto, respaldo |
+| `3-materiales` | respaldo |
+| `4-programa` | Gantt, respaldo |
+| `5-por-clasificar` | ninguno: espera a que una persona lo mueva |
+
+- Solo esos nombres exactos y un nivel. Otra carpeta no se mira, y se avisa cuál es.
+- La carpeta es una pista. Si lo leído es de otro tipo, queda por revisar y dice por qué. `datos` lo exige al guardar.
+- El original anota su `carpeta`. Moverlo o copiarlo a otra con el mismo contenido no lo trae de nuevo, salvo que estuviera esperando por la carpeta.
+- Mismo nombre y distinto contenido en dos carpetas: los dos esperan hasta que una persona deje uno.
+
+Las reglas están en `app/carpetas.py`.
+
 ### Originales en Google Drive
 Sin configurar nada, se usa una carpeta local junto al registro (`<registro>.archivos/<empresa>/<obra>/`). Las pruebas no necesitan llaves ni red. Para usar Drive:
 

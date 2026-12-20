@@ -32,10 +32,24 @@ def leer_archivo(nombre, contenido):
         raise NoSeLee(str(e)) from None
 
 
-def sin_leer(archivo, original, motivo, leido):
-    """Se guarda que llegó y por qué no se usó. No entra en ningún cálculo."""
-    nombre = nombre_simple(archivo["nombre"])
+def duda_de_carpeta(archivo, d):
+    """La carpeta es una pista del tema. Si lo leído es otra cosa, no se elige entre las dos: decide una persona."""
+    if archivo.get("tipos") is not None and d.tipo not in archivo["tipos"]:
+        return f"Está en {archivo['carpeta']}, pero lo leído es un documento de tipo {d.tipo}. Una persona tiene que moverlo o corregirlo"
+    return None
+
+
+def su_espera(archivo, leido):
+    """Las filas donde este mismo archivo ya esperaba, desde otra carpeta."""
+    de = lambda nombre, marca: (nombre, marca.rsplit("/", 1)[-1])
+    return [v["id"] for v in leido["por_revisar"] if v["tipo"] == "sin_leer" and (c := v.get("contenido")) and c.get("por_carpeta") and de(c["archivo"], c["marca"]) == de(archivo["nombre"], archivo["marca"])]
+
+
+def sin_leer(archivo, original, motivo, leido, por_carpeta=False):
+    """Se guarda que llegó y por qué no se usó. No entra en ningún cálculo. `por_carpeta`: si alguien lo mueve, se vuelve a mirar."""
+    carpeta = archivo.get("carpeta")
+    nombre = nombre_simple(f"{carpeta}-{archivo['nombre']}" if carpeta else archivo["nombre"])  # con el mismo nombre en dos carpetas, los dos esperan
     mismo = lambda v: (v["tipo"], v["nombre"]) == ("sin_leer", nombre)
-    return {"tipo": "sin_leer", "nombre": nombre, "contenido": {"archivo": archivo["nombre"], "marca": archivo["marca"], "motivo": motivo}, "estado": "a_revisar", "confianza": 0,
-            "sobre": next((v["id"] for v in leido["vigentes"] if mismo(v)), None), "reemplaza_a": [v["id"] for v in leido["por_revisar"] if mismo(v)],
+    return {"tipo": "sin_leer", "nombre": nombre, "contenido": {"archivo": archivo["nombre"], "marca": archivo["marca"], "motivo": motivo, **({"carpeta": carpeta, "por_carpeta": por_carpeta} if carpeta or por_carpeta else {})}, "estado": "a_revisar", "confianza": 0,
+            "sobre": next((v["id"] for v in leido["vigentes"] if mismo(v)), None), "reemplaza_a": sorted({*(v["id"] for v in leido["por_revisar"] if mismo(v)), *su_espera(archivo, leido)}),
             "fuente": "Carpeta de entrada", "fecha": archivo["fecha"], "original": original, "motivo": motivo[:1000]}
