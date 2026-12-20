@@ -47,6 +47,16 @@ def saluda(texto):
     return 0 < len(palabras) <= 8 and all(re.fullmatch(SALUDO, p) for p in palabras) and re.match(r"h?ola|holi|wena|buen|alo|hey|que tal|como (estas|te va|andas)", " ".join(palabras)) is not None
 
 
+CORREO_LISTO = "Te dejé el correo listo para revisar. Pon a quién va, cambia lo que quieras y apruébalo. No sale nada hasta que tú lo envíes."
+
+
+def pide_correo(texto):
+    """«Mándale un correo», «¿mandarás un aviso?», «prepara un mail». Preguntar qué correos llegaron es otra cosa."""
+    t = entender.normal(texto)
+    return not re.search(r"\bno (le |les |lo )?(mand|envi|escrib)", t) and re.search(
+        r"\b(mand|envi|escrib|redact|prepar|arma|haz|genera|crea)\w*\b.{0,30}\b(avisos?|correos?|mails?|emails?|gmail)\b", t) is not None
+
+
 def encendida():
     return os.environ.get("BUNKER_LLM_REDACTA") == "1"
 
@@ -161,6 +171,10 @@ class ConVoz(Asistente):
             self.m.anotar(self.tenant, "gerente", texto)
             self.pregunta, self.paso, self.revisiones, self.e["ofrece"] = texto, {"como": "reglas", "tema": "saludo"}, {}, None
             return self._decir(RESUMEN)
+        if encendida() and not self.en_ficha and not self.e["pendiente"] and pide_correo(texto):  # la pantalla abre el borrador con lo último que dijo Alba; nada se envía desde aquí
+            self.m.anotar(self.tenant, "gerente", texto)
+            self.pregunta, self.paso, self.revisiones, self.e["ofrece"] = "", {"como": "reglas", "tema": "saludo"}, {}, None
+            return self._decir(CORREO_LISTO)
         return super().responder(texto, visto)
 
     def ponerse_al_dia(self):

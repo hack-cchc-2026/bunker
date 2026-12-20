@@ -1,0 +1,8 @@
+/* El borrador de correo que deja Alba: se edita y se aprueba. */
+.abrir-correo{min-height:44px;margin-top:10px;padding:8px 16px;border:1px solid #A75022;border-radius:22px;background:#fff!important;color:#8A3F18!important;font:600 16px/1.2 B,Arial;cursor:pointer}
+#correo-alba{margin:auto;width:min(640px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:24px;border:0;border-radius:16px;background:#fff;color:#14211f;font:17px/1.45 B,Arial;color-scheme:light}
+#correo-alba::backdrop{background:rgb(2 8 7/.72)}
+#correo-alba form{display:grid;gap:14px}#correo-alba h2{margin:0;font-size:26px;color:#14211f}#correo-alba label{display:grid;gap:5px;font-weight:600;color:#14211f}
+#correo-alba :is(input,textarea){width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #8c9a94;border-radius:8px;background:#fff;color:#14211f;font:17px/1.45 B,Arial;resize:vertical}
+#correo-alba .nota{margin:0;font-size:16px;color:#4a5753}#correo-alba .fila{display:flex;flex-wrap:wrap;gap:10px}
+#correo-alba .fila button{min-height:46px;padding:10px 18px;border:1px solid #8c9a94;border-radius:8px;background:#fff;color:#14211f;font:600 17px/1.2 B,Arial;cursor:pointer}#correo-alba .fila .pri{background:#A04A1C;border-color:#A04A1C;color:#fff}
