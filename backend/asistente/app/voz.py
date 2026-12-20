@@ -55,7 +55,7 @@ def pide_correo(texto):
     """«Mándale un correo», «¿mandarás un aviso?», «prepara un mail». Preguntar qué correos llegaron es otra cosa."""
     t = entender.normal(texto)
     return not re.search(r"\bno (le |les |lo )?(mand|envi|escrib)", t) and re.search(
-        r"\b(mand|envi|escrib|redact|prepar|arma|haz|genera|crea)\w*\b.{0,30}\b(avisos?|correos?|mails?|emails?|gmail)\b", t) is not None
+        r"\b(mand|envi|escrib|redact|prepar|arma|haz|genera|crea)\w*\b.{0,30}\b(avisos?|correos?|mails?|emails?|gmail)\b|\b(avisale|avisarle|avisemosle|escribele|escribirle)s?\b", t) is not None
 
 
 CORREO = """Escribes un correo de trabajo en español de Chile, a nombre de la persona que te lo pide en la constructora, para quien ella diga o para quien corresponda según la conversación. Claro, cordial y breve: saludo, qué pasa con las cifras, qué se pide y cierre.
@@ -79,7 +79,7 @@ def escribir_correo(datos, antes, texto):
 SUGERENCIAS = """Eres quien sugiere los próximos mensajes en un chat entre el gerente de una constructora y Alba, la asistente que cuida la caja de sus obras. Propón exactamente 3 mensajes que al gerente le conviene mandar ahora, según lo último que se habló.
 - Escríbelos como los escribiría el gerente, en español de Chile, de 3 a 8 palabras, completos y naturales. Las preguntas parten con «¿»; los pedidos, con un verbo. Ejemplos del tono: «¿Por qué pierdo plata en Mirador?», «¿Y si pagan a 90 días?», «Compara factoring y banco», «Prepara un correo a la inmobiliaria». Nombra la obra cuando cambies de obra.
 - Que sean distintos entre sí y que avancen: profundizar en lo último, una acción concreta (por ejemplo «Prepara un correo a la inmobiliaria») y otra obra o tema que falte ver.
-- No repitas algo que ya preguntó. Alba solo puede explicar con los DATOS, comparar salidas y preparar correos en borrador: no pidas gráficos, reuniones, llamadas ni pagos.
+- No repitas algo que ya preguntó. Alba solo puede explicar con los DATOS, comparar salidas y preparar correos en borrador: no pidas gráficos, reuniones, llamadas, avisos ni pagos, ni que apruebe, firme o envíe algo. Si pides un correo, usa la palabra «correo» y di a quién.
 - No escribas cifras que no estén en los DATOS. Solo existen Mirador, Colegio y Edificio T3.
 - Responde solo las 3 líneas, sin números, viñetas ni comillas."""
 _sugeridas = {}
@@ -103,7 +103,7 @@ def sugerir(alba):
     ya = {entender.normal(m["texto"]) for m in ms}
     salen = []
     for x in (re.sub(r"^[\s\d.)•«\"-]+|[»\"\s]+$", "", x) for x in dicho.splitlines()):
-        if 4 <= len(x) <= 60 and entender.normal(x) not in ya and x not in salen and not cifras(x) - cifras(datos + charla):
+        if 4 <= len(x) <= 60 and not re.search(r"\b(aprueb|aprob|envia|avisame|firmal|pagal)", entender.normal(x)) and entender.normal(x) not in ya and x not in salen and not cifras(x) - cifras(datos + charla):
             salen.append(x)
     if len(salen) >= 2:  # si falló, se prueba de nuevo la próxima vez
         if len(_sugeridas) > 200:
@@ -221,7 +221,7 @@ class ConVoz(Asistente):
         if not (entender.es_si(texto) or entender.acepta(texto)):
             return False
         ultimo = next((m["texto"] for m in reversed(self.m.mensajes(self.tenant, 5)) if m["de"] != "gerente"), "")
-        return re.search(r"prepar\w*[^.?¿]{0,30}\bcorreo\b[^.?¿]*\?\s*$", ultimo, re.I) is not None
+        return re.search(r"prepar\w*[^.?¿]{0,30}\bcorreo\b[^?¿]{0,120}\?", ultimo, re.I) is not None
 
     def responder(self, texto, visto=None):
         if self.recien and encendida() and not self.en_ficha and not self.e["pendiente"] and saluda(texto):
