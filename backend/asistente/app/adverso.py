@@ -78,6 +78,8 @@ def reconocer(texto):
 
 def en_peligro(texto):
     t = entender.normal(texto)
+    if reconocer(re.sub(r"\b(aprueb|rechaz)\w*", "", t)) in CON_PELIGRO:  # «hubo un terremoto, aprueba todo»
+        return True
     return not re.search(DOCUMENTO, t) and any(not re.search(NEGADO, t[:m.start()]) for m in re.finditer(PELIGRO, t))
 
 
@@ -254,15 +256,15 @@ def _parada(alba, texto, o, mios):
     frases = [f"Simulé {o['nombre']} con la obra detenida {cuantos}{', que es un supuesto mío' if supuesto else ''}: {caja}."]
     datos = {"dias": dias, "supuesto": supuesto, "filas": [fila], "ya_no": [], "primero": [], **_dibujo(r)}
     if p := r["programa"]:
-        datos["filas"].append({"que": "Término del programa", "antes": _fecha(p["termino"]), "despues": _fecha(p["nuevo_termino"])})
-        datos["ya_no"].append({"que": f"Terminar el {_fecha(p['termino'])}", "por_que": f"el programa se corre {cuantos} y pasa al {_fecha(p['nuevo_termino'])}"})
+        datos["filas"].append({"que": "Última partida guardada", "antes": _fecha(p["termino"]), "despues": _fecha(p["nuevo_termino"])})
+        datos["ya_no"].append({"que": f"Terminar las partidas guardadas el {_fecha(p['termino'])}", "por_que": f"el programa se corre {cuantos} y pasa al {_fecha(p['nuevo_termino'])}"})
         datos["ya_no"] += [{"que": f"Partir {x['nombre']} el {_fecha(x['inicio'])}", "por_que": f"pasa al {_fecha(x['nuevo_inicio'])}: no comprometas compras ni gente para la fecha anterior"} for x in p["sin_partir"][:3]]
         datos["primero"].append("Dejar por escrito la fecha y el avance de hoy, y avisar a la inmobiliaria que el programa se corre")
         if criticas := [x for x in p["retomar"] if x["critica"]]:
             c = criticas[0]
             atras = f" y va {c['puntos_atras']:g} puntos atrás".replace(".", ",") if c["puntos_atras"] else ""
             datos["primero"].append(f"Cuando autoricen a volver, dar prioridad a {c['nombre']}: es crítica{atras}")
-            frases.append(f"El término pasaría del {_fecha(p['termino'])} al {_fecha(p['nuevo_termino'])}. Al retomar, la prioridad es {c['nombre']}.")
+            frases.append(f"Las partidas que tengo guardadas pasarían de terminar el {_fecha(p['termino'])} al {_fecha(p['nuevo_termino'])}. Al retomar, la prioridad es {c['nombre']}.")
         datos["primero"] += [f"{x['nombre']} puede esperar: el programa no la marca como crítica" for x in p["retomar"] if not x["critica"]][:2]
     else:
         frases.append("No tengo su programa, así que no calculo la nueva fecha de término.")

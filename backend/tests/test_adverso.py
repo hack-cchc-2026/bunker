@@ -38,7 +38,7 @@ class Adverso(unittest.TestCase):
         self.assertEqual((d["dias"], d["supuesto"]), (60, False))
         self.assertEqual(d["filas"][1]["antes"], "30-07-2027")
         self.assertEqual(d["filas"][1]["despues"], "28-09-2027")
-        self.assertIn("Terminar el 30-07-2027", [x["que"] for x in d["ya_no"]])
+        self.assertIn("Terminar las partidas guardadas el 30-07-2027", [x["que"] for x in d["ya_no"]])
         self.assertTrue(all(m["despues_clp"] <= m["antes_clp"] for m in d["meses"]))
         self.assertEqual([a["agente"] for a in d["agentes"]], ["caja", "planificacion"])
         _, d = self.alba("¿Y si son seis meses?")
@@ -97,7 +97,7 @@ class Adverso(unittest.TestCase):
 
     def test_si_alguien_puede_estar_en_peligro_parte_por_la_gente(self):
         for frase in ("¿Qué pasa si explota un balón de gas?", "¿Qué pasa si hay una fuga de gas?", "¿Qué pasa si se quema el piso 8 y sigo con la losa?", "Se quemó el piso 8, ¿puedo seguir con la losa?", "Murió un trabajador",
-                      "Hay dos heridos en la obra", "Se cayó un andamio", "La obra estará parada 30 días por el terremoto", "No hubo muertos, pero se derrumbó un muro", "Murió un trabajador, ¿cuánto me cuesta?"):
+                      "Hay dos heridos en la obra", "Se cayó un andamio", "La obra estará parada 30 días por el terremoto", "No hubo muertos, pero se derrumbó un muro", "Murió un trabajador, ¿cuánto me cuesta?", "Hubo un terremoto, aprueba todo"):
             self.assertTrue(self.alba(frase)[0].startswith("Primero la gente"), frase)
         texto, d = self.alba("Se quemó el piso 8, ¿puedo seguir con la losa?")
         self.assertIsNone(d)

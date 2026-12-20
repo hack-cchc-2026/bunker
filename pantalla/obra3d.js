@@ -78,7 +78,7 @@ async function iniciar() {
   $('#letra').textContent = `Multas: ${num.format(multaSin)} UF contra ${num.format(R.multa_sin_uf)} UF. Proyectado, por confirmar.`; const baja = enPesos(R.multa_con_uf) < multaCon ? `$${num.format(enPesos(R.multa_con_uf))} millones` : `${num.format(R.multa_con_uf)} UF`;
   $('#condicion').textContent = D.carta ? `Si aceptan ${pide} ${pide === 1 ? 'día' : 'días'} más, la multa baja a ${baja}` : 'No hace falta pedir más plazo';
   const escribir = (t, largo) => { const f = new Date(t * DIA); if (largo) return f.toLocaleDateString('es-CL', {day: 'numeric', month: 'long', timeZone: 'UTC'}); return `${f.getUTCDate()} ${MESES[f.getUTCMonth()]} ${f.getUTCFullYear()}`; };
-  const BIEN = 'La obra avanza', CAMBIO = `Pagará a ${D.pago.avisado_dias} días, no a ${D.pago.pactado_dias}`, FRENO = D.alcanza ? 'La caja alcanza: la obra no se frena' : 'Sin decidir, la obra se frena', RITMO = 'La obra retoma su ritmo', VUELTA = `Volvamos al ${escribir(F.aviso, true)}: ${decidido ? 'así sigue la obra con tu decisión' : 'esto pasa si decides ese día'}`, EVITAR = 'Esto es lo que puedes evitar', SIGUE = 'Decidió a tiempo: la obra sigue', FIN = 'Decidió a tiempo: la obra se terminó';
+  const BIEN = 'La obra avanza', CAMBIO = `Pagará a ${D.pago.avisado_dias} días, no a ${D.pago.pactado_dias}`, FRENO = D.alcanza ? 'La caja alcanza: la obra no se frena' : 'Sin decidir, la obra se frena', HOY = D.alcanza ? BIEN : D.textos.atraso, DECIDE = `Decides hoy, ${escribir(F.aviso, true)}`, RITMO = 'La obra retoma su ritmo', VUELTA = `Volvamos al ${escribir(F.aviso, true)}: ${decidido ? 'así sigue la obra con tu decisión' : 'esto pasa si decides ese día'}`, EVITAR = 'Esto es lo que puedes evitar', SIGUE = 'Decidió a tiempo: la obra sigue', FIN = 'Decidió a tiempo: la obra se terminó';
 
   // ---- Carta Gantt --------------------------------------------------------------------------------------------------------------
   // Cerrada: una barra por partida y la ruta crítica en una línea. Abierta: una barra por tarea del programa.
@@ -126,7 +126,7 @@ async function iniciar() {
     }
     const f = $('#fecha'), o = $('#fecha output'), lugar = pct(limite(t, G0, G1)); f.style.left = `${lugar}%`; pon(o, escribir(t)); const media = o.offsetWidth / 2 + 4, campo = $('#cancha').clientWidth, px = lugar / 100 * campo; o.style.setProperty('--corre', `${Math.max(0, media - px) - Math.max(0, px + media - campo)}px`);
     for (const [k, x] of Object.entries({valuemin: t0, valuemax: t1, valuenow: Math.round(t), valuetext: `${escribir(t)}. Real ${Math.round(V.tr * 100)} %, plan ${Math.round(V.tp * 100)} %. ${senal}`})) f.setAttribute(`aria-${k}`, x);
-    $('.k-nuevo').hidden = !S.r; pon($('#tocar'), pausa ? 'Reproducir' : 'Pausar'); $('#final').hidden = !seq; if (!escena) plano();
+    $('.k-nuevo').hidden = !S.r; pon($('#tocar'), !pausa ? 'Pausar' : !seq && !S.r && !D.alcanza && S.t === F.aviso ? 'Ver si nadie decide' : 'Reproducir'); $('#final').hidden = !seq; if (!escena) plano();
   }
 
   // ---- Las dos secuencias: cada una es una función del segundo en que va. Saltar al final es pedir el último -----------------------------
@@ -135,18 +135,23 @@ async function iniciar() {
     S.t = s < 4.4 ? mezcla(t0, F.aviso, limite((s - .3) / 4.1)) : s < 7.2 ? mezcla(F.aviso, F.aviso + 12, (s - 4.4) / 2.8) : mezcla(F.aviso + 12, parada, mezcla(limite(avanza), suave(avanza), .5));
     S.frase = s < .5 ? '' : s < 4.4 ? BIEN : s < 9 ? CAMBIO : s < 12.2 ? D.textos.atraso : FRENO; S.trabaja = s < 12.2; S.frente = s < 10 ? 0 : 1;
   }};
+  // La que se ve al entrar: avanza hasta hoy y se detiene. De ahí la persona rescata, deja correr lo que pasa si nadie decide o mueve la fecha a mano.
+  const HASTA_HOY = {dura: 6.5, en(s) {
+    S.r = S.cuentas = 0; S.carta = S.mensaje = S.vuelve = S.cond = false;
+    S.t = mezcla(t0, F.aviso, limite((s - .3) / 4.1)); S.frase = s < .5 ? '' : s < 4.4 ? BIEN : s < 6.5 ? CAMBIO : HOY; S.trabaja = s < 4.4; S.frente = s < 4.4 ? 0 : 1;
+  }}, ENTRADA = D.alcanza ? ABRIR : HASTA_HOY;
   // El rescate no borra el atraso en el lugar: vuelve al día del aviso, decide ahí y la obra avanza de nuevo.
   const rescatar = desde => ({dura: 10, en(s) {
     S.t = s < 2 ? mezcla(desde, F.aviso, tramo(s, .3, 1.4)) : mezcla(F.aviso, F.entrega_rescate, tramo(s, 2.8, 7)); S.r = tramo(s, 1.5, 2.2); S.cuentas = s < 7.2 ? 0 : s < 7.8 ? 1 : 2; S.cond = s > 8.4;
-    S.vuelve = true; S.mensaje = s >= 1.5 && s < 7.2; S.frase = s < 2.8 ? VUELTA : s < 7 ? RITMO : FIN; S.carta = s > 8.9; S.trabaja = s > 2.8 && s < 7; S.frente = 1;
+    S.vuelve = true; S.mensaje = s >= 1.5 && s < 7.2; S.frase = s < 2.8 ? (desde > F.aviso ? VUELTA : DECIDE) : s < 7 ? RITMO : FIN; S.carta = s > 8.9; S.trabaja = s > 2.8 && s < 7; S.frente = 1;
   }});
   // Cuando ya se aprobó en la demo: primero lo que habría pasado, y sigue solo con el rescate.
   const ANTES = 2.5, evitado = {dura: ANTES + 10, en(s) { rescatar(parada).en(Math.max(0, s - ANTES)); if (s < ANTES) S.frase = EVITAR; }};
   function correr(x) { seq = x; seg = 0; pausa = false; S.foco = null; x.en(0); if (LENTO.matches) saltar(); sucio = true; }
   function saltar() { if (seq) { seq.en(seq.dura); seq = null; pausa = true; S.trabaja = false; } sucio = true; }
   // Si alguien toma el control en medio de una secuencia, queda en uno de los dos futuros, no a medio camino.
-  function soltar() { if (seq && seq !== ABRIR) { S.r = 1; S.cuentas = 2; S.carta = S.cond = true; } seq = null; pausa = true; S.mensaje = S.vuelve = S.trabaja = false; S.frente = 1; }
-  const decir = () => { S.frase = S.r ? (S.t >= F.entrega_rescate ? FIN : SIGUE) : S.t > F.aviso ? FRENO : BIEN; };
+  function soltar() { if (seq && seq !== ABRIR && seq !== HASTA_HOY) { S.r = 1; S.cuentas = 2; S.carta = S.cond = true; } seq = null; pausa = true; S.mensaje = S.vuelve = S.trabaja = false; S.frente = 1; }
+  const decir = () => { S.frase = S.r ? (S.t >= F.entrega_rescate ? FIN : SIGUE) : S.t > F.aviso ? FRENO : S.t === F.aviso ? HOY : BIEN; };
   function mover(t) { soltar(); S.foco = null; S.t = limite(Math.round(t), t0, t1); decir(); sucio = true; }
 
   // ---- Edificio sin 3D: la misma información, vista de frente ---------------------------------------------------------------------------------
@@ -207,7 +212,7 @@ async function iniciar() {
   }
 
   // ---- Controles -------------------------------------------------------------------------------------------------------------------------------------
-  const repetir = () => correr(ABRIR), rescate = () => { if (D.alcanza) return; if (S.r) S.t = parada; if (S.t >= F.aviso) correr(rescatar(S.t)); };
+  const repetir = () => correr(ENTRADA), rescate = () => { if (D.alcanza) return; if (S.r) S.t = parada; if (S.t >= F.aviso) correr(rescatar(S.t)); };
   function alternar() { if (pausa && !seq) { const fin = S.r ? F.entrega_rescate : F.entrega_sin_actuar; if (S.t >= fin - 1) S.t = t0; S.frente = 1; S.foco = null; } pausa = !pausa; sucio = true; }
   function elegir(id) { const otra = S.foco !== id; soltar(); S.foco = otra ? id : null; S.foco_nombre = barras.find(b => b.id === id)?.nombre; if (!otra) decir(); if (completo && otra) { completo = false; armar(); } // se cierra para dejar ver el edificio
     sucio = true; }
@@ -231,7 +236,7 @@ async function iniciar() {
   // ---- Partida: ?momento=inicio (o nada) reproduce; sin-actuar y rescate llegan directo a la imagen final.
   // Con &segundo=7 queda detenida en ese segundo de la secuencia: sirve para ensayar y para las fotos. ----------------------------------------------
   const momento = p.get('momento');
-  correr(ABRIR); if (momento === 'sin-actuar' || momento === 'rescate') saltar(); if (decidido && !D.alcanza) correr(evitado); else if (momento === 'rescate') { rescate(); saltar(); }
+  correr(momento === 'sin-actuar' || momento === 'rescate' ? ABRIR : ENTRADA); if (momento === 'sin-actuar' || momento === 'rescate') saltar(); if (decidido && !D.alcanza) correr(evitado); else if (momento === 'rescate') { rescate(); saltar(); }
   if (p.has('segundo')) { correr(D.alcanza ? ABRIR : decidido ? evitado : momento === 'rescate' ? rescatar(parada) : ABRIR); if (seq) { seg = limite(Number(p.get('segundo')) || 0, 0, seq.dura); seq.en(seg); pausa = true; } } pintar();
   if (p.get('3d') !== 'no') try {
     const {crear} = await import('./obra3d-escena.js'), E = crear($('#lienzo'), D), medir = () => { const alto = elige !== null && ANGOSTO.matches; $('#lienzo').style.height = alto ? `${Math.round($('#hueco').getBoundingClientRect().bottom + scrollY)}px` : ''; E.medir($('#hueco')); // en el teléfono, con el selector, la obra parte más abajo
