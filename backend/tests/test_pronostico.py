@@ -141,7 +141,7 @@ class Pronostico(unittest.TestCase):
 
     def dejar(self, nombre, contenido):
         carpeta = self.carpeta / "v.sqlite.archivos" / EMPRESA / OBRA / "entrada"
-        carpeta.mkdir(parents=True, exist_ok=True)
+        (carpeta / nombre).parent.mkdir(parents=True, exist_ok=True)
         (carpeta / nombre).write_bytes(contenido if isinstance(contenido, bytes) else json.dumps(contenido).encode())
 
     def revisar_entrada(self):
@@ -171,6 +171,37 @@ class Pronostico(unittest.TestCase):
         c = self.b.pronostico("POST", "/ciclo", params={"obra_id": OBRA})
         self.assertEqual((c["resultado"], c["vigente"]["version"], c["lecturas"]["planificacion"]["estado"]), ("sin_version", 1, "error"))
         self.assertIn("programa-de-obra.mpp.json cambió después de registrarlo", c["motivo"])
+
+    def test_la_entrada_ordenada_por_tema(self):
+        """El mismo resultado que con los archivos sueltos. Lo que deja dudas espera a una persona y, cuando alguien lo mueve, entra."""
+        en = {"contrato": "1-contratos", "configuracion": "1-contratos", "flujo_caja": "2-pagos-y-caja", "presupuesto": "2-pagos-y-caja", "respaldo": "4-programa", "gantt": "4-programa"}
+        for d in L["inicio"]:
+            self.dejar(f"{'3-materiales' if d['tipo'] == 'gantt' else '5-por-clasificar' if d['tipo'] == 'presupuesto' else en[d['tipo']]}/{d['nombre']}.json", d)
+        self.dejar("1-contratos/plano.dwg", b"uno")
+        self.dejar("4-programa/plano.dwg", b"otro")
+        self.dejar("fotos/x.json", {})
+        r = self.revisar_entrada()
+        self.assertEqual((len(r["archivos"]), r["quedan"], r["falla"], r["ignoradas"], r["ciclo"]["resultado"]), (9, 0, None, ["fotos"], "sin_version"))
+        esperan = {x["nombre"]: x["motivo"] for x in r["ciclo"]["sin_leer"]}
+        self.assertEqual(set(esperan), {"3-materiales-programa-de-obra.mpp.json", "5-por-clasificar-control-de-costos.xlsx.json", "1-contratos-plano.dwg", "4-programa-plano.dwg"})
+        self.assertIn("Está en 3-materiales, pero lo leído es un documento de tipo gantt", esperan["3-materiales-programa-de-obra.mpp.json"])
+        self.assertIn("mismo nombre y distinto contenido en 4-programa", esperan["1-contratos-plano.dwg"])
+        self.assertIn("fotos", next(a for a in self.b.avisos() if a["clave"] == "pronostico/carpetas")["texto"])
+        self.assertEqual(self.revisar_entrada()["archivos"], [])
+
+        entrada = self.carpeta / "v.sqlite.archivos" / EMPRESA / OBRA / "entrada"
+        for de, a in (("3-materiales/programa-de-obra.mpp.json", "4-programa"), ("5-por-clasificar/control-de-costos.xlsx.json", "2-pagos-y-caja")):
+            (entrada / de).rename(entrada / a / de.split("/")[1])
+        r = self.revisar_entrada()
+        self.assertEqual({(a["carpeta"], a["tipo"], a["resultado"]) for a in r["archivos"]}, {("4-programa", "gantt", "vigente"), ("2-pagos-y-caja", "presupuesto", "vigente")})
+        self.assertEqual((r["ciclo"]["resultado"], r["ciclo"]["por_revisar"]["desvio_dias"]), ("a_revisar", {"min": 2, "max": 5}))
+        self.assertEqual({x["nombre"] for x in r["ciclo"]["sin_leer"]}, {"1-contratos-plano.dwg", "4-programa-plano.dwg"})  # los movidos ya no esperan
+        self.assertEqual({d["tipo"]: d["original"]["carpeta"] for d in self.historial()["documentos"] if d["estado"] == "vigente"}, en)
+
+        for a in list((entrada / "1-contratos").glob("*.json")):  # moverlos después, con igual contenido, no los trae de nuevo
+            a.rename(entrada / a.name)
+        r = self.revisar_entrada()
+        self.assertEqual((r["archivos"], r["ciclo"]), ([], None))
 
     def test_si_no_se_llega_a_drive_se_dice_y_nada_queda_a_medias(self):
         with unittest.mock.patch.dict("os.environ", {"BUNKER_DRIVE_LLAVE": "/no/existe/llave.json", "BUNKER_DRIVE_UNIDAD": "unidad", "BUNKER_DRIVE_CARPETA": "carpeta"}), tempfile.TemporaryDirectory() as t, \

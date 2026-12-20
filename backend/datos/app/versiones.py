@@ -125,7 +125,11 @@ class Versiones:
                 self._con.execute("rollback")
 
     def procesados(self, rut, obra):
-        return {(f["archivo"], f["marca"]) for f in self._filas("select archivo, marca from entradas where rut_empresa = ? and obra_id = ?", rut, obra)}
+        return {(f["archivo"], f["marca"]) for f in self.entradas(rut, obra)}
+
+    def entradas(self, rut, obra):
+        """Los archivos ya procesados, en orden, con el original que quedó guardado de cada uno."""
+        return self._filas("select e.archivo, e.marca, e.version_id, v.original from entradas e join versiones v on v.id = e.version_id where e.rut_empresa = ? and e.obra_id = ? order by e.n", rut, obra)
 
     def una(self, rut, obra, id):
         return next(iter(self._filas("select * from con_estado where id = ? and rut_empresa = ? and obra_id = ?", id, rut, obra)), None)
