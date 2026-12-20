@@ -16,14 +16,14 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import FileResponse, RedirectResponse, Response
 from pydantic import Field
 
-from . import archivos, gantt, gantt_ver, historia, obra_3d, programa
+from . import archivos, gantt, gantt_ver, historia, obra_3d, planos, programa
 
 app = crear("puerta", docs_url=None, redoc_url=None, openapi_url=None)
 # Un nombre ajeno que apunte a esta máquina no puede hacerse pasar por la pantalla.
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", *filter(None, os.environ.get("BUNKER_PUERTA_NOMBRES", "").split(","))])
 PANTALLA = Path(__file__).resolve().parents[3] / "pantalla"
 CORREO = Path(__file__).resolve().parent.parent / "correo-ejemplo.json"
-ARCHIVOS = {"obsidiana.css", "inter.woff2", "manrope.woff2", "jetbrains-mono.woff2", "guia.js", "ajustes.html", "ajustes.css", "ajustes.js", "barra.css", "barra.js", "alba-nueva.html", "alba-nueva.css", "alba-nueva.js", "alba-archivos.js", "alba-gantt.js", "alba-gantt.css", "ventana-excel.js", "ventana-excel.css", "agentes-chat.js", "adverso.css", "gerente.html", "gerente.js", "gerente-datos.js", "gerente-ejemplo.json", "gerente.css", "recorrido.css", "simulacion.js", "estilo.css", "mando.css", "avisos.css",
+ARCHIVOS = {"crear-obra.html", "crear-obra.css", "crear-obra.js", "crear-obra-escena.js", "crear-obra-programa.js", "gantt-ejemplo.xlsx", "plano-ejemplo.png", "obsidiana.css", "inter.woff2", "manrope.woff2", "jetbrains-mono.woff2", "guia.js", "ajustes.html", "ajustes.css", "ajustes.js", "barra.css", "barra.js", "alba-nueva.html", "alba-nueva.css", "alba-nueva.js", "alba-archivos.js", "alba-gantt.js", "alba-gantt.css", "ventana-excel.js", "ventana-excel.css", "agentes-chat.js", "adverso.css", "gerente.html", "gerente.js", "gerente-datos.js", "gerente-ejemplo.json", "gerente.css", "recorrido.css", "simulacion.js", "estilo.css", "mando.css", "avisos.css",
             "barlow-400.woff2", "barlow-600.woff2", "barlow-condensed-700.woff2",
             "obra3d.html", "obra3d.css", *(x.name for patron in ("obra3d*.js", "obra3d-datos*.json") for x in PANTALLA.glob(patron)),
             "agentes.html", "agentes.css", "agentes.js", "agentes-economia.json", "agentes-oficina.js", "agentes-historia.js", "oficina/LICENSE", *(f"oficina/{x.name}" for x in (PANTALLA / "oficina").glob("*.png")),
@@ -102,6 +102,13 @@ async def subir_archivo(pedido: Request, x_bunker_nombre: str = Header(default="
 @app.post("/v1/archivos/{id}/decision", dependencies=[Depends(misma_pagina)])
 def decidir_archivo(id: str, d: archivos.Decision):
     return archivos.decidir(id, d, pasar)
+
+
+@app.post("/v1/planos", dependencies=[Depends(misma_pagina)])
+async def subir_plano(pedido: Request, x_bunker_nombre: str = Header(default="", max_length=1000)):
+    """Un plano en PDF, PNG o JPG, o la carta Gantt en Excel. Devuelve los muros y los textos, o las partidas con sus fechas. Es solo lectura: no crea nada en Bunker."""
+    datos = await archivos.recibir(pedido)
+    return await run_in_threadpool(planos.leer, archivos.limpiar(x_bunker_nombre), datos)
 
 
 @app.get("/v1/gantt/{id}", dependencies=[Depends(misma_pagina)])

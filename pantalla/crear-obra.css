@@ -1,0 +1,26 @@
+/* Crear una obra: a la izquierda los planos y sus datos; a la derecha, la obra en 3D. */
+.oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+body.crear.crear main{max-width:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(340px,430px) 1fr;min-height:100vh}
+.crear #panel{padding:40px 32px;margin:0;border-right:1px solid var(--ln)}.crear #panel h1{margin:0 0 10px}.crear #panel h2{margin:0 0 6px}
+.crear #zona{display:grid;gap:6px;margin:22px 0 12px;padding:30px 22px;border:2px dashed #B9B3A7;border-radius:14px;text-align:center;cursor:pointer;background:#fff}.crear #zona b{font-size:20px;color:var(--or)}.crear #zona span{font-size:16px;color:var(--mut)}
+.crear #zona:hover,.crear.soltando #zona{border-color:var(--or)}.crear #planos:focus-visible+#zona{outline:3px solid #2F4A6D;outline-offset:2px}
+.crear button:not(.pri,#barras){background:#fff;border-radius:10px}.crear .pri{border-radius:10px}.crear button:disabled{opacity:.6}
+.crear #estado{min-height:26px;margin:14px 0 0}.crear #error{margin:14px 0 0;padding:12px 14px;border-radius:10px;color:#8E2424}
+.crear #datos>label,.crear .dos label{display:block;font-weight:600;font-size:16px;margin:16px 0 6px}.crear #datos input{width:100%;min-height:46px;padding:0 12px;font:17px B,Arial;color:var(--ink);background:#fff;border:1px solid #B9B3A7;border-radius:10px}
+.crear .dos{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:end}.crear .dos p{margin:0}.crear fieldset{padding:0;margin:20px 0 0}.crear legend{font-size:16px;padding:0}
+.crear .lamina{display:grid;grid-template-columns:1fr 84px;gap:12px;align-items:center;margin-top:8px;font-size:16px}.crear .lamina span{overflow-wrap:anywhere}
+.crear #origen{font-size:16px;color:var(--mut);margin:12px 0 18px}.crear #creada,.crear #mias{margin-top:28px}.crear #creada:focus{outline:0}.crear #creada a{margin-top:14px}.crear .nota{font-size:15px;color:var(--mut);margin-top:8px}
+.crear #mias ul{list-style:none;padding:0}.crear #mias li{display:flex;gap:8px;margin-top:8px}.crear #mias li button:first-child{flex:1;text-align:left}
+.crear #vista{position:sticky;top:0;height:100vh;margin:0;background:linear-gradient(#E6E9EE,#F4F2EE)}.crear #lienzo{width:100%;height:100%;display:block;touch-action:none;cursor:grab}.crear #lienzo:active{cursor:grabbing}
+.crear #vacio{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);font-size:20px;pointer-events:none}
+.crear #medidas{position:absolute;left:28px;top:24px;display:flex;flex-wrap:wrap;gap:10px 34px;pointer-events:none}.crear #medidas dt{font-size:15px;color:var(--mut)}.crear #medidas dd{margin:0;font:700 28px/1.1 BC;color:var(--ink)}
+.crear #corte{position:absolute;right:28px;bottom:24px;left:28px;max-width:360px;margin:0 auto;padding:12px 18px;background:#fff;border-radius:12px;border:1px solid var(--ln);font-size:16px}.crear #corte input{width:100%;accent-color:var(--or)}
+@media(max-width:980px){body.crear.crear main{display:flex;flex-direction:column}.crear #panel{padding:24px 18px;border:0}.crear #vista{position:relative;height:70vh;width:100%;flex:none}.crear #medidas{left:18px;top:14px;gap:6px 20px}.crear #medidas dd{font-size:21px}body.crear.hay-obra #vista{order:-1;height:56vh}}
+/* La obra en el tiempo */
+.crear #vista{display:flex;flex-direction:column}.crear #lienzo{flex:1;min-height:0}.crear #tiempo{margin:0;padding:14px 24px 16px;background:#fff;border-top:1px solid var(--ln)}
+.crear #tiempo header{display:flex;align-items:center;gap:18px;background:none;padding:0}.crear #tiempo header p{margin:0;font-size:16px;color:var(--mut)}.crear #tiempo header p:nth-of-type(1){flex:1;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px}.crear #dia{font:700 24px/1.1 BC;color:var(--ink);min-width:142px}.crear #andar{min-width:122px}
+.crear #cuando{width:calc(100% - 220px);margin:8px 0 4px 220px;accent-color:var(--or);display:block}.crear #cuadro{position:relative;max-height:min(24vh,220px);overflow:auto}.crear #barras-gantt{list-style:none;padding:0;margin:0}
+.crear #barras-gantt li{display:grid;grid-template-columns:210px 1fr;gap:10px;align-items:center;min-height:25px;font-size:15px}.crear #barras-gantt span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.crear #barras-gantt i{position:relative;height:13px;background:#F1EEE8;border-radius:4px}.crear #barras-gantt b{position:absolute;top:0;bottom:0;min-width:3px;border-radius:4px;background:#2F4A6D}.crear #barras-gantt b.gruesa{background:#8D949E}.crear #barras-gantt b.termina{background:var(--or)}
+.crear #regla{position:absolute;left:220px;right:0;top:0;bottom:0;pointer-events:none}.crear #raya{position:absolute;top:0;bottom:0;width:2px;background:var(--ink)}.crear #supone{margin:8px 0 0;font-size:15px;color:var(--mut)}.crear #carta{font-size:16px;color:var(--mut);margin:0 0 12px}
+@media(max-width:980px){body.crear.hay-obra #vista{height:auto}.crear.hay-obra #lienzo{flex:none;height:46vh}.crear #tiempo{padding:12px 18px}.crear #tiempo header{flex-wrap:wrap;gap:8px 14px}.crear #cuando{width:100%;margin-left:0}.crear #barras-gantt li{grid-template-columns:118px 1fr}.crear #regla{left:128px}}
+@media(max-width:980px){.crear #tiempo header p:nth-of-type(1){order:-1;flex:1 0 100%}.crear #termino{margin-left:auto}}

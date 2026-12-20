@@ -4,6 +4,7 @@
 const SECCIONES = [
   ['alba-nueva.html', 'Inicio', 'M3 11l9-8 9 8M5 9.5V21h14V9.5M10 21v-6h4v6'],
   ['#/obras', 'Obras', 'M4 21V8l8-5 8 5v13M2 21h20M9 21v-5h6v5M8 10h.01M12 10h.01M16 10h.01M8 13h.01M16 13h.01'],
+  ['crear-obra.html', 'Crear obra', 'M4 4h11l5 5v11H4zM12 9v7M8.5 12.5h7'],
   ['obra3d.html?proyecto=t3', 'Obra en 3D', 'M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10'],
   ['#/general', 'General', 'M4 20h16M6 20V10M11 20V5M16 20v-8'],
   ['#/macroeconomia', 'Macroeconomía', 'M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18'],
@@ -15,7 +16,7 @@ const SECCIONES = [
 const cuerpo = document.body, PORTADA = 'alba-nueva.html', pagina = a => { const p = new URL(a, location.href).pathname.split('/').pop(); return !p || p === 'home' ? PORTADA : p; }, aqui = pagina(location.href);
 if (location.pathname === `/${PORTADA}` && self === top) history.replaceState(null, '', `/home${location.search}${location.hash}`);   // la portada se llama /home
 const dentro = self !== top, MAQUETA = new URL('mockup/index.html', location.href).href;
-const PROPIAS = ['obra3d.html', 'agentes.html', 'ajustes.html'];
+const PROPIAS = ['crear-obra.html', 'obra3d.html', 'agentes.html', 'ajustes.html'];
 const simple = e => !(e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey);
 
 if (dentro) {

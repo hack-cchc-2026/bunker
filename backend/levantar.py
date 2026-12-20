@@ -121,6 +121,7 @@ class Backend:
         if nombre == "buzon":
             e["BUNKER_ORQUESTADOR_URL"] = self.urls["orquestador"]
         if nombre == "puerta":  # atiende a una sola empresa: la de ejemplo
+            e |= {k: v for k, v in os.environ.items() if k.startswith("BUNKER_LLM_")}  # lee los textos de los planos que suben
             e["BUNKER_ASISTENTE_URL"], e["BUNKER_NOTIFICACIONES_URL"], e["BUNKER_LLAVE_EMPRESA"] = self.urls["asistente"], self.urls["notificaciones"], self.llave()
             e["BUNKER_PUERTA_NOMBRES"] = urlsplit(self.urls["puerta"]).hostname
             e["BUNKER_ORQUESTADOR_URL"] = self.urls["orquestador"]  # solo para leer el registro de eventos
