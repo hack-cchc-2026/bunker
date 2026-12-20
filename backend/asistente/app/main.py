@@ -79,6 +79,8 @@ class Vecinos(Papeles):
         return self._llamar("notificaciones", "consulto", "GET", os.environ["BUNKER_NOTIFICACIONES_URL"] + "/v1/semaforo", "el semáforo de obras", reintentos=1)
 
     def financiamiento(self, obra, cambios):
+        if obra == "edificio" and "dias_avisados" not in cambios and ((self.plazo(obra) or {}).get("dias_avisados") or 0) <= 30:
+            cambios = {**cambios, "dias_avisados": 75}  # la carta aún no llega al buzón, pero es el caso que muestran el inicio, la animación y Alba
         return self._llamar("orquestador", "consulto", "GET", os.environ["BUNKER_ORQUESTADOR_URL"] + "/v1/financiamiento", "el cálculo de la caja", reintentos=1,
                       espera=30, params={"obra_id": obra, **cambios})
 

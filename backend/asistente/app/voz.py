@@ -359,6 +359,20 @@ class ConVoz(Asistente):
                 "Lo que más pesa es el plazo de pago, no la tasa: si la inmobiliaria acepta pagar a 45 días, no necesitas financiarte. "
                 "Supone el pago a 75 días y que tu banco pasa toda el alza a la línea.")
 
+    def _del_banco(self, texto):
+        """«¿Y si le pido plata al banco?»: si el banco solo alcanza, y cuánto cuesta lo que sí alcanza. Sale del agente de financiamiento."""
+        t = entender.normal(texto)
+        if not re.search(r"\bbanco ?estado\b|\bbancos?\b|\bprestamo\b|\bcredito\b", t) or not re.search(r"\b(pid\w+|pedir\w*|plata|prestamo|credito|prest\w+|financi\w+)\b", t) or re.search(r"factoring|banco central|\d|correo|\bmirador\b|\bcolegio\b|\bcompar\w+", t):
+            return None
+        f = self.v.financiamiento("edificio", {"dias_avisados": 75})
+        de = lambda cual: next(o for o in f["opciones"] if o["id"] == cual)
+        linea, mejor = de("linea"), de(f["recomendada"])
+        if linea["id"] == mejor["id"]:
+            return None
+        return (f"Con el banco solo no te alcanza para el Edificio T3: necesitas {en_palabras(linea['recibe_clp'])} y el cupo supuesto es de $200 millones. "
+                f"Combinar la línea del banco y factoring sí alcanza, y cuesta {en_palabras(mejor['costo_clp'])} en {f['horizonte_meses']} meses. "
+                "Antes negociaría el pago a 45 días con la inmobiliaria, que no cuesta nada. Las tasas y el cupo son supuestos: no tengo una oferta del banco.") if mejor["id"] not in ("factoring", "propia") else None
+
     def _contestar(self, texto, visto=None):
         r, tarjeta = super()._contestar(texto, visto)
         if (not encendida() or self.en_ficha or self.e["pendiente"] or self.paso["tema"] in TAL_CUAL or (tarjeta or {}).get("tipo") == "borradores"
@@ -370,6 +384,8 @@ class ConVoz(Asistente):
             if sube := self._cuanto_sube(texto):
                 self.e["abierto"] = None
                 return sube, None
+            if banco := self._del_banco(texto):
+                return banco, None
             if self.paso["tema"] == "tpm" and "que es" in entender.normal(texto):
                 r, tarjeta = self._cuanto_sube("cuanto afecta la tpm") or r, None  # el mismo caso de 75 días, no el plazo del contrato
         except (FallaVecino, LookupError, TypeError, StopIteration):
