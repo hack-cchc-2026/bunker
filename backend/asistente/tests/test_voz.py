@@ -49,6 +49,16 @@ class Voz(unittest.TestCase):
             self.assertEqual(alba._contestar("En el Edificio T3 a 75 días, ¿factoring o caja propia?"), calculado)
         pensar.assert_not_called()
 
+    def test_al_saludo_contesta_lo_urgente_sin_modelo(self):
+        for frase in ("Hola, cómo estás?", "holaa Alba", "buenos días", "¿qué tal?"):
+            self.assertTrue(voz.saluda(frase), frase)
+        for frase in ("hola, ¿cómo va Colegio?", "gracias", "¿cómo van mis obras?", "ok", "hola, sí", "¿qué tal va la caja?"):
+            self.assertFalse(voz.saluda(frase), frase)
+        alba = voz.ConVoz(voz.Memoria(":memory:"), "t", None, None)
+        with patch.dict(os.environ, {"BUNKER_LLM_REDACTA": "1"}), patch.object(voz, "pensar") as pensar, patch.object(voz.Asistente, "_decir", lambda a, t, j=None: {"texto": t, "tarjeta": j}):
+            self.assertEqual(alba.responder("Hola, cómo estás?"), {"texto": voz.RESUMEN, "tarjeta": None})
+        pensar.assert_not_called()
+
     def test_apagada_por_defecto(self):
         with patch.dict(os.environ, clear=True):
             self.assertFalse(voz.encendida())
