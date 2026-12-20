@@ -108,7 +108,7 @@ class Oficina(unittest.TestCase):
                 self.assertEqual(self.fallas, [])
 
     def tapadas(self):
-        return self.pg.evaluate("""() => { const c = document.querySelector('#oficina').getBoundingClientRect(), r = [...document.querySelectorAll('.sala:not([inert]) :is(.etq:not(.fuera), .puerta span), #salas')].map(e => [e.dataset.quien || e.id || 'puerta', e.getBoundingClientRect()]);
+        return self.pg.evaluate("""() => { const c = document.querySelector('#oficina').getBoundingClientRect(), r = [...document.querySelectorAll('.sala:not([inert]) :is(.etq:not(.fuera), .puerta span), #salas')].map(e => [e.dataset.quien || e.id || 'puerta', e.getBoundingClientRect()]).filter(([, x]) => x.width);
                         return r.flatMap(([a, x], i) => [...(x.left < c.left || x.right > c.right || x.top < c.top ? [a + ' se sale'] : []), ...r.slice(i + 1).filter(([, y]) => x.left < y.right && y.left < x.right && x.top < y.bottom && y.top < x.bottom).map(([b]) => a + ' tapa a ' + b)]); }""")
 
     def test_aprobar_falla_y_repetir(self):
@@ -434,6 +434,7 @@ class Oficina(unittest.TestCase):
                 expect(boton).to_have_text("Llegó otro programa, que no calza")
                 expect(boton).not_to_have_attribute("aria-disabled", "true", timeout=10000)
                 if ancho < 980:  # en el teléfono el historial se abre sobre los botones
+                    self.assertEqual(self.tapadas(), [])
                     linea.get_by_role("button").click()
                 boton.click()
                 expect(linea).to_be_hidden(timeout=10000)
