@@ -41,7 +41,7 @@ def revisar(pedido: Contraste, _=Depends(solo("orquestador")), p: str = Depends(
         raise HTTPException(502, str(e)) from None
 
 
-# --- Obras versionadas. El supervisor es el único que publica versiones; lo pide el orquestador, con un permiso de una sola obra.
+# --- Obras versionadas. El supervisor es el único que escribe versiones; lo pide el orquestador, con un permiso de una sola obra.
 
 def _pasar(hacer):
     """Un choque de versiones pasa como 409: hay que volver a calcular."""
@@ -122,7 +122,7 @@ def revisar_entrada(_=Depends(solo("orquestador")), p: str = Depends(permiso)):
 
 @app.post("/v1/pronostico")
 def pronosticar(_=Depends(solo("orquestador")), p: str = Depends(permiso)):
-    """Lee lo vigente, calcula, comprueba con segunda fuente y publica. Si algo falta, no publica y el pronóstico anterior sigue."""
+    """Lee lo vigente, calcula, compara con otro documento y deja la versión esperando a una persona. Si algo falta, no escribe nada y el pronóstico anterior sigue."""
     try:
         leido = datos("GET", "/v1/vigentes", p, params={"comprobar": True}, espera=40)
     except FallaVecino as e:

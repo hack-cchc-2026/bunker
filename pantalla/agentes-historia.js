@@ -4,7 +4,7 @@ const TIPOS = {gantt: 'programa de obra', presupuesto: 'control de costos', cont
 const PAPEL = {'informe-inspeccion': 'informe de inspección'};
 const papel = n => PAPEL[n.replace(/\.\w+$/, '')] ?? n.replace(/\.\w+$/, '').replaceAll('-', ' ');
 const lista = xs => xs.length > 1 ? `${xs.slice(0, -1).join(', ')} ${/^h?i(?!e)/i.test(xs.at(-1)) ? 'e' : 'y'} ${xs.at(-1)}` : xs[0] ?? '';
-const claro = t => t.replace(/(\d) %/g, '$1\u00a0%').replace(/de tipo (\w+)/g, (_, x) => `de ${TIPOS[x] ?? x}`).replace(/[\w-]+\.(mpp|xlsx|pdf|json|eml)\b/g, x => `«${papel(x)}»`);
+const claro = t => t.replace(/(\d) %/g, '$1\u00a0%').replace(/\w+\/([\w-]+\.\w+) \(([^)]*)\)/g, (_, x, campos) => `«${papel(x)}»${/^(es nuevo|ya no está)$/.test(campos) ? `, que ${campos}` : ''}`).replace(/de tipo (\w+)/g, (_, x) => `de ${TIPOS[x] ?? x}`).replace(/[\w-]+\.(mpp|xlsx|pdf|json|eml)\b/g, x => `«${papel(x)}»`);
 const atraso = ({min, max}) => max <= 0 ? 'Sin atraso' : min === max ? `${max} ${max === 1 ? 'día' : 'días'} de atraso` : `${min} a ${max} días de atraso`;
 const ESTADO = {vigente: 'Vigente', a_revisar: 'Espera a una persona', reemplazado: 'Reemplazada'};
 const MOTIVO = 'Cambio chico, dentro del umbral';

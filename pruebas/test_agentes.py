@@ -424,7 +424,8 @@ class Oficina(unittest.TestCase):
                 expect(relato).to_contain_text(re.compile("supervisor guardó la versión 4.*calzan.*pidió leerlo.*calculó la versión 4.*histórico anotó.*de la versión 3 a la 4.*Nada se envía.*Espera a una persona.*sigue vigente la versión 3", re.S))
                 expect(linea.locator("li")).to_have_count(4)
                 expect(linea.locator("li[data-estado=a_revisar]")).to_have_text(re.compile("18-12-2026.*días de atraso.*Espera a una persona.*Versión 3 → 4.*Falta decidir", re.S))
-                expect(linea.locator("li[data-estado=vigente]")).to_contain_text("Versión 2 → 3")
+                expect(linea.locator("li[data-estado=vigente]")).to_contain_text(re.compile("Versión 2 → 3.*Aprobó: administrador de obra, de ejemplo"))
+                self.assertNotRegex(relato.inner_text() + linea.inner_text(), r"_uf|xlsx|mpp|gantt")
                 self.assertLessEqual(self.pg.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
                 self.assertGreaterEqual(linea.evaluate("e => Math.min(...[...e.querySelectorAll('p, time, span, strong, h2')].map(x => parseFloat(getComputedStyle(x).fontSize)))"), 14)
                 if ancho > 980:
@@ -432,9 +433,12 @@ class Oficina(unittest.TestCase):
 
                 expect(boton).to_have_text("Llegó otro programa, que no calza")
                 expect(boton).not_to_have_attribute("aria-disabled", "true", timeout=10000)
+                if ancho < 980:  # en el teléfono el historial se abre sobre los botones
+                    linea.get_by_role("button").click()
                 boton.click()
                 expect(linea).to_be_hidden(timeout=10000)
-                expect(linea).to_be_visible(timeout=30000)
+                expect(linea.locator(".no-calza")).to_contain_text("programa del contratista", timeout=30000)
+                expect(linea).to_be_visible()
                 expect(linea.locator(".no-calza")).to_contain_text("avisa y no corrige")
                 expect(linea.locator("li")).to_have_count(4)  # no inventa una versión
                 expect(relato).to_contain_text(re.compile("no calza.*no corrige nada.*no calculó.*Espera a una persona", re.S))

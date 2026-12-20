@@ -151,7 +151,13 @@ class Registro:
             raise HTTPException(409, f"Hay {len(vigentes)} documentos vigentes de tipo {tipo}")
         if malos := self.problemas(c, vigentes):
             raise HTTPException(503, f"El documento {malos[0]['nombre']} {malos[0]['problema']}")
-        return (f"{vigentes[0]['fecha']}T00:00:00-03:00", vigentes[0]["contenido"].get("datos")) if vigentes else (None, None)
+        if not vigentes:
+            return None, None
+        v = vigentes[0]
+        datos = v["contenido"].get("datos")
+        if isinstance(datos, dict):
+            datos = {"fecha": v["fecha"], **datos}  # la fecha del documento, si el contenido no trae otra
+        return f"{v['fecha']}T00:00:00-03:00", datos
 
     def respaldo(self, c, ref):
         """Otro documento que dice el mismo dato. Un papel no se respalda solo: no sirve el mismo, aunque llegue con otro nombre, ni otro de la misma fuente.
@@ -203,16 +209,13 @@ def conectar(app, casos, corrida):
         exigir(c, "supervisor")
         donde = registro.donde(c)
         lista = registro.v.vigentes(*donde)
-        return {"run_id": c.run_id, "tenant_id": c.tenant_id, "vigentes": [v | {"aprobada_por_persona": registro.v.aprobada_por_persona(v["id"])} for v in lista],
-                "por_revisar": registro.v.por_revisar(*donde), "configurada": registro.v.configurada(*donde), "rechazado": registro.v.ultimo_rechazado(*donde), "alertas": registro.v.alertas(*donde),
+        return {"run_id": c.run_id, "tenant_id": c.tenant_id, "vigentes": lista,
+                "por_revisar": registro.v.por_revisar(*donde), "ya_rigen": registro.v.ya_rigen(*donde), "rechazado": registro.v.ultimo_rechazado(*donde), "alertas": registro.v.alertas(*donde),
                 "originales_malos": registro.problemas(c, lista) if comprobar else None}
 
     def revisar(n, c):
-        if n.tipo == "pronostico":
-            if n.calculado_con is None:
-                raise HTTPException(422, "Un pronóstico dice con qué documentos se calculó")
-            if n.estado == "vigente" and (n.contenido.get("comprobacion") or {}).get("resultado") != "coincide":
-                raise HTTPException(422, "Sin otro documento que coincida, el pronóstico queda por revisar")
+        if n.tipo == "pronostico" and n.calculado_con is None:
+            raise HTTPException(422, "Un pronóstico dice con qué documentos se calculó")
         if n.tipo == SIN_LEER and n.estado != "a_revisar":
             raise HTTPException(422, "Un archivo que no se supo leer lo revisa una persona")
         if n.original and n.tipo != SIN_LEER:  # no se anota una referencia que no se puede volver a leer
@@ -279,7 +282,8 @@ def conectar(app, casos, corrida):
         exigir(c, "historico")
         rut, obra = registro.donde(c)
         obra = None if empresa else obra
-        return {"run_id": c.run_id, "rut_empresa": rut, "versiones": registro.v.todas(rut, obra), "cambios": registro.v.cambios(rut, obra)}
+        versiones, cambios = registro.v.todo(rut, obra)
+        return {"run_id": c.run_id, "rut_empresa": rut, "versiones": versiones, "cambios": cambios}
 
     @app.get("/v1/historico")
     def leer_historico(c=Depends(corrida)):

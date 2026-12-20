@@ -201,6 +201,11 @@ class Backend:
         """Las rutas de las obras versionadas, en el orquestador."""
         return llamar(metodo, self.urls["orquestador"] + "/v1/pronostico" + ruta, "orquestador", llave=self.llave(empresa), espera=90, **mas)
 
+    def primera_version(self, obra, documentos, cargo="Gerente general"):
+        """Entran los documentos del inicio y una persona aprueba la primera versión. Devuelve el ciclo que sigue."""
+        c = self.pronostico("POST", "/documentos", cuerpo={"obra_id": obra, "documentos": documentos})["ciclo"]
+        return self.decidir_version(obra, c["por_revisar"]["id"], "aprobar", cargo, "Programa, contrato y umbrales revisados")["ciclo"]
+
     def decidir_version(self, obra, version_id, decision, cargo, motivo="", persona=None, empresa=None):
         """Como una persona, con su propia llave."""
         r = httpx.post(self.urls["orquestador"] + "/v1/pronostico/decision", json={"obra_id": obra, "version_id": version_id, "decision": decision, "cargo": cargo, "motivo": motivo}, timeout=90, trust_env=False,

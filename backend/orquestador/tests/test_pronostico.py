@@ -6,8 +6,8 @@ from bunker_shared.contratos import Salida
 from fastapi import HTTPException
 
 RANGO = {"min": 2, "max": 4}
-VIGENTE = {"version": 1, "estado": "vigente", "desvio_dias": RANGO, "dias_con_multa": RANGO, "comprobacion": "confirmada", "accion": {"externa": True, "texto": "Preparar la carta"}, "cambios": [{"motivo": ""}]}
-ESPERA = VIGENTE | {"version": 2, "estado": "a_revisar", "cambios": [{"motivo": "Cambia 12 días"}]}
+VIGENTE = {"version": 1, "estado": "vigente", "desvio_dias": RANGO, "dias_con_multa": RANGO, "comprobacion": "confirmada", "accion": {"externa": True, "texto": "Preparar la carta"}, "motivos": [], "cambios": [{"motivo": ""}]}
+ESPERA = VIGENTE | {"version": 2, "estado": "a_revisar", "motivos": ["Cambia 12 días"]}
 
 
 class Falso:

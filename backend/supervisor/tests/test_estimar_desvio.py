@@ -79,7 +79,7 @@ class Plazo(unittest.TestCase):
         self.assertGreaterEqual(r["desvio_dias"]["min"], 30)
 
     def test_obra_terminada(self):
-        lista = MUROS | {"avance_pct": 100, "termino_real": "2027-01-18"}
+        lista = MUROS | {"avance_pct": 100, "avance_programado_pct": None, "termino_real": "2027-01-18"}
         r = correr(lista, medido="2027-02-01", termino="2027-01-08")
         self.assertEqual((r["terminada"], r["desvio_dias"], r["dias_con_multa"], r["dudas"], r["ruta_critica"]), (True, {"min": 10, "max": 10}, {"min": 10, "max": 10}, [], []))
         self.assertIn("falta la fecha real", correr(MUROS | {"avance_pct": 100})["dudas"][0])

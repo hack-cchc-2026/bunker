@@ -42,6 +42,7 @@ class Historia(unittest.TestCase):
         self.assertEqual([(v["version"], v["estado"], v["medido_el"]) for v in h["linea"]],
                          [(1, "reemplazado", "2026-10-16"), (2, "reemplazado", "2026-11-20"), (3, "vigente", "2026-12-04")])
         self.assertEqual([v["de_version"] for v in h["linea"]], [None, 1, 2])
+        self.assertTrue(all(v["decidio"] and v["motivo"] for v in h["linea"]))  # ninguna se publicó sola: las aprobaciones son de ejemplo
         self.assertLess(h["linea"][0]["desvio_dias"]["max"], h["linea"][-1]["desvio_dias"]["max"])
 
         antes = gerente(b)
@@ -51,6 +52,7 @@ class Historia(unittest.TestCase):
         self.assertEqual(sorted(r["repetido"] for r in rs), [False, True, True, True, True])
         r = rs[0]
         self.assertEqual((r["resultado"], len(r["linea"]), r["linea"][-1]["estado"], r["linea"][-2]["estado"]), ("a_revisar", 4, "a_revisar", "vigente"))
+        self.assertTrue(r["motivo"])
         self.assertIsNone(r["linea"][-1]["decidio"])  # nadie la aprobó
         self.assertTrue(r["ms"] > 0 and r["anotados"] > 0)
         self.assertEqual([(d["version"], d["antes"]) for d in r["documentos"]], [(4, 3)] * 3)

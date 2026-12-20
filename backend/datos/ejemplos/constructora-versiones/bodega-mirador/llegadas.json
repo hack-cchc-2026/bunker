@@ -85,7 +85,6 @@
     "nombre": "programa-de-obra.mpp",
     "contenido": {
      "datos": {
-      "fecha": "2026-12-18",
       "fecha_avance": "2026-12-18",
       "gasto_general_dia_clp": null,
       "partidas": [
@@ -94,7 +93,6 @@
         "nombre": "Fundaciones",
         "inicio": "2026-09-01",
         "termino": "2026-11-15",
-        "avance_programado_pct": 100,
         "avance_pct": 100,
         "critica": true,
         "depende_de": [],
@@ -105,7 +103,6 @@
         "nombre": "Estructura",
         "inicio": "2026-11-16",
         "termino": "2027-02-13",
-        "avance_programado_pct": 34,
         "avance_pct": 32,
         "critica": true,
         "depende_de": [
@@ -153,7 +150,8 @@
     "contenido": {
      "respaldos": {
       "planificacion/fundaciones/avance_pct": 100,
-      "planificacion/estructura/avance_pct": 32
+      "planificacion/estructura/avance_pct": 32,
+      "planificacion/fundaciones/termino_real": "2026-11-15"
      }
     },
     "confianza": 0.95,

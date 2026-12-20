@@ -90,9 +90,9 @@ class Permisos(ConRegistro):
         self.publicar(nueva("presupuesto", "ppto.xlsx", {"costo": 1}))
         self.publicar(nueva(datos={"a": 2}, sobre=v1))
         self.publicar(nueva(datos={"a": 3}, sobre=v1 + 2, estado="a_revisar"))
-        self.assertEqual(self.pedir("planificacion", "GET", "/v1/tema").json()["datos"], {"a": 2})
+        self.assertEqual(self.pedir("planificacion", "GET", "/v1/tema").json()["datos"], {"a": 2, "fecha": "2026-12-01"})
         self.assertIsNone(self.pedir("caja", "GET", "/v1/tema").json()["datos"])
-        self.assertEqual(self.pedir("caja", "GET", "/v1/costos").json()["datos"], {"costo": 1})
+        self.assertEqual(self.pedir("caja", "GET", "/v1/costos").json()["datos"], {"costo": 1, "fecha": "2026-12-01"})
         for agente in set(INTERNOS) - {"caja"}:
             self.prohibido(agente, "costos")
 
@@ -132,12 +132,24 @@ class Reglas(ConRegistro):
         b = self.publicar(nueva(sobre=a["version"]["id"])).json()
         self.assertEqual((a["nueva"], b["nueva"], b["version"]["id"]), (True, False, a["version"]["id"]))
         self.assertTrue(self.publicar(nueva(nombre="copia.mpp")).json()["nueva"])  # con otro nombre sí: lo reporta el histórico
+        informe = lambda **x: self.publicar(nueva("respaldo", "informe.pdf", contenido={"respaldos": {"a": 1}}, **x)).json()
+        id = informe()["version"]["id"]
+        self.assertEqual((informe(sobre=id)["nueva"], informe(sobre=id, fecha="2026-12-08")["nueva"]), (False, True))  # mismos avances, otra medición
 
-    def test_un_contrato_nuevo_reemplaza_al_anterior_y_a_sus_anexos(self):
+    def test_un_contrato_nuevo_reemplaza_al_anterior_y_a_sus_anexos_cuando_una_persona_lo_aprueba(self):
         c = self.publicar(nueva("contrato", "contrato.pdf")).json()["version"]["id"]
         a = self.publicar(nueva("anexo", "anexo-1.pdf", anexo_de=c)).json()["version"]["id"]
-        n = self.publicar(nueva("contrato", "contrato-refundido.pdf", 2, reemplaza_a=[c, a])).json()["version"]
+        refundido = nueva("contrato", "contrato-refundido.pdf", 2, reemplaza_a=[c, a])
+        self.assertEqual(self.publicar(refundido).status_code, 409)  # no entra directo, aunque el supervisor lo pida
+        n = self.publicar(refundido | {"estado": "a_revisar"}).json()["version"]
+        self.assertEqual(self.estados(), {c: "vigente", a: "vigente", n["id"]: "a_revisar"})
+        self.decidir(n["id"], "aprobar")
         self.assertEqual((n["version"], self.estados()), (2, {c: "reemplazado", a: "reemplazado", n["id"]: "vigente"}))
+
+    def test_si_uno_espera_el_siguiente_con_ese_nombre_no_entra_directo(self):
+        a = self.publicar(nueva(estado="a_revisar")).json()["version"]["id"]
+        self.assertEqual(self.publicar(nueva(datos=2)).status_code, 409)
+        self.assertEqual(self.publicar(nueva(datos=2, estado="a_revisar", reemplaza_a=[a])).status_code, 201)
 
     def test_si_la_version_cambio_se_rechaza(self):
         a = self.publicar(nueva(datos=1)).json()["version"]["id"]
@@ -148,16 +160,21 @@ class Reglas(ConRegistro):
 
     def test_un_pronostico_se_rechaza_si_llego_otro_documento(self):
         a = self.publicar(nueva(datos=1)).json()["version"]["id"]
-        p = lambda **x: nueva("pronostico", "pronostico", **x) | {"contenido": {"comprobacion": {"resultado": "coincide"}}}
+        p = lambda **x: nueva("pronostico", "pronostico", **x)
         self.publicar(nueva(datos=2, sobre=a))
         self.assertEqual(self.publicar(p(calculado_con=[a])).status_code, 409)
         self.assertEqual(self.publicar(p()).status_code, 422)  # no dice con qué se calculó
         self.assertEqual(self.publicar(p(calculado_con=[a + 1])).status_code, 201)
 
-    def test_sin_segunda_fuente_el_servidor_no_acepta_un_pronostico_vigente(self):
-        p = nueva("pronostico", "pronostico", calculado_con=[]) | {"contenido": {"comprobacion": {"resultado": "sin_contraste"}}}
-        self.assertEqual(self.publicar(p).status_code, 422)
-        self.assertEqual(self.publicar(p | {"estado": "a_revisar"}).status_code, 201)
+    def test_ningun_pronostico_nace_vigente(self):
+        """Aunque lo pida el supervisor, aunque ya haya uno aprobado y aunque diga que todo coincide."""
+        p = lambda datos, **x: self.publicar(nueva("pronostico", "pronostico", datos, calculado_con=[], estado="vigente", confianza=1, **x)).json()["version"]
+        uno = p(1)
+        self.assertEqual(uno["estado"], "a_revisar")
+        self.decidir(uno["id"], "aprobar")
+        self.assertEqual((p(2, sobre=uno["id"])["estado"], self.estados()[uno["id"]]), ("a_revisar", "vigente"))
+        lote = self.pedir("supervisor", "POST", "/v1/versiones/lote", {"versiones": [nueva("pronostico", "pronostico", 3, calculado_con=[], sobre=uno["id"])]}).json()
+        self.assertEqual(lote[0]["version"]["estado"], "a_revisar")
 
     def decidir(self, id, decision):
         return self.pedir("supervisor", "POST", f"/v1/versiones/{id}/decision", {"decision": decision, "cargo": "Administrador de obra", "motivo": "x", **PERSONA})
@@ -181,7 +198,8 @@ class Reglas(ConRegistro):
     def test_no_se_aprueba_algo_calculado_sobre_una_version_que_ya_no_vale(self):
         a = self.publicar(nueva(datos=1)).json()["version"]["id"]
         b = self.publicar(nueva(datos=2, sobre=a, estado="a_revisar")).json()["version"]["id"]
-        self.publicar(nueva(datos=3, sobre=a))
+        c = self.publicar(nueva(datos=3, sobre=a, estado="a_revisar")).json()["version"]["id"]
+        self.assertEqual(self.decidir(c, "aprobar").status_code, 200)
         self.assertEqual(self.decidir(b, "aprobar").status_code, 409)
 
     def test_la_base_no_deja_editar_ni_borrar(self):
@@ -249,6 +267,25 @@ class Reglas(ConRegistro):
 
 
 class AlMismoTiempo(unittest.TestCase):
+    def test_versiones_y_cambios_se_leen_del_mismo_instante(self):
+        with tempfile.TemporaryDirectory() as carpeta:
+            uno, otro = (Versiones(f"{carpeta}/v.sqlite") for _ in range(2))
+            comun = dict(tipo="gantt", estado="vigente", reemplaza_a=[], calculado_con=None, anexo_de=None, confianza=1, fuente="f", fecha="2026-12-01", sobre=None)
+            uno.agregar("1-9", "o", "supervisor", nombre="a", contenido={}, **comun)
+            cambios = uno.cambios
+
+            def llega_otro_entremedio(*a):
+                otro._con.execute("pragma busy_timeout = 0")
+                try:
+                    otro.agregar("1-9", "o", "supervisor", nombre="b", contenido={}, **comun)
+                except sqlite3.OperationalError:
+                    pass  # la base ocupada también sirve: lo que importa es que no se mezclen
+                return cambios(*a)
+            with patch.object(uno, "cambios", llega_otro_entremedio):
+                versiones, vistos = uno.todo("1-9", "o")
+            self.assertLessEqual({c["version_id"] for c in vistos}, {v["id"] for v in versiones})
+            [r._con.close() for r in (uno, otro)]
+
     def test_de_dos_escrituras_a_la_vez_entra_una(self):
         """Dos conexiones distintas al mismo archivo, como dos procesos."""
         with tempfile.TemporaryDirectory() as carpeta:

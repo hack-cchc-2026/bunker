@@ -57,7 +57,7 @@ python backend/probar.py       # pruebas de cada servicio y de todos juntos
 Usa las dependencias de `requirements.txt`. No usa Postgres.
 
 ## Pronóstico con versiones
-Para las obras que guardan versiones (con los originales en Google Drive, si se configura), el pronóstico de plazo y costo se actualiza solo cuando llega un documento, y nada se sobrescribe. **[Arquitectura, permisos y límites](../docs/arquitectura-pronostico.md).** En la demo se ve con una obra aparte: no cambia las obras ni las cifras del gerente.
+Para las obras que guardan versiones (con los originales en Google Drive, si se configura), el pronóstico de plazo y costo se calcula solo cuando llega un documento, y **siempre lo aprueba una persona**. Nada se sobrescribe. **[Arquitectura, permisos y límites](../docs/arquitectura-pronostico.md).** **Viene apagado por defecto.** En la demo se ve solo con una obra aparte, y no cambia las obras ni las cifras del gerente. Hoy lee solo fichas JSON, no PDF ni planillas, y nadie mira la carpeta de entrada solo.
 
 ```bash
 python backend/mostrar_pronostico.py   # el ciclo completo en la terminal, con una empresa inventada
