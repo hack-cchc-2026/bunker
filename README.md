@@ -20,7 +20,9 @@ El gerente general de una constructora **inventada** tiene tres obras. A una le 
 6. **El gerente aprueba y confirma.** Quedan tres borradores para revisar. Nada se envía, se paga ni se firma.
 7. **La obra en 3D muestra cómo sigue:** cerca de $95 millones entre multas y financiamiento.
 
-La obra en 3D es una simulación con una regla simple: se avanza lo que se puede pagar. No es un pronóstico. También hay ejemplos de otras obras privadas (casas, un puente de acceso a un loteo, un hospital, un colegio y un galpón), cada una con sus partidas y sus supuestos a la vista. Todo es inventado.
+La obra en 3D es una simulación con una regla simple: se avanza lo que se puede pagar. No es un pronóstico. También hay ejemplos de otras obras privadas (casas, un puente de acceso a un loteo, un hospital, un colegio y un galpón), cada una con sus partidas y sus supuestos a la vista. **Las obras y los montos son inventados.**
+
+**Cada archivo que se sube abre su propia simulación en 3D.** Con una carta de pago cambia el plazo. Con una carta Gantt del Edificio T3, el edificio avanza según las partidas, las fechas y el avance del archivo. Si se suben las dos, se combinan. La calcula el programa al momento, sin IA.
 
 **Para verla,** con las [bibliotecas instaladas](docs/instalacion.md):
 ```
@@ -76,7 +78,7 @@ Las respuestas de la segunda demo están en [arquitectura y decisiones](docs/arq
 ## Qué funciona y qué es solo código
 | Dónde se usa | Qué |
 |---|---|
-| **Demo principal, en la pantalla** | Llegada del correo de ejemplo, revisión de los cinco agentes, semáforo de obras, conversación con Alba, comparación de salidas, aprobación con confirmación, borradores y obra en 3D con su carta Gantt, a 60, 75 y 90 días |
+| **Demo principal, en la pantalla** | Llegada del correo de ejemplo, revisión de los cinco agentes, semáforo de obras, conversación con Alba, comparación de salidas, aprobación con confirmación, borradores y obra en 3D con su carta Gantt, a 60, 75 y 90 días, y simulación en 3D de los archivos que se suben |
 | **Demo principal, en la oficina de los agentes** | Qué hizo cada agente en cada revisión, paso a paso. Aparte, una obra de ejemplo con historia: llega una medición, se calcula una versión nueva del atraso y queda esperando a una persona. Si dos documentos no calzan, avisa y no corrige. Lee fichas ya preparadas, no PDF ni planillas. [Cómo funciona](docs/arquitectura-pronostico.md) |
 | **Segunda demo, en la pantalla** | Leer el correo, detectar el atraso, comparar las cuatro salidas, decidir, anotar la respuesta y pasar al plan B. También el cierre de mes, la carga de una obra desde Excel, el ingreso con clave y Alba |
 | **Segunda demo, solo por la API** | Los avisos del Vigía, actualizar el dólar, el cobre y la tasa, y simular las ventas |
@@ -115,7 +117,7 @@ La segunda demo parte en modo demostración, sin clave. Para entrar con correo y
 **Para leer más:** [de dónde sale cada dato](docs/origen-de-los-datos.md), [arquitectura y decisiones](docs/arquitectura.md), [la demo y las reglas del agente](docs/demo-y-reglas.md) y [variables con sus fuentes](docs/variables-y-actores.md).
 
 ## Límites de hoy
-- **La carta Gantt que se sube no alimenta la conversación.** Se analiza y se devuelve mejorada, pero si preguntas por una obra detenida, Alba usa el programa que ya tenía guardado, y lo dice.
+- **La carta Gantt que se sube mueve la obra en 3D, pero no la conversación.** Se analiza, se devuelve mejorada y, si es del Edificio T3, se simula. El gasto de cada mes sale de los datos de la obra, no del archivo. Si preguntas por una obra detenida, Alba usa el programa que ya tenía guardado, y lo dice.
 - **La pantalla muestra los consejos y el cierre de mes, no los avisos del Vigía.** Esos se ven solo por la API.
 - En la pantalla del cierre, los montos reales vienen fijos: todavía no se pueden escribir.
 - Para [cargar una obra](docs/instalacion.md#cargar-tu-propia-obra) hay que usar nuestra plantilla de Excel: todavía no lee planillas con otra forma. Los estados de pago se anotan de a uno, en esa misma pantalla; sin ellos no lee correos ni detecta atrasos, pero se pueden escribir los días. La pantalla no permite corregirlos ni marcarlos como pagados: eso se hace [por la API](docs/instalacion.md#cargar-tu-propia-obra). El correo solo anota la fecha de pago anunciada.

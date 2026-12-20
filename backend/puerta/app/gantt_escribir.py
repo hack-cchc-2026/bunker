@@ -91,8 +91,7 @@ def programa(g, r, resumen):
     wb = Workbook()
     h = wb.active
     h.title = "Programa mejorado"
-    invento = "DATOS INVENTADOS. " if g["inventado"] else ""
-    cabeza(h, "Programa mejorado", g, f"{invento}Propuesta de Bunker. La revisa y aprueba el jefe de obra.")
+    cabeza(h, "Programa mejorado", g, f"Propuesta de Bunker. La revisa y aprueba el jefe de obra.")
     poner(h, 4, 1, "Fecha de avance:", font=Font(bold=True))
     poner(h, 4, 3, r["medido"], alignment=Alignment(horizontal="left"))
     unidad = {"sin unidad": "", "": ""}.get(r["unidad"], f" ({r['unidad']})")
@@ -124,7 +123,7 @@ def programa(g, r, resumen):
     h.freeze_panes, h.auto_filter.ref = "C8", f"A7:O{7 + n}"
 
     q = wb.create_sheet("Qué cambió")
-    cabeza(q, "Qué cambió", g, f"{invento}Primero los problemas que encontré, después cada partida que se movió.")
+    cabeza(q, "Qué cambió", g, f"Primero los problemas que encontré, después cada partida que se movió.")
     titulos(q, 5, ["Problema", "Partida", "Qué pasa", "Días", "Días que le cuesta a la entrega", "Qué propongo"], [24, 38, 62, 10, 16, 58])
     fila = 6
     for x in r["problemas"]:
@@ -147,7 +146,7 @@ def programa(g, r, resumen):
     q.freeze_panes = "A6"
 
     s = wb.create_sheet("Resumen")
-    cabeza(s, "Resumen", g, f"{invento}Propuesta de Bunker. La revisa y aprueba el jefe de obra.")
+    cabeza(s, "Resumen", g, f"Propuesta de Bunker. La revisa y aprueba el jefe de obra.")
     fila = 5
     for bloque, pares in resumen:
         poner(s, fila, 1, bloque, font=Font(bold=True, size=13, color="FFFFFF"), fill=fondo(TINTA))
@@ -170,7 +169,7 @@ def simulacion(d):
     futuros = (("plan", "Plan inicial", LISTA), ("sin_actuar", "Sin decidir", NARANJA), ("rescate", "Decidiendo a tiempo", VERDE))
     h = wb.active
     h.title = "Carta Gantt"
-    cabeza(h, "Carta Gantt de la simulación", g, "DATOS INVENTADOS. Es una simulación de Bunker, no el programa de una obra real.")
+    cabeza(h, "Carta Gantt de la simulación", g, "Es una simulación de Bunker, no el programa de una obra real.")
     poner(h, 4, 1, "Fecha de avance:", font=Font(bold=True))
     poner(h, 4, 3, hoy, alignment=Alignment(horizontal="left"))
     titulos(h, 7, ["N°", "Partida", "Inicio programado", "Término programado", "Inicio sin decidir", "Término sin decidir", "Inicio decidiendo a tiempo", "Término decidiendo a tiempo", "Días tarde, sin decidir", "Días tarde, decidiendo a tiempo", "% de avance", "Manda el término"], [6, 46, 14, 14, 13, 13, 14, 14, 13, 14, 10, 11])
@@ -193,7 +192,7 @@ def simulacion(d):
     b.freeze_panes = "C8"
 
     s = wb.create_sheet("Supuestos")
-    cabeza(s, "Supuestos", g, "Todo es inventado. Los mismos supuestos que muestra la página.")
+    cabeza(s, "Supuestos", g, "Los mismos supuestos que muestra la página.")
     for i, x in enumerate([*(f"{a}: {v}" for a, v in d["ficha"]["datos"]), *d["supuestos"], "Esta carta no trae predecesoras: la simulación no las publica. Las fechas sí son las de la simulación."], 5):
         poner(s, i, 1, x, alignment=Alignment(wrap_text=True, vertical="top"))
     s.column_dimensions["A"].width = 130

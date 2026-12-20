@@ -1,6 +1,6 @@
 # puerta
 
-Lo único que ve el navegador. Entrega los archivos de la vista del gerente, ninguno más, y deja pasar nueve pedidos: `GET /v1/semaforo`, `GET /v1/conversacion`, `GET /v1/correos`, `GET /v1/eventos`, `POST /v1/mensajes`, `POST /v1/archivos`, `POST /v1/archivos/{id}/decision`, `GET /v1/gantt/{id}` y `GET /v1/obra3d/gantt`.
+Lo único que ve el navegador. Entrega los archivos de la vista del gerente, ninguno más, y deja pasar diez pedidos: `GET /v1/semaforo`, `GET /v1/conversacion`, `GET /v1/correos`, `GET /v1/eventos`, `POST /v1/mensajes`, `POST /v1/archivos`, `POST /v1/archivos/{id}/decision`, `GET /v1/gantt/{id}`, `GET /v1/obra3d/gantt` y `GET /v1/obra3d/archivos`.
 
 `GET /v1/eventos` junta lo último que anotaron el buzón, el orquestador y Alba, para `agentes.html`. Si uno no responde, lo nombra en `sin_respuesta` y entrega el resto.
 
@@ -43,6 +43,12 @@ Sube un `.xlsx`, muestra qué problemas tiene y deja descargar una versión mejo
 - **Límites:** días corridos, sin calendario de feriados. No sabe si dos partidas usan la misma cuadrilla: lo pregunta. Las dependencias CC, FF y CF mantienen el traslape que ya tenían las fechas. Los umbrales (3 días, 1,5 veces, 7 días) son supuestos del equipo.
 - Tres ejemplos inventados, con errores de planificación, en `ejemplos/`; los crea `ejemplos/crear_gantt.py`.
 - `GET /v1/obra3d/gantt` descarga la obra que se ve en 3D con sus tres juegos de fechas: plan inicial, sin decidir y decidiendo a tiempo. No trae predecesoras, porque los datos de la simulación no las publican.
+
+## La obra en 3D con los archivos subidos
+`GET /v1/obra3d/archivos?dias=90&gantt={id}` simula el Edificio T3 con el plazo de la carta de pago y, si hay, con las partidas de la carta Gantt. `app/obra_3d.py` corre aparte `scripts/simular_obra.py`, el mismo cálculo de la obra de siempre; `scripts/gantt_3d.py` ubica las partidas en el edificio. Sin IA, y no guarda nada.
+
+- **Sin decidir:** cada partida en curso sigue al ritmo que lleva. **Decidiendo:** se usan las fechas del plan mejorado, que aprueba el jefe de obra. Si la caja no alcanza, la obra se frena.
+- **Límites:** solo el Edificio T3 y pagos de 30 a 120 días; si la obra no termina en un plazo que se pueda simular, lo dice. El gasto de cada mes sale de los datos de la obra, no del archivo. El análisis de la Gantt vence a los 30 minutos.
 
 Con `levantar.py --demo` hay cuatro más. `GET /v1/ejemplo/correo` dice que el ejemplo existe. `POST`, sin cuerpo, hace llegar el correo inventado de `correo-ejemplo.json`. `GET` y `POST /v1/ejemplo/historia` muestran y hacen avanzar la obra de `historia-ejemplo.json`, de otra empresa inventada: el navegador solo elige uno de dos pasos. Sin `--demo` responden 404.
 

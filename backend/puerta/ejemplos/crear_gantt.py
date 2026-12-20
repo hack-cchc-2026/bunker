@@ -76,8 +76,8 @@ def excel(carta, avance=AVANCE):
     h.title = "Carta Gantt"
     raya = Side("thin", color="BFBFBF")
     h["A1"], h["A2"], h["B2"] = "CARTA GANTT DE OBRA", "Obra:", carta["obra"]
-    h["A3"], h["C3"], h["D3"] = "Fecha de avance:", avance, "DATOS INVENTADOS para probar Bunker. No es una obra real"
-    h["A1"].font, h["D3"].font, h["C3"].number_format = Font(bold=True, size=16), Font(bold=True, color="C00000"), "dd-mm-yyyy"
+    h["A3"], h["C3"] = "Fecha de avance:", avance
+    h["A1"].font, h["C3"].number_format = Font(bold=True, size=16), "dd-mm-yyyy"
     h["A2"].font = h["A3"].font = Font(bold=True)
     h.append([])
     h.append(carta["titulos"])
@@ -93,7 +93,7 @@ def excel(carta, avance=AVANCE):
     for letra, ancho in zip("ABCDEFGH", (7, 48, 13, 13, 11, 15, 13, 13)):
         h.column_dimensions[letra].width = ancho
     h.row_dimensions[5].height, h.freeze_panes = 34, "C6"
-    wb.properties.creator, wb.properties.created = "Datos inventados", datetime(2026, 12, 19)
+    wb.properties.creator, wb.properties.created = "Ejemplo de Bunker", datetime(2026, 12, 19)
     crudo, salida = io.BytesIO(), io.BytesIO()
     wb.save(crudo)
     with zipfile.ZipFile(crudo) as de, zipfile.ZipFile(salida, "w", zipfile.ZIP_DEFLATED) as a:  # sin la hora en que se creó: dos veces da los mismos bytes

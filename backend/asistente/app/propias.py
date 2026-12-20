@@ -81,7 +81,7 @@ def cual(frase):
 
 
 def no_simulo(c):
-    return f"No simulo {re.sub('^la', 'esa', re.sub('^el', 'ese', NOMBRES[c['palabra']]))}. Te muestro un ejemplo inventado: {EJEMPLOS[c['obra']]}."
+    return f"No simulo {re.sub('^la', 'esa', re.sub('^el', 'ese', NOMBRES[c['palabra']]))}. Te muestro un ejemplo: {EJEMPLOS[c['obra']]}."
 
 
 def deja_fuera(c):

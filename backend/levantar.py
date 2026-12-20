@@ -119,7 +119,7 @@ class Backend:
         if nombre in self._hacia_biblioteca:
             e["BUNKER_BIBLIOTECA_URL"], e["BUNKER_BIBLIOTECA_LLAVE"] = self.urls["biblioteca"], self._hacia_biblioteca[nombre]
         if nombre == "buzon":
-            e["BUNKER_ORQUESTADOR_URL"], e["BUNKER_INVENTADO"] = self.urls["orquestador"], "1"
+            e["BUNKER_ORQUESTADOR_URL"] = self.urls["orquestador"]
         if nombre == "puerta":  # atiende a una sola empresa: la de ejemplo
             e["BUNKER_ASISTENTE_URL"], e["BUNKER_NOTIFICACIONES_URL"], e["BUNKER_LLAVE_EMPRESA"] = self.urls["asistente"], self.urls["notificaciones"], self.llave()
             e["BUNKER_PUERTA_NOMBRES"] = urlsplit(self.urls["puerta"]).hostname
@@ -231,7 +231,7 @@ class Backend:
     def decir(self, texto, empresa=None):
         return llamar("POST", self.urls["asistente"] + "/v1/mensajes", "asistente", llave=self.llave(empresa), cuerpo={"texto": texto}, espera=60)
 
-    def correo(self, texto, empresa=None, obra=OBRA, asunto="Pagos", de="Inmobiliaria (inventada)"):
+    def correo(self, texto, empresa=None, obra=OBRA, asunto="Pagos", de="Inmobiliaria"):
         return llamar("POST", self.urls["buzon"] + "/v1/correos", "buzon", llave=self.llave(empresa), espera=90,
                       cuerpo={"obra_id": obra, "de": de, "asunto": asunto, "texto": texto})
 
@@ -263,7 +263,7 @@ def con_pantalla(demo=False):
             b.revisar(obra=obra)
         if not demo:  # en la demo no se simulan horas: lo grave recién llega con el correo
             b.escalar(datetime.now(timezone.utc) + timedelta(hours=5))
-        print(f"Vista del gerente, con datos inventados: {b.urls['puerta']}/alba-nueva.html", flush=True)
+        print(f"Vista del gerente: {b.urls['puerta']}/alba-nueva.html", flush=True)
         quedar()
 
 

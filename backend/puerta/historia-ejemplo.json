@@ -1,9 +1,9 @@
 {
- "nota": "Todo es inventado: empresa, obra, personas, montos y fechas. Las aprobaciones de las versiones pasadas también son datos de ejemplo.",
+ "nota": "Todo es de ejemplo: empresa, obra, personas, montos y fechas. Las aprobaciones de las versiones pasadas también son datos de ejemplo.",
  "empresa": "constructora-historia",
  "obra_id": "edificio-mirador",
  "nombre": "Edificio Mirador",
- "rotulo": "Obra de ejemplo, datos inventados",
+ "rotulo": "Obra de ejemplo",
  "pasadas": [
   {
    "documentos": [
@@ -51,7 +51,7 @@
       }
      },
      "confianza": 0.95,
-     "fuente": "Contrato de obra (inventado)",
+     "fuente": "Contrato de obra",
      "fecha": "2026-05-15"
     },
     {
@@ -66,7 +66,7 @@
       }
      },
      "confianza": 0.95,
-     "fuente": "Acta de adjudicación (inventada)",
+     "fuente": "Acta de adjudicación",
      "fecha": "2026-05-10"
     },
     {
@@ -78,11 +78,11 @@
        "peso_alza_materiales": 0.8,
        "umbral_dias": 10,
        "umbral_uf": 600,
-       "nota": "Supuestos inventados, por validar con la obra. El peso es la parte de las compras que no tiene precio cerrado."
+       "nota": "Supuestos, por validar con la obra. El peso es la parte de las compras que no tiene precio cerrado."
       }
      },
      "confianza": 1,
-     "fuente": "Gerencia de obra (inventada)",
+     "fuente": "Gerencia de obra",
      "fecha": "2026-06-01"
     },
     {
@@ -93,7 +93,7 @@
        "fecha": "2026-11-20",
        "proyecto": {
         "id": "edificio-mirador",
-        "nombre": "Edificio Mirador (inventado)",
+        "nombre": "Edificio Mirador",
         "rol": "constructora",
         "mes_inicio": "2026-06-01",
         "mes_actual": 6,
@@ -325,7 +325,7 @@
       }
      },
      "confianza": 0.95,
-     "fuente": "Finanzas (inventado)",
+     "fuente": "Finanzas",
      "fecha": "2026-11-20"
     },
     {
@@ -395,7 +395,7 @@
       }
      },
      "confianza": 0.95,
-     "fuente": "Oficina técnica (inventada)",
+     "fuente": "Oficina técnica",
      "fecha": "2026-10-16"
     },
     {
@@ -444,7 +444,7 @@
       }
      },
      "confianza": 0.95,
-     "fuente": "Control de costos (inventado)",
+     "fuente": "Control de costos",
      "fecha": "2026-10-16"
     },
     {
@@ -457,13 +457,13 @@
       }
      },
      "confianza": 0.95,
-     "fuente": "Informe de la inspección técnica del 16-10-2026 (inventado)",
+     "fuente": "Informe de la inspección técnica del 16-10-2026",
      "fecha": "2026-10-16"
     }
    ],
    "aprueba": {
     "cargo": "Administrador de obra",
-    "motivo": "Aprobación de ejemplo, parte de los datos inventados"
+    "motivo": "Aprobación de ejemplo, parte de los datos de ejemplo"
    }
   },
   {
@@ -535,7 +535,7 @@
       }
      },
      "confianza": 0.95,
-     "fuente": "Oficina técnica (inventada)",
+     "fuente": "Oficina técnica",
      "fecha": "2026-11-20"
     },
     {
@@ -584,7 +584,7 @@
       }
      },
      "confianza": 0.95,
-     "fuente": "Control de costos (inventado)",
+     "fuente": "Control de costos",
      "fecha": "2026-11-20"
     },
     {
@@ -598,13 +598,13 @@
       }
      },
      "confianza": 0.95,
-     "fuente": "Informe de la inspección técnica del 20-11-2026 (inventado)",
+     "fuente": "Informe de la inspección técnica del 20-11-2026",
      "fecha": "2026-11-20"
     }
    ],
    "aprueba": {
     "cargo": "Administrador de obra",
-    "motivo": "Aprobación de ejemplo, parte de los datos inventados"
+    "motivo": "Aprobación de ejemplo, parte de los datos de ejemplo"
    }
   },
   {
@@ -676,7 +676,7 @@
       }
      },
      "confianza": 0.95,
-     "fuente": "Oficina técnica (inventada)",
+     "fuente": "Oficina técnica",
      "fecha": "2026-12-04"
     },
     {
@@ -725,7 +725,7 @@
       }
      },
      "confianza": 0.95,
-     "fuente": "Control de costos (inventado)",
+     "fuente": "Control de costos",
      "fecha": "2026-12-04"
     },
     {
@@ -739,13 +739,13 @@
       }
      },
      "confianza": 0.95,
-     "fuente": "Informe de la inspección técnica del 04-12-2026 (inventado)",
+     "fuente": "Informe de la inspección técnica del 04-12-2026",
      "fecha": "2026-12-04"
     }
    ],
    "aprueba": {
     "cargo": "Administrador de obra",
-    "motivo": "Aprobación de ejemplo, parte de los datos inventados"
+    "motivo": "Aprobación de ejemplo, parte de los datos de ejemplo"
    }
   }
  ],
@@ -821,7 +821,7 @@
       }
      },
      "confianza": 0.95,
-     "fuente": "Oficina técnica (inventada)",
+     "fuente": "Oficina técnica",
      "fecha": "2026-12-18"
     },
     {
@@ -870,7 +870,7 @@
       }
      },
      "confianza": 0.95,
-     "fuente": "Control de costos (inventado)",
+     "fuente": "Control de costos",
      "fecha": "2026-12-18"
     },
     {
@@ -885,7 +885,7 @@
       }
      },
      "confianza": 0.95,
-     "fuente": "Informe de la inspección técnica del 18-12-2026 (inventado)",
+     "fuente": "Informe de la inspección técnica del 18-12-2026",
      "fecha": "2026-12-18"
     }
    ]
@@ -961,7 +961,7 @@
       }
      },
      "confianza": 0.95,
-     "fuente": "Contratista (inventado)",
+     "fuente": "Contratista",
      "fecha": "2026-12-18"
     }
    ]

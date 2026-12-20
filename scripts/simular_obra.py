@@ -1,5 +1,7 @@
 """La obra del Edificio T3 en el tiempo: el plan, qué pasa si nadie decide y qué pasa con el rescate. Datos inventados.
 
+Con una carta Gantt por la entrada, entrega la simulación de esa carta: python scripts/simular_obra.py --archivos < pedido.json
+
 Uso: python scripts/simular_obra.py   # escribe pantalla/obra3d-datos.json, con el pago a 75 días, y un archivo más por cada plazo de PLAZOS
 """
 import importlib.util
@@ -13,6 +15,7 @@ CASO = RAIZ / "backend/datos/ejemplos/constructora-piloto/edificio"
 for carpeta in ("backend/bunker-shared", "modelo"):
     sys.path.insert(0, str(RAIZ / carpeta))
 
+import gantt_3d  # noqa: E402
 import parametros  # noqa: E402
 import proyectos_3d  # noqa: E402
 from bunker_shared import motor  # noqa: E402
@@ -191,7 +194,10 @@ class Escenario:
             self.fechas[id] = [self._cuando(self.partida[id], x) for x in (a, b)]
 
     def _cuando(self, partida, meta):
-        return dia(self.hoy, next(n for n, w in enumerate(self.trabajado) if partida + w >= meta - 0.5))
+        n = next((n for n, w in enumerate(self.trabajado) if partida + w >= meta - 0.5), None)
+        if n is None:
+            raise ValueError("Con ese pago la obra no termina en un plazo que se pueda simular")
+        return dia(self.hoy, n)
 
     def avance(self, t, d):
         id, n, (inicio, termino) = t["id"], (d - self.hoy).days, self.fechas[t["id"]]
@@ -290,8 +296,8 @@ def archivo_grilla(clave):
     return RAIZ / f"pantalla/obra3d-datos-grilla-{clave}.json"
 
 
-def simular(avisado=DIAS_AVISADOS, proyecto=None):
-    """Los dos futuros de la obra si avisan que pagarán a `avisado` días. Sin `proyecto`, es el Edificio T3."""
+def simular(avisado=DIAS_AVISADOS, proyecto=None, gantt=None):
+    """Los dos futuros de la obra si avisan que pagarán a `avisado` días. Sin `proyecto`, es el Edificio T3. `gantt` es la carta que subió una persona."""
     otro, datos = proyectos_3d.proyecto(proyecto) if proyecto else None, caso(avisado, proyecto)
     plan = {"fecha": proyectos_3d.HOY, "fecha_avance": proyectos_3d.MEDIDO, "partidas": [x for x in otro["tareas"] if x["avance_pct"] is not None]} if otro else leer("planificacion")
     nombre, pisos = (otro["nombre"], otro["pisos"]) if otro else ("Edificio T3", PISOS)
@@ -301,22 +307,25 @@ def simular(avisado=DIAS_AVISADOS, proyecto=None):
     inicio = date.fromisoformat(p["mes_inicio"])
     entrega = fin_de_mes(p, max(m for x in p["partidas"] if x["tipo"] == "mano_obra" for m in x["flujo"]))  # el último mes con cuadrillas
 
-    tareas = programa_de(proyecto, hoy) if otro else programa(inicio, entrega, hoy)
+    tareas = gantt_3d.tareas(gantt["partidas"]) if gantt else programa_de(proyecto, hoy) if otro else programa(inicio, entrega, hoy)
+    if gantt:
+        inicio, entrega = min(inicio, *(t["plan"][0] for t in tareas.values())), max(t["plan"][1] for t in tareas.values())
     medir = lambda x: agente("agente-planificacion").atraso(date.fromisoformat(x["inicio"]), date.fromisoformat(x["termino"]), x["avance_pct"],
                                                            date.fromisoformat(plan["fecha_avance"]), x["avance_programado_pct"])[0]
     atrasada = max((x for x in plan["partidas"] if x["critica"]), key=medir)
-    propio, parte = medir(atrasada), date.fromisoformat(atrasada["inicio"])
+    propio, parte = 0 if gantt else medir(atrasada), date.fromisoformat(atrasada["inicio"])
 
     mejor, normal, rescatada, con = cajas_del_motor(p, datos)
     ayuda = {m: rescatada[m] - normal[m] for m in normal}
     ayuda = {m: x - ayuda.get(m - 1, 0) for m, x in ayuda.items()}  # por mes, no acumulada
     demora = avisado - datos["pago"]["dias_pactados"]
     frenada, sigue = ({m["mes"]: m for m in frenar(p, demora, x)} for x in (None, ayuda))
-    mes_de = lambda d: (d.year - inicio.year) * 12 + d.month - inicio.month + 1
+    parte_caja = date.fromisoformat(p["mes_inicio"])
+    mes_de = lambda d: (d.year - parte_caja.year) * 12 + d.month - parte_caja.month + 1
     ritmo = lambda corrida, d: corrida[mes_de(d)]["ritmo"] if mes_de(d) in corrida else 1
     plata = dia(hoy, DIAS_TRAMITE)
-    casos = {"sin_actuar": Escenario(lambda d: ritmo(frenada, d), tareas, hoy, propio),
-             "rescate": Escenario(lambda d: ritmo(frenada if d <= plata else sigue, d), tareas, hoy, propio)}
+    ritmos = {"sin_actuar": lambda d: ritmo(frenada, d), "rescate": lambda d: ritmo(frenada if d <= plata else sigue, d)}
+    casos = {k: gantt_3d.Programa(r, tareas, hoy, "lento" if k == "sin_actuar" else "mejorado", entrega) if gantt else Escenario(r, tareas, hoy, propio) for k, r in ritmos.items()}
     linea = lambda cierre: [(fin_de_mes(p, m).toordinal(), motor.a_pesos(v)) for m, v in sorted(cierre.items())]
     caja = {"sin_actuar": linea({**{m: v for m, v in normal.items() if m <= p["mes_actual"]}, **{m: x["caja"] for m, x in frenada.items()}}), "rescate": linea(rescatada)}
     sin_plata = [x for x in caja["sin_actuar"] if x[0] <= plata.toordinal()] + [(plata.toordinal(), interpolar(caja["sin_actuar"], plata.toordinal()))]
@@ -348,13 +357,13 @@ def simular(avisado=DIAS_AVISADOS, proyecto=None):
         e, x = casos[k], d.toordinal()
         return {"avance": {t["id"]: round(e.avance(t, d), 4) for t in tareas.values()}, "atraso_dias": e.atraso(d, parte),
                 "multa_uf": multa((min(d, e.entrega) - entrega).days), "caja_clp": round(interpolar(caja[k], x)),
-                "caja_falta_clp": faltaria(k, d), "pago": "atrasado" if d >= hoy else "al_dia", "flujo": entra(k, d),
+                "caja_falta_clp": faltaria(k, d), "pago": "atrasado" if d >= hoy and demora > 0 else "al_dia", "flujo": entra(k, d),
                 **({"linea_disponible_clp": disponible(d)} if k == "rescate" else {})}
 
     cortes = {dia(inicio, n) for n in range(0, (fin - inicio).days + 1, 14 if otro and (otro.get("escala") or otro.get("partidas")) else 7)} | {dia(hoy, -1), hoy, dia(plata, -1), plata, entrega, fin} | {e.entrega for e in casos.values()}
     for m in range(1, 60):  # el motor cierra por mes: ahí la cifra es exacta. El flujo cambia el día 1
         cortes |= {d for d in (motor.fecha_de(p, m), fin_de_mes(p, m)) if d <= fin}
-    dias = [{"fecha": d.isoformat(), "plan": {t["id"]: round(interpolar(curva(t, hoy), (d - hoy).days), 4) for t in tareas.values()},
+    dias = [{"fecha": d.isoformat(), "plan": {t["id"]: round(interpolar([((x - hoy).days, i) for i, x in enumerate(t["plan"])] if gantt else curva(t, hoy), (d - hoy).days), 4) for t in tareas.values()},
              "sin_actuar": foto("sin_actuar", d), "rescate": foto("rescate", d)} for d in sorted(cortes)]
 
     iso = lambda par: [x.isoformat() for x in par]
@@ -369,7 +378,7 @@ def simular(avisado=DIAS_AVISADOS, proyecto=None):
     pide_plazo = pide > 0 and not alcanza  # sin días que pedir no hay carta
     millones = f"{mejor['costo_clp'] / motor.MILLON:.1f}".replace(".", ",")
     salida = {
-        "rotulo": "Simulación con datos inventados", "obra": nombre, "pisos": pisos, "uf_clp": uf["valor"], "uf_fecha": uf["fecha"],
+        "rotulo": "Simulación", "obra": nombre, "pisos": pisos, "uf_clp": uf["valor"], "uf_fecha": uf["fecha"],
         "fechas": {"inicio": inicio.isoformat(), "hoy": hoy.isoformat(), "aviso": hoy.isoformat(), "entrega_plan": entrega.isoformat(),
                    "entrega_sin_actuar": casos["sin_actuar"].entrega.isoformat(), "entrega_rescate": casos["rescate"].entrega.isoformat(), "fin": fin.isoformat()},
         "pago": {"pactado_dias": datos["pago"]["dias_pactados"], "avisado_dias": avisado},
@@ -386,7 +395,7 @@ def simular(avisado=DIAS_AVISADOS, proyecto=None):
         "carta": carta(pide, entrega, hoy, avisado, nombre, otro and otro.get("mandante", {}).get("para")) if pide_plazo else None,
         "ficha": ficha(otro, valor, entrega, mes_de(entrega), datos["pago"], tareas),
         "supuestos": [
-            "Todo es inventado: la obra, el programa y las cifras.",
+            "La obra, el programa y las cifras son supuestos.",
             f"Unos {cuanto} de atraso, con una regla simple: se avanza lo que se puede pagar.",
             f"La obra ya traía {propio} días de atraso y {f'pierde {pide} más hasta que llega la plata' if pide else 'no pierde más con el rescate'}. No contamos días recuperados.",
             "Multa que se arriesga si no se pide a tiempo el aumento de plazo. Depende del contrato.",
@@ -408,8 +417,10 @@ def simular(avisado=DIAS_AVISADOS, proyecto=None):
             f"{lento} {DIAS_TRAMITE} días en entregar la plata, hasta el {hablada(plata)}. Es un supuesto prudente y sin fuente. {'Hasta entonces la obra se frena igual: de ahí ' + ('sale el día que se pide' if pide == 1 else f'salen los {pide} días que se piden') if pide else 'La obra no pierde días mientras llega'}. El costo del rescate y los cierres de mes no incluyen esa demora.",
         ],
     }
+    if gantt:
+        return con_gantt(salida, gantt, casos, entrega, mejor, avisado, multa)
     if not otro:
-        return salida
+        return {**salida, "alcanza": True, "carta": None, "textos": {**salida["textos"], "atraso": "La caja alcanza: pagar más tarde no frena la obra."}} if alcanza else salida
     # Los otros proyectos: qué son, qué se supuso y, si la caja alcanza, que no hay nada que rescatar.
     salida |= {"proyecto": proyecto, "tipo": otro["tipo"], "alcanza": alcanza}
     fuera = ("El programa no cubre", "La obra gruesa de los pisos", *(("Rescate:", "El banco", "La obra ya traía", "Freno:", "«En caja»", "Multa que se arriesga") if alcanza else ()))
@@ -431,6 +442,32 @@ def simular(avisado=DIAS_AVISADOS, proyecto=None):
     return salida
 
 
+def con_gantt(d, gantt, casos, entrega, mejor, avisado, multa):
+    """Cambia lo que se dice cuando el programa viene de un archivo: se decide el plan mejorado y, si la caja no alcanza, también la plata."""
+    sin, con, demora = casos["sin_actuar"].entrega, casos["rescate"].entrega, avisado > d["pago"]["pactado_dias"]
+    falta, gana, tarde = mejor["id"] != "caja_propia", (sin - con).days, (sin - entrega).days
+    frente = (entrega - con).days
+    al_plan = f"{en_dias(frente)} antes del plan" if frente > 0 else f"{en_dias(-frente)} después del plan" if frente else "en la fecha del plan"
+    corta = lambda f: f"{f.day} {MESES[f.month - 1][:3]} {f.year}"
+    costo = f"${mejor['costo_clp'] / motor.MILLON:.1f} millones".replace(".", ",")
+    cuando = f"termina el {hablada(sin)}"
+    d["textos"] |= {"atraso": f"Si nadie decide, {cuando}", "cambio": f"Tu Gantt, con pago a {avisado} días" if demora else "Esta es la obra de tu Gantt",
+                    "freno": f"Sin decidir, {cuando}", "boton": "Mejorar el plan y la caja" if falta else "Usar el plan mejorado"}
+    d["rescate"] |= {"titulo": f"{d['rescate']['titulo'].split(':')[0] if falta else 'Plan mejorado'}: la obra sigue",
+                     "dice": f"Plan mejorado y {d['rescate']['titulo'].split(':')[0].lower()}: cuesta {costo}" if falta else f"Plan mejorado: {al_plan}"}
+    d["cierre"] = {"sin": ["Sin decidir:", corta(sin), f"{en_dias(tarde)} después del plan" if tarde > 0 else "en la fecha del plan"],
+                   "con": ["Decidiendo a tiempo:", corta(con), al_plan, f"{costo} de financiamiento" if falta else "Sin pedir plata"],
+                   "letra": f"Multas: {miles(multa(tarde))} UF contra {miles(multa((con - entrega).days))} UF. Proyectado, por confirmar."}
+    d["alcanza"] = gana <= 0 and not falta
+    d["archivo"] = gantt["archivo"]
+    d["supuestos"] = [f"Las partidas, las fechas y el avance salen de tu archivo «{gantt['archivo']}».",
+                      "Sin decidir: cada partida en curso sigue al ritmo que lleva. Decidiendo: se usan las fechas del plan mejorado, que revisa y aprueba el jefe de obra.",
+                      "El gasto de cada mes sale de los datos de la obra, no de tu archivo. Si el plan mejorado adelanta partidas, esa plata también se necesita antes.",
+                      "Lo que el archivo no ubica en un piso se dibuja en el primero, y la cubierta arriba.",
+                      *(x for x in d["supuestos"] if x.startswith(("Freno:", "«En caja»", "Las cifras de caja", "Multa que se arriesga", "Rescate:", "El banco")) and (falta or not x.startswith(("Rescate:", "El banco"))))]
+    return d
+
+
 def texto(d):
     """Una línea por tarea y por fecha, para que los cambios se lean en git."""
     partes = []
@@ -443,7 +480,13 @@ def texto(d):
     return "{\n" + ",\n".join(partes) + "\n}\n"
 
 
-if __name__ == "__main__":
+if __name__ == "__main__" and "--archivos" in sys.argv:
+    pedido = json.load(sys.stdin)
+    try:
+        print(json.dumps(simular(pedido["dias"], gantt=pedido.get("gantt")), ensure_ascii=False))
+    except ValueError as e:
+        sys.exit(str(e))
+elif __name__ == "__main__":
     for plazo in PLAZOS:
         archivo(plazo).write_text(texto(simular(plazo)), encoding="utf-8")
         for proyecto in proyectos_3d.PROYECTOS:

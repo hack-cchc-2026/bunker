@@ -1,4 +1,4 @@
-"""«Simula un edificio de 10 pisos», «¿cómo sería con 40 casas?»: abre la simulación en 3D con datos inventados. Solo reglas, sin modelo y sin consultar a nadie.
+"""«Simula un edificio de 10 pisos», «¿cómo sería con 40 casas?»: abre la simulación en 3D. Solo reglas, sin modelo y sin consultar a nadie.
 
 Alba no interpreta tamaños ni da cifras: entrega la frase, y la página del 3D elige lo más parecido y lo explica. Las obras del gerente ganan siempre: ante la duda no es una simulación.
 """
@@ -9,12 +9,12 @@ from . import propias
 from .entender import CON_NOMBRE, DECENAS, LUGAR, NUM, es_orden, normal
 
 LARGO = 160
-AVISA = "Te abro una simulación con datos inventados. No es una de tus obras."
+AVISA = "Te abro una simulación. No es una de tus obras."
 PARECIDO = "Te muestro lo más parecido que tengo."
 PARECIDA = " Es lo más parecido que tengo."
-PROPIA = {"puente": "El ejemplo es un puente inventado, de acceso a un loteo privado.", "hospital": "El ejemplo es un hospital inventado, de una clínica privada.",
-          "colegio": "El ejemplo es un colegio inventado, particular.", "galpon": "El ejemplo es un galpón inventado, de una empresa industrial privada."}
-EJEMPLO = "Ese es un ejemplo de la simulación, con datos inventados. No es una de tus obras."
+PROPIA = {"puente": "El ejemplo es un puente de acceso a un loteo privado.", "hospital": "El ejemplo es un hospital de una clínica privada.",
+          "colegio": "El ejemplo es un colegio particular.", "galpon": "El ejemplo es un galpón de una empresa industrial privada."}
+EJEMPLO = "Ese es un ejemplo de la simulación. No es una de tus obras."
 PISOS_T3 = r"(?:14|catorce)"  # «el edificio de 14 pisos» es el Edificio T3, no un ejemplo
 
 VIVIENDA = (r"(?:edificios?|torres?|rascacielos|departamentos?|deptos?|casas?|casitas?|viviendas?|condominios?|conjuntos?|villas?|barrios?|poblacion|cabanas?|duplex|lofts?|mansion(?:es)?|blocks?|loteos?"

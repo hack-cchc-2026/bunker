@@ -27,11 +27,11 @@
   "respaldos": {
     "financiamiento/pago/dias_avisados": {
       "valor": 30,
-      "documento": "Correo de la inmobiliaria del 18-12-2026 (inventado)"
+      "documento": "Correo de la inmobiliaria del 18-12-2026"
     },
     "financiamiento/factoring/descuento_mensual_pct": {
       "valor": 1.5,
-      "documento": "Cotización de factoring del 18-12-2026 (inventada)"
+      "documento": "Cotización de factoring del 18-12-2026"
     }
   }
 }

@@ -21,7 +21,7 @@ export function ofrecerGantt(datos, dias) {
   abre.onclick = async () => {
     if (abre.ariaDisabled === 'true') return;
     abre.ariaDisabled = 'true'; abre.textContent = 'Abriendo…'; let fin = pide;
-    try { await abrirExcel({ruta: `/v1/obra3d/gantt?${new URLSearchParams({datos, dias, ver: 1})}`, bajar, nota: 'Datos inventados: es una simulación. Marcado, lo que cambia si decides a tiempo.'}); }
+    try { await abrirExcel({ruta: `/v1/obra3d/gantt?${new URLSearchParams({datos, dias, ver: 1})}`, bajar, nota: 'Es una simulación. Marcado, lo que cambia si decides a tiempo.'}); }
     catch { fin = 'No se pudo abrir. Toca de nuevo'; }
     abre.textContent = fin; abre.ariaDisabled = 'false';
   };
