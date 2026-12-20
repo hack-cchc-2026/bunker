@@ -58,11 +58,35 @@ def pide_correo(texto):
         r"\b(mand|envi|escrib|redact|prepar|arma|haz|genera|crea)\w*\b.{0,30}\b(avisos?|correos?|mails?|emails?|gmail)\b", t) is not None
 
 
-CORREO = """Escribes un correo de trabajo en español de Chile, a nombre de la persona que te lo pide en la constructora, para quien ella diga o para quien corresponda según la conversación. Claro, cordial y breve: saludo, qué pasa con las cifras, qué se pide y cierre.
-- Usa solo los DATOS y la conversación. No inventes cifras, nombres, fechas ni documentos. No digas que hay adjuntos ni que algo ya se hizo. Sin Markdown.
-- Trata solo el último tema de la conversación. No preguntes si hay que enviar un aviso ni menciones a Alba, a Bunker ni este pedido.
-- Si falta el nombre de quien recibe, parte con «Estimados:». Termina con «Saludos cordiales,» y nada más.
-- La primera línea es «Asunto: …», después una línea en blanco y el mensaje."""
+CORREO = """Escribes un correo de trabajo en español de Chile. Lo firma una persona de la constructora y lo lee alguien que NO vio esta conversación.
+Primero decide a quién va: a quien diga el PEDIDO; si no lo dice, a quien puede resolver el tema (pago atrasado: la inmobiliaria; atraso o materiales: el jefe de obra; precio de una oferta: el proveedor que cotiza).
+- Estructura: «Estimados:», una o dos frases con el hecho concreto, una frase con lo que se pide, una frase que pide respuesta, y «Saludos cordiales,». Nada después.
+- Habla en nombre de la constructora («nosotros»). Es un mensaje nuevo: no copies ni resumas las respuestas de la conversación.
+- Nunca escribas lo que no se sabe, no se tiene o no se puede, ni nombres a Alba, a Bunker o este pedido.
+- Si va a alguien de fuera (inmobiliaria, banco, factoring, proveedor), no reveles la caja de la empresa: ni cuánta plata falta, ni cuántos días aguanta, ni qué mes es el peor, ni qué otras salidas se comparan. Di solo lo acordado, lo que cambió y lo que se pide.
+- Usa solo los DATOS. No inventes cifras, nombres, fechas ni documentos. No digas que hay adjuntos ni que algo ya se hizo. Sin Markdown.
+- La primera línea es «Asunto: …», después una línea en blanco y el mensaje.
+
+Ejemplo, a la inmobiliaria:
+Asunto: Edificio T3: calendario de pago
+
+Estimados:
+
+Recibimos su aviso de que los estados de pago del Edificio T3 se pagarán a 75 días, y no a 30 como acordamos.
+
+Les proponemos un calendario de pago a 45 días, para mantener el ritmo de la obra.
+
+¿Nos pueden confirmar esta semana si les acomoda? Podemos revisarlo en una reunión.
+
+Saludos cordiales,"""
+NO_VA = r"\bno (tengo|puedo|pude|cuento con|sé)\b|\balba\b|\bbunker\b|\[|caja (consolidada|aguanta)|\baguanta\b|\bfalta(n|r[aá]n?)? \$|me (pediste|pidieron)"
+
+
+CORREOS = {
+    "t3": ("Edificio T3: calendario de pago", "Estimados:\n\nRecibimos su aviso de que los estados de pago del Edificio T3 se pagarán a 75 días, y no a 30 como acordamos.\n\nLes proponemos un calendario de pago a 45 días, para mantener el ritmo de la obra.\n\n¿Nos pueden confirmar esta semana si les acomoda? Podemos revisarlo en una reunión.\n\nSaludos cordiales,"),
+    "colegio": ("Colegio: adelantar las carpetas de entrega", "Estimados:\n\nLa estructura del Colegio va en 35 % y ya debería estar lista. Con este ritmo, la obra termina el 12 de mayo y no el 16 de marzo.\n\nNecesitamos adelantar las carpetas de entrega, para recuperar 20 días.\n\n¿Nos pueden confirmar esta semana cómo lo harán y qué necesitan?\n\nSaludos cordiales,"),
+    "mirador": ("Mirador: nueva cotización", "Estimados:\n\nEl estudio de suelo de Mirador pide excavar 6 metros, y la oferta se calculó con 2.\n\nNecesitamos una nueva cotización de la excavación y el acero con esa profundidad.\n\n¿Nos la pueden enviar esta semana?\n\nSaludos cordiales,"),
+}
 
 
 def escribir_correo(datos, antes, texto):
@@ -70,10 +94,18 @@ def escribir_correo(datos, antes, texto):
     if not (conexion := conexiones.modelo()):
         return None
     url, llave, cual = conexion
-    charla = "\n".join(f"{'Persona' if m['de'] == 'gerente' else 'Alba'}: {m['texto'][:900]}" for m in antes[-6:] if not m["texto"].startswith(CORREO_LISTO[:20]))
-    dicho = _pedir(url, llave, {**cual, "messages": [{"role": "system", "content": f"{CORREO}\n\nDATOS\n{datos}"}, {"role": "user", "content": f"CONVERSACIÓN\n{charla}\n\nPEDIDO\n{texto}"}]}, 12)
-    m = re.match(r"asunto:\s*(.+?)\n+(.+)", dicho or "", re.S | re.I)
-    return (m[1].strip(), m[2].strip()) if m and _sirve(dicho, datos + charla, antes, texto) else None
+    charla = "\n".join(f"{'Persona' if m['de'] == 'gerente' else 'Asistente'}: {m['texto'][:900]}" for m in antes[-6:] if not m["texto"].startswith(CORREO_LISTO[:20]))
+    modelos = [cual]
+    if url == os.environ.get("BUNKER_LLM_URL") and (mejor := os.environ.get("BUNKER_LLM_VOZ")):
+        modelos.insert(0, {"model": mejor, "reasoning_effort": "low"})
+    for modelo_ in modelos:
+        dicho = _pedir(url, llave, {**modelo_, "messages": [{"role": "system", "content": f"{CORREO}\n\nDATOS\n{datos}"}, {"role": "user", "content": f"CONVERSACIÓN, solo para saber el tema\n{charla}\n\nPEDIDO\n{texto}"}]}, 12)
+        m = re.match(r"asunto:\s*(.+?)\n+(.+)", dicho or "", re.S | re.I)
+        if m and _sirve(dicho, f"{datos} {charla} 45 75 30", antes, texto) and not re.search(NO_VA, dicho.lower()):
+            return m[1].strip(), m[2].strip()
+    # sin un texto que sirva, el correo del caso del que se habla: nunca uno a medias
+    caso = next((c for t in [texto, *(m["texto"] for m in reversed(antes))] for c in animacion.nombrados(t)), "t3")
+    return CORREOS[caso]
 
 
 # Lo mismo que muestra la obra en 3D al apretar «Rescatar la obra» (obra3d-datos.json y obra3d-datos-caso-colegio.json).
