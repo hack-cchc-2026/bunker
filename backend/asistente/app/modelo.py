@@ -21,7 +21,7 @@ COMPROBAR = ("Recibes una pregunta y una frase de un documento. ¿La frase conte
 
 def hay():
     """Solo si se pide con BUNKER_LLM_RESPALDO=1. El modelo conectado para lo demás no basta."""
-    return bool(conexiones.modelo()) and os.environ.get("BUNKER_LLM_RESPALDO") == "1"
+    return os.environ.get("BUNKER_LLM_RESPALDO") == "1" and bool(conexiones.modelo())
 
 
 def _pedir(instruccion, contenido):

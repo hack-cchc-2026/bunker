@@ -6,6 +6,7 @@ Para el paso «Conecta tus cuentas» del onboarding asistido. Está apagado: sin
 |---|---|
 | `BUNKER_CONEXIONES` | Archivo donde quedan las conexiones, cifradas |
 | `BUNKER_CONEXIONES_LLAVE_ARCHIVO` | Archivo con 32 bytes en base64, fuera del repositorio. Si se pierde, cada empresa conecta de nuevo |
+| `BUNKER_PRUEBA_MENSAJES` | Mensajes que cada empresa puede usar con la cuenta de Bunker. 50 si no se indica |
 
 ## Lo que usa la pantalla
 Todos los pedidos llevan `X-Bunker-Pantalla: 1`. Si algo no sirve, llega un 409 y `detail` trae la frase para mostrar.
@@ -19,6 +20,10 @@ Todos los pedidos llevan `X-Bunker-Pantalla: 1`. Si algo no sirve, llega un 409 
 | `DELETE /v1/conexiones/openai` o `/resend` | | Borra la conexión |
 
 `recibe_en` es opcional: sin ella, Alba solo envía. Para recibir, la llave de Resend debe ser de acceso completo y el dominio, tener activada la recepción.
+
+## La prueba
+Cada empresa parte con 50 mensajes pagados por Bunker. Solo descuenta el mensaje en que Alba necesitó el modelo. `GET /v1/conexiones` trae `openai.prueba: {total, quedan}` para mostrarlo.
+Al llegar a 0, Alba sigue contestando con sus reglas, pero entiende menos preguntas: ahí conviene pedir la llave propia. Con ella conectada no se descuenta nada.
 
 ## Qué cambia al conectar
 - **OpenAI:** Alba entiende las preguntas con el modelo de la empresa. El modelo elige el tema; las cifras las sigue calculando el código. Los textos de los planos todavía se leen con el modelo de Bunker.

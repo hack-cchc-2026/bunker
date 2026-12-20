@@ -19,6 +19,7 @@ import httpx
 OPENAI, RESEND = "https://api.openai.com/v1", "https://api.resend.com"
 SERVICIOS = ("openai", "resend")
 empresa_actual = contextvars.ContextVar("empresa_actual", default=None)  # de quién es el mensaje que se está contestando
+_descontado = contextvars.ContextVar("_descontado", default=False)  # un mensaje descuenta una sola vez, aunque use el modelo dos veces
 
 
 class NoSirve(Exception):
@@ -44,6 +45,7 @@ def _abrir():
     con = sqlite3.connect(ruta, timeout=5)
     con.execute("create table if not exists conexiones (tenant_id text, servicio text, datos blob not null, primary key (tenant_id, servicio))")
     con.execute("create table if not exists vistos (tenant_id text, id text, primary key (tenant_id, id))")
+    con.execute("create table if not exists prueba (tenant_id text primary key, usados integer not null)")
     return con
 
 
@@ -73,12 +75,40 @@ def borrar(tenant, servicio):
         con.execute("delete from conexiones where (tenant_id, servicio) = (?, ?)", (tenant, servicio))
 
 
+def prueba_total():
+    return max(0, int(os.environ.get("BUNKER_PRUEBA_MENSAJES", "50")))
+
+
+def prueba_quedan(tenant):
+    with closing(_abrir()) as con:
+        fila = con.execute("select usados from prueba where tenant_id = ?", (tenant,)).fetchone()
+    return max(0, prueba_total() - (fila[0] if fila else 0))
+
+
+def atender(tenant):
+    """Empieza un mensaje de esta empresa."""
+    empresa_actual.set(tenant)
+    _descontado.set(False)
+
+
+def _descontar(tenant):
+    """Gasta un mensaje de la prueba. False si ya no quedan. En un solo paso, para que dos mensajes a la vez no usen el mismo."""
+    if _descontado.get():
+        return True
+    with closing(_abrir()) as con, con:
+        con.execute("insert or ignore into prueba values (?, 0)", (tenant,))
+        queda = con.execute("update prueba set usados = usados + 1 where tenant_id = ? and usados < ?", (tenant, prueba_total())).rowcount == 1
+    _descontado.set(queda)
+    return queda
+
+
 def resumen(tenant):
     """Lo que puede ver la pantalla: la llave, solo por sus cuatro últimos caracteres."""
     r = {}
     for s in SERVICIOS:
         d = leer(tenant, s)
         r[s] = {"conectado": True, "llave_termina_en": d["llave"][-4:], **{k: v for k, v in d.items() if k != "llave"}} if d else {"conectado": False}
+    r["openai"]["prueba"] = {"total": prueba_total(), "quedan": prueba_quedan(tenant)}
     return r
 
 
@@ -148,9 +178,13 @@ def conectar_resend(tenant, llave, remitente, recibe_en=None, autorizados=()):
 
 
 def modelo():
-    """(dirección, llave, parámetros) del modelo de la empresa que escribió; si no tiene uno propio, el de Bunker. None si no hay ninguno."""
-    if propia := leer(empresa_actual.get(), "openai"):
+    """(dirección, llave, parámetros) del modelo de la empresa que escribió. Sin uno propio, usa el de Bunker mientras le queden mensajes de prueba.
+    None si no hay ninguno: Alba sigue contestando con sus reglas."""
+    tenant = empresa_actual.get()
+    if propia := leer(tenant, "openai"):
         return OPENAI, propia["llave"], {"model": propia["modelo"]}
     if not (url := os.environ.get("BUNKER_LLM_URL")):
+        return None
+    if tenant and encendido() and not _descontar(tenant):
         return None
     return url, os.environ.get("BUNKER_LLM_LLAVE", "ollama"), {"model": os.environ.get("BUNKER_LLM_MODELO", "qwen3.6:27b"), "temperature": 0, "reasoning_effort": "none"}

@@ -72,6 +72,20 @@ class Conexiones(unittest.TestCase):
             self.assertEqual(self.pedir("PUT", "/resend", json={**datos, **malo}).status_code, 409)
         self.assertFalse(self.pedir("DELETE", "/resend").json()["resend"]["conectado"])
 
+    def test_cada_empresa_parte_con_mensajes_de_prueba(self):
+        quedan = lambda llave: self.pedir("GET", llave=llave).json()["openai"]["prueba"]["quedan"]
+        with patch.dict(os.environ, {"BUNKER_LLM_URL": "http://bunker/v1", "BUNKER_PRUEBA_MENSAJES": "2"}):
+            for va, espera in ((1, True), (2, True), (3, False)):
+                conexiones.atender("uno")
+                self.assertEqual([bool(conexiones.modelo()), bool(conexiones.modelo())], [espera, espera], va)  # dos usos, un solo mensaje
+            self.assertEqual((quedan(A), quedan(B)), (0, 2))
+            self.pedir("PUT", "/openai", json={"llave": LLAVE, "modelo": "uno"})
+            conexiones.atender("uno")
+            self.assertEqual(conexiones.modelo()[1], LLAVE)
+            conexiones.atender("dos")
+            self.assertEqual(conexiones.modelo()[0], "http://bunker/v1")
+            self.assertEqual((quedan(A), quedan(B)), (0, 1))
+
     def test_apagado_no_existe(self):
         with patch.dict(os.environ, {"BUNKER_CONEXIONES": ""}):
             self.assertEqual(self.pedir("GET").status_code, 404)

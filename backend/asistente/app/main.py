@@ -104,7 +104,7 @@ def conversacion(tenant: str = Depends(empresa), x_bunker_llave: str = Header())
 
 @app.post("/v1/mensajes")
 def mensaje(m: Mensaje, tenant: str = Depends(empresa), x_bunker_llave: str = Header()):
-    conexiones.empresa_actual.set(tenant)  # Alba entiende con el modelo de esta empresa, si conectó uno
+    conexiones.atender(tenant)  # Alba entiende con el modelo de esta empresa, si conectó uno
     with memoria.turno(tenant):
         inicio, alba = time.time(), Asistente(memoria, tenant, Vecinos(x_bunker_llave, tenant, m.enviar_a), INFORME)
         registro.anotar(tenant, lambda: [evento("alba", "recibio")])
