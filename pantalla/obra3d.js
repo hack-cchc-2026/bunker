@@ -17,12 +17,15 @@ const LENTO = matchMedia('(prefers-reduced-motion: reduce)'), ANGOSTO = matchMed
 const OTROS_PLAZOS = ['60', '90']; // cada uno es un archivo aparte
 const PROYECTOS = {t3: 'Edificio T3', 'seis-pisos': 'Edificio de 6 pisos', casas: 'Conjunto de 24 casas', ...Object.fromEntries(Object.entries(OTRAS).map(([k, x]) => [k, x.nombre]))};
 
+const INCRUSTADA = new URLSearchParams(location.search).has('incrustada');   // dentro de la conversación con Alba
+document.body.classList.toggle('incrustada', INCRUSTADA);
 async function iniciar() {
   const p = new URLSearchParams(location.search), frase = p.get('describe'), pide3d = frase === null ? null : entender(frase), elige = pide3d ? pide3d.proyecto ?? 't3' : p.get('proyecto'), pedido = pide3d ? pide3d.dias ?? null : p.get('dias'), decidido = p.get('momento') === 'rescate' && p.get('decidido') === '1',
     deGrilla = elige !== null && Object.hasOwn(DE_GRILLA, elige), cual = deGrilla || (elige !== null && Object.hasOwn(PROYECTOS, elige)) ? elige : 't3', dias3 = PLAZOS.includes(pedido) ? pedido : PLAZOS[1],
     plazo = cual === 't3' ? (OTROS_PLAZOS.includes(pedido) ? `-${pedido}` : '') : `-${cual}-${dias3}`,
     propios = p.get('archivos') && cual === 't3' ? await fetch(`/v1/obra3d/archivos?${new URLSearchParams({dias: p.get('dias') ?? 30, ...(p.get('gantt') && {gantt: p.get('gantt')})})}`, {headers: {'X-Bunker-Pantalla': '1'}, signal: AbortSignal.timeout(60_000)}).then(async r => r.ok ? r.json() : {falla: await r.json().then(x => typeof x.detail === 'string' ? `${x.detail}.` : '', () => '')}, () => ({falla: ''})) : null,
-    D = propios?.dias ? propios : deGrilla ? (await (await fetch(`obra3d-datos-grilla-${cual}.json`)).json())[dias3] : await (await fetch(`obra3d-datos${plazo}.json`)).json(), R = D.rescate, PARTIDAS = D.partidas ?? DE_EDIFICIO, propia = !!D.partidas; // propia: puente, hospital, colegio o galpón
+    caso = p.get('caso') === 'colegio', // el caso de Alba, con su propia historia: scripts/caso_colegio_3d.py
+    D = caso ? await (await fetch('obra3d-datos-caso-colegio.json')).json() : propios?.dias ? propios : deGrilla ? (await (await fetch(`obra3d-datos-grilla-${cual}.json`)).json())[dias3] : await (await fetch(`obra3d-datos${plazo}.json`)).json(), R = D.rescate, PARTIDAS = D.partidas ?? DE_EDIFICIO, propia = !!D.partidas; // propia: puente, hospital, colegio o galpón
   const F = Object.fromEntries(Object.entries(D.fechas).map(([k, f]) => [k, dia(f)])), dias = D.dias.map(x => ({...x, t: dia(x.fecha)}));
   const t0 = dias[0].t, t1 = dias.at(-1).t, lleno = Math.max(...dias.flatMap(x => [x.sin_actuar.caja_clp, x.rescate.caja_clp])), cuantosPisos = t => t.pisos[1] - t.pisos[0] + 1, pisosTotal = D.tareas.reduce((s, t) => s + cuantosPisos(t), 0);
 
@@ -51,7 +54,7 @@ async function iniciar() {
   const libres = dias.map(x => x.rescate.linea_disponible_clp).filter(x => x > 0), usaLinea = libres.length > 0 && Math.min(...libres) < Math.max(...libres); // si nunca se usa, no se nombra
   const peorMes = Math.max(...dias.map(x => x.sin_actuar.caja_falta_clp)), millones = x => (x / 1e6).toLocaleString('es-CL', {maximumFractionDigits: 1});
   if (propia) { $('#quien').firstChild.data = `${D.mandante} `; $('#edificio').setAttribute('aria-label', 'Obra: plan y avance real'); $('#plano').setAttribute('aria-label', 'Avance de cada partida'); document.body.classList.add('propia'); }
-  if (!propios?.dias) ofrecerGantt(deGrilla ? `obra3d-datos-grilla-${cual}.json` : `obra3d-datos${plazo}.json`, dias3);
+  if (caso) document.body.classList.add('sin-caja'); else if (!propios?.dias) ofrecerGantt(deGrilla ? `obra3d-datos-grilla-${cual}.json` : `obra3d-datos${plazo}.json`, dias3);
   $('#obra').textContent = D.obra; $('#rotulo').textContent = D.rotulo;
   if (elige !== null) {
     document.body.classList.add('eligiendo'); $('#elegir').hidden = false; document.body.classList.toggle('nombre-largo', D.obra.length > 24);
@@ -78,7 +81,7 @@ async function iniciar() {
   
   $('.sin b').textContent = `$${num.format(enPesos(multaSin))}`; if (multaSin >= D.multa.tope_uf) $('.sin span').textContent = 'millones en multas: llega al tope'; $('.con b').textContent = `$${num.format(cuesta + multaCon)}`; $('.con em').textContent = `${cuesta || !R.costo_clp ? num.format(cuesta) : 'menos de 1'} de financiamiento y ${num.format(multaCon)} de multas`;
   $('#letra').textContent = `Multas: ${num.format(multaSin)} UF contra ${num.format(R.multa_sin_uf)} UF. Proyectado, por confirmar.`; const baja = enPesos(R.multa_con_uf) < multaCon ? `$${num.format(enPesos(R.multa_con_uf))} millones` : `${num.format(R.multa_con_uf)} UF`;
-  $('#condicion').textContent = D.carta ? `Si aceptan ${pide} ${pide === 1 ? 'día' : 'días'} más, ${R.multa_con_uf ? `la multa baja a ${baja}` : 'no hay multa'}` : 'No hace falta pedir más plazo';
+  $('#condicion').textContent = D.carta ? `Si aceptan ${pide} ${pide === 1 ? 'día' : 'días'} más, ${R.multa_con_uf ? `la multa baja a ${baja}` : 'no hay multa'}` : D.textos.condicion ?? 'No hace falta pedir más plazo';
   if (D.cierre) {   // con tu Gantt se comparan fechas de término, no multas
     for (const k of ['sin', 'con']) { const [que, cuando, cuanto, plata] = D.cierre[k], e = $(`.${k}`); e.querySelector('small').textContent = `${que} termina el`; e.querySelector('b').textContent = cuando; e.querySelector('span').textContent = cuanto; if (plata) e.querySelector('em').textContent = plata; }
     $('#letra').textContent = D.cierre.letra; $('#rescatar').textContent = D.textos.boton; document.body.classList.add('con-gantt');
@@ -119,7 +122,7 @@ async function iniciar() {
     const vacia = V.caja < 5e5, linea = usaLinea && V.linea >= 5e5; $('#caja').classList.toggle('falta', vacia && !linea); pon($('#caja b'), `$${num.format(Math.max(0, V.caja) / 1e6)}`); // si ni frenando la obra alcanza, en caja hay $0 y los supuestos dicen cuánto falta
    
     const pide = !linea && V.tarde && S.r < .5 && peorMes > 0; $('#linea').hidden = !linea && !pide; $('#linea').classList.toggle('pide', pide); pon($('#linea'), linea ? `Quedan $${num.format(V.linea / 1e6)} millones de línea sin usar` : pide ? `En el peor mes faltan $${millones(peorMes)} millones` : '');
-    $('#pago').classList.toggle('no', V.tarde); pon($('#pago'), V.tarde ? `Pagará a ${D.pago.avisado_dias} días` : `Paga a ${D.pago.pactado_dias} días`); $('#banco').style.opacity = S.r;
+    const llega = D.textos.entrega; $('#pago').classList.toggle('no', V.tarde && !(llega && S.r >= .5)); pon($('#pago'), llega ? llega[S.r >= .5 ? 2 : V.tarde ? 1 : 0] : V.tarde ? `Pagará a ${D.pago.avisado_dias} días` : `Paga a ${D.pago.pactado_dias} días`); $('#banco').style.opacity = S.r;
     $('#atraso').hidden = S.cuentas > 0; pon($('#atraso b'), num.format(V.atraso)); pon($('#atraso span'), `${V.atraso === 1 ? 'día de atraso' : 'días de atraso'}${D.cierre ? ' en la entrega' : ''}`);
     $('#cuentas').hidden = !S.cuentas; $('.con').classList.toggle('ya', S.cuentas > 1); $('#letra').hidden = S.cuentas < 2; $('#condicion').hidden = !S.cond;
     $('#rescatar').hidden = S.mensaje || S.cuentas > 0; $('#rescatar').style.visibility = S.vuelve || S.t < F.aviso || D.alcanza ? 'hidden' : '';   // antes del aviso no hay nada que rescatar
@@ -242,7 +245,8 @@ async function iniciar() {
   // ---- Partida: sin nada, se detiene hoy; ?momento=inicio sigue sola hasta que la obra se frena; sin-actuar y rescate llegan directo a la imagen final.
   // Con &segundo=7 queda detenida en ese segundo de la secuencia: sirve para ensayar y para las fotos. ----------------------------------------------
   const momento = p.get('momento');
-  correr(momento === 'inicio' || momento === 'sin-actuar' || momento === 'rescate' ? ABRIR : ENTRADA); if (momento === 'sin-actuar' || momento === 'rescate') saltar(); if (decidido && !D.alcanza) correr(evitado); else if (momento === 'rescate') { rescate(); saltar(); }
+  correr(momento === 'inicio' || momento === 'sin-actuar' || momento === 'rescate' ? ABRIR : ENTRADA); if ((momento === 'sin-actuar' && !INCRUSTADA) || momento === 'rescate') saltar();   // en la conversación se ve andar
+  if (decidido && !D.alcanza) correr(evitado); else if (momento === 'rescate') { rescate(); saltar(); }
   if (p.has('segundo')) { correr(D.alcanza ? ABRIR : decidido ? evitado : momento === 'rescate' ? rescatar(parada) : ABRIR); if (seq) { seg = limite(Number(p.get('segundo')) || 0, 0, seq.dura); seq.en(seg); pausa = true; } } pintar();
   if (p.get('3d') !== 'no') try {
     const {crear} = await import('./obra3d-escena.js'), E = crear($('#lienzo'), D), medir = () => { const alto = elige !== null && ANGOSTO.matches; $('#lienzo').style.height = alto ? `${Math.round($('#hueco').getBoundingClientRect().bottom + scrollY)}px` : ''; E.medir($('#hueco')); // en el teléfono, con el selector, la obra parte más abajo
