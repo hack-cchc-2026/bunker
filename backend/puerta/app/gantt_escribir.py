@@ -2,7 +2,7 @@
 
 Todo texto entra como texto: una celda que parte con =, +, - o @ nunca queda como fórmula.
 """
-from datetime import timedelta
+from datetime import date, timedelta
 from io import BytesIO
 
 from openpyxl import Workbook
@@ -158,4 +158,43 @@ def programa(g, r, resumen):
             poner(s, fila, 2, b, alignment=Alignment(vertical="top", horizontal="left", wrap_text=True), border=BORDE)
         fila += 2
     s.column_dimensions["A"].width, s.column_dimensions["B"].width = 34, 100
+    return _guardar(wb)
+
+
+def simulacion(d):
+    """La carta Gantt de una obra de la simulación en 3D, con sus tres juegos de fechas. `d` es el mismo JSON que dibuja la página."""
+    wb, hoy = Workbook(), date.fromisoformat(d["fechas"]["hoy"])
+    g = {"obra": d["obra"], "archivo": ""}
+    tareas = sorted(({**t, **{k: [date.fromisoformat(f) for f in t[k]] for k in ("plan", "sin_actuar", "rescate")}} for t in d["tareas"]), key=lambda t: (t["plan"], t["nombre"]))
+    avance = max((x for x in d["dias"] if x["fecha"] <= hoy.isoformat()), key=lambda x: x["fecha"])["sin_actuar"]["avance"]
+    futuros = (("plan", "Plan inicial", LISTA), ("sin_actuar", "Sin decidir", NARANJA), ("rescate", "Decidiendo a tiempo", VERDE))
+    h = wb.active
+    h.title = "Carta Gantt"
+    cabeza(h, "Carta Gantt de la simulación", g, "DATOS INVENTADOS. Es una simulación de Bunker, no el programa de una obra real.")
+    poner(h, 4, 1, "Fecha de avance:", font=Font(bold=True))
+    poner(h, 4, 3, hoy, alignment=Alignment(horizontal="left"))
+    titulos(h, 7, ["N°", "Partida", "Inicio programado", "Término programado", "Inicio sin decidir", "Término sin decidir", "Inicio decidiendo a tiempo", "Término decidiendo a tiempo", "Días tarde, sin decidir", "Días tarde, decidiendo a tiempo", "% de avance", "Manda el término"], [6, 46, 14, 14, 13, 13, 14, 14, 13, 14, 10, 11])
+    for i, t in enumerate(tareas, 1):
+        tarde = [(t[k][1] - t["plan"][1]).days for k in ("sin_actuar", "rescate")]
+        for k, v in enumerate((i, t["nombre"], *t["plan"], *t["sin_actuar"], *t["rescate"], *tarde, round(avance[t["id"]], 4), "Sí" if t["critica"] else ""), 1):
+            poner(h, 7 + i, k, v, border=BORDE, alignment=Alignment(vertical="center", horizontal="left" if k == 2 else "center"))
+        h.cell(7 + i, 11).number_format = "0%"
+    h.freeze_panes = "C8"
+
+    b = wb.create_sheet("Barras")
+    cabeza(b, "Las tres versiones del programa", g, f"Cada partida tiene tres barras. La línea roja es hoy, {hoy:%d-%m-%Y}.")
+    titulos(b, 7, ["Partida", "Versión", "Inicio", "Término"], [42, 21, 12, 12])
+    b.column_dimensions["E"].width = 2
+    filas = [(t, k, n, color) for t in tareas for k, n, color in futuros]
+    for i, (t, k, n, _) in enumerate(filas):
+        for c, v in enumerate((t["nombre"] if i % 3 == 0 else None, n, *t[k]), 1):
+            poner(b, 8 + i, c, v, font=Font(bold=c == 1), **({"border": BORDE} if i % 3 == 2 else {}))
+    _barras(b, [[(*t[k], color)] for t, k, _, color in filas], 7, 6, hoy)
+    b.freeze_panes = "C8"
+
+    s = wb.create_sheet("Supuestos")
+    cabeza(s, "Supuestos", g, "Todo es inventado. Los mismos supuestos que muestra la página.")
+    for i, x in enumerate([*(f"{a}: {v}" for a, v in d["ficha"]["datos"]), *d["supuestos"], "Esta carta no trae predecesoras: la simulación no las publica. Las fechas sí son las de la simulación."], 5):
+        poner(s, i, 1, x, alignment=Alignment(wrap_text=True, vertical="top"))
+    s.column_dimensions["A"].width = 130
     return _guardar(wb)

@@ -190,11 +190,12 @@ def mejorar(g):
     quieto = piso
     corridas, cual, peor = {}, cargado(gastos[0]), lambda m: (max(m.values(), default=0))
     if cual or cargado(gastos[1]):
-        for _ in range(12):
+        vueltas, cuantas = (12, 12) if len(p.abiertas) <= 200 else (3, 4)  # en una carta muy larga, solo las que más pesan
+        for _ in range(vueltas):
             m = p.gasto(c)
             pico, mejor = max(m, key=m.get), None
             toca = [id for id in p.sin_partir if mas[id]["costo"] and id not in corridas and id not in tardias and c[id][1] >= COLCHON + 7 and (p.inicio(id, c).year, p.inicio(id, c).month) <= pico <= (c[id][0].year, c[id][0].month)]
-            for id in sorted(toca, key=lambda i: -mas[i]["costo"] / por_hacer(x[i]))[:12]:
+            for id in sorted(toca, key=lambda i: -mas[i]["costo"] / por_hacer(x[i]))[:cuantas]:
                 for n in range(7, c[id][1] - COLCHON + 1, 7 * (1 + c[id][1] // 70)):
                     otra = piso | {id: c[id][0] + timedelta(days=n)}
                     alto = peor(p.gasto(cx := p.fechas(otra)))

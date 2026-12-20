@@ -5,6 +5,7 @@
 // Con ?dias= se abre la simulación de otro plazo de pago, ya calculada por el mismo programa.
 import {entender, DE_GRILLA, LARGO, OTRAS, PLAZOS} from './obra3d-pedido.js';
 import {volverDel3d} from './simulacion.js';
+import {ofrecerGantt} from './obra3d-gantt.js';
 const $ = s => document.querySelector(s), nodo = (tag, clase, texto) => { const n = document.createElement(tag); if (clase) n.className = clase; if (texto !== undefined) n.textContent = texto; return n; };
 const limite = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mezcla = (a, b, p) => a + (b - a) * p, suave = x => { x = limite(x); return x * x * (3 - 2 * x); }, tramo = (s, a, b) => suave((s - a) / (b - a));
 { const [a, texto] = volverDel3d(); $('#volver').href = a; $('#volver').ariaLabel = $('#volver').title = `Bunker: ${texto}`; }   // a la página desde donde se vino
@@ -49,6 +50,7 @@ async function iniciar() {
   const libres = dias.map(x => x.rescate.linea_disponible_clp).filter(x => x > 0), usaLinea = libres.length > 0 && Math.min(...libres) < Math.max(...libres); // si nunca se usa, no se nombra
   const peorMes = Math.max(...dias.map(x => x.sin_actuar.caja_falta_clp)), millones = x => (x / 1e6).toLocaleString('es-CL', {maximumFractionDigits: 1});
   if (propia) { $('#quien').firstChild.data = `${D.mandante} `; $('#edificio').setAttribute('aria-label', 'Obra: plan y avance real'); $('#plano').setAttribute('aria-label', 'Avance de cada partida'); document.body.classList.add('propia'); }
+  ofrecerGantt(deGrilla ? `obra3d-datos-grilla-${cual}.json` : `obra3d-datos${plazo}.json`, dias3);
   $('#obra').textContent = D.obra; $('#rotulo').textContent = D.rotulo;
   if (elige !== null) {
     document.body.classList.add('eligiendo'); $('#elegir').hidden = false; document.body.classList.toggle('nombre-largo', D.obra.length > 24);

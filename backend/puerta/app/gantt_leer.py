@@ -193,7 +193,7 @@ def leer(datos, hoy):
         if a is None and ini and ini >= medido and vacio(celda(f, "avance")):
             a = 0  # todavía no le toca partir
         no_dice = lambda k, que: f"no dice su {que}" if vacio(celda(f, k)) else f"su {que} no se entiende: «{texto(celda(f, k), 30)}»"
-        motivo = no_dice("inicio", "inicio") if not ini else no_dice("termino", "término") if not ter else "termina antes de empezar" if ter < ini else \
+        motivo = no_dice("inicio", "inicio") if not ini else no_dice("termino", "término") if not ter else "termina antes de empezar" if ter < ini else "dura más de 10 años" if (ter - ini).days > 3650 else \
             "no dice su avance y ya debería haber partido" if a is None and vacio(celda(f, "avance")) else no_dice("avance", "avance") if a is None else \
             "su avance no está entre 0 y 100 %" if not 0 <= a <= 100 else "dice que está lista, pero todavía no le toca partir" if a == 100 and ini > medido else ""
         if motivo:

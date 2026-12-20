@@ -305,6 +305,20 @@ class Descarga(unittest.TestCase):
         self.assertEqual([h.cell(7 + i, 2).value for i in range(1, 7)], malos)
         self.assertTrue(h.cell(8, 2).quotePrefix)
 
+    def test_la_carta_de_la_simulacion_trae_las_fechas_de_la_pagina(self):
+        pedir = lambda cabeceras=PROPIA, **q: self.web.get("/v1/obra3d/gantt", params=q, headers=cabeceras)
+        for x in sorted(main.PANTALLA.glob("obra3d-datos*.json")):
+            d = json.loads(x.read_text(encoding="utf-8"))
+            d = d.get("60", d)
+            r = pedir(datos=x.name, dias="60")
+            self.assertEqual(r.status_code, 200, x.name)
+            h = load_workbook(io.BytesIO(r.content))["Carta Gantt"]
+            filas = {f[1]: [c.date().isoformat() for c in f[2:8]] for f in h.iter_rows(min_row=8, values_only=True)}
+            self.assertEqual(filas, {t["nombre"]: [*t["plan"], *t["sin_actuar"], *t["rescate"]] for t in d["tareas"]}, x.name)
+        g, _ = analizar(pedir(datos="obra3d-datos.json").content)  # se puede volver a subir
+        self.assertEqual((len(g["partidas"]), g["no_leidas"], g["fecha_avance"], g["inventado"]), (8, [], "2026-12-19", True))
+        self.assertEqual([pedir({}, datos="obra3d-datos.json").status_code, pedir(datos="../backend/levantar.py").status_code, pedir(datos="gerente-ejemplo.json").status_code, pedir(datos="obra3d-datos.json", dias="61").status_code, pedir(datos="obra3d-datos-grilla-puente.json").status_code], [403, 404, 404, 422, 404])
+
     def test_el_resumen_dice_los_limites(self):
         libro_ = load_workbook(io.BytesIO(self.bajar(self.subir(excel(CARTAS[HOSPITAL]), HOSPITAL)["gantt"]["id"]).content))
         todo = json.dumps([[c for c in fila if c] for fila in libro_["Resumen"].iter_rows(values_only=True)], ensure_ascii=False, default=str)

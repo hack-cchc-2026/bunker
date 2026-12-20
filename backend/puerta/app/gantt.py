@@ -56,6 +56,8 @@ def analizar(nombre, datos, hoy=None):
         return g, mejorar(g)
     except (ValueError, OverflowError) as e:
         raise NoSeLee(f"No pude calcular esta carta Gantt: {e}") from None
+    except AssertionError as e:  # la comprobación final no pasó: es mejor no entregar nada
+        raise NoSeLee(f"No pude armar un programa que cumpla todas las reglas: {e}") from None
 
 
 def fecha(f):

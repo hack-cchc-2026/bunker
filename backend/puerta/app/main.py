@@ -8,7 +8,7 @@ from urllib.parse import quote
 from bunker_shared.agente import crear
 from bunker_shared.cliente import FallaVecino, llamar
 from bunker_shared.contratos import Base
-from fastapi import Depends, Header, HTTPException, Request
+from fastapi import Depends, Header, HTTPException, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import FileResponse, RedirectResponse, Response
@@ -33,6 +33,10 @@ def misma_pagina(x_bunker_pantalla: str | None = Header(default=None)):
     """Otra página abierta en el mismo navegador no puede agregar esta cabecera sin permiso, y aquí no se da."""
     if x_bunker_pantalla != "1":
         raise HTTPException(403, "El pedido no viene de la pantalla de Bunker")
+
+
+def excel(nombre, datos):
+    return Response(datos, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(nombre)}"})
 
 
 def pasar(metodo, vecino, ruta, servicio, **mas):
@@ -92,8 +96,19 @@ def decidir_archivo(id: str, d: archivos.Decision):
 @app.get("/v1/gantt/{id}", dependencies=[Depends(misma_pagina)])
 def descargar_gantt(id: str):
     """El Excel mejorado. El id es al azar, vence a la media hora y no queda en disco."""
-    nombre, datos = gantt.excel(id)
-    return Response(datos, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(nombre)}"})
+    return excel(*gantt.excel(id))
+
+
+@app.get("/v1/obra3d/gantt", dependencies=[Depends(misma_pagina)])
+def gantt_de_la_simulacion(datos: str = Query(max_length=80), dias: str | None = Query(default=None, pattern=r"^(60|75|90)$")):
+    """La carta Gantt de la obra que se está viendo en 3D, con las fechas del mismo archivo que dibuja la página."""
+    if datos not in ARCHIVOS or not datos.startswith("obra3d-datos"):
+        raise HTTPException(404, "No existe")
+    d = json.loads((PANTALLA / datos).read_text(encoding="utf-8"))
+    d = d.get(dias, d)
+    if "tareas" not in d:
+        raise HTTPException(404, "No existe")
+    return excel(f"Carta Gantt {d['obra']}, pago a {d['pago']['avisado_dias']} días - simulación.xlsx", gantt.gantt_escribir.simulacion(d))
 
 
 @app.get("/v1/eventos", dependencies=[Depends(misma_pagina)])

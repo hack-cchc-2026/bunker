@@ -80,6 +80,28 @@ class Gantt(unittest.TestCase):
         foto("mala")
         self.assertEqual((fallas, estado()), ([], antes))  # es un análisis: nada cambió en Bunker
 
+    def test_la_carta_de_la_obra_en_3d(self):
+        for ancho, alto, cual, fin in ((1366, 768, "t3", "Edificio T3, pago a 75 días"), (390, 844, "puente&dias=60", "Puente de acceso a un loteo, pago a 60 días"), (1920, 1080, "t3&dias=90", "Edificio T3, pago a 90 días")):
+            pg = self.navegador.new_page(viewport={"width": ancho, "height": alto}, reduced_motion="reduce", accept_downloads=True)
+            self.addCleanup(pg.close)
+            pg.goto(f"{self.b.urls['puerta']}/obra3d.html?proyecto={cual}")
+            boton = pg.locator("#bajar-gantt")
+            expect(pg.locator("#programa")).to_be_visible(timeout=60_000)
+            expect(boton).to_be_hidden()  # la página del pitch queda igual hasta que se abre el programa
+            pg.click("#programa")
+            expect(boton).to_be_visible()
+            if CAPTURAS:
+                pg.wait_for_timeout(1000)
+                boton.scroll_into_view_if_needed()
+                pg.screenshot(path=str(Path(CAPTURAS) / f"3d-{ancho}.png"))
+            self.assertLessEqual(pg.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
+            with pg.expect_download() as baja:
+                boton.click()
+            self.assertEqual(baja.value.suggested_filename, f"Carta Gantt {fin} - simulación.xlsx")
+            self.assertEqual(load_workbook(baja.value.path()).sheetnames, ["Carta Gantt", "Barras", "Supuestos"])
+            if CAPTURAS:
+                (Path(CAPTURAS) / "3d.xlsx").write_bytes(Path(baja.value.path()).read_bytes())
+
     def test_a_1366(self):
         self.recorrer(1366, 768)
 
