@@ -58,11 +58,35 @@ def pide_correo(texto):
         r"\b(mand|envi|escrib|redact|prepar|arma|haz|genera|crea)\w*\b.{0,30}\b(avisos?|correos?|mails?|emails?|gmail)\b", t) is not None
 
 
-CORREO = """Escribes un correo de trabajo en español de Chile, a nombre de la persona que te lo pide en la constructora, para quien ella diga o para quien corresponda según la conversación. Claro, cordial y breve: saludo, qué pasa con las cifras, qué se pide y cierre.
-- Usa solo los DATOS y la conversación. No inventes cifras, nombres, fechas ni documentos. No digas que hay adjuntos ni que algo ya se hizo. Sin Markdown.
-- Trata solo el último tema de la conversación. No preguntes si hay que enviar un aviso ni menciones a Alba, a Bunker ni este pedido.
-- Si falta el nombre de quien recibe, parte con «Estimados:». Termina con «Saludos cordiales,» y nada más.
-- La primera línea es «Asunto: …», después una línea en blanco y el mensaje."""
+CORREO = """Escribes un correo de trabajo en español de Chile. Lo firma una persona de la constructora y lo lee alguien que NO vio esta conversación.
+Primero decide a quién va: a quien diga el PEDIDO; si no lo dice, a quien puede resolver el tema (pago atrasado: la inmobiliaria; atraso o materiales: el jefe de obra; precio de una oferta: el proveedor que cotiza).
+- Estructura: «Estimados:», una o dos frases con el hecho concreto, una frase con lo que se pide, una frase que pide respuesta, y «Saludos cordiales,». Nada después.
+- Habla en nombre de la constructora («nosotros»). Es un mensaje nuevo: no copies ni resumas las respuestas de la conversación.
+- Nunca escribas lo que no se sabe, no se tiene o no se puede, ni nombres a Alba, a Bunker o este pedido.
+- Si va a alguien de fuera (inmobiliaria, banco, factoring, proveedor), no reveles la caja de la empresa: ni cuánta plata falta, ni cuántos días aguanta, ni qué mes es el peor, ni qué otras salidas se comparan. Di solo lo acordado, lo que cambió y lo que se pide.
+- Usa solo los DATOS. No inventes cifras, nombres, fechas ni documentos. No digas que hay adjuntos ni que algo ya se hizo. Sin Markdown.
+- La primera línea es «Asunto: …», después una línea en blanco y el mensaje.
+
+Ejemplo, a la inmobiliaria:
+Asunto: Edificio T3: calendario de pago
+
+Estimados:
+
+Recibimos su aviso de que los estados de pago del Edificio T3 se pagarán a 75 días, y no a 30 como acordamos.
+
+Les proponemos un calendario de pago a 45 días, para mantener el ritmo de la obra.
+
+¿Nos pueden confirmar esta semana si les acomoda? Podemos revisarlo en una reunión.
+
+Saludos cordiales,"""
+NO_VA = r"\bno (tengo|puedo|pude|cuento con|sé)\b|\balba\b|\bbunker\b|\[|caja (consolidada|aguanta)|\baguanta\b|\bfalta(n|r[aá]n?)? \$|me (pediste|pidieron)"
+
+
+CORREOS = {
+    "t3": ("Edificio T3: calendario de pago", "Estimados:\n\nRecibimos su aviso de que los estados de pago del Edificio T3 se pagarán a 75 días, y no a 30 como acordamos.\n\nLes proponemos un calendario de pago a 45 días, para mantener el ritmo de la obra.\n\n¿Nos pueden confirmar esta semana si les acomoda? Podemos revisarlo en una reunión.\n\nSaludos cordiales,"),
+    "colegio": ("Colegio: adelantar las carpetas de entrega", "Estimados:\n\nLa estructura del Colegio va en 35 % y ya debería estar lista. Con este ritmo, la obra termina el 12 de mayo y no el 16 de marzo.\n\nNecesitamos adelantar las carpetas de entrega, para recuperar 20 días.\n\n¿Nos pueden confirmar esta semana cómo lo harán y qué necesitan?\n\nSaludos cordiales,"),
+    "mirador": ("Mirador: nueva cotización", "Estimados:\n\nEl estudio de suelo de Mirador pide excavar 6 metros, y la oferta se calculó con 2.\n\nNecesitamos una nueva cotización de la excavación y el acero con esa profundidad.\n\n¿Nos la pueden enviar esta semana?\n\nSaludos cordiales,"),
+}
 
 
 def escribir_correo(datos, antes, texto):
@@ -70,10 +94,18 @@ def escribir_correo(datos, antes, texto):
     if not (conexion := conexiones.modelo()):
         return None
     url, llave, cual = conexion
-    charla = "\n".join(f"{'Persona' if m['de'] == 'gerente' else 'Alba'}: {m['texto'][:900]}" for m in antes[-6:] if not m["texto"].startswith(CORREO_LISTO[:20]))
-    dicho = _pedir(url, llave, {**cual, "messages": [{"role": "system", "content": f"{CORREO}\n\nDATOS\n{datos}"}, {"role": "user", "content": f"CONVERSACIÓN\n{charla}\n\nPEDIDO\n{texto}"}]}, 12)
-    m = re.match(r"asunto:\s*(.+?)\n+(.+)", dicho or "", re.S | re.I)
-    return (m[1].strip(), m[2].strip()) if m and _sirve(dicho, datos + charla, antes, texto) else None
+    charla = "\n".join(f"{'Persona' if m['de'] == 'gerente' else 'Asistente'}: {m['texto'][:900]}" for m in antes[-6:] if not m["texto"].startswith(CORREO_LISTO[:20]))
+    modelos = [cual]
+    if url == os.environ.get("BUNKER_LLM_URL") and (mejor := os.environ.get("BUNKER_LLM_VOZ")):
+        modelos.insert(0, {"model": mejor, "reasoning_effort": "low"})
+    for modelo_ in modelos:
+        dicho = _pedir(url, llave, {**modelo_, "messages": [{"role": "system", "content": f"{CORREO}\n\nDATOS\n{datos}"}, {"role": "user", "content": f"CONVERSACIÓN, solo para saber el tema\n{charla}\n\nPEDIDO\n{texto}"}]}, 12)
+        m = re.match(r"asunto:\s*(.+?)\n+(.+)", dicho or "", re.S | re.I)
+        if m and _sirve(dicho, f"{datos} {charla} 45 75 30", antes, texto) and not re.search(NO_VA, dicho.lower()):
+            return m[1].strip(), m[2].strip()
+    # sin un texto que sirva, el correo del caso del que se habla: nunca uno a medias
+    caso = next((c for t in [texto, *(m["texto"] for m in reversed(antes))] for c in animacion.nombrados(t)), "t3")
+    return CORREOS[caso]
 
 
 # Lo mismo que muestra la obra en 3D al apretar «Rescatar la obra» (obra3d-datos.json y obra3d-datos-caso-colegio.json).
@@ -93,8 +125,11 @@ SUGERENCIAS = """Eres quien sugiere los próximos mensajes en un chat entre el g
 - Escríbelos como los escribiría el gerente, en español de Chile, de 3 a 8 palabras, completos y naturales. Las preguntas parten con «¿»; los pedidos, con un verbo. Ejemplos del tono: «¿Por qué pierdo plata en Mirador?», «¿Y si pagan a 90 días?», «Compara factoring y banco», «Prepara un correo a la inmobiliaria». Nombra la obra cuando cambies de obra.
 - Que sean distintos entre sí y que avancen: profundizar en lo último, una acción concreta (por ejemplo «Prepara un correo a la inmobiliaria») y otra obra o tema que falte ver.
 - No repitas algo que ya preguntó. Alba solo puede explicar con los DATOS, comparar salidas y preparar correos en borrador: no pidas gráficos, reuniones, llamadas, avisos ni pagos, ni que apruebe, firme o envíe algo. Si pides un correo, usa la palabra «correo» y di a quién.
+- Sugiere solo lo que los DATOS contestan. Edificio T3: caja, plazo de pago, factoring y banco, materiales, adicional. Colegio: solo el atraso y cómo recuperar días; no hay datos de su caja ni de sus materiales. Mirador: solo si conviene firmar, la excavación, el acero y la nueva cotización; todavía no es obra, así que no tiene caja, pagos ni avance.
 - No escribas cifras que no estén en los DATOS. Solo existen Mirador, Colegio y Edificio T3.
 - Responde solo las 3 líneas, sin números, viñetas ni comillas."""
+SIN_DATOS = r"\b(mirador|colegio)\b.*\b(caja|flujo|factoring|banco|pag\w+|cobr\w+|material\w*|dias de pago|60|75|90)\b|\b(caja|flujo|factoring|banco|pag\w+|cobr\w+|material\w*)\b.*\b(mirador|colegio)\b|\bmirador\b.*\b(avance|atraso)\b|\b(avance|atraso)\b.*\bmirador\b"
+SEGURAS = ("¿Cómo va el Edificio T3?", "¿Cómo va el Colegio?", "¿Conviene firmar Mirador?", "¿Factoring o caja propia?")  # Alba siempre las sabe: completan las que falten
 _sugeridas = {}
 
 
@@ -116,9 +151,11 @@ def sugerir(alba):
     ya = {entender.normal(m["texto"]) for m in ms}
     salen = []
     for x in (re.sub(r"^[\s\d.)•«\"-]+|[»\"\s]+$", "", x) for x in dicho.splitlines()):
-        if 4 <= len(x) <= 60 and not re.search(r"\b(aprueb|aprob|envia|avisame|firmal|pagal)", entender.normal(x)) and entender.normal(x) not in ya and x not in salen and not cifras(x) - cifras(datos + charla):
+        if 4 <= len(x) <= 60 and not re.search(r"\b(aprueb|aprob|envia|avisame|firmal|pagal)", entender.normal(x)) and not re.search(SIN_DATOS, entender.normal(x)) and entender.normal(x) not in ya and x not in salen and not cifras(x) - cifras(datos + charla):
             salen.append(x)
-    if len(salen) >= 2:  # si falló, se prueba de nuevo la próxima vez
+    buenas = len(salen)
+    salen += [x for x in SEGURAS if entender.normal(x) not in ya and x not in salen and not any(o in entender.normal(x) and o in entender.normal(y) for o in ("t3", "colegio", "mirador") for y in salen)]
+    if buenas >= 2:  # si falló, se prueba de nuevo la próxima vez
         if len(_sugeridas) > 200:
             _sugeridas.clear()
         _sugeridas[clave] = salen[:3]
@@ -292,6 +329,8 @@ class ConVoz(Asistente):
         t = entender.normal(texto)
         if any(p in t for p in titulo):
             pass
+        elif self.recien and not animacion.nombrados(texto) and not entender.por_todas(texto):
+            pass  # lo acaba de abrir: aunque antes se hablara de plata, pregunta por este
         elif animacion.nombrados(texto) or entender.por_todas(texto) or self.paso["tema"] in ("financiamiento", "macro", "tpm", "tpm_ventas", "adverso", "simulacion", "crear_obra", "capacidades", "respaldo", "sin_dato", "cosa"):
             self.e["abierto"] = None
             return ""
@@ -314,6 +353,8 @@ class ConVoz(Asistente):
         if (tarjeta or {}).get("tipo") in CON_TARJETA:
             return r, tarjeta
         antes = [m for m in self.m.mensajes(self.tenant, 13) if m["texto"]][:-1]  # sin el que se está contestando
+        if del_aviso and self.recien:
+            antes = []  # lo acaba de abrir: lo que se hablaba antes lo confunde
         try:
             datos = sabido(self)
         except FallaVecino:

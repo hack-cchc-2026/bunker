@@ -9,7 +9,6 @@ const SECCIONES = [
   ['presupuesto.html', 'Presupuesto', 'M3 3v18h18M7 16v-4M12 16V6M17 16V9'],
   ['crear-obra.html', 'Crear obra', 'M4 4h11l5 5v11H4zM12 9v7M8.5 12.5h7'],
   ['obra3d.html?proyecto=t3', 'Obra en 3D', 'M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10'],
-  ['obras-estado.html', 'Obras del Estado', 'M3 21h18M5 21V10M19 21V10M9 21V10M15 21V10M2 10h20L12 3z'],
   ['#/general', 'General', 'M4 20h16M6 20V10M11 20V5M16 20v-8'],
   ['#/macroeconomia', 'Macroeconomía', 'M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18'],
   ['agentes.html?ver=ultima', 'Agentes', 'M6 8h12v11H6zM12 8V4M9 4h6M10 13h.01M14 13h.01M3 12v4M21 12v4'],
