@@ -331,5 +331,5 @@ function ciudad() {
   leer();
   let antes = 0;
   if (quieto.matches) { reloj = 9; pintar(9); addEventListener('resize', () => pintar(reloj)); }
-  else dibujo.setAnimationLoop(ms => { if (document.hidden) return; paso = Math.min(.05, (ms - antes) / 1000); reloj += paso; antes = ms; pintar(reloj); });
+  else dibujo.setAnimationLoop(ms => { if (document.hidden || document.body.classList.contains('en-seccion')) return; paso = Math.min(.05, (ms - antes) / 1000); reloj += paso; antes = ms; pintar(reloj); });
 }
