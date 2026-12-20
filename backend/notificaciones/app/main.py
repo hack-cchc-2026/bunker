@@ -1,4 +1,4 @@
-"""Deja borradores para una persona. No hay ninguna salida conectada: ni correo ni WhatsApp. Aprobar tampoco envía."""
+"""Deja borradores para una persona. Solo puede salir el correo de un aviso aprobado, a la dirección que escribió quien lo aprobó, y viene apagado. WhatsApp no está conectado."""
 import json
 import os
 from datetime import datetime, timedelta, timezone
@@ -6,11 +6,12 @@ from pathlib import Path
 from typing import Annotated, Literal
 
 from bunker_shared.agente import crear
-from bunker_shared.contratos import Agente, Aviso, Base, Cargo
+from bunker_shared.contratos import Agente, Aviso, Base, Cargo, Direccion
 from bunker_shared.seguridad import empresa, solo
 from fastapi import Depends, HTTPException
 from pydantic import AwareDatetime, Field, TypeAdapter, model_validator
 
+from . import correo
 from .bandeja import Bandeja, Cambio, OtroCargo, YaDecidido
 
 app = crear("notificaciones")
@@ -31,6 +32,7 @@ class Decision(Base):
     huella: str = Field(min_length=64, max_length=64)  # la que venía con el aviso que la persona leyó
     cargo: Cargo
     motivo: str = Field(default="", max_length=400)
+    enviar_a: Direccion | None = None  # la escribe la persona al aprobar. Sin ella no sale ningún correo
 
     @model_validator(mode="after")
     def _explica(self):
@@ -83,7 +85,8 @@ def _vence(a):
 
 @app.get("/v1/avisos")
 def listar(tenant: str = Depends(empresa)):
-    return [{**a, "canal_previsto": CANAL[a["severidad"]][0], "plazo": CANAL[a["severidad"]][1], "decidir_antes_de": _vence(a), "enviado": False} for a in bandeja.listar(tenant)]
+    return [{**a, "canal_previsto": CANAL[a["severidad"]][0], "plazo": CANAL[a["severidad"]][1], "decidir_antes_de": _vence(a), "enviado": a.get("correo", {}).get("estado") == "enviado",
+             **({"correo_disponible": True} if correo.encendido() else {})} for a in bandeja.listar(tenant)]
 
 
 @app.get("/v1/semaforo")
@@ -108,4 +111,22 @@ def decidir(d: Decision, tenant: str = Depends(empresa)):
         raise HTTPException(403, str(e)) from None
     except (YaDecidido, Cambio) as e:
         raise HTTPException(409, str(e)) from None
-    return {"estado": d.decision, "enviado": False}
+    if d.decision != "aprobado" or not d.enviar_a:
+        return {"estado": d.decision, "enviado": False}
+    salida = _mandar(tenant, d)  # la aprobación ya quedó guardada, pase lo que pase aquí
+    return {"estado": d.decision, "enviado": salida["estado"] == "enviado", "correo": salida}
+
+
+def _mandar(tenant, d):
+    if not correo.encendido():
+        return {"estado": "fallido", "para": d.enviar_a, "cuando": None, "id": None, "motivo": "el envío de correos está apagado"}
+    donde = (tenant, d.obra_id, d.clave, d.huella)
+    aviso, idempotencia = bandeja.apartar_envio(*donde, d.enviar_a)
+    if aviso is None:
+        return idempotencia  # ya había salido: no se repite
+    try:
+        return bandeja.anotar_envio(*donde, id_resend=correo.enviar(aviso, d.enviar_a, idempotencia))
+    except correo.NoSalio as e:
+        return bandeja.anotar_envio(*donde, motivo=str(e))
+    except Exception:  # un error nuestro tampoco puede botar una aprobación que ya está guardada. Sin detalle: podría traer datos
+        return bandeja.anotar_envio(*donde, motivo="Bunker no pudo preparar el correo")

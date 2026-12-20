@@ -23,6 +23,7 @@ def de_respuesta(paso, mensaje, consultas, inicio):
     tipo, datos = tarjeta.get("tipo"), tarjeta.get("datos")
     return [evento("alba", "entendio", como=paso["como"], tema=paso["tema"], ia_en_documentos=paso.get("ia_en_documentos", False)), *_consultas(consultas),
             evento("alba", "fin", inicio=inicio, tarjeta=tipo, borradores=len(datos) if tipo == "borradores" else 0,
+                   **({"correo": tarjeta["correo"]["estado"]} if tarjeta.get("correo") else {}),  # solo si salió: la dirección no se anota
                    pide_confirmar=tipo == "aviso" and bool(datos.get("confirmar")))]
 
 

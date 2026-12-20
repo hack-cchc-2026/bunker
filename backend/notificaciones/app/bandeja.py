@@ -5,6 +5,7 @@ Si el cargo no decide a tiempo, el aviso sube al gerente general. El plazo corre
 import hashlib
 import json
 import os
+import secrets
 import sqlite3
 import threading
 from datetime import datetime, timedelta, timezone
@@ -27,7 +28,15 @@ create table if not exists registro (
 create table if not exists obras (
   tenant_id text not null, obra_id text not null, nombre text not null, revisada_al text, falto text not null default '[]', datos_al text, datos_por_tema text not null default '{}',
   primary key (tenant_id, obra_id));
+create table if not exists envios (
+  tenant_id text not null, obra_id text not null, clave text not null, huella text not null, para text not null, cuando text not null,
+  estado text not null, id_resend text, motivo text, primary key (tenant_id, obra_id, clave, huella));
+create table if not exists sello (valor text not null);
 """
+
+
+def _envio(fila):
+    return {"estado": fila["estado"], "para": fila["para"], "cuando": fila["cuando"], "id": fila["id_resend"], "motivo": fila["motivo"]}
 
 
 class YaDecidido(Exception):
@@ -109,6 +118,10 @@ class Bandeja:
         if "datos_por_tema" not in {c["name"] for c in self._con.execute("pragma table_info(obras)")}:
             self._con.execute("alter table obras add column datos_por_tema text not null default '{}'")
         self._con.execute("update avisos set pendiente_desde = actualizado where pendiente_desde is null and estado = 'por_decidir'")
+        # Si se apagó a mitad de un envío, no se sabe si salió. No se repite solo: se dice.
+        self._con.execute("update envios set estado = 'fallido', motivo = 'Bunker se reinició antes de saber si salió' where estado = 'enviando'")
+        self._con.execute("insert into sello select ? where not exists (select 1 from sello)", (secrets.token_hex(16),))
+        self._sello = self._con.execute("select valor from sello").fetchone()["valor"]  # una bandeja nueva es otra aprobación; la misma, reabierta, no
         self._con.commit()
         self._candado = threading.Lock()
 
@@ -176,9 +189,11 @@ class Bandeja:
                                       "case severidad when 'media' then 0 else 1 end, obra_id, clave", (tenant,)).fetchall()
             decidido = {(r["obra_id"], r["clave"]): {"decidio": r["cargo"], "motivo": r["motivo"], "cuando": r["cuando"]} for r in self._con.execute(
                 "select * from registro where tenant_id = ? and que in ('aprobado', 'rechazado') order by rowid", (tenant,))}
+            envios = {(e["obra_id"], e["clave"], e["huella"]): _envio(e) for e in self._con.execute("select * from envios where tenant_id = ?", (tenant,))}
         ver = lambda f: decidido[f["obra_id"], f["clave"]] if f["estado"] in ("aprobado", "rechazado") else None
         papeles = lambda f: {"documentos": json.loads(f["documentos"])} if f["documentos"] != "[]" else {}  # sin documentos, el aviso es el de siempre
-        return [{**{k: f[k] for k in f.keys() if k != "documentos"}, **papeles(f), "decision": ver(f), "escalado_a": GERENTE if f["escalado"] else None, "requiere_decision": bool(f["requiere_decision"]), "huella": huella(f)} for f in filas]
+        correo = lambda f: {"correo": e} if (e := envios.get((f["obra_id"], f["clave"], huella(f)))) else {}  # solo el de lo que el aviso dice ahora
+        return [{**{k: f[k] for k in f.keys() if k != "documentos"}, **papeles(f), **correo(f), "decision": ver(f), "escalado_a": GERENTE if f["escalado"] else None, "requiere_decision": bool(f["requiere_decision"]), "huella": huella(f)} for f in filas]
 
     def semaforo(self, tenant, ahora):
         avisos = [a for a in self.listar(tenant) if a["estado"] != "resuelto"]
@@ -215,3 +230,27 @@ class Bandeja:
                 raise OtroCargo(f"Esta decisión le toca a: {' o '.join(pueden)}")
             self._con.execute("update avisos set estado = ? where (tenant_id, obra_id, clave) = (?,?,?)", (decision, *donde))
             self._anotar(donde, decision, cargo, motivo)
+
+    def apartar_envio(self, tenant, obra, clave, leida, para):
+        """(aviso aprobado, clave de idempotencia), o (None, envío anterior) si ese mismo aviso ya salió. Toma lo que quedó en el registro al aprobar."""
+        donde = (tenant, obra, clave)
+        with self._candado, self._con:
+            r = self._con.execute("select * from registro where (tenant_id, obra_id, clave, huella) = (?,?,?,?) and que in ('aprobado', 'rechazado') order by rowid desc limit 1", (*donde, leida)).fetchone()
+            if r is None or r["que"] != "aprobado":
+                raise LookupError("Ese aviso no está aprobado")
+            antes = self._con.execute("select * from envios where (tenant_id, obra_id, clave, huella) = (?,?,?,?)", (*donde, leida)).fetchone()
+            if antes and antes["estado"] != "fallido":
+                return None, _envio(antes)
+            self._con.execute("insert or replace into envios (tenant_id, obra_id, clave, huella, para, cuando, estado) values (?,?,?,?,?,?,'enviando')",
+                              (*donde, leida, para, datetime.now(timezone.utc).isoformat()))
+            nombre = self._con.execute("select nombre from obras where (tenant_id, obra_id) = (?,?)", (tenant, obra)).fetchone()
+        idempotencia = "alba-" + hashlib.sha256(json.dumps([self._sello, *donde, leida]).encode()).hexdigest()
+        return {**json.loads(r["contenido"]), "obra": nombre["nombre"] if nombre else obra, "cargo": r["cargo"], "nota": r["motivo"], "cuando": r["cuando"]}, idempotencia
+
+    def anotar_envio(self, tenant, obra, clave, leida, id_resend=None, motivo=None):
+        """Enviado solo si Resend entregó su id."""
+        donde = (tenant, obra, clave, leida)
+        with self._candado, self._con:
+            self._con.execute("update envios set estado = ?, id_resend = ?, motivo = ? where (tenant_id, obra_id, clave, huella) = (?,?,?,?)",
+                              ("enviado" if id_resend else "fallido", id_resend, motivo, *donde))
+            return _envio(self._con.execute("select * from envios where (tenant_id, obra_id, clave, huella) = (?,?,?,?)", donde).fetchone())

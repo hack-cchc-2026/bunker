@@ -35,17 +35,37 @@ def tarjeta_aviso(a, **mas):
                                                               "decidir_antes_de", "datos_al", "huella")}, "puedes_decidir": puede_decidir(a), **mas}}
 
 
+def oferta(a):
+    """Cómo termina la frase que pide confirmar. Si el correo está encendido, dice que también puede salir."""
+    return "Si abajo escribes una dirección, le mando este aviso" if a.get("correo_disponible") else None
+
+
+def contar_correo(c):
+    """(frase, dato para la tarjeta) según lo que contestó `notificaciones`. Solo dice que salió si Resend lo aceptó."""
+    if not c:
+        return "", None
+    if c["estado"] == "enviado":
+        return f"Mandé el aviso aprobado a {c['para']}.", c
+    return f"El correo a {c['para']} falló: {c['motivo']}. La aprobación quedó guardada igual.", c
+
+
+def con_correo(tarjeta, correo):
+    """El resultado del envío se ve en la tarjeta, también si la respuesta no traía una."""
+    return {**(tarjeta or {"tipo": "correo", "datos": {}}), "correo": correo} if correo else tarjeta
+
+
 def es_financiamiento(a):
     return a["clave"].startswith("financiamiento/")
 
 
-def borradores_listos(b, recien=False):
+def borradores_listos(b, recien=False, correo=None):
     para = [x["para"] for x in b["datos"]]
     quienes = lista([{"Inmobiliaria": "la inmobiliaria", "Empresa de factoring": "la empresa de factoring", "Banco": "el banco"}[p] for p in para])
     cuantos = "el borrador" if len(para) == 1 else "los borradores"
     inicio = f"Quedó aprobado y registrado, y te dejé {cuantos} para {quienes}." if recien else f"{'Este es' if len(para) == 1 else 'Estos son'} {cuantos} de {b['obra']} para {quienes}."
     orden = " Parte por la inmobiliaria: lo demás es por si no acepta." if len(para) > 1 else ""
-    return f"{inicio} No envié nada.{orden}", {"tipo": "borradores", "datos": b["datos"]}
+    frase, dato = contar_correo(correo)
+    return f"{inicio} {f'{frase} Los borradores no los envié.' if frase else 'No envié nada.'}{orden}", con_correo({"tipo": "borradores", "datos": b["datos"]}, dato)
 
 
 def firma(a):
@@ -297,9 +317,10 @@ def pedir_confirmacion(a, decision, motivo="", probado=None, correo=None):
     prueba = f"Lo que probamos {_minuscula(_supuesto(probado))} no cambia el aviso. " if probado else ""
     por_que = f"Tu motivo: «{motivo.strip(' .')}». " if motivo else ""
     dato = f"Se basa en el {correo}, que nadie ha confirmado. Si dices sí, confirmas ese dato y apruebas. " if correo else ""
+    ofrece = oferta(a) if decision == "aprobado" else None
     listo = " y te dejo borradores para revisar" if decision == "aprobado" and es_financiamiento(a) else ""
-    return f"Vas a {que} esto en {a['obra']}. {_hablado(_punto(a['texto']))} {prueba}{por_que}Queda registrado a tu nombre de gerente general{listo}; no se envía ni se paga nada. {dato}¿Confirmas?", \
-        tarjeta_aviso(a, confirmar=decision, motivo_rechazo=motivo)
+    return f"Vas a {que} esto en {a['obra']}. {_hablado(_punto(a['texto']))} {prueba}{por_que}Queda registrado a tu nombre de gerente general{listo}; {f"no se paga nada. {ofrece}." if ofrece else "no se envía ni se paga nada."} {dato}¿Confirmas?", \
+        tarjeta_aviso(a, confirmar=decision, motivo_rechazo=motivo, **({"correo": True} if ofrece else {}))
 
 
 def no_le_toca(a):
