@@ -59,4 +59,4 @@
 /* Dentro del chat, en la mitad derecha: la oficina arriba y el relato abajo. */
 body.en-panel>header,.en-panel :is(#rapidas,#barra,#barras,.limite){display:none!important}
 body.en-panel.vivo{height:100vh;overflow:hidden;padding:0!important}body.en-panel>main#vivo{display:grid!important;grid-template:minmax(0,1.2fr) minmax(0,1fr)/minmax(0,1fr)!important;height:100vh;min-height:0;padding:0}
-.en-panel #oficina{height:auto!important;min-height:0!important;max-height:none!important}.en-panel aside{overflow-y:auto;min-height:0;height:auto}.en-panel #relato{overflow:visible}
+.en-panel #oficina{height:auto!important;min-height:0!important;max-height:none!important}.en-panel aside{overflow-y:auto;min-height:0;height:auto}.en-panel aside{display:block!important}.en-panel #relato{overflow:visible}
