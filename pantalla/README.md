@@ -92,3 +92,6 @@ La misma lógica de `consejo.js` y `alba.js`, con otro aspecto: la agente a la i
 Segunda vista del mismo caso, para quien trabaja con Excel: la caja de la empresa y la de su contratista, mes a mes, con Alba al lado. Lee y escribe en las mismas API que el centro de mando. Un caso que parte en una pantalla sigue en la otra. Se cambia desde el menú y se conserva la obra.
 - `marca.css`, de Agustín, le da el aspecto: una portada dice qué pasa y de ella sale la planilla. Estructura inspirada en los sitios de Premier Construction Software, Citadel y la CChC; no usa su código, imágenes ni logos.
 - Tipografías Outfit y Roboto (OFL). Foto `obra.jpg`: obra en Santiago, de Oreo Priest, dominio público, [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Costanera_Center_dec_24_2007.JPG), recortada, en gris y sin marcas. Solo ilustra: los datos son de un edificio ficticio.
+
+## Mockup
+`mockup/` es una propuesta de pantalla, aparte de las demos: inicio, obras, global, agentes e integraciones. Se navega, pero nada se guarda, se envía ni se conecta. Sus cifras salen del motor y de los agentes con `python scripts/datos_mockup.py`. Las obras son inventadas y las integraciones, simuladas.

@@ -27,9 +27,9 @@ ARCHIVOS = {"guia.js", "ajustes.html", "ajustes.css", "ajustes.js", "barra.css",
             "barlow-400.woff2", "barlow-600.woff2", "barlow-condensed-700.woff2",
             "obra3d.html", "obra3d.css", *(x.name for patron in ("obra3d*.js", "obra3d-datos*.json") for x in PANTALLA.glob(patron)),
             "agentes.html", "agentes.css", "agentes.js", "agentes-economia.json", "agentes-oficina.js", "agentes-historia.js", "oficina/LICENSE", *(f"oficina/{x.name}" for x in (PANTALLA / "oficina").glob("*.png")),
-            "obra3d/three.module.min.js", "obra3d/three.core.min.js", "obra3d/LICENSE"}
+            *(f"mockup/{x.name}" for x in (PANTALLA / "mockup").iterdir()), "obra3d/three.module.min.js", "obra3d/three.core.min.js", "obra3d/LICENSE"}
 ARRANQUE = uuid.uuid4().hex  # cambia cada vez que la demo parte: así la pantalla sabe que ya es la nueva
-REGLAS = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'self'; frame-src 'self' http://*:19004"  # las secciones se abren dentro de la aplicación; 19004 es el mockup
+REGLAS = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'self'"  # las secciones se abren dentro de la aplicación
 
 
 def misma_pagina(x_bunker_pantalla: str | None = Header(default=None)):
