@@ -1,4 +1,5 @@
 // Mockup navegable. Las cifras vienen de datos.js (motor, agentes y datos/); aquí solo se muestran. Nada se guarda ni se envía.
+import {home, conectarHome} from './home.js';
 import D from './datos.js';
 import {CASOS, barra} from './casos.js';
 import {maqueta} from './maqueta.js';
@@ -309,9 +310,11 @@ function pintar(mover) {
   document.body.classList.toggle('b-chat', sec === 'chat');
   const total = Object.values(OBRAS).reduce((s, o) => s + abiertos(o), 0);
   menu(sec, a, b || 'etapa', total);
-  const v = {'': inicio, obras: () => a ? obra(a, b, c) : obras(), general, macroeconomia: () => a ? unaNoticia(a) : macro(), reporte, chat: () => vistaChat({otras: [[['mall-poniente', 'Mall Poniente'], 'amarillo', 'Ojo', '2 cosas por revisar'], [['edificio-norte', 'Edificio Norte'], 'verde', 'Bien', 'Nada que decidir']], decidido: (c) => decisiones[c.id + c.aviso], decidir: (c) => { decisiones[c.id + c.aviso] = 'Aprobado'; }}), agentes: () => agentes(a), integraciones: () => integraciones(a)}[sec] || noHay;
+  const v = {'': inicio, inicio: () => home(OBRAS, CASOS, decisiones, dibujo), obras: () => a ? obra(a, b, c) : obras(), general, macroeconomia: () => a ? unaNoticia(a) : macro(), reporte, chat: () => vistaChat({otras: [[['mall-poniente', 'Mall Poniente'], 'amarillo', 'Ojo', '2 cosas por revisar'], [['edificio-norte', 'Edificio Norte'], 'verde', 'Bien', 'Nada que decidir']], decidido: (c) => decisiones[c.id + c.aviso], decidir: (c) => { decisiones[c.id + c.aviso] = 'Aprobado'; }}), agentes: () => agentes(a), integraciones: () => integraciones(a)}[sec] || noHay;
   $('#vista').innerHTML = v();
   $('#variante').innerHTML = [['', 'A', 'Panel'], ['chat', 'B', 'Chat']].map(([k, l, t]) => `<a href="#/${k}" ${(k === 'chat') === (sec === 'chat') ? 'aria-current="true"' : ''} title="Variante ${l}: ${t}"><b>${l}</b><span class="t">${t}</span></a>`).join('');
+  if (sec === 'inicio') conectarHome(preguntarDesdeInicio);
+  if (self !== top) parent.postMessage({seccionCartera: location.hash}, location.origin);
   if (sec === 'chat') alMostrar();
   $('.pestanas [aria-current], .lista [aria-current]')?.scrollIntoView({block: 'nearest', inline: 'center'});
   if (mover) { const m = $('.marcado'); if (m) m.scrollIntoView({block: 'center'}); else scrollTo(0, 0); $('#vista').focus({preventScroll: true}); }
