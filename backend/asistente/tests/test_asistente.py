@@ -264,6 +264,13 @@ class Conversar(unittest.TestCase):
         for frase in ("holaa", "Holaaa!!", "holi", "ola", "wena", "buenaaas", "aló", "¿qué tal?", "¿cómo estás?", "holaa Alba"):
             self.assertEqual(self.decir(frase), "¿En qué te ayudo?", frase)
 
+    def test_lleva_a_crear_una_obra(self):
+        for frase in ("quiero crear un proyecto", "hola quiero crear un proyecto", "¿cómo creo una obra?", "quiero agregar una obra nueva", "¿dónde subo mis planos?", "nuevo proyecto", "crear la obra Los Aromos"):
+            r = self.alba().responder(frase)
+            self.assertEqual((r["tarjeta"] or {}).get("tipo"), "crear_obra", frase)
+        for frase in ("me quieren agregar obras adicionales", "¿cómo van mis obras?", "simula un edificio de 10 pisos"):
+            self.assertNotEqual((self.alba().responder(frase)["tarjeta"] or {}).get("tipo"), "crear_obra", frase)
+
     def test_cuenta_lo_que_puede_hacer(self):
         for frase in ("¿quién eres?", "¿qué puedes hacer?", "hola, ¿qué sabes hacer?", "¿en qué me puedes ayudar?", "ayuda"):
             self.assertIn("cómo van tus obras", self.decir(frase), frase)

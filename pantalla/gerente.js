@@ -282,6 +282,7 @@ async function copiar(boton) {
 }
 // Una simulación, que no es una de sus obras. La frase solo viaja en la dirección: la lee la página del 3D.
 const simulacion = ({frase}, ultima) => `<a class="boton${ultima ? ' ver3d' : ''}" href="obra3d.html?describe=${esc(encodeURIComponent(frase ?? ''))}">Ver la simulación en 3D</a>`;
+const crear_obra = (_, ultima) => `<a class="boton${ultima ? ' ver3d' : ''}" href="crear-obra.html">Crear una obra</a>`;
 const enteras = junto;
 // Un caso malo, simulado: cómo cambia la caja, qué ya no sirve del plan anterior y qué hacer primero.
 const MES = iso => 'ene feb mar abr may jun jul ago sep oct nov dic'.split(' ')[Number(iso.slice(5, 7)) - 1];
@@ -305,7 +306,7 @@ function adverso(d) {
     ${d.escenarios ? `<h3>Si sigue subiendo</h3><table class="a-alzas"><thead><tr><th scope="col">Alza</th><th scope="col">Pagas de más</th><th scope="col">Tu caja en el peor mes</th></tr></thead><tbody>${d.escenarios.map(e => `<tr class="${e.pct === d.pct ? 'esta' : ''}"><th scope="row">${pct(e.pct)}</th><td>${millones(e.extra_clp)}</td><td class="${e.alcanza ? '' : 'falta'}">${caja(e.peor_saldo_clp)}</td></tr>`).join('')}</tbody></table>` : ''}
     <p class="letra">${d.contexto ? `${junto(d.contexto)} ` : ''}${junto(d.limite)}</p>`;
 }
-const DIBUJO = {financiamiento, aviso, macro, borradores, simulacion, adverso};   // el semáforo no se repite: está siempre a la vista
+const DIBUJO = {financiamiento, aviso, macro, borradores, simulacion, crear_obra, adverso};   // el semáforo no se repite: está siempre a la vista
 function tarjeta(t, ultima, sola, en3d) {
   if (t?.correo) return envio(t.correo) + tarjeta({...t, correo: null}, ultima, sola, en3d);   // siempre a la vista, también cuando la tarjeta se pliega
   if (!t || !DIBUJO[t.tipo]) return '';
