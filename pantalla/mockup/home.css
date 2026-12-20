@@ -7,22 +7,17 @@
 .hm h2{font-size:16px;font-weight:750}.hm h3{font-size:14px;font-weight:750}
 .hm small{display:block;color:#606879;font:600 11px B,sans-serif;letter-spacing:.06em;text-transform:uppercase}
 .hm a{text-decoration:none;color:inherit}
-.hm-top,.hm-fila,.hm-delta,.hm-meta,.hm-accion,.hm-alba{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.hm-top,.hm-fila,.hm-meta,.hm-accion{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .hm-top{flex-wrap:wrap;margin-bottom:16px}.hm-top>div{flex:1 1 340px}
 #hm-pregunta{display:flex;align-items:center;background:white;border:1px solid #dad5ce;border-radius:9px;max-width:100%;width:260px}
 #hm-pregunta input{background:none;border:0;font:400 13px B;padding:10px;min-width:0;flex:1;color:#141821}
 #hm-pregunta button{background:transparent;color:#2f4a6d;border:0;min-height:36px;padding:0 12px}
 .hm .hm-btn,.hm-accion a{display:inline-flex;background:#a75022;color:white;padding:9px 14px;border-radius:8px;font-weight:600}
-.hm-strip,.hm-mini,.hm-cols,.hm-obra{display:grid;gap:12px}
-.hm-strip{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.45fr);margin-bottom:18px}
+.hm-cols,.hm-obra{display:grid;gap:12px}
 .hm-card{border:1px solid #e4e0d8;border-radius:12px;background:white;padding:14px;min-width:0}
 .hm strong{display:block;font:600 clamp(16px,1.55vw,22px) N,monospace;letter-spacing:-.045em;color:#141821;margin:5px 0}
-.hm-delta{font:600 11px N,monospace;gap:2px}.hm-delta svg{width:38%;max-width:80px}
-.hm .sube,.hm-mini div:last-child strong{color:#ae3030}.hm .baja{color:#226f50}
-.hm-alba{background:#0e1420;color:#e9edf5;border-radius:12px;padding:14px;justify-content:start}
-.hm-alba i{flex:none;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#ffc997,#b8622e);box-shadow:0 0 0 3px #b8622e44}
 .hm-cols{grid-template-columns:46% minmax(0,1fr);gap:16px}.hm-cols>section{min-width:0}
-.hm-fila{flex-wrap:wrap;gap:5px}.hm-fila>span,.hm-meta,.hm-mini,.hm .hm-nota{color:#606879;font-size:12px}
+.hm-fila{flex-wrap:wrap;gap:5px}.hm-fila>span,.hm-meta,.hm .hm-nota{color:#606879;font-size:12px}
 .hm-obra{grid-template-columns:104px minmax(0,1fr);position:relative;padding:10px 12px 10px 10px;margin-top:9px;align-items:center}
 .hm-rojo{--sev:#b52f30;--soft:#fbe6e4}.hm-amarillo{--sev:#95540d;--soft:#fbeeda}.hm-verde{--sev:#206d4c;--soft:#dff2e8}
 .hm-obra:before{content:"";position:absolute;left:0;top:12px;bottom:12px;background:var(--sev);width:3px;border-radius:3px}
@@ -35,12 +30,10 @@
 .hm-meta{flex-wrap:wrap;gap:3px;font-size:11px}.hm-meta b{font-family:N,monospace}
 .hm-bar{position:relative;height:6px;border-radius:5px;background:#efece6;margin:6px 0 3px}
 .hm-bar b{display:block;background:var(--sev);height:100%;border-radius:5px}.hm-bar i{position:absolute;top:-3px;width:2px;height:12px;background:#141821}
-.hm-mini{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-bottom:12px}
-.hm-mini .hm-card{padding:12px}.hm-mini strong{font-size:clamp(15px,1.4vw,20px)}
 .hm-resumen{padding:18px}.hm ol{counter-reset:n;margin:8px 0 22px}
 .hm ol li,.hm-accion{padding:13px 0;border-top:1px solid #efece6;color:#4b5262}
 .hm ol li{counter-increment:n;position:relative;padding-left:32px}.hm ol li:before{content:counter(n,decimal-leading-zero);position:absolute;left:0;font:700 13px N,monospace;color:#ac5121}
 .hm-accion a{background:#0e1420;padding:7px 13px}.hm a.hm-btn:hover,.hm-accion a:hover{background:#723816}
 .hm .hm-nota{margin-top:12px}
-@media(max-width:920px){.hm-cols{grid-template-columns:1fr}.hm-strip{grid-template-columns:repeat(3,1fr)}.hm-alba{grid-column:1/-1}}
-@media(max-width:620px){#vista:has(.hm){padding:14px}.hm-strip,.hm-mini{grid-template-columns:1fr}.hm-obra{grid-template-columns:78px minmax(0,1fr)}.hm-obra svg{width:78px;height:90px}.hm-strip>.hm-card,.hm-mini>.hm-card{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}.hm-delta svg{display:none}.hm-delta{font-size:10px}#hm-pregunta{width:100%}}
+@media(max-width:920px){.hm-cols{grid-template-columns:1fr}}
+@media(max-width:620px){#vista:has(.hm){padding:14px}.hm-obra{grid-template-columns:78px minmax(0,1fr)}.hm-obra svg{width:78px;height:90px}#hm-pregunta{width:100%}}

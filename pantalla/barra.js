@@ -63,7 +63,11 @@ if (dentro) {
         if (m.dataset.url !== url || (de === 'maqueta' && m.contentWindow?.location.href !== url)) { m.dataset.url = url; nuevo ? m.src = url : m.contentWindow.location.replace(url); }
       }
       for (const [n, m] of Object.entries(marcos)) m.hidden = n !== de;
-      cuerpo.classList.toggle('en-seccion', Boolean(de)); for (const x of portada) x.inert = Boolean(de);
+      cuerpo.classList.toggle('en-seccion', Boolean(de)); cuerpo.classList.toggle('en-inicio', k === 'inicio');
+      // sobre el inicio, los avisos de Alba se pueden tocar; lo demás de la portada queda quieto detrás
+      const avisos = k === 'inicio' && document.querySelector('#gerente>.lado');
+      for (const x of portada) x.inert = Boolean(de) && !(avisos && x.contains(avisos));
+      for (const x of document.querySelectorAll('#gerente>:not(.lado)')) x.inert = Boolean(avisos);
       marcar(k); document.title = k ? `Bunker: ${s[1]}` : titulo;
       if (!ancha.matches) abrir(false);
     };
@@ -99,6 +103,7 @@ if (dentro) {
       }
       campo?.focus();
     });
+    document.querySelector('#gerente>.lado')?.addEventListener('click', e => { if (e.target.closest('[data-caso]') && cuerpo.classList.contains('en-inicio')) { anotar(''); ir(''); } });   // el caso se abre en Alba
     const leer = () => {
       const k = location.hash.replace(/^#\/?/, '') || (inicio ? 'inicio' : '');
       ir(k === 'alba' ? '' : k);

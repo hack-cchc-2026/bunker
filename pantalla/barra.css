@@ -16,3 +16,5 @@ html:has(.obra3d.con-barra){font-size:min(calc((100vw - 64px)/192),.9259259vh)}b
 @media(min-width:981px){.seccion{left:64px;top:0;width:calc(100% - 64px);height:100%}.abierta .seccion{left:196px;width:calc(100% - 196px)}}
 .en-seccion>header{z-index:30!important}@media(min-width:981px){.en-seccion>header{z-index:20!important}.en-seccion>header>:not(#barra,#barras){visibility:hidden}}
 .vivo.en-marco>header,.obra3d.en-marco #volver{display:none}
+/* Los avisos se ven sobre el inicio y en Alba; en las demás secciones no estorban. */
+.mando.noche.en-seccion:not(.en-inicio)>main#gerente>.lado{visibility:hidden}

@@ -79,6 +79,7 @@ if (deNoche) {
     if (e.target.closest('[data-bandeja]')) bandeja(!document.body.classList.contains('avisos-abiertos'));
     else if (e.target.closest('[data-caso]') || !e.target.closest('.lado')) bandeja(false);
   });
+  addEventListener('blur', () => { if (document.activeElement?.matches('iframe')) bandeja(false); });   // tocar el inicio, que va en un marco, cierra los avisos
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('avisos-abiertos')) { bandeja(false); campana.focus(); } });
 }
 const contadas = {};   // obra → la decisión que ya se mostró: un cambio posterior se cuenta como cambio
