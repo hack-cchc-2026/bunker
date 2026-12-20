@@ -7,10 +7,14 @@ const nodo = (tag, texto, mas = {}) => Object.assign(document.createElement(tag)
 const num = (x, d = 0) => x.toLocaleString('es-CL', {maximumFractionDigits: d, useGrouping: 'always'});
 const QUIETO = matchMedia('(prefers-reduced-motion: reduce)');
 let escena = null, plantas = [], programa = null, leyendo = false, actual = null, unido = null, anda = 0;
-try { escena = crearEscena($('#lienzo')); } catch { $('#vacio').textContent = 'Este navegador no puede mostrar 3D'; }
+try { escena = crearEscena($('#lienzo')); } catch { $('#dice-maquina').textContent = 'Este navegador no puede mostrar 3D'; }
 
 const error = t => { $('#error').hidden = !t; $('#error').textContent = t; }, estado = t => { $('#estado').textContent = t; };
 const pisosDe = ps => ps.reduce((s, p) => s + p.pisos, 0), positivo = (x, a, b) => Number.isFinite(x) && x >= a && x <= b;
+
+// La máquina: gira lento mientras espera y se acelera cuando de verdad está leyendo. El texto dice qué archivo va.
+const maquina = t => { document.body.classList.toggle('procesando', Boolean(t)); $('#dice-maquina').textContent = t || 'Aquí aparece tu obra'; };
+const espera = ms => new Promise(ok => setTimeout(ok, QUIETO.matches ? 0 : ms));
 
 function pintar(o, anima) {
   const pisos = pisosDe(o.plantas), porPiso = o.plantas.map(p => p.planta.area * o.ancho ** 2), total = o.plantas.reduce((s, p, i) => s + porPiso[i] * p.pisos, 0);
@@ -66,14 +70,16 @@ async function subir(archivos) {
   let carta = null;
   for (const [i, f] of archivos.slice(0, MAX_PLANOS).entries()) {
     estado(`Leyendo ${archivos.length > 1 ? `${i + 1} de ${Math.min(archivos.length, MAX_PLANOS)}: ` : ''}${f.name}…`);
+    maquina(`Procesando ${f.name}`); const visible = espera(1400);   // que alcance a verse trabajar
     try {
       if (f.size > TOPE) throw new Error('pasa de 10 MB');
       const {nombre, laminas, programa: g} = await leer(f);
       if (g) { carta = g; continue; }
       for (const l of laminas) { const a = laminas.length > 1 ? `${nombre}, página ${l.pagina}` : nombre; l.planta ? nuevas.push({...l, archivo: a, pisos: l.pisos ?? 1}) : fallas.push(`${a}: ${l.motivo}.`); }
     } catch (e) { fallas.push(`${f.name}: ${(e.name === 'TimeoutError' ? 'tardó mucho. Intenta de nuevo' : e instanceof TypeError ? 'no pude leerlo. Revisa la conexión' : e.message).replace(/\.$/, '')}.`); }
+    await visible;
   }
-  leyendo = false; $('#planos').disabled = $('#ejemplo').disabled = false; estado('');
+  leyendo = false; maquina(''); $('#planos').disabled = $('#ejemplo').disabled = false; estado('');
   const primera = !plantas.length; plantas = [...plantas, ...nuevas].slice(0, MAX_PLANOS); programa = carta ?? programa;
   if (!plantas.length) { if (programa) fallas.push('Leí la carta Gantt. Ahora sube un plano de planta para levantar la obra.'); return error(fallas.join(' ')); }
   if (!nuevas.length && !carta) return error(fallas.join(' '));
@@ -109,7 +115,7 @@ $('#datos').onsubmit = e => {
   $('#datos').hidden = true; $('#subir').hidden = false; estado(''); creada(o); listar(); $('#creada').focus();
 };
 // La IA dice la forma y la obra se abre en el 3D, con las cifras de ejemplo de un edificio de ese alto. Va como enlace: dentro de la aplicación, el menú la sigue.
-$('#contar').onsubmit = e => { e.preventDefault(); const frase = $('#cuenta').value.trim(); if (!frase) return; const a = nodo('a', undefined, {href: `obra3d.html?describe=${encodeURIComponent(frase)}`, hidden: true}); document.body.append(a); a.click(); a.remove(); };
+$('#contar').onsubmit = async e => { e.preventDefault(); const frase = $('#cuenta').value.trim(); if (!frase || document.body.classList.contains('procesando')) return; if (!document.body.classList.contains('hay-obra')) { maquina('Tu idea entra a la máquina'); await espera(1600); maquina(''); } const a = nodo('a', undefined, {href: `obra3d.html?describe=${encodeURIComponent(frase)}`, hidden: true}); document.body.append(a); a.click(); a.remove(); };
 $('#otra').onclick = reiniciar; $('#mas').onclick = () => $('#planos').click();
 $('#planos').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; subir(fs); };
 $('#ejemplo').onclick = async () => {
