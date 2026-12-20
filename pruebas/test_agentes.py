@@ -158,7 +158,7 @@ class Oficina(unittest.TestCase):
         self.levantar()
         for ancho, alto in ((1920, 1080), (1366, 768), (390, 844)):
             self.abrir(ancho, alto)
-            expect(self.pg.locator("[data-rapida]:visible")).to_have_count(3)
+            expect(self.pg.locator("[data-rapida]:visible")).to_have_count(4)
             self.assertLessEqual(self.pg.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
             if ancho > 980:
                 self.assertGreater(self.pg.locator("#relato").bounding_box()["height"], 150)
@@ -292,6 +292,7 @@ class Oficina(unittest.TestCase):
         for sala, otra in (("obra", "economia"), ("economia", "obra")):
             with self.subTest(sala=sala):
                 self.sala(sala)
+                self.assertEqual(self.tapadas(), [])
                 puerta = self.pg.locator(f"#sala-{sala} .puerta")
                 self.assertLess(puerta.bounding_box()["width"], self.pg.locator("#oficina").bounding_box()["width"] / 3)
                 if sala == "economia":
