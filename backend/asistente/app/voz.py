@@ -124,7 +124,25 @@ class ConVoz(Asistente):
     """La misma Asistente: entiende, pregunta a los agentes y arma la tarjeta igual. Solo cambia quién redacta."""
     en_ficha = False  # el chat de la ficha de una obra contesta con el cálculo de esa obra, sin la voz general
 
+    recien = None  # el aviso que la persona abrió justo antes de escribir
+
+    def abrir(self, clave):
+        """Abrió un aviso en la pantalla: «hola», «¿y eso?» o «¿qué hago?» se refieren a él. La pantalla solo manda la clave; lo que dice se busca aquí."""
+        try:
+            a = next((a for a in self._avisos() if a["clave"] == clave and a["estado"] != "resuelto"), None)
+        except FallaVecino:
+            return
+        if a:
+            self.recien = self.e["abierto"] = {k: a[k] for k in ("obra", "titulo", "texto", "respaldo")}
+            if not self.e["pendiente"]:
+                self.e["ultimo"] = [a["obra_id"], clave]
+
     def responder(self, texto, visto=None):
+        if self.recien and encendida() and not self.en_ficha and not self.e["pendiente"] and saluda(texto):
+            self.m.anotar(self.tenant, "gerente", texto)
+            self.pregunta, self.paso, self.revisiones, self.e["ofrece"] = "", {"como": "reglas", "tema": "saludo"}, {}, "explicar"
+            a = self.recien
+            return self._decir(f"Hola. Estás viendo este aviso de {a['obra']}: {a['titulo']}. Propongo {a['texto'][0].lower()}{a['texto'][1:].rstrip('.')}. ¿Quieres que te lo explique?")
         if encendida() and not self.en_ficha and not self.e["pendiente"] and saluda(texto):  # al saludo se contesta al tiro con lo urgente: sin revisar de nuevo ni pasar por el modelo
             self.m.anotar(self.tenant, "gerente", texto)
             self.pregunta, self.paso, self.revisiones, self.e["ofrece"] = texto, {"como": "reglas", "tema": "saludo"}, {}, None
@@ -167,6 +185,8 @@ class ConVoz(Asistente):
             datos = sabido(self)
         except FallaVecino:
             return r, tarjeta
+        if a := self.e.get("abierto"):
+            datos += f"\n\nAVISO QUE LA PERSONA ABRIÓ EN LA PANTALLA (si dice «eso», «esto» o no nombra otra cosa, habla de este): {a['obra']}. {a['titulo']}. Propuesta: {a['texto']} Respaldo: {a['respaldo']}"
         if dicho := pensar(datos, antes, texto, "" if r.startswith("Eso no lo sé") else r):
             self.paso["como"] = "ia"
             return dicho, tarjeta

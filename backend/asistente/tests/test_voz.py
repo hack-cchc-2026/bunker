@@ -59,6 +59,18 @@ class Voz(unittest.TestCase):
             self.assertEqual(alba.responder("Hola, cómo estás?"), {"texto": voz.RESUMEN, "tarjeta": None})
         pensar.assert_not_called()
 
+    def test_el_saludo_recuerda_el_aviso_que_abrio(self):
+        aviso = {"obra_id": "t3", "obra": "Edificio T3", "clave": "contratos/a2", "estado": "por_decidir", "titulo": "Adicional 2: pago vencido hace 35 días", "texto": "Cobrar por escrito.", "respaldo": "Factura"}
+        alba = voz.ConVoz(voz.Memoria(":memory:"), "t", None, None)
+        with patch.dict(os.environ, {"BUNKER_LLM_REDACTA": "1"}), patch.object(voz.ConVoz, "_avisos", lambda a: [aviso]), patch.object(voz.Asistente, "_decir", lambda a, t, j=None: {"texto": t, "tarjeta": j}):
+            alba.abrir("no-existe")
+            self.assertEqual(alba.responder("hola")["texto"], voz.RESUMEN)
+            alba.abrir("contratos/a2")
+            dicho = alba.responder("hola")["texto"]
+        self.assertIn("Adicional 2: pago vencido hace 35 días", dicho)
+        self.assertIn("Propongo cobrar por escrito", dicho)
+        self.assertEqual(alba.e["ultimo"], ["t3", "contratos/a2"])
+
     def test_apagada_por_defecto(self):
         with patch.dict(os.environ, clear=True):
             self.assertFalse(voz.encendida())
