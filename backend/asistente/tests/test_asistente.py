@@ -1,5 +1,6 @@
 import json
 import unittest
+from unittest.mock import Mock, patch
 from pathlib import Path
 
 from app import dominio, entender
@@ -81,6 +82,57 @@ class Conversar(unittest.TestCase):
         for x in ("56 días", "75", "$314,9 millones", "¿Vemos las salidas?"):
             self.assertIn(x, ms[0]["texto"])
         self.assertIn("mixta", [o["id"] for o in self.alba().responder("sí")["tarjeta"]["datos"]["opciones"]])
+
+    def test_financiamiento_se_recupera_sin_repetir_ni_interrumpir(self):
+        falla = FallaVecino("financiamiento", "no disponible")
+        self.v.financiamiento = Mock(side_effect=[falla, falla, comparacion()])
+        for hora in (0, 4, 31, 32, 62, 99):
+            with patch("app.conversar.time.time", return_value=hora):
+                self.alba().ponerse_al_dia()
+        self.assertEqual(self.v.financiamiento.call_count, 3)
+        aviso_inicial, calculo = self.m.mensajes("e")
+        self.assertIn("Falta verificar", aviso_inicial["texto"])
+        self.assertIn("Ya pude comparar", calculo["texto"])
+        self.assertEqual(calculo["tarjeta"]["datos"]["recomendada"], "mixta")
+        self.assertFalse(self.v.decisiones)
+
+    def test_reintento_no_desplaza_confirmacion_pendiente(self):
+        self.v.financiamiento = Mock(side_effect=[FallaVecino("financiamiento", "caído"), comparacion()])
+        with patch("app.conversar.time.time", return_value=1):
+            self.alba().ponerse_al_dia()
+        estado = self.m.estado("e")
+        estado["pendiente"] = {"mensaje": 1, "decision": "aprobado"}
+        self.m.guardar("e", estado)
+        self.alba().ponerse_al_dia()
+        self.assertEqual(self.v.financiamiento.call_count, 1)
+        self.assertEqual(self.m.estado("e")["pendiente"], estado["pendiente"])
+        self.assertEqual(len(self.m.mensajes("e")), 1)
+        self.assertFalse(self.v.decisiones)
+
+    def test_no_recupera_una_alerta_que_ya_se_cerro(self):
+        self.v.financiamiento = Mock(side_effect=FallaVecino("financiamiento", "caído"))
+        with patch("app.conversar.time.time", return_value=1):
+            self.alba().ponerse_al_dia()
+        self.v.lista = []
+        self.alba().ponerse_al_dia()
+        self.assertFalse(self.m.estado("e")["finanzas_pendientes"])
+        self.assertEqual(self.v.financiamiento.call_count, 1)
+
+    def test_agrupa_dos_obras_sin_decidir_ni_repetir(self):
+        self.v.lista = [aviso(subio=True)]
+        self.decir("¿cómo van mis obras?")
+        self.decir("apruébalo")
+        self.assertTrue(self.m.estado("e")["pendiente"])
+        self.v.lista.append(aviso("contratos/multa", obra_id="mall", titulo="Multa"))
+        self.alba().ponerse_al_dia()
+        m = self.m.mensajes("e")[-1]
+        self.assertIn("sin efecto", m["texto"])
+        self.assertIsNone(self.m.estado("e")["pendiente"])
+        self.assertEqual([a["obra_id"] for a in m["tarjeta"]["novedades"]], ["edificio", "mall"])
+        self.alba().ponerse_al_dia()
+        self.assertEqual(m, self.m.mensajes("e")[-1])
+        self.decir("sí")
+        self.assertFalse(self.v.decisiones)
 
     def test_sin_novedad_no_recalcula_y_con_novedad_avisa_igual(self):
         self.alba().ponerse_al_dia()

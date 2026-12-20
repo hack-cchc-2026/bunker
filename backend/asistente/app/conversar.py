@@ -1,5 +1,6 @@
 """El hilo de la conversación: qué preguntar a los demás servicios y qué contestar. Aprobar o rechazar siempre pide un «sí» aparte."""
 import re
+import time
 
 from bunker_shared.cliente import FallaVecino
 from bunker_shared.contratos import en_palabras
@@ -55,28 +56,61 @@ class Asistente:
         except FallaVecino:
             if not self.e.get("sin_conexion"):
                 self.e["sin_conexion"] = True
-                self._decir("No pude ver los avisos de tus obras. No significa que esté todo bien: vuelvo a intentarlo.")
+                aviso = "No pude ver los avisos de tus obras. No significa que esté todo bien: vuelvo a intentarlo."
+                if self.e["pendiente"]:
+                    self.e["pendiente"] = None
+                    aviso += " Dejé la confirmación anterior sin efecto."
+                self._decir(aviso)
             return
         self.e["sin_conexion"] = False
         finanzas = {}
-        callar = dominio.saludo(avisos, set(self.e["contadas"]), {}) is None  # la pantalla pregunta seguido: sin novedad no se recalcula nada
-        for o in () if callar else {a["obra_id"] for a in dominio.abiertos(avisos)}:
-            if any(dominio.firma(a) not in self.e["contadas"] and a["severidad"] == "critica" for a in avisos if a["obra_id"] == o):
-                try:
-                    finanzas[o] = self.v.financiamiento(o, {})
-                except FallaVecino:
-                    pass
-        s = dominio.saludo(avisos, set(self.e["contadas"]), finanzas)
-        self.e["contadas"] = [dominio.firma(a) for a in dominio.abiertos(avisos)]
+        contadas = set(self.e["contadas"])
+        firmas = [dominio.firma(a) for a in dominio.abiertos(avisos)]
+        reintentos = self.e.get("finanzas_pendientes", {})
+        self.e["finanzas_pendientes"] = reintentos = {k:v for k,v in reintentos.items() if k in firmas}
+        nuevos = dominio.novedades(avisos, contadas)
+        recuperando = False
+        incompleto = False
+        # El chat consulta cada pocos segundos. No saturar un servicio caído ni
+        # desplazar una decisión humana por la recuperación de una alerta anterior.
+        if not nuevos and not self.e["pendiente"]:
+            for firma, desde in reintentos.items():
+                if time.time() >= desde:
+                    contadas.discard(firma)
+                    nuevos = dominio.novedades(avisos, contadas)
+                    recuperando = True
+                    break
+        if nuevos and nuevos[0]["clave"].startswith(("caja/", "financiamiento/")):
+            obra = nuevos[0]["obra_id"]
+            firma = dominio.firma(nuevos[0])
+            try:
+                finanzas[obra] = self.v.financiamiento(obra, {})
+                reintentos.pop(firma, None)
+            except FallaVecino:
+                reintentos[firma] = time.time() + 30
+                incompleto = True
+        s = dominio.saludo(avisos, contadas, finanzas)
+        self.e["contadas"] = firmas
+        if recuperando and (incompleto or not s or s[1]["tipo"] != "financiamiento"):
+            self.m.guardar(self.tenant, self.e)
+            return
         if s is None:
             self.m.guardar(self.tenant, self.e)
             return
         texto, tarjeta, a = s
+        # Un solo mensaje por ciclo. Conservar las otras alertas y sus propuestas.
+        tarjeta["novedades"] = [dominio.tarjeta_aviso(n)["datos"] for n in nuevos]
         if tarjeta["tipo"] == "financiamiento" and (falta := -tarjeta["datos"]["opciones"][0]["caja_minima_clp"]) > 0:
             aguanta = dominio.aguanta(tarjeta["datos"]).replace(", y el pago", " y el pago")
             pendientes = dominio.abiertos(avisos)
             otras = dominio.te_tocan(pendientes) if any(dominio.puede_decidir(x) and x is not a for x in pendientes) else []
             texto = " ".join([f"Te van a faltar {en_palabras(falta)} en {a['obra']}.", aguanta, *otras, "¿Vemos las salidas?"])
+        if incompleto:
+            texto = "Falta verificar las alternativas de financiamiento. Volveré a intentarlo. " + texto
+        elif recuperando:
+            texto = "Ya pude comparar las alternativas. " + texto
+        if self.e["pendiente"]:
+            texto = "Llegó una alerta nueva. Dejé la confirmación anterior sin efecto. " + texto
         self.e |= {"ultimo": [a["obra_id"], a["clave"]], "cambios": {}, "pendiente": None, "ofrece": "financiamiento" if tarjeta["tipo"] == "financiamiento" else "explicar", "fuente": None}
         self._decir(texto, tarjeta)
 
