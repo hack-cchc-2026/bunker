@@ -24,6 +24,7 @@ class Animacion(unittest.TestCase):
         self.assertEqual(self.para("¿factoring o caja propia?", tarjeta=f(45)), f(45))
         self.assertIsNone(self.para("En el T3, ¿qué pasa si me pagan a 120 días?"))
         self.assertIsNone(self.para("¿Cómo va el T3?", plazo=45))
+        self.assertEqual([self.para("¿Cómo va el T3?", plazo=p)["datos"]["dias"] for p in (None, 30, 90)], [75, 75, 90])
 
     def test_no_aparece_donde_estorba(self):
         self.assertIsNone(self.para("¿Cómo van mis obras?"))

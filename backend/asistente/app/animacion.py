@@ -5,7 +5,7 @@ import re
 
 from .entender import normal
 
-PLAZOS, BASE = (60, 75, 90), 75   # los que tiene calculados pantalla/obra3d-datos*.json
+PLAZOS, BASE, PACTADO = (60, 75, 90), 75, 30   # los que tiene calculados pantalla/obra3d-datos*.json
 NOMBRES = (("mirador", r"\bmirador\b"), ("colegio", r"(?<!\bun )\bcolegio\b"), ("t3", r"\bt ?3\b"))
 PIDE = (r"\banima(?:cion|da|do)\b|\b3 ?d\b|\btres d\b|\brescat\w+|\b(?:si|que pasa) no (?:decid|hag|hac|act)\w+|\bsin decidir\b"
         r"|\b(?:muestra|muestrame|ver|veamos) (?:la|mi|esa|esta) obra\b")
@@ -24,9 +24,11 @@ def _dias(alba, tarjeta):
     if isinstance(datos, dict) and datos.get("dias_avisados"):
         return datos["dias_avisados"]
     try:
-        return (alba.v.plazo("edificio") or {}).get("dias_avisados") or BASE
+        dias = (alba.v.plazo("edificio") or {}).get("dias_avisados")
     except Exception:  # sin el buzón no se sabe con qué plazo: mejor ninguna animación que una que contradiga
         return None
+    # Antes del correo, la voz de Alba ya cuenta el caso de la demo (pago a 75 días): la animación cuenta el mismo.
+    return BASE if not dias or dias <= PACTADO else dias
 
 
 def para(alba, texto, tarjeta, antes):

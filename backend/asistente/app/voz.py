@@ -108,6 +108,8 @@ class ConVoz(Asistente):
         if (not encendida() or self.en_ficha or self.e["pendiente"] or self.paso["tema"] in TAL_CUAL or (tarjeta or {}).get("tipo") == "borradores"
                 or entender.pide_aprobar(texto) or adverso.en_peligro(texto) or ajena(texto)):
             return r, tarjeta
+        if (tarjeta or {}).get("tipo") == "simulacion":  # «simula un colegio» pide otra obra, no el caso Colegio
+            return r, tarjeta
         if ajena(r) or re.search(r"\b(mirador|colegio)\b", texto.lower()):  # los agentes solo tienen cargada la caja del Edificio T3
             r, tarjeta = del_caso(texto), None
         if (tarjeta or {}).get("tipo") in CON_TARJETA:
