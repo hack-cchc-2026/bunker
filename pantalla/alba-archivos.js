@@ -24,11 +24,19 @@ suelta.hidden = true; $('.charla').append(suelta);
 
 let leyendo = false;
 const aviso = t => { $('#aviso').textContent = t; };
+// Deja a la vista el final, con sus botones. Si la tarjeta no cabe entera, su comienzo.
 const alFinal = art => {
-  const h = $('#hilo'), comportamiento = quieto.matches ? 'auto' : 'smooth';
-  if (getComputedStyle(h).overflowY === 'auto') h.scrollTo({top: h.scrollHeight, behavior: comportamiento});
-  else scrollTo({top: scrollY + art.getBoundingClientRect().bottom - $('#escribir').getBoundingClientRect().top + 16, behavior: comportamiento});
+  const h = $('#hilo'), propio = getComputedStyle(h).overflowY === 'auto', techo = (propio ? h.getBoundingClientRect().top : $('body>header').offsetHeight) + 16;
+  const inicio = (art.querySelector('.entendio') ?? art).getBoundingClientRect().top - techo, fin = art.getBoundingClientRect().bottom - $('#escribir').getBoundingClientRect().top + (propio ? 24 : 16), top = art.querySelector('.botones') ? fin : Math.min(inicio, fin);
+  (propio ? h : window).scrollBy({top, behavior: quieto.matches ? 'auto' : 'smooth'});
 };
+// La persona dijo «Sí» y espera la respuesta: cuando Alba habla, se muestra. Si entretanto se puso a mirar otra cosa, solo se le avisa.
+function esperarAAlba() {
+  const nuevo = $('#nuevo'), fin = new AbortController(), o = new MutationObserver(() => { if (!nuevo.hidden) { fin.abort(); nuevo.click(); } });
+  fin.signal.onabort = () => o.disconnect();
+  o.observe(nuevo, {attributeFilter: ['hidden']}); setTimeout(() => fin.abort(), 30_000);
+  for (const x of ['wheel', 'touchstart', 'keydown', 'pointerdown']) addEventListener(x, () => fin.abort(), {signal: fin.signal, passive: true});
+}
 function espera(texto) { const p = nodo('p', 'espera', texto); p.append(nodo('i'), nodo('i'), nodo('i')); return p; }
 
 async function subir(f) {
@@ -52,8 +60,25 @@ function tarjeta(t, art) {
   caja.dataset.estado = t.estado;
   if (t.estado === 'no_se_lee') caja.append(nodo('h3', '', 'No pude leerlo'), nodo('p', '', `${punto(t.motivo)} No cambié nada.`));
   else if (t.estado === 'revisar') caja.append(nodo('h3', '', t.dias ? `Dice que pagarán a ${dias(t.dias)}` : 'Lo revisa una persona'), ...t.citas.map(cita), nodo('p', '', `${punto(t.motivo)} No cambié nada.`));
+  else if (t.estado === 'contrato') contrato(t, caja);
   else pago(t, caja, art);
   return caja;
+}
+
+// Lo que dice el contrato, al lado de lo que Bunker usa hoy. No hay nada que aprobar aquí: no cambia ninguna cifra.
+const cifra = (n, unidad) => unidad === 'días' ? dias(n) : `${n.toLocaleString('es-CL', {maximumFractionDigits: 3})}\u00a0${unidad}`;
+function contrato(t, caja) {
+  const distintas = t.condiciones.filter(c => c.valor != null && c.vigente && c.vigente.valor !== c.valor).length;
+  caja.append(nodo('h3', '', distintas ? `El contrato dice otra cosa en ${distintas === 1 ? 'una condición' : `${distintas} condiciones`}` : 'Es un contrato'), nodo('p', '', [t.obra && `${t.obra.nombre}.`, t.motivo && punto(t.motivo), 'No cambié ninguna cifra.'].filter(Boolean).join(' ')));
+  const lista = nodo('ul', 'condiciones');
+  for (const c of t.condiciones) {
+    const igual = c.valor != null && c.vigente?.valor === c.valor, v = c.vigente;
+    const dice = !v ? '' : igual ? 'Igual a lo que usa Bunker' : `Hoy Bunker usa ${cifra(v.valor, c.unidad)}${v.confirmada ? '' : ', sin confirmar'}`;
+    const li = nodo('li', '', '', nodo('h4', '', c.nombre + (/del contrato/.test(c.unidad) ? ', sobre el contrato' : '')), nodo('b', '', c.valor != null ? cifra(c.valor, c.unidad).replace(/ del contrato$/, '') : c.citas.length ? 'No queda claro' : 'No la encontré'), dice && nodo('span', 'hoy', dice), ...c.citas.map(cita), c.dudas.length && nodo('p', 'duda', `Para revisar: ${c.dudas.map(punto).join(' ')}`));
+    if (v && c.valor != null && !igual) li.dataset.distinta = 1;
+    lista.append(li);
+  }
+  caja.append(lista, nodo('p', 'despues', 'Las condiciones las confirma el administrador de contrato.'));
 }
 
 function pago(t, caja, art) {
@@ -79,7 +104,7 @@ function pago(t, caja, art) {
       const r = await pedir(`/${t.id}/decision`, JSON.stringify({usar, obra_id: obra ?? null}), {'Content-Type': 'application/json'});
       const resto = r.motivo.replace(/^Pagarán a \d+ días?\.?\s*/, '');
       ya.replaceWith(nodo('p', r.usado ? 'listo' : 'despues', r.usado ? resto ? punto(resto) : 'Listo. Los agentes ya revisaron la obra con este plazo.' : punto(r.motivo)));
-      if (r.usado) dispatchEvent(new Event('bunker:al-dia'));
+      if (r.usado) { esperarAAlba(); dispatchEvent(new Event('bunker:al-dia')); }
     } catch (e) {   // si la respuesta se perdió, se puede repetir: se manda una sola vez
       va = false; ya.replaceWith(botones); dice.textContent = e.name === 'TimeoutError' || e instanceof TypeError ? 'No alcancé a saber si se usó. Toca de nuevo.' : punto(e.message); dice.setAttribute('role', 'alert'); caja.append(dice);
       caja.querySelectorAll('input').forEach(i => { i.disabled = false; });

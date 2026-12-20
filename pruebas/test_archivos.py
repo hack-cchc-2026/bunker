@@ -64,6 +64,14 @@ class Archivos(unittest.TestCase):
             expect(ultima).to_contain_text("Todavía no lo leo")
             self.foto("2-no-se-entiende")
 
+            # Un contrato: muestra lo que dice y lo vigente, sin nada que aprobar
+            pg.set_input_files("#archivo", EJEMPLOS / "contrato-edificio-t3.pdf")
+            expect(ultima).to_contain_text(re.compile(r"dice otra cosa en 2 condiciones.*No cambié ninguna cifra.*45 días.*Hoy Bunker usa 30 días.*Página 2.*Igual a lo que usa Bunker.*0,1.*0,05.*sin confirmar", re.S))
+            expect(ultima.get_by_role("button")).to_have_count(0)
+            self.cabe()
+            expect(ultima.locator("h3")).to_be_in_viewport(ratio=1)
+            self.foto("8-contrato")
+
             # Sin obra: la elige la persona, con el teclado
             pg.set_input_files("#archivo", {"name": "carta.txt", "mimeType": "text/plain", "buffer": "Pagaremos a 75 días.".encode()})
             expect(ultima).to_contain_text("¿Cuál es?")
@@ -98,17 +106,14 @@ class Archivos(unittest.TestCase):
             expect(ultima).to_contain_text("Listo")
             self.assertEqual(len(b.correos()), 1)
             self.assertTrue(pg.evaluate("Boolean([...document.querySelectorAll('.archivo')].at(-1).compareDocumentPosition(document.querySelector('#hilo .alba')) & 4)"))  # Alba habla después de la carta
-            expect(pg.locator("#correo")).to_contain_text("Subiste una carta")
+            expect(pg.locator("#hilo .alba .urgente .dice")).to_be_in_viewport(ratio=1)  # se muestra sola: la persona no tiene que ir a buscarla
+            expect(pg.get_by_role("button", name="Ver la carta")).to_be_visible()
             self.cabe()
             self.foto("6-alba-habla")
-            if ancho == 390:
-                pg.locator("#nuevo").click()
-                expect(pg.locator("#hilo .alba .urgente").last).to_be_in_viewport()
-                self.foto("7-alba-a-la-vista")
             pg.fill("#texto", "¿Cómo van mis obras?")
             pg.keyboard.press("Enter")
             expect(pg.locator("#hilo .alba:not(.pensando)")).to_have_count(2, timeout=30_000)
-            expect(pg.locator(".archivo")).to_have_count(4)  # la conversación sigue y las tarjetas quedan
+            expect(pg.locator(".archivo")).to_have_count(5)  # la conversación sigue y las tarjetas quedan
             self.assertEqual(fallas, [])
             pg.close()
 

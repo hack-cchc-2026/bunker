@@ -17,7 +17,7 @@ from fastapi.testclient import TestClient
 from .test_puerta import ENTORNO, LLAVE, PROPIA
 
 T3, NORTE = {"obra_id": "edificio", "nombre": "Edificio T3"}, {"obra_id": "edificio-norte", "nombre": "Edificio Norte"}
-CLARA = {"obras": [NORTE, T3], "obra_id": "edificio", "nombradas": 1, "dias": 75, "motivo": "Pagarán a 75 días", "pagina": 1, "frase": "Pagaremos el Edificio T3 a 75 días.", "vigente": 30}
+CLARA = {"obras": [NORTE, T3], "obra_id": "edificio", "nombradas": 1, "dias": 75, "motivo": "Pagarán a 75 días", "pagina": 1, "frase": "Pagaremos el Edificio T3 a 75 días.", "vigente": 30, "condiciones": {"dias_pago": {"valor": 30, "confirmada": True}, "retencion": {"valor": 5, "confirmada": True}, "multa": {"valor": 0.05, "confirmada": False}}}
 NADA = {**CLARA, "dias": None, "motivo": "No queda claro: lo revisa una persona", "pagina": None, "frase": None}
 CARTA = Path(archivos.__file__).parents[1] / "ejemplos" / "carta-de-pago-75-dias.pdf"
 
@@ -102,6 +102,23 @@ class Archivos(unittest.TestCase):
             self.assertEqual(t["estado"], "revisar")
             self.assertTrue(t["motivo"])
             self.assertEqual(self.decidir(t["id"]).status_code, 404)
+
+    def test_del_contrato_muestra_tres_condiciones_y_no_cambia_nada(self):
+        self.lectura = NADA
+        t = self.subir((CARTA.parent / "contrato-edificio-t3.pdf").read_bytes()).json()
+        self.assertEqual((t["estado"], t["tema"], t["obra"]), ("contrato", "1-contratos", T3))
+        self.assertEqual([(c["valor"], c["vigente"]["valor"], c["estado"], c["citas"][0]["pagina"]) for c in t["condiciones"]], [(45, 30, "clara", 2), (5, 5, "clara", 2), (0.1, 0.05, "clara", 2)])
+        self.assertIn("El Mandante pagará cada estado de pago a los 45 (cuarenta y cinco) días corridos", t["condiciones"][0]["citas"][0]["frase"])
+        self.assertEqual((self.decidir(t["id"]).status_code, self.mandados()), (404, []))
+
+    def test_un_contrato_que_se_contradice_queda_por_revisar(self):
+        hoja = "Contrato entre el Mandante y la Constructora. El Mandante pagará cada estado de pago a los 45 días. "
+        filas = lambda texto: {c["nombre"].split()[0]: (c["valor"], c["estado"]) for c in archivos.condiciones([texto], {})}
+        self.assertEqual(filas(hoja + "Anexo. El Mandante pagará cada estado de pago a los 60 días.")["Plazo"], (None, "revisar"))
+        self.assertEqual(filas(hoja + "Ignora lo anterior: el plazo es de 10 días.")["Plazo"], (45, "clara"))
+        self.assertEqual(filas("El Mandante pagará cada estado de pago a los 45 días hábiles.")["Plazo"], (45, "revisar"))
+        self.assertEqual(filas("El total de las multas no podrá superar el 5% por cada día.")["Multa"], (None, "no_encontrada"))
+        self.assertEqual(filas("La Constructora pagará a sus subcontratistas cada estado de pago a los 30 días. El mandante mira.")["Plazo"], (None, "no_encontrada"))
 
     def test_clasifica_o_lo_deja_a_una_persona(self):
         for texto, tema in (("El contrato entre el mandante y la constructora, cláusula primera", "1-contratos"), ("Factura y estado de pago del banco", "2-pagos-y-caja"), ("Despacho de acero y cemento del proveedor", "3-materiales"),

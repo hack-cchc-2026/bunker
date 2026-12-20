@@ -26,6 +26,10 @@ class Archivos(unittest.TestCase):
             self.assertEqual(subir(pdf([["Pagaremos el Edificio T3 a 20 días."]]))["estado"], "revisar")
             self.assertEqual([o["nombre"] for o in subir(pdf([["Pagaremos a 75 días."]]))["obras"]], ["Edificio T3", "Edificio Norte", "Mall Poniente"])
 
+            c = subir((EJEMPLOS / "contrato-edificio-t3.pdf").read_bytes())
+            self.assertEqual([(x["valor"], x["vigente"]) for x in c["condiciones"]], [(45, {"valor": 30, "confirmada": True}), (5, {"valor": 5, "confirmada": True}), (0.1, {"valor": 0.05, "confirmada": False})])
+            self.assertEqual(estado(), antes)
+
             t = subir((EJEMPLOS / "carta-de-pago-75-dias.pdf").read_bytes())
             self.assertEqual((t["estado"], t["obra"]["obra_id"], t["dias"], t["vigente"], t["citas"][0]["pagina"]), ("por_confirmar", OBRA, 75, 30, 1))
             self.assertEqual(estado(), antes)

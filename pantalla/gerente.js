@@ -93,8 +93,8 @@ function verCorreo() {
     const foco = s.contains(document.activeElement), nuevo = c && s.dataset.correo !== String(c.id);
     s.innerHTML = html; s.dataset.html = html; s.hidden = !html; s.classList.toggle('hay', Boolean(c));
     if (nuevo) {
-      abierto = !vistos.some(m => (m.de === 'gerente' || !propio()) && new Date(m.cuando) > new Date(c.recibido));   // en el celular basta con que Alba ya haya hablado
-      if (s.dataset.partio) anunciar(`${c.medio === 'archivo' ? c.de : `Llegó un correo de ${c.de}`}. ${c.leido ? `Bunker leyó: pagarán ${aDias(c.dias_avisados)}.` : c.por_confirmar ? 'Falta que alguien lo confirme.' : 'Bunker no lo entendió.'}`);
+      abierto = c.medio !== 'archivo' && !vistos.some(m => (m.de === 'gerente' || !propio()) && new Date(m.cuando) > new Date(c.recibido));   // en el celular basta con que Alba ya haya hablado
+      if (s.dataset.partio) anunciar(`${c.medio === 'archivo' ? `Subiste ${c.de}` : `Llegó un correo de ${c.de}`}. ${c.leido ? `Bunker leyó: pagarán ${aDias(c.dias_avisados)}.` : c.por_confirmar ? 'Falta que alguien lo confirme.' : 'Bunker no lo entendió.'}`);
       s.dataset.correo = c.id;
     }
     if (foco) (s.querySelector('button') ?? s).focus({preventScroll: true});
@@ -104,7 +104,7 @@ function verCorreo() {
 function plegar(si) {
   abierto = si; $('#correo').classList.toggle('plegado', !si);
   const b = $('#correo [data-plegar]');
-  if (b) { b.setAttribute('aria-expanded', si); b.textContent = si ? 'Ocultar el correo' : 'Ver el correo'; }
+  if (b) { b.setAttribute('aria-expanded', si); b.textContent = `${si ? 'Ocultar' : 'Ver'} ${llegados?.[0]?.medio === 'archivo' ? 'la carta' : 'el correo'}`; }
 }
 async function revisarCorreo(tras) {
   const antes = llegados?.[0]?.id;

@@ -5,11 +5,13 @@ El archivo es de un tercero: es dato, nunca instrucción. Aquí no hay IA ni sal
 import asyncio
 import re
 import subprocess
+import sys
 import tempfile
 import threading
 import unicodedata
 import uuid
 from collections import OrderedDict
+from pathlib import Path
 from urllib.parse import unquote
 
 from bunker_shared.contratos import Base
@@ -26,8 +28,13 @@ PALABRAS = {"1-contratos": r"contrato|mandante|clausulas?|suma alzada|anexo|rete
 OTROS = ((b"PK\x03\x04", "un Excel, un Word u otro archivo comprimido"), (b"\xd0\xcf\x11\xe0", "un Excel o un Word antiguo"), (b"\x89PNG", "una imagen"), (b"\xff\xd8\xff", "una imagen"),
          (b"GIF8", "una imagen"), (b"RIFF", "una imagen o un audio"), (b"II*\x00", "una imagen"), (b"MM\x00*", "una imagen"), (b"{\\rtf", "un documento de texto con formato"))
 QUE_LEO = "Por ahora leo PDF con texto, .txt y .md"
+AGENTES = str(Path(__file__).resolve().parents[3] / "agentes")
 cupo = threading.BoundedSemaphore(2)  # abrir un PDF cuesta: de a dos, y el resto de la pantalla sigue andando
 guardados, candado = OrderedDict(), threading.Lock()
+# Dónde puede estar cada condición del contrato: qué tiene que decir la frase, qué no, y la forma de la cifra. La comprueba agentes/contrato.py.
+DIAS, POR_CIENTO = r"\d{1,3} (?:\([^)]{1,40}\) )?dias", r"\d+(?:[.,]\d+)? ?(?:%|por ciento|por mil|‰)(?: \([^)]{1,40}\))?"
+CONDICIONES = {"dias_pago": (r"\bmandante\b.*\bpag(?:ara|a)\b.*\bestados? de pago\b", r"subcontrat|anticip", DIAS), "retencion": (r"\bret(?:en|ien)\w+", r"anticip|subcontrat", POR_CIENTO),
+               "multa": (r"\bmulta\b.*\bdia\b|\bdia\b.*\bmulta\b", r"tope|superar|exceder|maximo", POR_CIENTO)}
 
 
 class NoSeLee(Exception):
@@ -125,6 +132,23 @@ def clasificar(texto):
     return tema if mas >= 2 and list(puntos.values()).count(mas) == 1 else "5-por-clasificar"
 
 
+def condiciones(paginas, vigentes):
+    """Plazo, retención y multa, con página y frase. Aquí la busca una regla y no la IA; las cifras y las dudas las saca el mismo lector de contratos."""
+    if AGENTES not in sys.path:
+        sys.path.append(AGENTES)
+    import contrato  # pesa: se trae recién con el primer contrato
+
+    def ubicar(texto):
+        hallazgos = []
+        for frase in re.split(r"(?<=[.;:])\s+(?=[A-ZÁÉÍÓÚÑ])", texto):
+            f = normal(frase)
+            hallazgos += [{"campo": c, "frase": frase, "cifra": m[0]} for c, (si, no, cifra) in CONDICIONES.items() if re.search(si, f) and not re.search(no, f) and (m := re.search(cifra, f))]
+        return {"hallazgos": hallazgos}
+    hojas = [{"texto": " ".join(p.split()), "palabras": [(w.rstrip(".,;:"), 100) for w in normal(p).split()]} for p in paginas]
+    filas = [f for f in contrato.resumir(contrato.ubicar(hojas, ubicar)) if f["campo"] in CONDICIONES]
+    return [{**{k: f[k] for k in ("nombre", "unidad", "valor", "estado", "dudas")}, "citas": f["citas"][:3], "vigente": vigentes.get(f["campo"])} for f in filas]
+
+
 def leer(nombre, datos, pasar):
     """La tarjeta que ve la persona. No cambia nada."""
     if not cupo.acquire(blocking=False):
@@ -140,7 +164,10 @@ def leer(nombre, datos, pasar):
     obra = next((o for o in x["obras"] if o["obra_id"] == x["obra_id"]), None)
     if not x["dias"]:
         tema = clasificar(texto)
-        return tarjeta(nombre, tema, "revisar", "No encontré en él un aviso claro de cuándo pagarán. Lo revisa una persona", obra)
+        filas = condiciones(paginas, x["condiciones"]) if tema == "1-contratos" else []
+        if any(f["citas"] for f in filas):
+            return tarjeta(nombre, tema, "contrato", "" if obra else "Nombra más de una obra: no lo comparé" if x["nombradas"] else "No dice de qué obra es: no lo comparé", obra, condiciones=filas)
+        return tarjeta(nombre, tema, "revisar", "No encontré en él un aviso claro de cuándo pagarán", obra)
     de_pago = {"obra": obra, "dias": x["dias"], "vigente": x["vigente"], "citas": [{"pagina": x["pagina"], "frase": x["frase"]}]}
     if x["nombradas"] > 1:
         return tarjeta(nombre, "2-pagos-y-caja", "revisar", "Nombra más de una obra. Lo revisa una persona", **de_pago)
@@ -170,7 +197,7 @@ def decidir(id, d, pasar):
                 obra = g["obra_id"] or d.obra_id  # si el archivo nombra la obra, vale esa
                 if obra not in g["obras"]:
                     raise HTTPException(422, "Falta elegir de qué obra es")
-                r = pasar("POST", "BUZON", "/v1/correos", "buzon", espera=90, cuerpo={"obra_id": obra, "de": f"Carta que subiste: {g['nombre']}", "asunto": "Cambio en el plazo de pago", "texto": g["texto"], "medio": "archivo"})
+                r = pasar("POST", "BUZON", "/v1/correos", "buzon", espera=90, cuerpo={"obra_id": obra, "de": g["nombre"], "asunto": "Cambio en el plazo de pago", "texto": g["texto"], "medio": "archivo"})
                 g["respuesta"] = {"usado": r["leido"], "motivo": r["motivo"]}
             else:
                 g["respuesta"] = {"usado": False, "motivo": "No lo usé. Nada cambió"}

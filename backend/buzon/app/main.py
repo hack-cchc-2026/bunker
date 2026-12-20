@@ -93,10 +93,11 @@ def mirar(d: Documento, tenant: str = Depends(empresa)):
         cita = citar(d.paginas, suya["nombre"] if suya else "") if dias else None
         if dias and not cita:  # una frase cortada entre dos páginas no se puede mostrar: la mira una persona
             dias, motivo = None, NO_CLARO
-        vigente = (datos("GET", "/v1/avisos-de-pago", params={"tenant_id": tenant, "obra_id": suya["obra_id"]}, reintentos=1) or {}).get("dias_avisados") if suya else None
+        de_hoy = lambda ruta: suya and datos("GET", ruta, params={"tenant_id": tenant, "obra_id": suya["obra_id"]}, reintentos=1) or {}
+        vigente, condiciones = de_hoy("/v1/avisos-de-pago").get("dias_avisados"), de_hoy("/v1/condiciones")
     except FallaVecino as e:
         raise HTTPException(502, "No se pudieron leer las obras. Intenta de nuevo") from e
-    return {"obras": obras, "obra_id": suya and suya["obra_id"], "nombradas": len(nombradas), "dias": dias, "motivo": motivo, "pagina": cita and cita[0], "frase": cita and cita[1], "vigente": vigente}
+    return {"obras": obras, "obra_id": suya and suya["obra_id"], "nombradas": len(nombradas), "dias": dias, "motivo": motivo, "pagina": cita and cita[0], "frase": cita and cita[1], "vigente": vigente, "condiciones": condiciones}
 
 
 @app.get("/v1/correos")
