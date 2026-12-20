@@ -83,3 +83,7 @@ body:has(#correo.hay:not(.plegado)) :is(.obras li[data-luz=verde] p){display:non
 /* A quién mandar el aviso que se aprueba, y qué pasó con ese correo. */
 .enviar-a{display:grid;gap:6px;margin:14px 0 4px;max-width:440px;font:600 16px/1.3 B,Arial;color:#d5e3de}.enviar-a input{font:400 18px/1.4 B,Arial;min-width:0;width:100%;min-height:46px;padding:8px 12px;color:#fff;background:#07110f;border:1px solid #5a7d75;border-radius:4px}.enviar-a input:focus-visible{outline:3px solid #fff;outline-offset:2px}.enviar-a input:user-invalid{border-color:var(--hoy)}
 .envio{margin:12px 0;padding:10px 14px;font-size:17px;line-height:1.4;background:#0c1c19;border-left:3px solid var(--hoy);color:#d5e3de;overflow-wrap:anywhere}.envio b{display:block;color:#fff}.envio[data-estado=enviado]{border-color:#6ff0cb}
+
+/* La obra en 3D dentro de la conversación */
+.animacion{position:relative;overflow:hidden;width:calc(1000px*var(--achica,.8));max-width:100%;height:calc(560px*var(--achica,.8));margin:10px 0 12px;border-radius:14px;background:#050c0b}.animacion iframe{display:block;width:1000px;height:560px;border:0;transform:scale(var(--achica,.8));transform-origin:0 0}
+@media(max-width:700px){.animacion{width:100%;height:690px}.animacion iframe{width:100%;height:100%;transform:none}}

@@ -4,8 +4,8 @@
 <main>
   <section id="panel">
     <h1>Crea tu obra</h1>
-    <p id="intro">Sube los planos de planta y la carta Gantt. Bunker levanta la obra en 3D con sus fechas.</p>
-    <div id="subir"><input type="file" id="planos" accept=".pdf,.png,.jpg,.jpeg,.xlsx" multiple class="oculto"><label for="planos" id="zona"><b>Elegir archivos</b><span>o arrástralos aquí. Planos en PDF, PNG o JPG y carta Gantt en Excel, hasta 10 MB cada uno</span></label>
+    <p id="intro">Cuéntale a la IA cómo es, o sube los planos de planta y la carta Gantt. Bunker la levanta en 3D.</p>
+    <div id="subir"><form id="contar"><label for="cuenta">Describe tu obra y la IA la crea</label><input id="cuenta" maxlength="160" required autocomplete="off" placeholder="Dos torres de 12 pisos unidas por una placa de 2"><button class="pri">Crear con IA</button></form><p class="o-sube">O súbela con sus planos</p><input type="file" id="planos" accept=".pdf,.png,.jpg,.jpeg,.xlsx" multiple class="oculto"><label for="planos" id="zona"><b>Elegir archivos</b><span>o arrástralos aquí. Planos en PDF, PNG o JPG y carta Gantt en Excel, hasta 10 MB cada uno</span></label>
       <button type="button" id="ejemplo">Probar con archivos de ejemplo</button></div>
     <p id="estado" role="status"></p><p id="error" role="alert" hidden></p>
     <form id="datos" hidden>

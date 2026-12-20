@@ -10,9 +10,9 @@ import httpx
 
 turno = threading.Lock()
 NUMERO = {"type": "number"}
-FORMA = {"type": "object", "required": ["es_edificio", "resumen", "volumenes"], "properties": {
+FORMA = {"type": "object", "additionalProperties": False, "required": ["es_edificio", "resumen", "volumenes"], "properties": {
     "es_edificio": {"type": "boolean"}, "resumen": {"type": "string"},
-    "volumenes": {"type": "array", "minItems": 1, "maxItems": 8, "items": {"type": "object", "required": ["forma", "x", "z", "ancho", "fondo", "desde", "hasta"], "properties": {
+    "volumenes": {"type": "array", "minItems": 1, "maxItems": 8, "items": {"type": "object", "additionalProperties": False, "required": ["forma", "x", "z", "ancho", "fondo", "desde", "hasta"], "properties": {
         "forma": {"type": "string", "enum": ["caja", "cilindro"]}, "x": NUMERO, "z": NUMERO, "ancho": NUMERO, "fondo": NUMERO, "desde": {"type": "integer"}, "hasta": {"type": "integer"}}}}}}
 REGLAS = """Conviertes la descripción de un edificio en volúmenes simples, para dibujarlo en 3D. Responde solo el JSON.
 - Cada volumen es una caja o un cilindro de pie. x y z son su centro en metros, vistos desde arriba: x crece hacia la derecha y z crece hacia el frente. ancho va a lo largo de x y fondo a lo largo de z.
@@ -56,8 +56,8 @@ def describir(frase):
     if not url or not frase.strip() or not turno.acquire(timeout=8):
         return None
     try:
-        r = httpx.post(url.rstrip("/") + "/chat/completions", timeout=15, trust_env=False, headers={"Authorization": f"Bearer {os.environ.get('BUNKER_LLM_LLAVE', 'ollama')}"},
-                       json={"model": os.environ.get("BUNKER_LLM_MODELO", "gemma3:27b"), "temperature": 0, "max_tokens": 700, "response_format": {"type": "json_schema", "json_schema": {"name": "obra", "strict": True, "schema": FORMA}},
+        r = httpx.post(url.rstrip("/") + "/chat/completions", timeout=14, trust_env=False, headers={"Authorization": f"Bearer {os.environ.get('BUNKER_LLM_LLAVE', 'ollama')}"},
+                       json={"model": os.environ.get("BUNKER_LLM_MODELO", "gemma3:27b"), "temperature": 0, "reasoning_effort": "none", "response_format": {"type": "json_schema", "json_schema": {"name": "obra", "strict": True, "schema": FORMA}},
                              "messages": [{"role": "system", "content": REGLAS}, {"role": "user", "content": f"«{frase}»"}]})
         return revisar(json.loads(r.raise_for_status().json()["choices"][0]["message"]["content"]))
     except (httpx.HTTPError, ValueError, LookupError, TypeError):

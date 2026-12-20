@@ -108,6 +108,8 @@ $('#datos').onsubmit = e => {
   if (!guardar([o, ...mias()].slice(0, 12))) return error('No pude guardarla: este navegador no tiene espacio. Quita una obra anterior.');
   $('#datos').hidden = true; $('#subir').hidden = false; estado(''); creada(o); listar(); $('#creada').focus();
 };
+// La IA dice la forma y la obra se abre en el 3D, con las cifras de ejemplo de un edificio de ese alto. Va como enlace: dentro de la aplicación, el menú la sigue.
+$('#contar').onsubmit = e => { e.preventDefault(); const frase = $('#cuenta').value.trim(); if (!frase) return; const a = nodo('a', undefined, {href: `obra3d.html?describe=${encodeURIComponent(frase)}`, hidden: true}); document.body.append(a); a.click(); a.remove(); };
 $('#otra').onclick = reiniciar; $('#mas').onclick = () => $('#planos').click();
 $('#planos').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; subir(fs); };
 $('#ejemplo').onclick = async () => {

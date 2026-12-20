@@ -13,7 +13,7 @@ import httpx
 from bunker_shared import conexiones
 from bunker_shared.cliente import FallaVecino
 
-from . import adverso, entender
+from . import adverso, animacion, entender
 from .conversar import Asistente
 from .memoria import Memoria
 
@@ -97,13 +97,30 @@ class ConVoz(Asistente):
     """La misma Asistente: entiende, pregunta a los agentes y arma la tarjeta igual. Solo cambia quién redacta."""
     en_ficha = False  # el chat de la ficha de una obra contesta con el cálculo de esa obra, sin la voz general
 
+    def _decir(self, texto, tarjeta=None):
+        if self.pregunta and not self.en_ficha and not texto.startswith("No pude"):  # cuando habla primero o no pudo revisar, sin animación
+            antes = [m["texto"] for m in reversed(self.m.mensajes(self.tenant, 13)) if m["de"] == "gerente"][1:]  # sin el que se está contestando
+            tarjeta = animacion.con(self, self.pregunta, tarjeta, antes)
+        return super()._decir(texto, tarjeta)
+
+    def _sin_aviso(self):
+        """¿Todavía no avisan otro plazo de pago en el Edificio T3?"""
+        try:
+            return ((self.v.plazo("edificio") or {}).get("dias_avisados") or 0) <= animacion.PACTADO
+        except FallaVecino:
+            return False
+
     def _contestar(self, texto, visto=None):
         r, tarjeta = super()._contestar(texto, visto)
         if (not encendida() or self.en_ficha or self.e["pendiente"] or self.paso["tema"] in TAL_CUAL or (tarjeta or {}).get("tipo") == "borradores"
                 or entender.pide_aprobar(texto) or adverso.en_peligro(texto) or ajena(texto)):
             return r, tarjeta
+        if (tarjeta or {}).get("tipo") == "simulacion":  # «simula un colegio» pide otra obra, no el caso Colegio
+            return r, tarjeta
         if ajena(r) or re.search(r"\b(mirador|colegio)\b", texto.lower()):  # los agentes solo tienen cargada la caja del Edificio T3
             r, tarjeta = del_caso(texto), None
+        elif self.paso["tema"] in ("obra", "explicar", None) and animacion.nombrados(texto) == ["t3"] and not re.search(r"\d+ d[ií]as", texto) and self._sin_aviso():
+            r, tarjeta = del_caso("Edificio T3"), None  # antes de que llegue la carta, el mismo caso que muestran el inicio y la animación
         if (tarjeta or {}).get("tipo") in CON_TARJETA:
             return r, tarjeta
         antes = [m for m in self.m.mensajes(self.tenant, 13) if m["texto"]][:-1]  # sin el que se está contestando

@@ -35,6 +35,7 @@ export function borde({NX, NZ, pisos}, p) {
 /** Lo que entendió la IA de esa frase, o null: sin modelo, si falla o si no es un edificio, queda la obra de siempre. */
 export async function describir(frase, pide) {
   if (pide.avisos?.some(a => a.startsWith('No simulo')) || pide.proyecto && pide.proyecto !== 'seis-pisos' && !pide.proyecto.startsWith('edificio')) return null;
+  document.querySelector('#frase').textContent = 'La IA está creando tu obra…';
   const x = await fetch(`/v1/obra3d/describir?${new URLSearchParams({frase})}`, {headers: {'X-Bunker-Pantalla': '1'}, signal: AbortSignal.timeout(20_000)}).then(r => r.ok ? r.json() : null, () => null);
   if (!x?.volumenes?.length) return null;
   const total = Math.max(...x.volumenes.map(v => v.hasta)), igual = entender(`edificio de ${total} pisos, pago a ${pide.dias ?? 75} días`);

@@ -60,6 +60,7 @@ Con la llave de la empresa en `X-Bunker-Llave`:
 | `respaldo` | `obra_id`, `obra` y `citas`: `[{documento, seccion, titulo, pagina, fecha, estado, dice, frase}]`. La pantalla todavía no la dibuja: todo está en `texto` |
 | `tpm` | `obra_id`, `obra`, `tpm` (el dato, con fecha y fuentes) y las dos comparaciones: `hoy` y `con_el_cambio`. La pantalla todavía no la dibuja: todo está en `texto` |
 | `simulacion` | `frase`: lo que pidió el gerente, junto con lo que cambió después, hasta 160 caracteres. La pantalla abre con ella `obra3d.html?describe=`. Son datos inventados, no una de sus obras |
+| `animacion` | `caso` (`t3`, `colegio` o `mirador`), `momento` y, en el T3, `dias` (60, 75 o 90). La elige `animacion.py` por reglas y la pantalla la muestra en el chat. Si la respuesta ya trae otra tarjeta, va dentro de ella, en la clave `animacion` |
 | `macro` | `cifras`, `informes` con página y enlace, y `nota` |
 
 ## Cómo está hecho

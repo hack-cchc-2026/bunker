@@ -24,3 +24,6 @@ body.crear.crear main{max-width:none;margin:0;padding:0;display:grid;grid-templa
 .crear #regla{position:absolute;left:220px;right:0;top:0;bottom:0;pointer-events:none}.crear #raya{position:absolute;top:0;bottom:0;width:2px;background:var(--ink)}.crear #supone{margin:8px 0 0;font-size:15px;color:var(--mut)}.crear #carta{font-size:16px;color:var(--mut);margin:0 0 12px}
 @media(max-width:980px){body.crear.hay-obra #vista{height:auto}.crear.hay-obra #lienzo{flex:none;height:46vh}.crear #tiempo{padding:12px 18px}.crear #tiempo header{flex-wrap:wrap;gap:8px 14px}.crear #cuando{width:100%;margin-left:0}.crear #barras-gantt li{grid-template-columns:118px 1fr}.crear #regla{left:128px}}
 @media(max-width:980px){.crear #tiempo header p:nth-of-type(1){order:-1;flex:1 0 100%}.crear #termino{margin-left:auto}}
+
+/* Describirla, para que la IA la cree */
+#contar{display:grid;gap:8px;margin-bottom:18px}#contar label{font-weight:600}#contar input{width:100%;box-sizing:border-box;min-height:48px;font-size:16px;padding:0 14px}#contar button{justify-self:start;min-height:48px}.o-sube{margin:0 0 8px;font-weight:600}
