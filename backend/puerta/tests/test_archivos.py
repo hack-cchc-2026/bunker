@@ -126,8 +126,8 @@ class Archivos(unittest.TestCase):
             self.assertEqual(archivos.clasificar(texto), tema, texto)
 
     def test_lo_que_todavia_no_lee_lo_dice(self):
-        self.no_se_lee(b"PK\x03\x04" + b"x" * 50, "un Excel, un Word", "carta.pdf")  # manda el contenido, no el nombre
-        self.no_se_lee(b"\xd0\xcf\x11\xe0xxxx", "Excel o un Word antiguo", "a.xls")
+        self.no_se_lee(b"PK\x03\x04" + b"x" * 50, "dañado", "carta.pdf")  # manda el contenido, no el nombre
+        self.no_se_lee(b"\xd0\xcf\x11\xe0xxxx", "Excel es antiguo", "a.xls")
         self.no_se_lee(b"\x89PNG\r\n\x1a\nxx", "una imagen", "carta.txt")
         self.no_se_lee(b"hola\x00\x01\x02", "No reconozco", "carta.txt")
         self.no_se_lee(b"  \n", "vacío")

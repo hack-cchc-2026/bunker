@@ -3,6 +3,7 @@ import json
 import os
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from urllib.parse import quote
 
 from bunker_shared.agente import crear
 from bunker_shared.cliente import FallaVecino, llamar
@@ -10,17 +11,17 @@ from bunker_shared.contratos import Base
 from fastapi import Depends, Header, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.responses import FileResponse, RedirectResponse, Response
 from pydantic import Field
 
-from . import archivos, historia
+from . import archivos, gantt, historia
 
 app = crear("puerta", docs_url=None, redoc_url=None, openapi_url=None)
 # Un nombre ajeno que apunte a esta máquina no puede hacerse pasar por la pantalla.
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", *filter(None, os.environ.get("BUNKER_PUERTA_NOMBRES", "").split(","))])
 PANTALLA = Path(__file__).resolve().parents[3] / "pantalla"
 CORREO = Path(__file__).resolve().parent.parent / "correo-ejemplo.json"
-ARCHIVOS = {"alba-nueva.html", "alba-nueva.css", "alba-nueva.js", "alba-archivos.js", "gerente.html", "gerente.js", "gerente-datos.js", "gerente-ejemplo.json", "gerente.css", "recorrido.css", "simulacion.js", "estilo.css", "mando.css", "avisos.css",
+ARCHIVOS = {"alba-nueva.html", "alba-nueva.css", "alba-nueva.js", "alba-archivos.js", "alba-gantt.js", "alba-gantt.css", "gerente.html", "gerente.js", "gerente-datos.js", "gerente-ejemplo.json", "gerente.css", "recorrido.css", "simulacion.js", "estilo.css", "mando.css", "avisos.css",
             "barlow-400.woff2", "barlow-600.woff2", "barlow-condensed-700.woff2",
             "obra3d.html", "obra3d.css", *(x.name for patron in ("obra3d*.js", "obra3d-datos*.json") for x in PANTALLA.glob(patron)),
             "agentes.html", "agentes.css", "agentes.js", "agentes-economia.json", "agentes-oficina.js", "agentes-historia.js", "oficina/LICENSE", *(f"oficina/{x.name}" for x in (PANTALLA / "oficina").glob("*.png")),
@@ -86,6 +87,13 @@ async def subir_archivo(pedido: Request, x_bunker_nombre: str = Header(default="
 @app.post("/v1/archivos/{id}/decision", dependencies=[Depends(misma_pagina)])
 def decidir_archivo(id: str, d: archivos.Decision):
     return archivos.decidir(id, d, pasar)
+
+
+@app.get("/v1/gantt/{id}", dependencies=[Depends(misma_pagina)])
+def descargar_gantt(id: str):
+    """El Excel mejorado. El id es al azar, vence a la media hora y no queda en disco."""
+    nombre, datos = gantt.excel(id)
+    return Response(datos, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(nombre)}"})
 
 
 @app.get("/v1/eventos", dependencies=[Depends(misma_pagina)])
