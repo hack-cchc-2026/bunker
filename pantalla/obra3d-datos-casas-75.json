@@ -1,5 +1,5 @@
 {
- "rotulo": "Simulación con datos inventados",
+ "rotulo": "Simulación",
  "obra": "Conjunto de 24 casas",
  "pisos": 24,
  "uf_clp": 41574.08,
@@ -235,7 +235,7 @@
   ]
  },
  "supuestos": [
-  "Todo es inventado: la obra, el programa y las cifras.",
+  "La obra, el programa y las cifras son supuestos.",
   "Unos 2 meses de atraso, con una regla simple: se avanza lo que se puede pagar.",
   "La obra ya traía 5 días de atraso y pierde 7 más hasta que llega la plata. No contamos días recuperados.",
   "Multa que se arriesga si no se pide a tiempo el aumento de plazo. Depende del contrato.",

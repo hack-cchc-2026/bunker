@@ -369,7 +369,7 @@ def simular(avisado=DIAS_AVISADOS, proyecto=None):
     pide_plazo = pide > 0 and not alcanza  # sin días que pedir no hay carta
     millones = f"{mejor['costo_clp'] / motor.MILLON:.1f}".replace(".", ",")
     salida = {
-        "rotulo": "Simulación con datos inventados", "obra": nombre, "pisos": pisos, "uf_clp": uf["valor"], "uf_fecha": uf["fecha"],
+        "rotulo": "Simulación", "obra": nombre, "pisos": pisos, "uf_clp": uf["valor"], "uf_fecha": uf["fecha"],
         "fechas": {"inicio": inicio.isoformat(), "hoy": hoy.isoformat(), "aviso": hoy.isoformat(), "entrega_plan": entrega.isoformat(),
                    "entrega_sin_actuar": casos["sin_actuar"].entrega.isoformat(), "entrega_rescate": casos["rescate"].entrega.isoformat(), "fin": fin.isoformat()},
         "pago": {"pactado_dias": datos["pago"]["dias_pactados"], "avisado_dias": avisado},
@@ -386,7 +386,7 @@ def simular(avisado=DIAS_AVISADOS, proyecto=None):
         "carta": carta(pide, entrega, hoy, avisado, nombre, otro and otro.get("mandante", {}).get("para")) if pide_plazo else None,
         "ficha": ficha(otro, valor, entrega, mes_de(entrega), datos["pago"], tareas),
         "supuestos": [
-            "Todo es inventado: la obra, el programa y las cifras.",
+            "La obra, el programa y las cifras son supuestos.",
             f"Unos {cuanto} de atraso, con una regla simple: se avanza lo que se puede pagar.",
             f"La obra ya traía {propio} días de atraso y {f'pierde {pide} más hasta que llega la plata' if pide else 'no pierde más con el rescate'}. No contamos días recuperados.",
             "Multa que se arriesga si no se pide a tiempo el aumento de plazo. Depende del contrato.",

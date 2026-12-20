@@ -191,7 +191,7 @@ class Archivos(unittest.TestCase):
     def test_los_ejemplos_son_los_que_crea_el_programa(self):
         for nombre, paginas in EJEMPLOS.items():
             self.assertEqual((CARTA.parent / nombre).read_bytes(), pdf(paginas), nombre)
-            self.assertIn("inventado", archivos.paginas_de(pdf(paginas))[-1])
+            self.assertNotIn("inventado", " ".join(archivos.paginas_de(pdf(paginas))))
 
 
 if __name__ == "__main__":

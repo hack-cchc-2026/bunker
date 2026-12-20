@@ -5,7 +5,6 @@
 import textwrap
 from pathlib import Path
 
-ROTULO = "Documento inventado para probar Bunker."
 EJEMPLOS = {
     "carta-de-pago-75-dias.pdf": [["# Cambio en el plazo de pago", "Estimados:", "Desde este mes pagaremos los estados de pago del Edificio T3 a 75 días corridos, no a 30. Incluye los ya presentados.", "Saludos cordiales."]],
     "contrato-edificio-t3.pdf": [
@@ -19,13 +18,13 @@ EJEMPLOS = {
 }
 
 
-def pdf(paginas, rotulo=ROTULO):
+def pdf(paginas):
     """Una lista de párrafos por página. Los que parten con «# » van de título."""
     hojas = []
     for parrafos in paginas:
         y, dibujo = 720, []
-        for p in (*parrafos, rotulo):
-            letra, alto, ancho = ("/N", 18, 52) if p.startswith("# ") else ("/L", 9, 100) if p == rotulo else ("/L", 12, 80)
+        for p in parrafos:
+            letra, alto, ancho = ("/N", 18, 52) if p.startswith("# ") else ("/L", 12, 80)
             for renglon in textwrap.wrap(p.removeprefix("# "), ancho):
                 limpio = renglon.replace("\\", r"\\").replace("(", r"\(").replace(")", r"\)")
                 dibujo.append(f"BT {letra} {alto} Tf 72 {y} Td ({limpio}) Tj ET")

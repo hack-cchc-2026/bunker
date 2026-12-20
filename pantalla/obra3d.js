@@ -3,7 +3,7 @@
 // Con ?proyecto= aparece el selector y se abre otro proyecto inventado, de scripts/proyectos_3d.py.
 // Con ?describe= se abre la obra de una frase, con las reglas de obra3d-pedido.js. Es lo mismo que escribirla en «Describe tu obra».
 // Con ?dias= se abre la simulación de otro plazo de pago, ya calculada por el mismo programa.
-import {entender, DE_GRILLA, LARGO, OTRAS, PLAZOS} from './obra3d-pedido.js';
+import {conArchivos, entender, DE_GRILLA, LARGO, OTRAS, PLAZOS} from './obra3d-pedido.js';
 import {volverDel3d} from './simulacion.js';
 import {ofrecerGantt} from './obra3d-gantt.js';
 const $ = s => document.querySelector(s), nodo = (tag, clase, texto) => { const n = document.createElement(tag); if (clase) n.className = clase; if (texto !== undefined) n.textContent = texto; return n; };
@@ -60,6 +60,7 @@ async function iniciar() {
     const avisar = avisos => { $('#respuesta').textContent = avisos.join(' '); dispatchEvent(new Event('resize')); };
     $('#describir').hidden = false; $('#sin-alba').hidden = cual === 't3'; // el T3 sí es una obra de Alba
     if (pide3d) { $('#frase-obra').value = frase.slice(0, LARGO); avisar(pide3d.avisos); }
+    else if (cual === 't3' && (p.get('carta') || p.get('gantt'))) avisar(conArchivos(p, D.pago.avisado_dias));
     else if (elige !== cual || (pedido !== null && pedido !== String(D.pago.avisado_dias))) avisar(['Eso no está. Elige un proyecto o describe tu obra.']);
     for (const b of document.querySelectorAll('#ejemplos button')) { if (frase === b.textContent) b.setAttribute('aria-current', 'true'); b.onclick = () => { $('#frase-obra').value = b.textContent; $('#describir').requestSubmit(); }; }
     $('#ejemplos').ontoggle = () => dispatchEvent(new Event('resize')); $('#ejemplos').onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); $('#ejemplos').open = false; $('#ejemplos summary').focus(); } };
@@ -233,10 +234,10 @@ async function iniciar() {
     pon($('#copiado'), ok ? 'Copiada' : 'No se pudo copiar. Selecciona el texto.');
   };
 
-  // ---- Partida: ?momento=inicio (o nada) reproduce; sin-actuar y rescate llegan directo a la imagen final.
+  // ---- Partida: sin nada, se detiene hoy; ?momento=inicio sigue sola hasta que la obra se frena; sin-actuar y rescate llegan directo a la imagen final.
   // Con &segundo=7 queda detenida en ese segundo de la secuencia: sirve para ensayar y para las fotos. ----------------------------------------------
   const momento = p.get('momento');
-  correr(momento === 'sin-actuar' || momento === 'rescate' ? ABRIR : ENTRADA); if (momento === 'sin-actuar' || momento === 'rescate') saltar(); if (decidido && !D.alcanza) correr(evitado); else if (momento === 'rescate') { rescate(); saltar(); }
+  correr(momento === 'inicio' || momento === 'sin-actuar' || momento === 'rescate' ? ABRIR : ENTRADA); if (momento === 'sin-actuar' || momento === 'rescate') saltar(); if (decidido && !D.alcanza) correr(evitado); else if (momento === 'rescate') { rescate(); saltar(); }
   if (p.has('segundo')) { correr(D.alcanza ? ABRIR : decidido ? evitado : momento === 'rescate' ? rescatar(parada) : ABRIR); if (seq) { seg = limite(Number(p.get('segundo')) || 0, 0, seq.dura); seq.en(seg); pausa = true; } } pintar();
   if (p.get('3d') !== 'no') try {
     const {crear} = await import('./obra3d-escena.js'), E = crear($('#lienzo'), D), medir = () => { const alto = elige !== null && ANGOSTO.matches; $('#lienzo').style.height = alto ? `${Math.round($('#hueco').getBoundingClientRect().bottom + scrollY)}px` : ''; E.medir($('#hueco')); // en el teléfono, con el selector, la obra parte más abajo

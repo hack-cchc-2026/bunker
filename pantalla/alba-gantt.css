@@ -1,5 +1,5 @@
 /* La carta Gantt que sube el gerente: días recuperados en grande, los problemas y las barras de antes y después. */
-.g-invento{font-size:15px;color:#b3c8c1;margin-right:auto}.g-cabeza{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px}.entendio .g-cabeza .botones{margin:0}
+.g-cabeza{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px}.entendio .g-cabeza .botones{margin:0}
 .entendio .g-gana{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 14px}.entendio .g-gana strong{font-size:clamp(58px,5.4vw,104px);line-height:.95;color:var(--menta)}.g-gana span{font-size:clamp(25px,2vw,36px)}
 .g-fechas{display:flex;flex-wrap:wrap;gap:10px 36px;margin:14px 0 4px}.entendio .g-fechas p{margin:0}.g-fechas small{display:block;font-size:16px;color:#b3c8c1}.g-fechas b{font:700 clamp(25px,2.1vw,36px)/1.15 BC;color:#fff}.g-fechas .mejor b{color:var(--menta)}
 .entendio .g-titulo{font:700 clamp(23px,1.7vw,30px)/1.2 BC;color:#fff;margin-top:22px}
@@ -12,5 +12,5 @@
 @keyframes g-crece{from{transform:scaleX(0)}}
 .g-lista{padding-left:20px;margin-top:6px}.g-lista li{font-size:17px;line-height:1.45;color:#d5e3de;margin-top:4px;overflow-wrap:anywhere}.entendio .duda{color:#ffb48f}
 .g-entendi{margin-top:12px}.g-entendi summary{cursor:pointer;min-height:44px;line-height:44px;width:max-content;max-width:100%;font-size:17px;font-weight:600;color:var(--menta)}
-@media(min-width:1700px){.g-problemas h4,.g-lista li{font-size:22px}.g-tipo,.g-fila b,.g-fechas small,.entendio .g-clave,.g-meses,.g-invento{font-size:19px!important}.g-dias{font-size:34px}.g-pista{height:30px}.g-pista .antes{height:8px}.g-pista .despues{height:13px}.g-entendi summary{font-size:20px}.g-meses{height:28px}}
+@media(min-width:1700px){.g-problemas h4,.g-lista li{font-size:22px}.g-tipo,.g-fila b,.g-fechas small,.entendio .g-clave,.g-meses{font-size:19px!important}.g-dias{font-size:34px}.g-pista{height:30px}.g-pista .antes{height:8px}.g-pista .despues{height:13px}.g-entendi summary{font-size:20px}.g-meses{height:28px}}
 @media(max-width:480px){.entendio .g-cabeza .botones{width:100%}.g-fila{grid-template-columns:1fr;gap:3px;padding:5px 0}.g-meses{margin-left:0}.g-fechas{gap:10px 28px}}

@@ -188,7 +188,7 @@ class Simulacion(unittest.TestCase):
                     self.assertEqual(max(y["sin_actuar"]["caja_falta_clp"] for y in d["dias"]), max(0, -c["opciones"][0]["caja_minima_clp"]))
                     self.assertEqual("factoring" in d["rescate"]["titulo"].lower(), bool(mejor.get("facturas")))
                     self.assertEqual(d["obra"], x["nombre"])
-                    self.assertIn("inventado", d["rotulo"])
+                    self.assertEqual(d["rotulo"], "Simulación")
                     # multa: nunca sobre el tope de su contrato
                     p = x["parametros"]
                     tope, por_dia = p["contrato_uf"] * p["tope_multa"] / 100, p["contrato_uf"] * p["multa"] / 100
@@ -243,7 +243,7 @@ class Simulacion(unittest.TestCase):
             with self.subTest(archivo=nombre, dias=d["pago"]["avisado_dias"]):
                 r, dicho = d["rescate"], json.dumps({k: d[k] for k in ("textos", "rescate", "carta", "supuestos")}, ensure_ascii=False)
                 self.assertNotRegex(dicho, r"\b0 (días|más)|\b1 días")
-                self.assertEqual(d["rotulo"], "Simulación con datos inventados")
+                self.assertEqual(d["rotulo"], "Simulación")
                 if d["carta"]:
                     self.assertGreater(r["multa_sin_uf"], r["multa_con_uf"])
                 else:

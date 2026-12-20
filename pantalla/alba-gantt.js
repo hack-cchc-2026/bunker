@@ -24,7 +24,7 @@ async function abrir(g, boton, aviso, pasos, nodo) {
   if (boton.ariaDisabled === 'true') return;
   boton.ariaDisabled = 'true'; aviso.textContent = 'Abriendo el archivo…';
   try {
-    await abrirExcel({ruta: `/v1/gantt/${g.id}?ver=1`, bajar: (b, dice) => descargar(g, b, dice), nota: `${g.inventado ? 'Datos inventados. ' : ''}Es una propuesta: la aprueba el jefe de obra. Tu archivo original sigue igual.`,
+    await abrirExcel({ruta: `/v1/gantt/${g.id}?ver=1`, bajar: (b, dice) => descargar(g, b, dice), nota: `Es una propuesta: la aprueba el jefe de obra. Tu archivo original sigue igual.`,
       pasos: [['Lector', 'Leyó tu Excel. No puede cambiarlo', 'Solo lee', 'lee'], ['Planificador', 'Movió las fechas y explicó por qué', 'Propone', 'propone'], ['Escritor', 'Creó este archivo nuevo', 'Escribe una copia', 'escribe'], ['Tú', 'Revisas y apruebas con el jefe de obra', 'Decide', 'decide']]});
     if (!pasos.querySelector('.p-escribe')) pasos.append(paso(nodo, 'Escritor', 'Creó un archivo nuevo', 'escribe', 'Escribe una copia'));
     aviso.textContent = 'Es una propuesta: la aprueba el jefe de obra. No cambié nada en Bunker.';
@@ -52,7 +52,6 @@ function barras(g, nodo) {
 export function gantt(g, caja, nodo) {
   const atraso = dia(g.real) - dia(g.plan), gana = g.ganados > 0, fecha = f => f.slice(0, 4) === g.real.slice(0, 4) ? corta(f) : larga(f), nada = !g.cambia && !g.cuantos;
   caja.classList.add('g-caja');
-  if (g.inventado) caja.querySelector('header b').after(nodo('span', 'g-invento', 'Datos inventados'));
   const pasos = nodo('ol', 'cadena', '', paso(nodo, 'Lector', `Leyó ${g.partidas === 1 ? 'una partida' : `${g.partidas} partidas`}`, 'lee', 'Solo lee'), paso(nodo, 'Planificador', g.cuantos ? `Encontró ${g.cuantos === 1 ? 'un problema' : `${g.cuantos} problemas`}` : 'No encontró problemas', 'coordina', 'Propone'));
   pasos.setAttribute('aria-label', 'Quién trabajó en tu archivo'); caja.append(pasos);
   const cabeza = nodo('div', 'g-cabeza', '', gana ? nodo('h3', 'g-gana', '', nodo('strong', '', dias(g.ganados)), nodo('span', '', atraso > 0 ? 'se pueden recuperar' : 'antes'))

@@ -46,7 +46,7 @@ class Historia(unittest.TestCase):
     def test_a_llega_una_vez_y_espera_a_una_persona(self):
         b = self.b
         h = pedir(b).json()
-        self.assertEqual((h["rotulo"], h["ultimo"], [p["hecho"] for p in h["pasos"]]), ("Obra de ejemplo, datos inventados", None, [False, False]))
+        self.assertEqual((h["rotulo"], h["ultimo"], [p["hecho"] for p in h["pasos"]]), ("Obra de ejemplo", None, [False, False]))
         self.assertEqual([(v["version"], v["estado"], v["medido_el"]) for v in h["linea"]],
                          [(1, "reemplazado", "2026-10-16"), (2, "reemplazado", "2026-11-20"), (3, "vigente", "2026-12-04")])
         self.assertEqual([v["de_version"] for v in h["linea"]], [None, 1, 2])

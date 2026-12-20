@@ -12,7 +12,6 @@ from bunker_shared.cliente import FallaVecino
 from . import dominio, entender, modelo, tpm
 
 ELEGIDA = "La frase es textual, pero la eligió un modelo: revisa que conteste lo que preguntas."
-INVENTADOS = "Los documentos son inventados para la demostración."
 AVISADO = ("caja/pago/dias_avisados", "financiamiento/pago/dias_avisados")
 PACTADO = "contratos/condiciones/dias_pago"
 FACTORING = ("financiamiento/factoring/descuento_mensual_pct",)
@@ -293,9 +292,6 @@ class Respaldo:
         if self.citas and obra["nombre"] not in r:  # una cita siempre dice de qué obra es
             r = f"En {obra['nombre']}: {r}"
         partes = [r, *dict.fromkeys(self.notas)]
-        if self.citas and not self.a.e.get("inventados"):
-            self.a.e["inventados"] = True
-            partes.append(INVENTADOS)
         tarjeta = {"tipo": "respaldo", "datos": {"obra_id": obra["obra_id"], "obra": obra["nombre"], "citas": self.citas}} if self.citas else None
         return " ".join(x for x in partes if x), tarjeta
 

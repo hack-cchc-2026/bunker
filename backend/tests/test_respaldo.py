@@ -154,14 +154,13 @@ class Preguntas(unittest.TestCase):
 
 
 class Conexion(unittest.TestCase):
-    def test_antes_del_correo_no_se_adelanta_y_la_primera_vez_dice_que_son_inventados(self):
+    def test_antes_del_correo_no_se_adelanta(self):
         with Backend(demo=True) as b:
             preparar(b, correo=False)
             self.assertIn("No encontré un documento de Edificio T3 que diga 75 días", b.decir("¿Qué documento dice que pagarán a 75 días?")["texto"])
             primera, segunda = (b.decir("¿Qué dice el contrato sobre el plazo de pago?")["texto"] for _ in range(2))
             self.assertNotIn("75", primera)
-            self.assertIn("Los documentos son inventados para la demostración.", primera)
-            self.assertNotIn("inventados", segunda)
+            self.assertNotIn("inventad", primera + segunda)
             b.correo("Pagaremos a 75 días.")
             b.correo("Pagaremos a 90 días.")  # vale el más nuevo, y se dice qué decía el anterior
             r = b.decir("¿Qué dice el correo sobre los días de pago?")["texto"]

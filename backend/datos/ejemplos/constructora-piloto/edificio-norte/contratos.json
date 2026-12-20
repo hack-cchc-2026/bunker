@@ -42,19 +42,19 @@
   "respaldos": {
     "contratos/condiciones/dias_pago": {
       "valor": 30,
-      "documento": "Acta de adjudicación (inventada)"
+      "documento": "Acta de adjudicación"
     },
     "contratos/condiciones/retencion": {
       "valor": 5,
-      "documento": "Acta de adjudicación (inventada)"
+      "documento": "Acta de adjudicación"
     },
     "contratos/ep-10/retenido_clp": {
       "valor": 21493600,
-      "documento": "Liquidación del mandante (inventada)"
+      "documento": "Liquidación del mandante"
     },
     "contratos/ep-10/base_retencion_clp": {
       "valor": 429872000,
-      "documento": "Carátula del estado de pago 10 (inventada)"
+      "documento": "Carátula del estado de pago 10"
     }
   }
 }

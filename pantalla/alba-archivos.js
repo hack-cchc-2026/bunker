@@ -2,6 +2,7 @@
 // El archivo es de un tercero: su nombre y su texto entran siempre con textContent, nunca como HTML.
 import {enVivo} from './gerente-datos.js';
 import {gantt} from './alba-gantt.js';
+import {ganttLeida} from './simulacion.js';
 const $ = s => document.querySelector(s);
 const quieto = matchMedia('(prefers-reduced-motion: reduce)'), TOPE = 10 * 1024 * 1024;
 const nodo = (tipo, clase, texto, ...hijos) => { const n = document.createElement(tipo); if (clase) n.className = clase; if (texto) n.textContent = texto; n.append(...hijos.filter(Boolean)); return n; };
@@ -62,7 +63,7 @@ function tarjeta(t, art) {
   if (t.estado === 'no_se_lee') caja.append(nodo('h3', '', 'No pude leerlo'), nodo('p', '', `${punto(t.motivo)} No cambié nada.`));
   else if (t.estado === 'revisar') caja.append(nodo('h3', '', t.dias ? `Dice que pagarán a ${dias(t.dias)}` : 'Lo revisa una persona'), ...t.citas.map(cita), nodo('p', '', `${punto(t.motivo)} No cambié nada.`));
   else if (t.estado === 'contrato') contrato(t, caja);
-  else if (t.estado === 'gantt') gantt(t.gantt, caja, nodo);
+  else if (t.estado === 'gantt') { gantt(t.gantt, caja, nodo); ganttLeida(art.querySelector('.subido span').textContent, t.gantt); }
   else pago(t, caja, art);
   return caja;
 }

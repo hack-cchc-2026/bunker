@@ -291,7 +291,7 @@ def leer(datos, hoy):
     if "costo" in donde and 0 < sin_costo < len(partidas):
         dudas.append(f"{sin_costo} {'partida no trae' if sin_costo == 1 else 'partidas no traen'} un costo que se entienda")
     iso = lambda f: f.isoformat() if f else None
-    return {"hoja": texto(hoja, 40), "obra": obra, "titulos": titulo, "fecha_avance": iso(medido), "inventado": any(isinstance(c, str) and "inventado" in c.lower() for f in arriba for c in f),
+    return {"hoja": texto(hoja, 40), "obra": obra, "titulos": titulo, "fecha_avance": iso(medido),
             "unidad": "" if sin_costo == len(partidas) else next((u for u, p in (("UF", r"\buf\b"), ("millones", r"\bmm\b|\bmillones\b"), ("pesos", r"\bclp\b|\bpesos\b")) if re.search(p, normal(titulo["costo"]))), "pesos" if "$" in titulo["costo"] else "sin unidad"),
             "con_predecesoras": any(x["depende_de"] for x in partidas), "resumenes": len(resumen), "no_leidas": sorted(no_leidas, key=lambda x: x["fila"]), "faltan": faltan, "dudas": dudas,
             "partidas": [{"id": x["id"], "fila": x["fila"], "clave": x["clave"], "nombre": x["nombre"], "inicio": iso(x["inicio"]), "termino": iso(x["termino"]), "avance_pct": x["avance_pct"], "termino_real": iso(x["real"]),

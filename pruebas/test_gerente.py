@@ -165,7 +165,7 @@ class Vista(unittest.TestCase):
                 self.pg.fill("#texto", "estaba escribiendo")
                 boton.click()
                 expect(self.pg.locator(".leyo")).to_contain_text(re.compile(r"Bunker leyó:\s*pagarán a 75 días"))
-                expect(self.pg.locator("#correo")).to_contain_text("inventado")
+                expect(self.pg.locator("#correo")).not_to_contain_text("inventad")
                 expect(self.pg.locator(".obras li.cambio")).to_contain_text(re.compile(r"Edificio T3.*Cambió a las", re.S))
                 expect(self.pg.locator(".cambio")).to_have_count(1)
                 expect(self.pg.locator("#anuncio")).to_contain_text("Edificio T3 cambió")
@@ -175,9 +175,9 @@ class Vista(unittest.TestCase):
                     expect(self.pg.locator("#carta")).to_be_hidden()
                     self.assertEqual(self.pg.evaluate("Math.round(innerHeight - document.querySelector('#escribir').getBoundingClientRect().bottom)"), 0)
                     self.pg.evaluate("scrollTo(0, 1e6)")
-                    rotulo = self.pg.locator("header .ejemplo")
-                    expect(rotulo).to_be_in_viewport(ratio=1)  # «Datos inventados» se ve siempre y nada lo tapa
-                    self.assertTrue(rotulo.evaluate("e => { const r = e.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === e; }"))
+                    rotulo = self.pg.locator("#ver-obra")
+                    expect(rotulo).to_be_in_viewport(ratio=1)  # el enlace al 3D se ve siempre y nada lo tapa
+                    self.assertTrue(rotulo.evaluate("e => { const r = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }"))
                     fin, caja = (self.pg.evaluate(f"document.querySelector('{q}').getBoundingClientRect().{d}") for q, d in (("#hilo", "bottom"), ("#escribir", "top")))
                     self.assertLessEqual(fin, caja + 1)  # la caja no tapa el final del hilo
                 else:
@@ -349,13 +349,13 @@ class Vista(unittest.TestCase):
         expect(enlace).to_have_count(1)
         expect(enlace).to_have_text("Ver la simulación en 3D")
         self.assertEqual(enlace.get_attribute("href"), f"obra3d.html?describe={quote(frase)}")
-        self.ultimo("datos inventados", "No es una de tus obras")
+        self.ultimo("ejemplo de la simulación", "No es una de tus obras")
         self.decir("¿y a 60 días?")  # sigue la simulación, y solo la última ofrece el botón
         expect(enlace).to_have_attribute("href", f"obra3d.html?describe={quote(frase.replace('90', '60'))}")
         self.decir("simula un hotel")
         self.ultimo("lo más parecido que tengo")
         self.decir("simula un hospital")  # tiene simulación propia
-        self.ultimo("Te abro una simulación con datos inventados")
+        self.ultimo("Te abro una simulación")
         expect(enlace).to_have_attribute("href", f"obra3d.html?describe={quote('simula un hospital')}")
         self.decir("¿cómo va el Edificio Norte?")
         self.ultimo("Edificio Norte")
@@ -397,8 +397,8 @@ class Vista(unittest.TestCase):
             self.pg.locator("#simular").get_by_role("button", name=frase).click()
             expect(self.pg.locator("#hilo .yo").last).to_have_text(frase)
             expect(self.pg.locator("#hilo .ver3d")).to_have_attribute("href", f"obra3d.html?describe={quote(frase)}")
-        for frase, ejemplo in (("Simula un puente", "un puente inventado, de acceso a un loteo privado"), ("Simula un hospital", "un hospital inventado, de una clínica privada"),
-                               ("Simula un colegio", "un colegio inventado, particular"), ("Simula un galpón", "un galpón inventado, de una empresa industrial privada")):
+        for frase, ejemplo in (("Simula un puente", "un puente de acceso a un loteo privado"), ("Simula un hospital", "un hospital de una clínica privada"),
+                               ("Simula un colegio", "un colegio particular"), ("Simula un galpón", "un galpón de una empresa industrial privada")):
             self.pg.locator("#simular").get_by_role("button", name=frase).click()
             expect(self.pg.locator("#hilo .yo").last).to_have_text(frase)
             self.ultimo(f"El ejemplo es {ejemplo}")

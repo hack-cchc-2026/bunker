@@ -9,6 +9,6 @@
     "horizonte_meses": 6
   },
   "respaldos": {
-    "caja/pago/dias_avisados": {"valor": 30, "documento": "Contrato del 02-03-2026 (inventado)"}
+    "caja/pago/dias_avisados": {"valor": 30, "documento": "Contrato del 02-03-2026"}
   }
 }

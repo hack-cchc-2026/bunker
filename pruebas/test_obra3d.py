@@ -154,6 +154,14 @@ class Obra(unittest.TestCase):
         expect(self.pg.locator("#frase")).to_have_text(f'Pagará a {p["avisado_dias"]} días, no a {p["pactado_dias"]}')
         self.assertEqual(self.pg.evaluate("window.obra3d.vista().flujo"), 0)
 
+    def test_con_momento_inicio_la_obra_se_frena_sola(self):
+        self.abrir("?momento=inicio")
+        expect(self.pg.locator("#senal")).to_contain_text("Atrasada", timeout=90_000)
+
+    def test_dice_con_que_archivos_se_ve_la_obra(self):
+        self.abrir("?proyecto=t3&dias=90&carta=Aviso%20v2.pdf&gantt=Gantt%20v2.xlsx&termina=2027-08-27")
+        self.assertEqual(self.texto("#respuesta"), "Con tu archivo «Aviso v2.pdf»: pagan a 90 días. Tu «Gantt v2.xlsx» termina el 27-08-2027: el plan mejorado está en el chat y no mueve este 3D.")
+
     def test_la_entrada_se_detiene_hoy_y_desde_ahi_decide_la_persona(self):
         for ancho, alto in ((1366, 768), (390, 844)):
             self.abrir("", ancho, alto)
@@ -166,6 +174,7 @@ class Obra(unittest.TestCase):
             expect(self.pg.locator("#tocar")).to_have_text("Ver si nadie decide")
             self.assertEqual(self.pg.evaluate("window.obra3d.vista().real"), next(x for x in DATOS["dias"] if x["fecha"] == hoy)["sin_actuar"]["avance"])
             self.assertEqual(self.revisar(ancho), ([], []))
+            self.pg.locator("#cancha").scroll_into_view_if_needed()
             c = self.pg.locator("#cancha").bounding_box()  # a mano: se arrastra la línea blanca
             self.pg.mouse.move(c["x"] + c["width"] * .3, c["y"] + 12)
             self.pg.mouse.down()
@@ -293,7 +302,7 @@ class Obra(unittest.TestCase):
                     with self.subTest(proyecto=clave, dias=dias, ancho=ancho):
                         self.abrir(f"{enlace}&momento=sin-actuar", ancho, alto)
                         self.assertEqual(self.pg.evaluate("[document.querySelector('#proyecto').selectedOptions[0].text, document.querySelector('#plazo').selectedOptions[0].text]"), [nombre, f"{dias} días"])
-                        self.assertEqual(self.texto("#rotulo"), "Simulación con datos inventados")
+                        self.assertEqual(self.texto("#rotulo"), "Simulación")
                         expect(self.pg.locator("#rotulo")).to_be_in_viewport()
                         self.assertEqual(self.revisar(ancho), ([], []))
                         self.foto(f"{clave}-{dias}-sin-{ancho}")
@@ -445,7 +454,7 @@ class Obra(unittest.TestCase):
                 self.pg.wait_for_selector("body[data-listo]", timeout=60000)
                 self.assertEqual(self.pg.evaluate("[document.querySelector('#proyecto').selectedOptions[0].textContent, document.querySelector('#plazo').value]"), [obra, dias])
                 self.assertIn(dice, self.texto("#respuesta"))
-                self.assertEqual(self.texto("#rotulo"), "Simulación con datos inventados")
+                self.assertEqual(self.texto("#rotulo"), "Simulación")
                 self.assertEqual(self.pg.input_value("#frase-obra"), frase)
                 self.pg.close()
         self.abrir("?proyecto=casas&dias=75&momento=sin-actuar")
@@ -454,7 +463,7 @@ class Obra(unittest.TestCase):
         with self.pg.expect_navigation():
             self.pg.click("#describir button[type=submit]")
         self.pg.wait_for_selector("body[data-listo]", timeout=60000)
-        self.assertEqual((self.pg.evaluate("document.querySelector('#proyecto').value"), self.texto("#respuesta")), ("hospital", "Es un ejemplo inventado: un hospital privado. Sin plazo de pago, uso 75 días."))
+        self.assertEqual((self.pg.evaluate("document.querySelector('#proyecto').value"), self.texto("#respuesta")), ("hospital", "Es un ejemplo: un hospital privado. Sin plazo de pago, uso 75 días."))
         self.pg.close()
         self.abrir("?describe=hola&momento=sin-actuar")
         self.assertEqual(self.pg.evaluate("document.querySelector('#proyecto').value"), "edificio-10")
@@ -524,7 +533,7 @@ class Obra(unittest.TestCase):
                             leidos = self.pg.evaluate("[...document.querySelectorAll('#ficha div')].map(d => [...d.children].map(x => x.textContent))")
                             self.assertEqual(leidos, datos["ficha"]["datos"])
                             self.assertEqual(self.pg.locator("#reparto dt").all_inner_texts(), [n for n, _ in datos["ficha"]["reparto"]])
-                            self.assertIn("supuestos inventados", self.texto(".aviso-inventado"))
+                            self.assertIn("Son supuestos", self.texto(".aviso-supuestos"))
                             d = self.pg.locator("#supuestos").bounding_box()
                             self.assertTrue(d["x"] >= 0 and d["x"] + d["width"] <= ancho and d["y"] >= 0 and d["y"] + d["height"] <= alto)
                             self.assertFalse(self.pg.evaluate("(d => d.scrollWidth > d.clientWidth)(document.querySelector('#supuestos'))"))

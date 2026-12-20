@@ -10,7 +10,7 @@
     "linea": {"tasa_mensual_pct": 0.8, "cupo_clp": 200000000}
   },
   "respaldos": {
-    "financiamiento/pago/dias_avisados": {"valor": 30, "documento": "Contrato del 02-03-2026 (inventado)"},
-    "financiamiento/factoring/descuento_mensual_pct": {"valor": 1.5, "documento": "Cotización de factoring del 18-12-2026 (inventada)"}
+    "financiamiento/pago/dias_avisados": {"valor": 30, "documento": "Contrato del 02-03-2026"},
+    "financiamiento/factoring/descuento_mensual_pct": {"valor": 1.5, "documento": "Cotización de factoring del 18-12-2026"}
   }
 }

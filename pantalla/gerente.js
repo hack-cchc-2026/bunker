@@ -13,7 +13,7 @@ const punto = s => !s || /[.!?]$/.test(s) ? s : `${s}.`;
 const hora = t => new Date(t).toLocaleTimeString('es-CL', {hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Santiago'});
 const LUZ = {rojo: 'En rojo', amarillo: 'Con atención', sin_revisar: 'Sin revisar', verde: 'En orden'};
 const PREGUNTAS = ['¿Hago factoring o pongo caja propia?', '¿Y si me pagan a 60 días?', '¿Cómo van mis obras?', '¿Qué dice la Cámara?'];
-// Obras inventadas para probar con un clic: Alba contesta con el botón del 3D.
+// Obras de ejemplo para probar con un clic: Alba contesta con el botón del 3D.
 const SIMULAR = ['Simula un edificio de 20 pisos a 90 días', 'Simula 40 casas', 'Simula un puente', 'Simula un hospital', 'Simula un colegio', 'Simula un galpón'];
 
 function titular(xs) {
@@ -85,7 +85,7 @@ function verCorreo() {
   const listos = b ? b.tarjeta.datos.length : 0;
   const boton = ofrece && !c ? `<button type="button" data-llegar ${llegando ? 'aria-disabled="true"' : ''}>${llegando ? 'Bunker lo está leyendo…' : 'Hacer llegar el correo de ejemplo'}</button>` : '';
   const estado = !llegados ? 'No pudimos revisar el correo. No significa que no haya llegado nada.' : falloCorreo || 'Todavía no llega ningún correo de la inmobiliaria.';
-  const html = c ? `<div class="sobre"><p>${c.medio === 'archivo' ? 'Subiste una carta' : 'Llegó un correo'}<time datetime="${esc(c.recibido)}">${hora(c.recibido)}</time></p><b>${esc(c.de)}</b>${c.medio === 'archivo' || /inventad/i.test(c.de) ? '' : '<small>Ejemplo inventado</small>'}</div>
+  const html = c ? `<div class="sobre"><p>${c.medio === 'archivo' ? 'Subiste una carta' : 'Llegó un correo'}<time datetime="${esc(c.recibido)}">${hora(c.recibido)}</time></p><b>${esc(c.de)}</b></div>
     <div class="carta"><h2>${esc(c.asunto)}</h2><p id="carta">${esc(String(c.texto).trim().replace(/\n\s*\n/g, '\n'))}</p>${llegados.length > 1 ? `<small>${llegados.length === 2 ? 'Antes llegó otro correo' : `Antes llegaron otros ${llegados.length - 1} correos`}.</small>` : ''}</div>
     <div class="leyo" data-leido="${Boolean(c.leido)}">${lectura(c)}
       <p>${listos ? `<strong>${listos === 1 ? 'Un borrador listo' : `${listos} borradores listos`} para revisar</strong>` : c.leido ? esc([vistas[c.obra_id]?.nombre, falta(c)].filter(Boolean).join('. ')) : ''}</p>
@@ -200,7 +200,7 @@ async function copiar(boton) {
   dice.textContent = listo ? `Copiado. ${cuerpo.querySelector('mark') ? 'Completa lo marcado antes de mandarlo.' : 'Pégalo en tu correo.'}` : 'No se pudo copiar. El texto quedó seleccionado: cópialo tú.';
   clearTimeout(boton.espera); boton.espera = setTimeout(() => { dice.textContent = ''; }, 6000);
 }
-// Una simulación con datos inventados, que no es una de sus obras. La frase solo viaja en la dirección: la lee la página del 3D.
+// Una simulación, que no es una de sus obras. La frase solo viaja en la dirección: la lee la página del 3D.
 const simulacion = ({frase}, ultima) => `<a class="boton${ultima ? ' ver3d' : ''}" href="obra3d.html?describe=${esc(encodeURIComponent(frase ?? ''))}">Ver la simulación en 3D</a>`;
 const enteras = junto;
 // Un caso malo, simulado: cómo cambia la caja, qué ya no sirve del plan anterior y qué hacer primero.
@@ -349,7 +349,7 @@ document.onclick = e => {
   if ('copiar' in b.dataset) return copiar(b);
   if (b.dataset.decir) { if (ocupada) esperar(); else enviar(b.dataset.decir); $('#texto').focus({preventScroll: true}); } else alDia();
 };
-if (!enVivo) { $('.ejemplo').textContent = 'Conversación grabada'; for (const x of document.querySelectorAll('#escribir button,#escribir textarea,#simular button')) x.disabled = true; }
+if (!enVivo) { $('.ejemplo').textContent = 'Conversación grabada'; $('.ejemplo').hidden = false; for (const x of document.querySelectorAll('#escribir button,#escribir textarea,#simular button')) x.disabled = true; }
 let vuelta = Promise.resolve();   // de a una: una respuesta atrasada no puede devolver la pantalla a lo de antes
 async function refrescar(primera) {
   if (!primera) await revisarCorreo();
