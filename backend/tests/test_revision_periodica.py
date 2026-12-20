@@ -45,4 +45,4 @@ class Revision(unittest.TestCase):
         app.con_pantalla()
         b.escalar.assert_not_called()
         self.assertEqual(b.revisar.call_count, 3)
-        quedar.assert_called_once_with(b, 60)
+        quedar.assert_called_once_with(b, 60, app.OBRAS_PANTALLA)
