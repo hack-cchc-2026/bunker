@@ -17,7 +17,7 @@ test('Las cinco obras se ordenan por riesgo y las decisiones llevan al caso',()=
   assert.deepEqual([...html.matchAll(/hm-obra hm-(\w+)/g)].map(m=>m[1]),['rojo','rojo','rojo','amarillo','verde']);
   assert.equal(html.match(/viewBox="0 0 400 300"/g).length,5);
   assert.ok(!/Dólar|Brent|4\.820|312\/480/.test(html));   // sin cifras que no salgan de los casos
-  for(const c of CASOS) assert.ok(html.includes('#/obras/'+c.id+'/riesgos/'+encodeURIComponent(c.aviso)));
+  for(const c of CASOS) assert.ok(html.includes('#/obras/'+c.id+'/demo'));
   assert.ok(html.includes('href="#/reporte"'));
 });
 test('Las decisiones resueltas siguen en el resumen y salen de pendientes',()=>{

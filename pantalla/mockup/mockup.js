@@ -1,3 +1,4 @@
+import {conectarDemo, demo, esDemo} from './demo.js';
 import {leerDecisiones,guardarDecisiones} from './decisiones.js';
 import {control} from './fases.js';
 import {cartera,zona,detalle as detalleObra,conectar} from './obras.js';
@@ -355,7 +356,7 @@ function pintar(mover) {
   document.body.classList.toggle('b-chat', sec === 'chat');
   const total = Object.values(OBRAS).reduce((s, o) => s + abiertos(o), 0);
   menu(sec, a, b || 'situacion', total);
-  const v = {'': inicio, inicio: () => home(OBRAS, CASOS, decisiones, dibujo), obras: () => a ? obra(a, b, c) : obras(), general, macroeconomia: () => a ? unaNoticia(a) : macro(), reporte, chat: () => vistaChat({otras: [[['mall-poniente', 'Mall Poniente'], 'amarillo', 'Ojo', '2 cosas por revisar'], [['edificio-norte', 'Edificio Norte'], 'verde', 'Bien', 'Nada que decidir']], decidido: (c) => decisiones[c.id + c.aviso], decidir: (c) => { decidir(c.id + c.aviso, 'Aprobado'); }}), agentes: () => agentes(a), integraciones: () => integraciones(a)}[sec] || noHay;
+  const v = {'': inicio, inicio: () => home(OBRAS, CASOS, decisiones, dibujo), obras: () => b === 'demo' && esDemo(a) ? demo(a) : a ? obra(a, b, c) : obras(), general, macroeconomia: () => a ? unaNoticia(a) : macro(), reporte, chat: () => vistaChat({otras: [[['mall-poniente', 'Mall Poniente'], 'amarillo', 'Ojo', '2 cosas por revisar'], [['edificio-norte', 'Edificio Norte'], 'verde', 'Bien', 'Nada que decidir']], decidido: (c) => decisiones[c.id + c.aviso], decidir: (c) => { decidir(c.id + c.aviso, 'Aprobado'); }}), agentes: () => agentes(a), integraciones: () => integraciones(a)}[sec] || noHay;
   liberarVisor?.();
   $('#vista').innerHTML = v();
   liberarVisor = $('.panel-obra') ? conectar(contexto(a,b,c),avisosDe(OBRAS[a]),caso(a)) : null;
@@ -365,6 +366,7 @@ function pintar(mover) {
     location.hash = '#/obras/'+a+'/situacion/T'+(fase.selectedIndex+1);
   };
   if (sec === 'inicio') conectarHome(preguntarDesdeInicio);
+  if ($('.dm')) conectarDemo(a);
   if (self !== top) parent.postMessage({seccionCartera: location.hash}, location.origin);
   if (sec === 'chat') alMostrar();
   if (self !== top) {
