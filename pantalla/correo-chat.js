@@ -1,6 +1,6 @@
 // El correo que Alba deja listo: se edita aquí y, al aprobarlo, sale por Resend. Sin ese clic no sale nada.
 const hilo = document.querySelector('#hilo'), LISTO = 'Te dejé el correo listo';
-const PARA = 'pagos@inmobiliaria.example';   // destinatario de ejemplo, se cambia al usarlo; «.example» no existe, así que nadie ajeno recibe nada
+const PARA = 'fponce@techforce.cl';   // destinatario sugerido en la demo, a pedido de Francisco; se cambia al usarlo
 const d = document.createElement('dialog'); d.id = 'correo-alba'; d.setAttribute('aria-labelledby', 't-correo');
 d.innerHTML = `<form method="dialog"><h2 id="t-correo">Borrador de correo</h2>
   <label>Para<input name="para" type="email" multiple required placeholder="nombre@empresa.cl" autocomplete="email"></label>
