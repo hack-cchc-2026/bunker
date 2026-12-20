@@ -71,13 +71,13 @@ function contarAvisos() {
   campana.hidden = !casos.length; campana.querySelector('b').textContent = casos.length; campana.setAttribute('aria-label', `Avisos de Alba: ${casos.length}`);
   document.body.classList.toggle('hay-avisos', casos.length > 0); if (!casos.length) bandeja(false);
 }
-function bandeja(abre) { document.body.classList.toggle('bandeja', abre); campana.setAttribute('aria-expanded', String(abre)); if (abre) $('.lado [data-caso]')?.focus({preventScroll: true}); }
+function bandeja(abre) { document.body.classList.toggle('avisos-abiertos', abre); campana.setAttribute('aria-expanded', String(abre)); if (abre) $('.lado [data-caso]')?.focus({preventScroll: true}); }
 if (deNoche) {
   document.addEventListener('click', e => {
-    if (e.target.closest('[data-bandeja]')) bandeja(!document.body.classList.contains('bandeja'));
+    if (e.target.closest('[data-bandeja]')) bandeja(!document.body.classList.contains('avisos-abiertos'));
     else if (e.target.closest('[data-caso]') || !e.target.closest('.lado')) bandeja(false);
   });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('bandeja')) { bandeja(false); campana.focus(); } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('avisos-abiertos')) { bandeja(false); campana.focus(); } });
 }
 const contadas = {};   // obra → la decisión que ya se mostró: un cambio posterior se cuenta como cambio
 const deAlba = m => m.de === 'asistente';
