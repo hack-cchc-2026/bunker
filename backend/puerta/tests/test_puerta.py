@@ -62,6 +62,26 @@ class Puerta(unittest.TestCase):
         self.assertEqual(self.vecino.call_args.kwargs["llave"], LLAVE)
         self.assertIn("inmobiliaria", self.vecino.call_args.kwargs["cuerpo"]["de"])
 
+    def test_un_correo_real_entra_solo_con_la_llave_de_la_casilla(self):
+        correo = {"de": "pagos@inmobiliaria.cl", "asunto": "Edificio T3", "texto": "Pagaremos a 75 días."}
+        self.assertEqual(self.web.post("/v1/entrantes", headers=PROPIA, json=correo).status_code, 404)
+        with mock.patch.dict(os.environ, {"BUNKER_ENTRANTE_LLAVE": "c" * 32}):
+            for llave in ({}, {"X-Bunker-Entrante": "otra"}, PROPIA):
+                self.assertEqual(self.web.post("/v1/entrantes", headers=llave, json=correo).status_code, 403)
+            self.vecino.assert_not_called()
+            self.vecino.side_effect = [{"obra_id": "edificio"}, {"leido": True}]
+            r = self.web.post("/v1/entrantes", headers={"X-Bunker-Entrante": "c" * 32}, json=correo)
+        self.assertEqual((r.status_code, r.json()), (201, {"leido": True}))
+        self.assertEqual(self.vecino.call_args.args[:2], ("POST", "http://buzon/v1/correos"))
+        self.assertEqual(self.vecino.call_args.kwargs["cuerpo"], {**correo, "obra_id": "edificio"})
+
+    def test_un_correo_real_que_no_nombra_una_obra_no_cambia_nada(self):
+        self.vecino.return_value = {"obra_id": None}
+        with mock.patch.dict(os.environ, {"BUNKER_ENTRANTE_LLAVE": "c" * 32}):
+            r = self.web.post("/v1/entrantes", headers={"X-Bunker-Entrante": "c" * 32}, json={"de": "a@b.cl", "asunto": "", "texto": "Pagaremos a 75 días."})
+        self.assertFalse(r.json()["leido"])
+        self.vecino.assert_called_once()
+
     def test_junta_los_eventos_en_orden_aunque_falte_un_servicio(self):
         def responder(metodo, url, servicio, **mas):
             if "asistente" in url:

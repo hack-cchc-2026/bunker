@@ -1,4 +1,5 @@
 """Lo único que ve el navegador: entrega la pantalla y deja pasar unos pocos pedidos. La llave de la empresa se queda aquí."""
+import hmac
 import json
 import os
 import signal
@@ -172,6 +173,30 @@ def hay_correo_de_ejemplo():
 def correo_de_ejemplo():
     """Hace llegar el correo inventado, como si lo mandara la inmobiliaria. El texto es fijo: el navegador no lo elige."""
     return pasar("POST", "BUZON", "/v1/correos", "buzon", cuerpo=json.loads(CORREO.read_text(encoding="utf-8")), espera=90)
+
+
+class Entrante(Base):
+    de: str = Field(min_length=1, max_length=120)
+    asunto: str = Field(max_length=200)
+    texto: str = Field(min_length=1, max_length=4800, pattern=r"\S")
+
+
+def de_la_casilla(x_bunker_entrante: str = Header(default="")):
+    """Solo entra quien recibe los correos de Alba, con su propia llave. Sin BUNKER_ENTRANTE_LLAVE, esta ruta no existe."""
+    llave = os.environ.get("BUNKER_ENTRANTE_LLAVE", "")
+    if len(llave) < 32:
+        raise HTTPException(404, "No existe")
+    if not hmac.compare_digest(x_bunker_entrante.encode(), llave.encode()):
+        raise HTTPException(403, "La llave no corresponde")
+
+
+@app.post("/v1/entrantes", status_code=201, dependencies=[Depends(de_la_casilla)])
+def correo_entrante(c: Entrante):
+    """Un correo real que le llegó a Alba. Si no nombra una sola obra, no se adivina: no cambia nada."""
+    obra = pasar("POST", "BUZON", "/v1/lecturas", "buzon", cuerpo={"paginas": [f"{c.asunto}\n{c.texto}"]})["obra_id"]
+    if not obra:
+        return {"leido": False, "motivo": "No nombra una sola obra"}
+    return pasar("POST", "BUZON", "/v1/correos", "buzon", cuerpo={**c.model_dump(), "obra_id": obra}, espera=90)
 
 
 def se_reinicia():

@@ -126,6 +126,7 @@ class Backend:
             e["BUNKER_PUERTA_NOMBRES"] = urlsplit(self.urls["puerta"]).hostname
             e["BUNKER_ORQUESTADOR_URL"] = self.urls["orquestador"]  # solo para leer el registro de eventos
             e["BUNKER_BUZON_URL"], e["BUNKER_DEMO"] = self.urls["buzon"], "1" if self._demo else "0"
+            e |= {k: os.environ[k] for k in ("BUNKER_ENTRANTE_LLAVE",) if k in os.environ}  # los correos reales que le llegan a Alba; apagado por defecto
             if self._reinicia:  # a quién avisarle que la demo parte de nuevo
                 e["BUNKER_REINICIO"] = str(os.getpid())
             if self._temporal:  # solo sirve para la empresa de ejemplo. La llave de la persona no llega aquí
