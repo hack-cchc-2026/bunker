@@ -36,6 +36,8 @@ class Servicio(unittest.TestCase):
         r = self.pedir("caja", "/v1/secciones").json()
         self.assertEqual({s["documento"] for s in r["secciones"]}, {"correo-ingreso", "correo-pago", "senuelo"})
         self.assertNotIn("cita", r["secciones"][0])
+        aviso, = (s for s in r["secciones"] if s["documento"] == "correo-pago")
+        self.assertEqual(aviso["respalda"], ["caja/pago/dias_avisados"])  # también respalda un dato de financiamiento: ese no se lo nombra
         self.assertIn("75 días", self.pedir("caja", "/v1/abrir", {"documento": "correo-pago", "seccion": "aviso"}).json()["cita"])
 
     def test_permiso_prestado_vencido_o_falso(self):

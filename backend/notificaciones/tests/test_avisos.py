@@ -35,6 +35,17 @@ class Avisos(unittest.TestCase):
         self.assertEqual([self.guardar(), self.guardar(), self.guardar(texto="y")], ["creado", "sin_cambios", "actualizado"])
         self.assertEqual(len(self.ver()), 1)
 
+    def test_los_documentos_informan_y_no_reabren_una_decision(self):
+        self.guardar()
+        self.assertNotIn("documentos", self.ver()[0])
+        antes, papel = self.ver()[0]["huella"], {"estado": "coincide", "nota": "x", "cita": "A 30 días"}
+        self.decidir()
+        self.assertEqual(self.guardar(documentos=[papel]), "sin_cambios")
+        a, = self.ver()
+        self.assertEqual((a["estado"], a["huella"], a["documentos"][0]["cita"]), ("aprobado", antes, "A 30 días"))
+        self.assertEqual(self.guardar(), "sin_cambios")  # la biblioteca no contestó esta vez
+        self.assertNotIn("documentos", self.ver()[0])
+
     def test_una_empresa_no_ve_ni_decide_lo_de_otra(self):
         self.guardar()
         self.assertEqual(self.ver(B), [])

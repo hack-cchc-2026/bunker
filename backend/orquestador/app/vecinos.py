@@ -96,7 +96,7 @@ class Vecinos:
         with self._medir("supervisor"), self._permiso("supervisor") as (run_id, permiso):
             r = llamar("POST", os.environ["BUNKER_SUPERVISOR_URL"] + "/v1/contrastar", "supervisor", permiso=permiso,
                        llave=os.environ["BUNKER_SUPERVISOR_LLAVE"],
-                       cuerpo={"run_id": run_id, "hallazgo_id": hallazgo.id, "evidencia": [e.model_dump(mode="json") for e in hallazgo.evidencia]})
+                       cuerpo={"run_id": run_id, "hallazgo_id": hallazgo.id, "evidencia": [e.model_dump(mode="json", exclude={"documento"}) for e in hallazgo.evidencia]})
         try:
             v = Veredicto.model_validate(r)
         except ValidationError:
