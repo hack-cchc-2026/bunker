@@ -183,6 +183,72 @@
   "asunto": "Conjunto de 24 casas: solicitud de aumento de plazo de 22 días",
   "texto": "[Ciudad], 19 de diciembre de 2026\n\nEstimados:\n\nRecibimos su aviso: los estados de pago del Conjunto de 24 casas se pagarán a 90 días y no a 30, como se pactó.\n\nEse cambio nos obliga a reprogramar la obra.\n\nPor eso solicitamos un aumento de plazo de 22 días corridos [revisar con el contrato]. La fecha de entrega pasaría del 30 de junio de 2027 al 22 de julio de 2027.\n\nAdjuntaremos el programa actualizado. Agradecemos una respuesta por escrito antes del [fecha] y quedamos disponibles para revisarlo en una reunión.\n\nSaluda atentamente,\n[Nombre y cargo]\n[Constructora]"
  },
+ "ficha": {
+  "datos": [
+   [
+    "Tamaño",
+    "24 casas, en 3 etapas"
+   ],
+   [
+    "Plazo de obra",
+    "16 meses, hasta el 30 de junio de 2027"
+   ],
+   [
+    "Presupuesto",
+    "39.000 UF sin IVA"
+   ],
+   [
+    "Caja inicial",
+    "2.200 UF"
+   ],
+   [
+    "Pago pactado",
+    "A 30 días"
+   ],
+   [
+    "Pago avisado",
+    "A 90 días"
+   ],
+   [
+    "Multa por atraso",
+    "23,4 UF por día, con tope de 1.950 UF"
+   ]
+  ],
+  "reparto": [
+   [
+    "Hormigón",
+    9
+   ],
+   [
+    "Acero",
+    3
+   ],
+   [
+    "Terminaciones",
+    22
+   ],
+   [
+    "Mano de obra",
+    24
+   ],
+   [
+    "Subcontratos",
+    20
+   ],
+   [
+    "Electricidad",
+    5
+   ],
+   [
+    "Gastos generales",
+    9
+   ],
+   [
+    "Margen previsto",
+    8
+   ]
+  ]
+ },
  "supuestos": [
   "Todo es inventado: la obra, el programa y las cifras.",
   "Unos 4 meses de atraso, con una regla simple: se avanza lo que se puede pagar.",

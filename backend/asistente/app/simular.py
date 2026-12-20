@@ -5,11 +5,15 @@ Alba no interpreta tamaños ni da cifras: entrega la frase, y la página del 3D 
 import re
 import unicodedata
 
+from . import propias
 from .entender import CON_NOMBRE, DECENAS, LUGAR, NUM, es_orden, normal
 
 LARGO = 160
 AVISA = "Te abro una simulación con datos inventados. No es una de tus obras."
 PARECIDO = "Te muestro lo más parecido que tengo."
+PARECIDA = " Es lo más parecido que tengo."
+PROPIA = {"puente": "El ejemplo es un puente inventado, de acceso a un loteo privado.", "hospital": "El ejemplo es un hospital inventado, de una clínica privada.",
+          "colegio": "El ejemplo es un colegio inventado, particular.", "galpon": "El ejemplo es un galpón inventado, de una empresa industrial privada."}
 EJEMPLO = "Ese es un ejemplo de la simulación, con datos inventados. No es una de tus obras."
 PISOS_T3 = r"(?:14|catorce)"  # «el edificio de 14 pisos» es el Edificio T3, no un ejemplo
 
@@ -19,6 +23,7 @@ OTRA = (r"(?:lineas? de metro|tranvias?|teleferico|hospital(?:es)?|clinicas?|con
         r"|campus|hotel(?:es)?|hostal(?:es)?|malls?|centros? (?:comercial|medico|deportivo|cultural|civico|de salud|de datos|de distribucion)(?:es)?|strip center|supermercados?|tiendas?|locales|restaurantes?|galpon(?:es)?|bodegas?"
         r"|fabricas?|plantas?|industrias?|oficinas|estadios?|gimnasios?|piscinas?|canchas?|iglesias?|templos?|carcel(?:es)?|aeropuertos?|terminal(?:es)?|estacion(?:es)?|metro|muelles?|puertos?|represas?|embalses?|canal(?:es)?"
         r"|parques?|plazas?|museos?|teatros?|cines?|bibliotecas?|estacionamientos?|casinos?|data centers?|comisarias?|cuartel(?:es)?|asilos?|residencias?|invernaderos?|silos?)")
+CON_MODELO = ("puente", "hospital", "clinica", "colegio", "escuela", "liceo", "galpon")  # tienen su propia simulación: no son «lo más parecido»
 TIPO = rf"(?:{VIVIENDA}|{OTRA})\b(?! (?:{LUGAR})\b)"
 PISOS, CASAS = NUM + r" (?:pisos?|niveles)\b", NUM + r" (?:casas?|viviendas?)\b"
 DIAS = NUM + r" (?:dias?|semanas?|quincenas?|mes(?:es)?)\b"
@@ -106,6 +111,9 @@ def pedido(texto, antes=None):
     """(qué contestar, tarjeta), o None si no pide una simulación. `antes`: la frase de la simulación que se acaba de abrir, si fue lo último que dijo Alba."""
     frase = _corta(texto)
     t = normal(frase)
+    # Si el cliente es quien paga, no abrir una obra ficticia por el artículo «un».
+    if re.match(propias.REGLA["cliente"], t):
+        return None
     if es_orden(texto) or _es_suya(texto) or re.search(r"\bno (?:me |nos )?(?:simul|muestr)", t):
         return None
     if antes and _sigue(t) and (re.match(r"(?:y|ahora|mejor|pero)\b", t) or not _pide(t)):
@@ -118,8 +126,11 @@ def pedido(texto, antes=None):
         return None
     t = normal(frase)
     tipo = re.search(rf"\b(?:({VIVIENDA})|{OTRA})\b", t)  # manda el primero: «un edificio frente a un hospital» es un edificio
+    c, tarjeta = propias.cual(frase), {"tipo": "simulacion", "datos": {"frase": frase}}
+    if dice == AVISA and c and c["palabra"] in CON_MODELO and c["que"] in ("propia", "ese"):
+        return (f"{AVISA} {PROPIA[c['obra']]}{PARECIDA if c['clase'] else ''}{propias.deja_fuera(c)}" if c["que"] == "propia" else propias.no_simulo(c) + propias.deja_fuera(c)), tarjeta
     parecida = dice == AVISA and not (tipo[1] if tipo else re.search(PISOS, t))
-    return f"{dice} {PARECIDO}" if parecida else dice, {"tipo": "simulacion", "datos": {"frase": frase}}
+    return f"{dice} {PARECIDO}" if parecida else dice, tarjeta
 
 
 def contestar(alba, texto, visto=None):
