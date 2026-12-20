@@ -17,7 +17,7 @@ export function cadena(agentes) {
 // Lo que Alba va haciendo mientras contesta: qué herramienta usa y a qué agente llama. Igual en vivo y cuando termina.
 const QUIEN = {...AGENTES, alba: 'Alba', orquestador: 'Orquestador', notificaciones: 'Notificaciones', buzon: 'Buzón', biblioteca: 'Biblioteca'};
 const HERRAMIENTA = {avisos: 'lee los avisos', semaforo: 'revisa tus obras', plazo: 'mira el plazo de pago', correos: 'lee los correos', lectura: 'abre los documentos', financiamiento: 'compara las salidas',
-  adverso: 'simula el caso', alza: 'calcula el alza', revisar: 'revisa la obra', decision: 'registra tu decisión', redactar: 'redacta la respuesta'};
+  adverso: 'simula el caso', alza: 'calcula el alza', revisar: 'revisa la obra', decision: 'registra tu decisión', redactar: 'redacta la respuesta', correo: 'prepara el correo'};
 const LLAVE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5a4 4 0 0 0-5 5L4 17l3 3 5.5-5.5a4 4 0 0 0 5-5L15 12l-3-3z"/></svg>';
 const esAgente = p => p.herramienta === 'agente' || p.quien === 'orquestador';
 const dice = p => p.herramienta === 'agente' ? (HACE[p.quien] ?? 'Revisó la obra').replace(/^./, c => c.toLowerCase()) : HERRAMIENTA[p.herramienta] ?? p.herramienta;
