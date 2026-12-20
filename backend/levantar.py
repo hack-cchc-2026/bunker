@@ -279,7 +279,7 @@ def con_pantalla(demo=False):
             b.revisar(obra=obra)
         if not demo:  # en la demo no se simulan horas: lo grave recién llega con el correo
             b.escalar(datetime.now(timezone.utc) + timedelta(hours=5))
-        print(f"Vista del gerente: {b.urls['puerta']}/alba-nueva.html", flush=True)
+        print(f"Vista del gerente: {b.urls['puerta']}/home", flush=True)
         quedar()
 
 
