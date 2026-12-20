@@ -15,6 +15,7 @@ const dia = (f) => f.slice(0, 10).split('-').reverse().join('-');
 const TRAZO = {
   inicio: 'M3 11l9-8 9 8M5 9.5V21h14V9.5M10 21v-6h4v6', obras: 'M4 21V8l8-5 8 5v13M2 21h20M9 21v-5h6v5M8 10h.01M12 10h.01M16 10h.01M8 13h.01M16 13h.01',
   reporte: 'M6 3h9l4 4v14H6zM14 3v5h5M9 17v-3M12.5 17v-6M16 17v-2',
+  general: 'M4 20h16M6 20V10M11 20V5M16 20v-8',
   global: 'M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18', agentes: 'M6 8h12v11H6zM12 8V4M9 4h6M10 13h.01M14 13h.01M3 12v4M21 12v4',
   integraciones: 'M9 3v5M15 3v5M6 8h12v4a6 6 0 01-12 0zM12 18v4', caja: 'M3 6h18v12H3zM12 9.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5M6 12h.01M18 12h.01', financiamiento: 'M4 10h16M12 3l9 5H3zM6 10v8M10 10v8M14 10v8M18 10v8M3 21h18',
   contratos: 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5', materiales: 'M3 8l9-5 9 5v9l-9 5-9-5zM3 8l9 5 9-5M12 13v9', planificacion: 'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4M8 14h5M11 17h5',
@@ -102,11 +103,10 @@ const APPS = [
   {id: 'buk', n: 'Buk', l: 'B', c: '#2f3846', g: 1, que: 'Costo mensual de remuneraciones.', lee: 'Totales por obra, sin datos de personas', ag: ['caja']},
 ];
 
-const MENU = [['', 'Inicio', 'inicio'], ['obras', 'Obras', 'obras'], ['global', 'Global', 'global'], ['agentes', 'Agentes', 'agentes'], ['integraciones', 'Integraciones', 'integraciones'], ['reporte', 'Reporte', 'reporte']];
+const MENU = [['', 'Inicio', 'inicio'], ['obras', 'Obras', 'obras'], ['general', 'General', 'general'], ['macroeconomia', 'Macroeconomía', 'global'], ['agentes', 'Agentes', 'agentes'], ['integraciones', 'Integraciones', 'integraciones'], ['reporte', 'Reporte', 'reporte']];
 const TABS = [['etapa', 'Etapa'], ['caja', 'Caja'], ['riesgos', 'Riesgos'], ['planificacion', 'Planificación'], ['desviaciones', 'Desviaciones']];
 const SUB = {
   obras: () => Object.values(OBRAS).map((o) => [o.id, o.nombre, abiertos(o), o.color]),
-  global: () => [['general', 'General'], ['macro', 'Macroeconomía']],
   agentes: () => Object.entries(AG).map(([k, x]) => [k, x.n]),
   integraciones: () => APPS.map((a) => [a.id, a.n]),
 };
@@ -129,7 +129,7 @@ function porque(a) {
 function filaAviso(o, a) {
   return `<li class="msj">${cara(a.agente, a.severidad)}<div><p class="quien"><b>${deAgente(a.agente)}</b> en ${o.nombre}<span class="luz ${ESTADO[a.severidad][0]}">${ESTADO[a.severidad][1]}</span></p><div class="globo"><a class="todo" href="#/obras/${o.id}/riesgos/${encodeURIComponent(a.id)}">${esc(a.titulo)}</a><p class="sug"><span>Sugiere: ${frase(a.accion_recomendada)}</span></p>${porque(a)}</div></div></li>`;
 }
-const filaNoticia = (x) => `<li class="msj">${cara('global')}<div><p class="quien"><b>Alba</b> sobre la economía<span class="etq">${x.obras.length ? `Toca a ${x.obras.length > 2 ? `${x.obras.length} obras` : x.obras.map((k) => OBRAS[k].nombre).join(' y ')}` : 'Para saber'}</span></p><div class="globo"><a class="todo noti" href="#/global/${x.id}">${x.titulo}</a><p class="sug"><span>${x.baja}</span></p></div></div></li>`;
+const filaNoticia = (x) => `<li class="msj">${cara('global')}<div><p class="quien"><b>Alba</b> sobre la economía<span class="etq">${x.obras.length ? `Toca a ${x.obras.length > 2 ? `${x.obras.length} obras` : x.obras.map((k) => OBRAS[k].nombre).join(' y ')}` : 'Para saber'}</span></p><div class="globo"><a class="todo noti" href="#/macroeconomia/${x.id}">${x.titulo}</a><p class="sug"><span>${x.baja}</span></p></div></div></li>`;
 function listaAlertas() {
   const deObra = Object.values(OBRAS).flatMap((o) => avisosDe(o).map((a) => ({a, o}))).filter(({a, o}) => !decisiones[o.id + a.id]).sort((x, y) => SEV[x.a.severidad] - SEV[y.a.severidad] || (y.a.impacto_clp || 0) - (x.a.impacto_clp || 0));
   const macro = ['tpm', 'materiales', 'conflictos', 'ceec'].map(noticia);
@@ -158,7 +158,7 @@ function inicio() {
   const html = `<div class="carta ${yaHablo ? '' : 'nueva'}"><header class="dice-alba">${ORBE}<div><p class="yo-soy">Alba, tu agente</p><h1>${letra(t)}</h1><details class="hice"><summary>Qué revisé</summary><ol><li>Leí el correo de la inmobiliaria y cambié el plazo de pago a 75 días.</li><li>Calculé la caja de cada obra que la tiene cargada.</li><li>Abrí la carta Gantt de Colegio y el estudio de suelo de Mirador.</li><li>Pedí a los cinco agentes que revisaran y comparé sus datos con una segunda fuente.</li><li>Preparé las salidas. No envié, pagué ni firmé nada.</li></ol></details></div></header>
   ${[...CASOS].reverse().map(recado).join('')}
   <section class="recado solo"><div><p class="voz">Lo demás puede esperar.</p><p><a href="#/obras/mall-poniente/riesgos">Mall Poniente</a> tiene dos cosas por revisar, sin urgencia. <a href="#/obras/edificio-norte">Edificio Norte</a> va bien.</p>
-  <p>Afuera, tres cosas te perjudican: subieron <a href="#/global/tpm">la tasa</a>, <a href="#/global/materiales">los materiales</a> y <a href="#/global/conflictos">el petróleo</a>. Una te ayuda: <a href="#/global/acero">el acero bajó</a>, así que conviene cotizar ahora.</p><div class="acc"><a class="boton" href="#/reporte">Ver el reporte</a></div></div></section>
+  <p>Afuera, tres cosas te perjudican: subieron <a href="#/macroeconomia/tpm">la tasa</a>, <a href="#/macroeconomia/materiales">los materiales</a> y <a href="#/macroeconomia/conflictos">el petróleo</a>. Una te ayuda: <a href="#/macroeconomia/acero">el acero bajó</a>, así que conviene cotizar ahora.</p><div class="acc"><a class="boton" href="#/reporte">Ver el reporte</a></div></div></section>
   <form id="pide"><label class="saltar" for="pide-t">Escríbele a Alba</label><input id="pide-t" placeholder="Respóndele a Alba o pídele algo" autocomplete="off" maxlength="300"><button class="pri">Enviar</button></form></div>`;
   yaHablo = true;
   return html;
@@ -240,11 +240,6 @@ function desviaciones(o) {
   <section class="hoja"><h2>Pagos</h2><div class="desv">${plata.map(([t, p, r, u]) => `<div class="d"><span>${t}</span><b class="num">${r === p ? 'Sin cambio' : dif(r - p, u)}</b>${riel(r, p, 90, r > p)}<small>${r} avisados, ${p} pactados</small></div>`).join('')}</div>${o.meta.peor_saldo_clp < 0 ? `<p style="margin-top:16px">Esta es la desviación que deja a la obra sin caja. <a href="#/obras/${o.id}/caja">Ver la caja</a></p>` : ''}</section></div>`;
 }
 
-function global(id = 'general') {
-  if (id === 'general') return general();
-  if (id === 'macro') return macro();
-  return unaNoticia(id);
-}
 // Suma mes a mes las tres obras que tienen caja cargada
 function general() {
   const con = [['edificio', 75], ['mall-poniente', 30], ['edificio-norte', 30]].map(([k, d]) => ({o: OBRAS[k], d: D.caja[d].slice(0, 12)}));
@@ -255,15 +250,15 @@ function general() {
 }
 function macro() {
   const otras = NOTICIAS.filter((x) => !ECON.some((e) => e[0] === x.id));
-  return `<div class="cabeza"><div><h1>Macroeconomía</h1><p>Qué está pasando afuera y si te ayuda o te perjudica.</p></div></div><section class="hoja">${ECON.map(([id, c, t, d]) => `<a class="linea" href="#/global/${id}"><span class="luz ${c}">${c === 'rojo' ? 'Mal' : 'Bien'}</span><span><b>${t}</b><small>${d}</small></span><span class="num val">${noticia(id).v}</span></a>`).join('')}</section>
-  <details class="mas hoja"><summary>Ver otros datos</summary>${otras.map((x) => `<a class="linea" href="#/global/${x.id}"><span></span><span><b>${x.titulo}</b><small>${x.ef}</small></span><span class="num val">${x.v}</span></a>`).join('')}</details>`;
+  return `<div class="cabeza"><div><h1>Macroeconomía</h1><p>Qué está pasando afuera y si te ayuda o te perjudica.</p></div></div><section class="hoja">${ECON.map(([id, c, t, d]) => `<a class="linea" href="#/macroeconomia/${id}"><span class="luz ${c}">${c === 'rojo' ? 'Mal' : 'Bien'}</span><span><b>${t}</b><small>${d}</small></span><span class="num val">${noticia(id).v}</span></a>`).join('')}</section>
+  <details class="mas hoja"><summary>Ver otros datos</summary>${otras.map((x) => `<a class="linea" href="#/macroeconomia/${x.id}"><span></span><span><b>${x.titulo}</b><small>${x.ef}</small></span><span class="num val">${x.v}</span></a>`).join('')}</details>`;
 }
 function unaNoticia(id) {
   const x = noticia(id), d = x && detalle(id);
   if (!x) return noHay();
   const e = D.escenarios, caso = x.caso && e[x.caso];
   const fuente = d.nombreFuente || new URL(d.fuente).hostname.replace('www.', '');
-  return `<a class="volver" href="#/global/macro">← Macroeconomía</a><div class="cabeza"><div><h1>${x.titulo}</h1><p>${x.baja}</p></div></div><div class="dos"><div class="pila"><section class="hoja"><h2>Qué significa para cada uno</h2><div class="cadena"><div><h3>Constructora</h3><p>${esc(d.constructora)}</p></div><div><h3>Inmobiliaria</h3><p>${esc(d.inmobiliaria)}</p></div><div><h3>Contratista</h3><p>${esc(d.contratista)}</p></div></div></section>
+  return `<a class="volver" href="#/macroeconomia">← Macroeconomía</a><div class="cabeza"><div><h1>${x.titulo}</h1><p>${x.baja}</p></div></div><div class="dos"><div class="pila"><section class="hoja"><h2>Qué significa para cada uno</h2><div class="cadena"><div><h3>Constructora</h3><p>${esc(d.constructora)}</p></div><div><h3>Inmobiliaria</h3><p>${esc(d.inmobiliaria)}</p></div><div><h3>Contratista</h3><p>${esc(d.contratista)}</p></div></div></section>
   ${caso ? `<section class="hoja"><h2>Si empeora: efecto en Edificio T3</h2><p>${esc(caso.nombre)}.</p><div class="cifras" style="margin-top:16px"><div><small>Peor saldo, sin ese escenario</small><span class="gordo num">$${n(e.hoy.peor)} millones</span><small>${e.hoy.mes}</small></div><div><small>En ese escenario</small><span class="gordo num">$${n(caso.peor)} millones</span><small>${caso.mes}</small></div></div><p style="margin-top:14px"><small>Simulación: los dos saldos suponen pagos a 30 días. No incluyen el atraso a 75 días ni el costo de tomar una línea del banco.</small></p></section>` : ''}</div>
   <div class="pila"><section class="hoja"><small>Último dato</small><span class="gordo num">${x.v}</span><p style="margin-top:10px"><a href="${esc(d.fuente)}" target="_blank" rel="noopener">Ver la fuente: ${esc(fuente)}</a></p></section><section class="hoja"><h2>Obras que toca</h2><div>${x.obras.length ? x.obras.map((k) => `<a class="obra-f" href="#/obras/${k}/${x.ir}"><span><b>${OBRAS[k].nombre}</b>${luz(OBRAS[k])}</span><small>Ver ${TABS.find((t) => t[0] === x.ir)[1].toLowerCase()}</small></a>`).join('') : '<p>Ninguna obra tiene una alerta por este dato.</p>'}</div></section></div></div>`;
 }
@@ -295,8 +290,8 @@ function menu(sec, a, b, total) {
   const aqui = (x) => x ? 'aria-current="page"' : '';
   $('#menu').innerHTML = MENU.map(([k, t, i]) => {
     const ab = abierto.has(k), sub = SUB[k]?.();
-    return `<div class="sec ${k === sec ? 'activa' : ''}"><div class="fila"><a href="#/${k}" data-sec="${k}" title="${t}" ${aqui(k === sec && !a && k !== 'global')}>${ico(i)}<span class="t">${t}</span>${k === 'obras' && total ? `<span class="cuenta" aria-label="${total} alertas">${total}</span>` : ''}</a>${sub ? `<button data-abre="${k}" aria-expanded="${ab}" aria-controls="sub-${k}" aria-label="${ab ? 'Cerrar' : 'Abrir'} ${t}">${ico('abajo')}</button>` : ''}</div>
-    ${sub ? `<ul id="sub-${k}" ${ab ? '' : 'hidden'}>${sub.map(([id, nom, c, color]) => { const ac = k === sec && (a === id || k === 'global' && (a ? id === 'macro' && a !== 'general' : id === 'general')); return `<li><a href="#/${k}/${id}" ${aqui(ac && k !== 'obras')} ${ac ? 'class="en"' : ''}>${color ? `<span class="luz ${color}"></span>` : ''}${nom}${c ? `<span class="n">${c}</span>` : ''}</a>${k === 'obras' && ac ? `<ul>${TABS.map(([tk, tn]) => `<li><a href="#/obras/${id}/${tk}" ${aqui(tk === b)}>${tn}</a></li>`).join('')}</ul>` : ''}</li>`; }).join('')}</ul>` : ''}</div>`;
+    return `<div class="sec ${k === sec ? 'activa' : ''}"><div class="fila"><a href="#/${k}" data-sec="${k}" title="${t}" ${aqui(k === sec && (!a || !sub))}>${ico(i)}<span class="t">${t}</span>${k === 'obras' && total ? `<span class="cuenta" aria-label="${total} alertas">${total}</span>` : ''}</a>${sub ? `<button data-abre="${k}" aria-expanded="${ab}" aria-controls="sub-${k}" aria-label="${ab ? 'Cerrar' : 'Abrir'} ${t}">${ico('abajo')}</button>` : ''}</div>
+    ${sub ? `<ul id="sub-${k}" ${ab ? '' : 'hidden'}>${sub.map(([id, nom, c, color]) => { const ac = k === sec && a === id; return `<li><a href="#/${k}/${id}" ${aqui(ac && k !== 'obras')} ${ac ? 'class="en"' : ''}>${color ? `<span class="luz ${color}"></span>` : ''}${nom}${c ? `<span class="n">${c}</span>` : ''}</a>${k === 'obras' && ac ? `<ul>${TABS.map(([tk, tn]) => `<li><a href="#/obras/${id}/${tk}" ${aqui(tk === b)}>${tn}</a></li>`).join('')}</ul>` : ''}</li>`; }).join('')}</ul>` : ''}</div>`;
   }).join('');
   const cel = innerWidth < 820, ancho = cel ? document.body.classList.contains('cajon') : !document.body.classList.contains('corto');
   $('#barras').setAttribute('aria-expanded', ancho); $('#barras').title = ancho ? 'Cerrar el menú' : 'Abrir el menú';
@@ -306,7 +301,7 @@ function pintar(mover) {
   document.body.classList.toggle('b-chat', sec === 'chat');
   const total = Object.values(OBRAS).reduce((s, o) => s + abiertos(o), 0);
   menu(sec, a, b || 'etapa', total);
-  const v = {'': inicio, obras: () => a ? obra(a, b, c) : obras(), global: () => global(a), reporte, chat: () => vistaChat({otras: [[['mall-poniente', 'Mall Poniente'], 'amarillo', 'Ojo', '2 cosas por revisar'], [['edificio-norte', 'Edificio Norte'], 'verde', 'Bien', 'Nada que decidir']], decidido: (c) => decisiones[c.id + c.aviso], decidir: (c) => { decisiones[c.id + c.aviso] = 'Aprobado'; }}), agentes: () => agentes(a), integraciones: () => integraciones(a)}[sec] || noHay;
+  const v = {'': inicio, obras: () => a ? obra(a, b, c) : obras(), general, macroeconomia: () => a ? unaNoticia(a) : macro(), reporte, chat: () => vistaChat({otras: [[['mall-poniente', 'Mall Poniente'], 'amarillo', 'Ojo', '2 cosas por revisar'], [['edificio-norte', 'Edificio Norte'], 'verde', 'Bien', 'Nada que decidir']], decidido: (c) => decisiones[c.id + c.aviso], decidir: (c) => { decisiones[c.id + c.aviso] = 'Aprobado'; }}), agentes: () => agentes(a), integraciones: () => integraciones(a)}[sec] || noHay;
   $('#vista').innerHTML = v();
   $('#variante').innerHTML = [['', 'A', 'Panel'], ['chat', 'B', 'Chat']].map(([k, l, t]) => `<a href="#/${k}" ${(k === 'chat') === (sec === 'chat') ? 'aria-current="true"' : ''} title="Variante ${l}: ${t}"><b>${l}</b><span class="t">${t}</span></a>`).join('');
   if (sec === 'chat') alMostrar();
