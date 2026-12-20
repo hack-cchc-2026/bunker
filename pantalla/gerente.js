@@ -328,7 +328,7 @@ function cabeza(m, sola) {
   return `<div class="urgente">${/\$\d/.test(primera) ? '' : `<p class="cifra-grande">Faltan ${millones(falta)}</p>`}${frases(m.texto)}</div>`;
 }
 const burbuja = (m, ultima, sola, en3d, i) => m.de === 'gerente' ? `<article class="yo"><p>${esc(m.texto)}</p></article>`
-  : `<article class="alba"><header><b>Alba</b><time datetime="${esc(m.cuando)}">${hora(m.cuando)}</time>${!sola && m.tarjeta?.tipo === 'financiamiento' ? en3d : ''}</header>${ultima && m.tarjeta?.tipo === 'adverso' ? cadena(m.tarjeta.datos.agentes) : ''}${cabeza(m, sola)}${tarjeta(m.tarjeta, ultima, sola, en3d)}${ultima && !sola && m.tarjeta?.tipo === 'financiamiento' ? cadena(m.tarjeta.datos.agentes) : ''}${valoracion('gerente',m.cuando || i,enVivo ? m.id : null,null,m.voto)}</article>`;
+  : `<article class="alba"><header><b>Alba</b><time datetime="${esc(m.cuando)}">${hora(m.cuando)}</time>${!sola && m.tarjeta?.tipo === 'financiamiento' ? en3d : ''}</header>${ultima && m.tarjeta?.tipo === 'adverso' ? cadena(m.tarjeta.datos.agentes) : ''}${cabeza(m, sola)}${tarjeta(m.tarjeta, ultima, sola, en3d)}${ultima && !sola && m.tarjeta?.tipo === 'financiamiento' ? cadena(m.tarjeta.datos.agentes) : ''}${valoracion('gerente',m.cuando || i,enVivo ? m.id : null,null,m.voto,m.comentario)}</article>`;
 
 let vistos = [], ocupada = false, turno = 0;
 const suave = () => quieto() ? 'auto' : 'smooth';

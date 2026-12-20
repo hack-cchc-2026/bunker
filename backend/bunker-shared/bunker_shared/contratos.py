@@ -25,6 +25,7 @@ class Valoracion(Base):
     mensaje_id: int = Field(strict=True, ge=1, le=9223372036854775807)
     obra_id: str | None = Field(default=None, max_length=64, pattern=r"^[a-zA-Z0-9_-]+$")
     voto: Literal["si", "no"] | None
+    comentario: str | None = Field(default=None, max_length=500)
 
 
 class Entrada(Base):

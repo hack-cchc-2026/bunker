@@ -20,6 +20,8 @@ class Memoria:
         self._con = sqlite3.connect(ruta, check_same_thread=False)
         self._con.row_factory = sqlite3.Row
         self._con.executescript(TABLAS)
+        if "comentario" not in [c["name"] for c in self._con.execute("pragma table_info(votos_alba)")]:
+            self._con.execute("alter table votos_alba add column comentario text")
         self._candado = threading.Lock()
         self._turnos = {}
 
@@ -37,10 +39,10 @@ class Memoria:
 
     def mensajes(self, tenant, ultimos=100):
         with self._candado:
-            filas = self._con.execute("select m.*, v.voto from mensajes m left join votos_alba v on v.mensaje_id = m.id where m.tenant_id = ? order by m.id desc limit ?", (tenant, ultimos)).fetchall()
-        return [{**({"voto": f["voto"]} if f["voto"] else {}), "id": f["id"], "de": f["de"], "texto": f["texto"], "cuando": f["cuando"], "tarjeta": json.loads(f["tarjeta"]) if f["tarjeta"] else None} for f in reversed(filas)]
+            filas = self._con.execute("select m.*, v.voto, v.comentario from mensajes m left join votos_alba v on v.mensaje_id = m.id where m.tenant_id = ? order by m.id desc limit ?", (tenant, ultimos)).fetchall()
+        return [{**({"voto": f["voto"], "comentario": f["comentario"] or ""} if f["voto"] else {}), "id": f["id"], "de": f["de"], "texto": f["texto"], "cuando": f["cuando"], "tarjeta": json.loads(f["tarjeta"]) if f["tarjeta"] else None} for f in reversed(filas)]
 
-    def valorar(self, hilo, mensaje_id, voto):
+    def valorar(self, hilo, mensaje_id, voto, comentario=None):
         with self._candado, self._con:
             if not self._con.execute("select 1 from mensajes where tenant_id=? and id=? and de='asistente'",
                                      (hilo, mensaje_id)).fetchone():
@@ -48,8 +50,8 @@ class Memoria:
             if voto is None:
                 self._con.execute("delete from votos_alba where mensaje_id=?", (mensaje_id,))
             else:
-                self._con.execute("insert or replace into votos_alba values (?,?,?)",
-                                  (mensaje_id, voto, datetime.now(timezone.utc).isoformat()))
+                self._con.execute("insert or replace into votos_alba (mensaje_id, voto, actualizado, comentario) values (?,?,?,?)",
+                                  (mensaje_id, voto, datetime.now(timezone.utc).isoformat(), (comentario or "").strip() or None))
             return True
 
     def estado(self, tenant):

@@ -129,7 +129,7 @@ def valorar(v: Valoracion, tenant: str = Depends(empresa), suya: str | None = De
         raise HTTPException(404, "Respuesta no encontrada")
     hilo = suya or tenant
     with memoria.turno(hilo):
-        if not memoria.valorar(hilo, v.mensaje_id, v.voto):
+        if not memoria.valorar(hilo, v.mensaje_id, v.voto, v.comentario):
             raise HTTPException(404, "Respuesta no encontrada")
     return {"voto": v.voto}
 

@@ -15,3 +15,8 @@
 .voto-alba button[data-voto][aria-pressed=true] { opacity:1; color:white; background:#226556; }
 .voto-alba button[data-voto=no][aria-pressed=true] { background:#974526; }
 @media print { .voto-alba { display:none !important; } }
+.voto-alba{flex-wrap:wrap}
+.voto-alba [data-comenta]{display:flex;flex-wrap:wrap;gap:8px;align-items:center;flex:1 1 100%}
+.voto-alba [data-comenta]:empty{display:none}
+.voto-alba [data-comenta] input{flex:1 1 220px;max-width:460px;min-height:44px;padding:0 14px;border:1px solid #8a8378;border-radius:10px;font:inherit;background:#fff;color:#141821}
+.voto-alba [data-comenta] button{width:auto;min-height:44px;padding:0 14px;border-radius:10px;font:inherit;font-weight:600;cursor:pointer}

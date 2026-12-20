@@ -129,7 +129,7 @@ def conversacion(suya: str | None = Depends(cuenta)):
 
 @app.post("/v1/valoraciones", dependencies=[Depends(misma_pagina)])
 def valorar(v: Valoracion, suya: str | None = Depends(cuenta)):
-    return pasar("POST", "ASISTENTE", "/v1/valoraciones", "asistente", cuerpo=v.model_dump(), cuenta=suya)
+    return pasar("POST", "ASISTENTE", "/v1/valoraciones", "asistente", cuerpo=v.model_dump(exclude={"comentario"} if v.comentario is None else set()), cuenta=suya)
 
 
 @app.post("/v1/mensajes", dependencies=[Depends(misma_pagina)])
