@@ -59,6 +59,16 @@ class Voz(unittest.TestCase):
             self.assertEqual(alba.responder("Hola, cómo estás?"), {"texto": voz.RESUMEN, "tarjeta": None})
         pensar.assert_not_called()
 
+    def test_sigue_hablando_del_aviso_abierto(self):
+        """«ok, ¿qué hago entonces?» con el porcelanato abierto no se contesta con el resumen de las tres obras."""
+        alba = voz.ConVoz(voz.Memoria(":memory:"), "t", None, None)
+        alba.paso = {"tema": "obra"}
+        alba.e["abierto"] = {"obra": "Edificio T3", "titulo": "Porcelanato: falta explicar 550 m²", "texto": "Contar lo que queda en terreno.", "respaldo": "Guías de despacho"}
+        for t in ("ok que hago entonces?", "Pero concentrémonos en uno, estábamos hablando de porcelanato", "¿y a quién le pido eso?"):
+            self.assertIn("Contar lo que queda en terreno", alba._del_aviso(t), t)
+        self.assertEqual(alba._del_aviso("¿Cómo va Colegio y qué me recomiendas hacer?"), "")
+        self.assertIsNone(alba.e["abierto"])
+
     def test_el_saludo_recuerda_el_aviso_que_abrio(self):
         aviso = {"obra_id": "t3", "obra": "Edificio T3", "clave": "contratos/a2", "estado": "por_decidir", "titulo": "Adicional 2: pago vencido hace 35 días", "texto": "Cobrar por escrito.", "respaldo": "Factura"}
         alba = voz.ConVoz(voz.Memoria(":memory:"), "t", None, None)

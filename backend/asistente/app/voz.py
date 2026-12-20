@@ -110,14 +110,28 @@ def pensar(datos, antes, texto, calculo=""):
     if calculo:
         datos += f"\n\nLO QUE CALCULÓ BUNKER PARA ESTE MENSAJE (úsalo si contesta lo que preguntan; si no, ignóralo): {calculo}"
     charla = [{"role": "user" if m["de"] == "gerente" else "assistant", "content": m["texto"][:900]} for m in antes]
+    mensajes = [{"role": "system", "content": f"{REGLAS}\n\nDATOS\n{datos}"}, *charla, {"role": "user", "content": texto}]
+    modelos = [cual]
+    if url == os.environ.get("BUNKER_LLM_URL") and (mejor := os.environ.get("BUNKER_LLM_VOZ")):  # uno más capaz solo para redactar; si falla, sigue el de siempre
+        modelos.insert(0, {"model": mejor, "reasoning_effort": "low"})
+    for m in modelos:
+        dicho = _pedir(url, llave, {**m, "messages": mensajes}, 9 if m is not cual else 15)
+        if dicho and _sirve(dicho, datos, antes, texto):
+            return dicho
+    return None
+
+
+def _pedir(url, llave, cuerpo, espera):
     try:
-        r = httpx.post(url.rstrip("/") + "/chat/completions", timeout=15, trust_env=False, headers={"Authorization": f"Bearer {llave}"},
-                       json={**cual, "messages": [{"role": "system", "content": f"{REGLAS}\n\nDATOS\n{datos}"}, *charla, {"role": "user", "content": texto}]})
-        dicho = r.raise_for_status().json()["choices"][0]["message"]["content"].replace("*", "").strip()
+        r = httpx.post(url.rstrip("/") + "/chat/completions", timeout=espera, trust_env=False, headers={"Authorization": f"Bearer {llave}"}, json=cuerpo)
+        return r.raise_for_status().json()["choices"][0]["message"]["content"].replace("*", "").strip()
     except (httpx.HTTPError, ValueError, LookupError, TypeError, AttributeError):
         return None
+
+
+def _sirve(dicho, datos, antes, texto):
     permitidas = cifras(" ".join([datos, texto, *(m["texto"] for m in antes if m["de"] == "gerente")]))
-    return None if not dicho or len(dicho) > 1500 or cifras(dicho) - permitidas or re.search(HIZO, dicho.lower()) else dicho
+    return len(dicho) <= 1500 and not cifras(dicho) - permitidas and not re.search(HIZO, dicho.lower())
 
 
 class ConVoz(Asistente):
@@ -167,6 +181,20 @@ class ConVoz(Asistente):
         except FallaVecino:
             return False
 
+    def _del_aviso(self, texto):
+        """Lo que dice el aviso que abrió, si la pregunta es sobre él. Si nombra una obra, pregunta por todas o trae otro tema, cambió de conversación."""
+        a = self.e.get("abierto")
+        if not a:
+            return ""
+        titulo = [p for p in re.findall(r"\w{6,}", entender.normal(a["titulo"])) if p not in ("explicar", "atraso", "vencido")]
+        t = entender.normal(texto)
+        if any(p in t for p in titulo):
+            pass
+        elif animacion.nombrados(texto) or entender.por_todas(texto) or self.paso["tema"] in ("financiamiento", "macro", "tpm", "tpm_ventas", "adverso", "simulacion", "crear_obra", "capacidades", "respaldo", "sin_dato", "cosa"):
+            self.e["abierto"] = None
+            return ""
+        return f"{a['obra']}. {a['titulo']}. Qué hacer: {a['texto']} Respaldo: {a['respaldo']}"
+
     def _contestar(self, texto, visto=None):
         r, tarjeta = super()._contestar(texto, visto)
         if (not encendida() or self.en_ficha or self.e["pendiente"] or self.paso["tema"] in TAL_CUAL or (tarjeta or {}).get("tipo") == "borradores"
@@ -174,7 +202,10 @@ class ConVoz(Asistente):
             return r, tarjeta
         if (tarjeta or {}).get("tipo") == "simulacion":  # «simula un colegio» pide otra obra, no el caso Colegio
             return r, tarjeta
-        if ajena(r) or re.search(r"\b(mirador|colegio)\b", texto.lower()):  # los agentes solo tienen cargada la caja del Edificio T3
+        del_aviso = self._del_aviso(texto)
+        if del_aviso:  # sigue hablando del aviso que tiene abierto: no se le contesta con el resumen de las tres obras
+            r, tarjeta = del_aviso, None
+        elif ajena(r) or re.search(r"\b(mirador|colegio)\b", texto.lower()):  # los agentes solo tienen cargada la caja del Edificio T3
             r, tarjeta = del_caso(texto), None
         elif self.paso["tema"] in ("obra", "explicar", None) and animacion.nombrados(texto) == ["t3"] and not re.search(r"\d+ d[ií]as", texto) and self._sin_aviso():
             r, tarjeta = del_caso("Edificio T3"), None  # antes de que llegue la carta, el mismo caso que muestran el inicio y la animación
