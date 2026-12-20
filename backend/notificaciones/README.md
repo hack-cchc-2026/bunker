@@ -15,6 +15,8 @@ Deja borradores para un cargo, con urgencia y acción recomendada. Solo puede en
 - `BUNKER_BANDEJA` dice en qué archivo SQLite guardar. Sin ella, los avisos se pierden al apagar.
 
 ## Correo del aviso aprobado
+
+Viene apagado y todavía no se ha probado con un envío real: las pruebas usan un Resend simulado.
 - **Encender:** `BUNKER_CORREO=1` al partir `levantar.py`. **Apagar:** quitarla y reiniciar. Solo este servicio la recibe.
 - Al aprobar, el gerente escribe a quién mandarlo (`enviar_a`, una sola dirección). Si lo deja vacío, aprueba sin enviar. Ni el texto del aviso ni el modelo eligen la dirección.
 - Sale con [Resend](https://resend.com) el texto que se aprobó. Un aviso rechazado, pendiente o con `huella` vieja no sale.
