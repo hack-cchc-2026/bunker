@@ -105,6 +105,17 @@ class Simular(unittest.TestCase):
                 simular.pedido("simula " + parte * 80 + "zzz", antes)
                 self.assertLess(time.monotonic() - inicio, 1, parte)
 
+    def test_una_frase_larga_no_congela_a_alba(self):
+        partes = json.loads((Path(__file__).resolve().parents[3] / "pruebas" / "frases-largas.json").read_text(encoding="utf-8"))  # las mismas que prueba el 3D
+        for parte in partes:
+            for inicio in ("", "simula "):
+                for fin in ("", " xx un puente"):
+                    frase = inicio + (parte * 80)[:simular.LARGO - len(inicio) - len(fin)] + fin
+                    for antes in (None, "simula 24 casas"):
+                        antes_de = time.perf_counter()
+                        simular.pedido(frase, antes)
+                        self.assertLess(time.perf_counter() - antes_de, .2, frase)
+
     def test_si_pregunta_por_su_obra_se_acabo_la_simulacion(self):
         for frases in (("¿cómo va el T3?",), ("¿y a 60 días en mi obra?",), ("¿y en el Edificio Norte?",), ("¿Factoring o caja propia?",), ("¿Factoring o caja propia?", "¿y a 60 días?"), ("¿cómo va el T3?", "¿y si me pagan a 60 días?")):
             with self.subTest(frases):
