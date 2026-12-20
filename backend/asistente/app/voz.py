@@ -38,6 +38,15 @@ CON_TARJETA = ("financiamiento", "adverso", "simulacion", "crear_obra")  # el te
 _sabido, _candado = {}, threading.Lock()
 
 
+SALUDO = r"(?:hola+s?|holi+s?|ola|wena+s?|buena+s?|buenos|dias?|tardes?|noches?|alo|hey|que|tal|como|estas?|te|va|andas?|alba|hoy|y|tu|todo|bien)"
+
+
+def saluda(texto):
+    """Solo saluda, sin preguntar nada: «Hola, ¿cómo estás?»."""
+    palabras = re.findall(r"\w+", entender.normal(texto))
+    return 0 < len(palabras) <= 8 and all(re.fullmatch(SALUDO, p) for p in palabras) and re.match(r"h?ola|holi|wena|buen|alo|hey|que tal|como (estas|te va|andas)", " ".join(palabras)) is not None
+
+
 def encendida():
     return os.environ.get("BUNKER_LLM_REDACTA") == "1"
 
@@ -75,6 +84,24 @@ def sabido(alba):
     return texto
 
 
+_preparado = {}
+
+
+def preparar(alba):
+    """Junta los datos antes de que pregunten, sin hacer esperar a nadie: a lo más una vez por minuto."""
+    de_quien, ahora = alba.tenant.split("/")[0], time.time()
+    if ahora - _sabido.get(de_quien, (0, ""))[0] < 540 or ahora - _preparado.get(de_quien, 0) < 60:
+        return
+    _preparado[de_quien] = ahora
+
+    def juntar():
+        try:
+            sabido(alba)
+        except Exception:  # se junta igual cuando pregunten
+            pass
+    threading.Thread(target=juntar, daemon=True).start()
+
+
 def pensar(datos, antes, texto, calculo=""):
     """La respuesta, o None si no contestó, si usó una cifra que no está en los datos o si dice que hizo algo."""
     if not (conexion := conexiones.modelo()):
@@ -96,6 +123,18 @@ def pensar(datos, antes, texto, calculo=""):
 class ConVoz(Asistente):
     """La misma Asistente: entiende, pregunta a los agentes y arma la tarjeta igual. Solo cambia quién redacta."""
     en_ficha = False  # el chat de la ficha de una obra contesta con el cálculo de esa obra, sin la voz general
+
+    def responder(self, texto, visto=None):
+        if encendida() and not self.en_ficha and not self.e["pendiente"] and saluda(texto):  # al saludo se contesta al tiro con lo urgente: sin revisar de nuevo ni pasar por el modelo
+            self.m.anotar(self.tenant, "gerente", texto)
+            self.pregunta, self.paso, self.revisiones, self.e["ofrece"] = texto, {"como": "reglas", "tema": "saludo"}, {}, None
+            return self._decir(RESUMEN)
+        return super().responder(texto, visto)
+
+    def ponerse_al_dia(self):
+        super().ponerse_al_dia()
+        if encendida() and not self.en_ficha:
+            preparar(self)
 
     def _decir(self, texto, tarjeta=None):
         if self.pregunta and not self.en_ficha and not texto.startswith("No pude"):  # cuando habla primero o no pudo revisar, sin animación
