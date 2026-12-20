@@ -41,7 +41,7 @@ const num = t => Number(t.replaceAll('.', ''));
 function barra(c) {   // lo acordado y lo que se pasó. Si el aviso no trae las dos cifras, no hay barra
   const de = (t, r) => t.match(r)?.[1];
   const [base, mas, uno, dos] = c.agente === 'contratos' ? [de(c.texto, /plazo de (\d+) días/), de(c.titulo, /vencido hace (\d+) días/), n => `Plazo: ${n} días`, n => `Atraso: ${n} días`]
-    : c.agente === 'materiales' ? [de(c.texto, /corresponden ([\d.]+)/), de(c.titulo, /explicar ([\d.]+) m²/), n => `Corresponden ${n} m²`, n => `De más: ${n} m²`] : [];
+    : c.agente === 'materiales' ? [de(c.texto, /corresponden (\d[\d.]*\d)/), de(c.titulo, /explicar (\d[\d.]*) m²/), n => `Corresponden ${n} m²`, n => `De más: ${n} m²`] : [];
   return base && mas ? `<div class="tira"><span style="flex:${num(base)}">${uno(esc(base))}</span><span class="mas" style="flex:${num(mas)}">${dos(esc(mas))}</span></div>` : '';
 }
 function verCaso(i) {
