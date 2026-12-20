@@ -131,3 +131,6 @@ body.noche:has(#correo.hay:not(.plegado)) .obras li p{display:none} .noche .obra
 .noche .obras .tres button svg{background:#3a1f0c;stroke:#ff9d4d}.noche .obras .tres button strong,#caso header strong{color:#ff9d4d}
 .noche .obras .tres button[data-grave=critica] svg{background:#3d120c;stroke:#ff6a57}.noche .obras .tres button[data-grave=critica] strong{color:#ff6a57}
 .noche .obras .tres button:is(:hover,[aria-pressed=true]){background:#24170d}#caso .tira span:not(.mas){background:#2b4d49}
+
+/* El correo llega solo, a la hora de Ajustes: la portada no tiene botón. La franja aparece cuando hay correo o algo falló. */
+.noche #correo [data-llegar],.noche #correo:not(.hay):not(:has(p:not(:empty))){display:none!important}

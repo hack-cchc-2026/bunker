@@ -10,10 +10,11 @@ const SECCIONES = [
   ['agentes.html?ver=ultima', 'Agentes', 'M6 8h12v11H6zM12 8V4M9 4h6M10 13h.01M14 13h.01M3 12v4M21 12v4'],
   ['#/integraciones', 'Integraciones', 'M9 3v5M15 3v5M6 8h12v4a6 6 0 01-12 0zM12 18v4'],
   ['#/reporte', 'Reporte', 'M6 3h9l4 4v14H6zM14 3v5h5M9 17v-3M12.5 17v-6M16 17v-2'],
+  ['ajustes.html', 'Ajustes', 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5zM9 14.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5z'],
 ];
 const cuerpo = document.body, pagina = a => new URL(a, location.href).pathname.split('/').pop(), aqui = pagina(location.href) || 'alba-nueva.html', PORTADA = 'alba-nueva.html';
 const dentro = self !== top, MAQUETA = `${location.protocol}//${location.hostname}:19004/mockup-ui/mockup/`;
-const PROPIAS = ['obra3d.html', 'agentes.html'];
+const PROPIAS = ['obra3d.html', 'agentes.html', 'ajustes.html'];
 const simple = e => !(e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey);
 
 if (dentro) {
