@@ -7,7 +7,7 @@
 #rotulos p.si{opacity:1}#rotulos .dia{display:flex;align-items:center;gap:8px}#rotulos .dia::before{content:"";width:34px;height:2px;background:currentColor}
 #rotulos .dia b{font:700 30px/1 BC}#rotulos .dia.tope{color:var(--menta)}#rotulos .dia.pago{color:var(--sodio)}
 
-.noche>header{background:linear-gradient(#050c0f,#050c0fcc);border-bottom:1px solid #16302d}.noche>header>b{font-size:34px}
+.noche>header{background:linear-gradient(#050c0f,#050c0fcc);border-bottom:1px solid #16302d}@media(min-width:981px){.noche>header>b{font-size:34px}}@media(max-width:980px){.noche>header{padding:6px 10px;gap:8px}}
 .mando.noche>header>a:is(#ver-obra,.entrada){background:#0b1b1ccc;border-color:#2b4d49}
 .noche #correo{background:#091517ee;border-color:#16302d}.noche #correo:not(.hay) button{background:var(--or);border-color:var(--or);color:#1d0c02;font-weight:600}
 .noche .leyo>b{font-size:38px;color:var(--sodio)}
