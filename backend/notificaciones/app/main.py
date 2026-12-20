@@ -85,8 +85,9 @@ def _vence(a):
 
 @app.get("/v1/avisos")
 def listar(tenant: str = Depends(empresa)):
+    con_correo = correo.encendido(tenant)
     return [{**a, "canal_previsto": CANAL[a["severidad"]][0], "plazo": CANAL[a["severidad"]][1], "decidir_antes_de": _vence(a), "enviado": a.get("correo", {}).get("estado") == "enviado",
-             **({"correo_disponible": True} if correo.encendido() else {})} for a in bandeja.listar(tenant)]
+             **({"correo_disponible": True} if con_correo else {})} for a in bandeja.listar(tenant)]
 
 
 @app.get("/v1/semaforo")
@@ -118,14 +119,14 @@ def decidir(d: Decision, tenant: str = Depends(empresa)):
 
 
 def _mandar(tenant, d):
-    if not correo.encendido():
+    if not correo.encendido(tenant):
         return {"estado": "fallido", "para": d.enviar_a, "cuando": None, "id": None, "motivo": "el envío de correos está apagado"}
     donde = (tenant, d.obra_id, d.clave, d.huella)
     aviso, idempotencia = bandeja.apartar_envio(*donde, d.enviar_a)
     if aviso is None:
         return idempotencia  # ya había salido: no se repite
     try:
-        return bandeja.anotar_envio(*donde, id_resend=correo.enviar(aviso, d.enviar_a, idempotencia))
+        return bandeja.anotar_envio(*donde, id_resend=correo.enviar(aviso, d.enviar_a, idempotencia, tenant))
     except correo.NoSalio as e:
         return bandeja.anotar_envio(*donde, motivo=str(e))
     except Exception:  # un error nuestro tampoco puede botar una aprobación que ya está guardada. Sin detalle: podría traer datos

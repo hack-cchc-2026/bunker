@@ -26,8 +26,8 @@ def llamar(metodo, url, servicio, *, reintentos=0, **mas):
             time.sleep(0.2 * 2 ** intento)
 
 
-def _llamar(metodo, url, servicio, *, cuerpo=None, llave=None, permiso=None, espera=15, params=None):
-    cabeceras = {}
+def _llamar(metodo, url, servicio, *, cuerpo=None, llave=None, permiso=None, espera=15, params=None, cuenta=None):
+    cabeceras = {"X-Bunker-Cuenta": cuenta} if cuenta else {}
     if llave:
         cabeceras["X-Bunker-Llave"] = llave
     if permiso:

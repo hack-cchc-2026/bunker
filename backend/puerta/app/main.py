@@ -2,10 +2,12 @@
 import hmac
 import json
 import os
+import re
 import signal
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from typing import Literal
 from urllib.parse import quote
 
 from bunker_shared import mercado
@@ -24,7 +26,9 @@ app = crear("puerta", docs_url=None, redoc_url=None, openapi_url=None)
 # Un nombre ajeno que apunte a esta máquina no puede hacerse pasar por la pantalla.
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", *filter(None, os.environ.get("BUNKER_PUERTA_NOMBRES", "").split(","))])
 PANTALLA = Path(__file__).resolve().parents[3] / "pantalla"
-CORREO = Path(__file__).resolve().parent.parent / "correo-ejemplo.json"
+ESTATAL = os.environ.get("BUNKER_ESTATAL") == "1"  # la empresa de las cinco obras del Estado
+CORREO = Path(__file__).resolve().parent.parent / ("correo-ejemplo-estatal.json" if ESTATAL else "correo-ejemplo.json")
+CARGADAS = Path(__file__).resolve().parent.parent / "obras-cargadas.json"
 ARCHIVOS = {"obras-estado.html", "obras-estado.css", "obras-estado.js", "obras-estado.json", "crear-obra.html", "crear-obra.css", "crear-obra.js", "crear-obra-escena.js", "crear-obra-programa.js", "gantt-ejemplo.xlsx", "plano-ejemplo.png", "obsidiana.css", "inter.woff2", "manrope.woff2", "jetbrains-mono.woff2", "guia.js", "ajustes.html", "ajustes.css", "ajustes.js", "barra.css", "barra.js", "alba-nueva.html", "alba-nueva.css", "alba-nueva.js", "alba-archivos.js", "alba-gantt.js", "alba-gantt.css", "ventana-excel.js", "ventana-excel.css", "agentes-chat.js", "adverso.css", "gerente.html", "gerente.js", "gerente-datos.js", "gerente-ejemplo.json", "gerente.css", "recorrido.css", "simulacion.js", "estilo.css", "mando.css", "avisos.css",
             "barlow-400.woff2", "barlow-600.woff2", "barlow-condensed-700.woff2",
             "obra3d.html", "obra3d.css", *(x.name for patron in ("obra3d*.js", "obra3d-datos*.json") for x in PANTALLA.glob(patron)),
@@ -41,13 +45,39 @@ def misma_pagina(x_bunker_pantalla: str | None = Header(default=None)):
         raise HTTPException(403, "El pedido no viene de la pantalla de Bunker")
 
 
+def cuenta(x_bunker_cuenta: str | None = Header(default=None), x_bunker_sello: str = Header(default="")):
+    """La empresa registrada que escribe, o None si es la demo compartida. El sello prueba que lo dice el sitio público y no el navegador."""
+    if x_bunker_cuenta is None:
+        return None
+    llave = os.environ.get("BUNKER_CUENTAS_LLAVE", "")
+    if len(llave) < 32 or not re.fullmatch(r"[0-9a-f]{32}", x_bunker_cuenta) or not hmac.compare_digest(hmac.new(llave.encode(), x_bunker_cuenta.encode(), "sha256").hexdigest().encode(), x_bunker_sello.encode()):
+        raise HTTPException(403, "No pudimos comprobar tu empresa")
+    return x_bunker_cuenta
+
+
+def con_cuenta(suya: str | None = Depends(cuenta)):
+    """Donde varias personas comparten la demo, nadie deja ahí su llave."""
+    if suya is None and os.environ.get("BUNKER_CUENTAS_LLAVE"):
+        raise HTTPException(403, "La demo es compartida. Para conectar tu cuenta, entra con tu acceso de empresa")
+    return suya
+
+
 def excel(nombre, datos):
     return Response(datos, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(nombre)}"})
 
 
+def al_mandante(x):
+    """En una obra del Estado paga el mandante, no una inmobiliaria. Cambia solo las palabras que se muestran."""
+    if isinstance(x, str):
+        for a, b in (("de la inmobiliaria", "del mandante"), ("a la inmobiliaria", "al mandante"), ("la inmobiliaria", "el mandante"), ("La inmobiliaria", "El mandante"), ("inmobiliaria", "mandante"), ("Inmobiliaria", "Mandante")):
+            x = x.replace(a, b)
+        return x
+    return [al_mandante(v) for v in x] if isinstance(x, list) else {k: al_mandante(v) for k, v in x.items()} if isinstance(x, dict) else x
+
+
 def pasar(metodo, vecino, ruta, servicio, **mas):
     try:
-        return llamar(metodo, os.environ[f"BUNKER_{vecino}_URL"] + ruta, servicio, llave=os.environ["BUNKER_LLAVE_EMPRESA"], **mas)
+        return (al_mandante if ESTATAL else lambda x: x)(llamar(metodo, os.environ[f"BUNKER_{vecino}_URL"] + ruta, servicio, llave=os.environ["BUNKER_LLAVE_EMPRESA"], **mas))
     except FallaVecino as e:
         raise HTTPException(502, "No pudimos preguntarle a Bunker. Intenta de nuevo") from e
 
@@ -80,14 +110,26 @@ def importantes():
     return [{**{k: a[k] for k in ("obra_id", "titulo", "severidad", "texto", "respaldo")}, "agente": a["clave"].split("/")[0], "cuando": a["pendiente_desde"]} for a in abiertos[:3]]
 
 
+@app.get("/v1/cargadas", dependencies=[Depends(misma_pagina)])
+def cargadas():
+    """Las cinco obras del Estado: lo que entró de Mercado Público y lo que los agentes encontraron. Solo para esa empresa."""
+    if not ESTATAL:
+        raise HTTPException(404, "No existe")
+    avisos = [a for a in pasar("GET", "NOTIFICACIONES", "/v1/avisos", "notificaciones", reintentos=1) if a["estado"] != "resuelto"]
+    luces = {o["obra_id"]: o for o in semaforo()}
+    return [{**o, "color": luces.get(o["obra_id"], {}).get("color"), "razon": luces.get(o["obra_id"], {}).get("razon"),
+             "avisos": [{**{k: a[k] for k in ("titulo", "texto", "severidad", "para", "estado", "plazo")}, "agente": a["clave"].split("/")[0]} for a in avisos if a["obra_id"] == o["obra_id"]]}
+            for o in json.loads(CARGADAS.read_text(encoding="utf-8"))]
+
+
 @app.get("/v1/conversacion", dependencies=[Depends(misma_pagina)])
-def conversacion():
-    return pasar("GET", "ASISTENTE", "/v1/conversacion", "asistente", espera=40)
+def conversacion(suya: str | None = Depends(cuenta)):
+    return pasar("GET", "ASISTENTE", "/v1/conversacion", "asistente", espera=40, cuenta=suya)
 
 
 @app.post("/v1/mensajes", dependencies=[Depends(misma_pagina)])
-def mensaje(m: Mensaje):
-    return pasar("POST", "ASISTENTE", "/v1/mensajes", "asistente", cuerpo=m.model_dump(), espera=60)
+def mensaje(m: Mensaje, suya: str | None = Depends(cuenta)):
+    return pasar("POST", "ASISTENTE", "/v1/mensajes", "asistente", cuerpo=m.model_dump(), espera=60, cuenta=suya)
 
 
 @app.get("/v1/correos", dependencies=[Depends(misma_pagina)])
@@ -199,6 +241,36 @@ def correo_entrante(c: Entrante):
     if not obra:
         return {"leido": False, "motivo": "No nombra una sola obra"}
     return pasar("POST", "BUZON", "/v1/correos", "buzon", cuerpo={**c.model_dump(), "obra_id": obra}, espera=90)
+
+
+def conexion(metodo, suya, ruta="", cuerpo=None):
+    """Las cuentas propias de la empresa las guarda `asistente`. Si algo no sirve, la persona lee por qué; la llave no vuelve."""
+    try:
+        return llamar(metodo, os.environ["BUNKER_ASISTENTE_URL"] + "/v1/conexiones" + ruta, "asistente", llave=os.environ["BUNKER_LLAVE_EMPRESA"], cuerpo=cuerpo, espera=45, cuenta=suya)
+    except FallaVecino as e:
+        if e.codigo in (404, 409):
+            raise HTTPException(e.codigo, e.detalle or "No se pudo conectar") from None
+        raise HTTPException(422 if e.codigo == 422 else 502, "Revisa los datos: hay algo mal escrito" if e.codigo == 422 else "No pudimos guardar la conexión. Intenta de nuevo") from None
+
+
+@app.get("/v1/conexiones", dependencies=[Depends(misma_pagina)])
+def ver_conexiones(suya: str | None = Depends(con_cuenta)):
+    return conexion("GET", suya)
+
+
+@app.post("/v1/conexiones/openai/modelos", dependencies=[Depends(misma_pagina)])
+def ver_modelos(datos: dict, suya: str | None = Depends(con_cuenta)):
+    return conexion("POST", suya, "/openai/modelos", datos)
+
+
+@app.put("/v1/conexiones/{servicio}", dependencies=[Depends(misma_pagina)])
+def conectar(servicio: Literal["openai", "resend"], datos: dict, suya: str | None = Depends(con_cuenta)):
+    return conexion("PUT", suya, "/" + servicio, datos)
+
+
+@app.delete("/v1/conexiones/{servicio}", dependencies=[Depends(misma_pagina)])
+def desconectar(servicio: Literal["openai", "resend"], suya: str | None = Depends(con_cuenta)):
+    return conexion("DELETE", suya, "/" + servicio)
 
 
 def se_reinicia():

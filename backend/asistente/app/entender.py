@@ -3,12 +3,12 @@
 El modelo recibe la frase del gerente, pero no las cifras de sus obras, y nunca entrega una: los números de la pregunta los lee este código.
 """
 import json
-import os
 import re
 import unicodedata
 from urllib.parse import urlsplit
 
 import httpx
+from bunker_shared import conexiones
 
 TEMAS = {
     "financiamiento": "no le pagan, factoring, línea o crédito del banco, caja propia, cuánto aguanta la caja",
@@ -214,12 +214,12 @@ def pago_entero(t):
 
 
 def _con_modelo(texto):
-    url = os.environ.get("BUNKER_LLM_URL")
-    if not url:
+    if not (conexion := conexiones.modelo()):
         return None
+    url, llave, cual = conexion
     try:
-        r = httpx.post(url.rstrip("/") + "/chat/completions", timeout=8, trust_env=False, headers={"Authorization": f"Bearer {os.environ.get('BUNKER_LLM_LLAVE', 'ollama')}"},
-                       json={"model": os.environ.get("BUNKER_LLM_MODELO", "qwen3.6:27b"), "temperature": 0, "reasoning_effort": "none", "response_format": {"type": "json_object"},
+        r = httpx.post(url.rstrip("/") + "/chat/completions", timeout=8, trust_env=False, headers={"Authorization": f"Bearer {llave}"},
+                       json={**cual, "response_format": {"type": "json_object"},
                              "messages": [{"role": "system", "content": INSTRUCCION}, {"role": "user", "content": texto}]})
         tema = json.loads(r.raise_for_status().json()["choices"][0]["message"]["content"])["tema"]
     except (httpx.HTTPError, ValueError, LookupError, TypeError):
@@ -243,9 +243,9 @@ def como(texto, tema):
     """Quién eligió el tema, para mostrarlo: las reglas, el modelo o nadie."""
     if por_reglas(texto):
         return "reglas"
-    url = os.environ.get("BUNKER_LLM_URL")
-    if not url:
+    if not (conexion := conexiones.modelo()):
         return "nadie"
+    url = conexion[0]
     return ("ia_local" if urlsplit(url).hostname in ("127.0.0.1", "localhost", "::1") else "ia") if tema else "nadie_ni_ia"
 
 

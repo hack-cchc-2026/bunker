@@ -8,15 +8,16 @@ from datetime import datetime
 from typing import Annotated, Literal
 from zoneinfo import ZoneInfo
 
-from bunker_shared import registro
+from bunker_shared import conexiones, registro
 from bunker_shared.agente import crear
 from bunker_shared.cliente import FallaVecino, llamar
 from bunker_shared.contratos import Base
 from bunker_shared.registro import evento
-from bunker_shared.seguridad import empresa
+from bunker_shared.seguridad import empresa, leer_llaves
 from fastapi import Depends, Header, HTTPException
 from pydantic import Field
 
+from . import casilla
 from .lectura import NO_CLARO, citar, leer, normal
 
 app = crear("buzon")
@@ -113,3 +114,14 @@ def plazo(obra_id: str, tenant: str = Depends(empresa)):
         return datos("GET", "/v1/avisos-de-pago", params={"tenant_id": tenant, "obra_id": obra_id}, reintentos=1)
     except FallaVecino as e:
         raise HTTPException(404 if e.codigo == 404 else 502, "No se pudo leer el plazo vigente") from None
+
+
+def entregar(tenant, correo):
+    """Un correo real de la casilla de la empresa. Si no nombra una sola obra, no se adivina: no cambia nada."""
+    obra = mirar(Documento(paginas=[f"{correo['asunto']}\n{correo['texto']}"]), tenant)["obra_id"]
+    if obra:
+        recibir(Correo(**correo, obra_id=obra), tenant, leer_llaves(os.environ["BUNKER_LLAVES_EMPRESA"])[tenant])
+
+
+if conexiones.encendido():
+    threading.Thread(target=casilla.vigilar, args=(list(leer_llaves(os.environ.get("BUNKER_LLAVES_EMPRESA"))), entregar), daemon=True).start()

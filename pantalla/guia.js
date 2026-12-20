@@ -11,8 +11,9 @@ const PASOS = [
 ];
 const guia = Object.assign(document.createElement('div'), {id: 'guia', hidden: true}); guia.setAttribute('role', 'group'); guia.setAttribute('aria-label', 'Demo guiada');
 let paso = 0;
+const ESTATAL = 'Edificio Vive UBB';   // la empresa de las obras del Estado sigue los mismos pasos con esta obra
 function pintar() {
-  const [titulo, opciones] = PASOS[paso];
+  const suya = $('#obras')?.textContent.includes(ESTATAL), [titulo, pasos] = PASOS[paso], opciones = pasos.map(([t, frase]) => [t, suya ? frase?.replace('Edificio T3', ESTATAL) : frase]);
   guia.innerHTML = `<button type="button" data-paso="-1" aria-label="Paso anterior" ${paso ? '' : 'disabled'}>‹</button><p><small>${paso + 1} de ${PASOS.length}</small>${titulo}</p><span>${opciones.map(([t, frase]) => `<button type="button" class="opcion" ${frase ? `data-decir="${frase}"` : 'data-revisar'}>${t}</button>`).join('')}</span><button type="button" data-paso="1" aria-label="Paso siguiente" ${paso < PASOS.length - 1 ? '' : 'disabled'}>›</button>`;
 }
 const mover = n => { paso = Math.max(0, Math.min(PASOS.length - 1, paso + n)); pintar(); };
