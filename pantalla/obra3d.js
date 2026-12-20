@@ -241,6 +241,7 @@ async function iniciar() {
     const avisar = () => parent.document.body.classList.toggle('obra-adelante', Boolean($('dialog[open]')));
     for (const d of document.querySelectorAll('dialog')) new MutationObserver(avisar).observe(d, {attributes: true, attributeFilter: ['open']});
     $('#rescatar').addEventListener('click', () => parent.postMessage({bunker: 'rescate', obra: caso ? 'el Colegio' : 'el Edificio T3', dias: caso || Number(p.get('dias') ?? 75) === 75 ? null : Number(p.get('dias'))}, location.origin), {once: true});   // Alba cuenta el rescate mientras se ve
+    $('#enviar-carta').hidden = false; $('#enviar-carta').onclick = () => { $('#carta').close(); parent.postMessage({bunker: 'carta', asunto: D.carta.asunto, cuerpo: D.carta.texto}, location.origin); };   // se edita, se elige a quién y se envía en el chat
     avisar(); addEventListener('pagehide', () => parent.document.body.classList.remove('obra-adelante'));
   }
   $('#copiar').onclick = async () => {
