@@ -1,6 +1,8 @@
 """Lo único que ve el navegador: entrega la pantalla y deja pasar unos pocos pedidos. La llave de la empresa se queda aquí."""
 import json
 import os
+import signal
+import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from urllib.parse import quote
@@ -26,6 +28,7 @@ ARCHIVOS = {"barra.css", "barra.js", "alba-nueva.html", "alba-nueva.css", "alba-
             "obra3d.html", "obra3d.css", *(x.name for patron in ("obra3d*.js", "obra3d-datos*.json") for x in PANTALLA.glob(patron)),
             "agentes.html", "agentes.css", "agentes.js", "agentes-economia.json", "agentes-oficina.js", "agentes-historia.js", "oficina/LICENSE", *(f"oficina/{x.name}" for x in (PANTALLA / "oficina").glob("*.png")),
             "obra3d/three.module.min.js", "obra3d/three.core.min.js", "obra3d/LICENSE"}
+ARRANQUE = uuid.uuid4().hex  # cambia cada vez que la demo parte: así la pantalla sabe que ya es la nueva
 REGLAS = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'self'; frame-src 'self' http://*:19004"  # las secciones se abren dentro de la aplicación; 19004 es el mockup
 
 
@@ -161,6 +164,26 @@ def hay_correo_de_ejemplo():
 def correo_de_ejemplo():
     """Hace llegar el correo inventado, como si lo mandara la inmobiliaria. El texto es fijo: el navegador no lo elige."""
     return pasar("POST", "BUZON", "/v1/correos", "buzon", cuerpo=json.loads(CORREO.read_text(encoding="utf-8")), espera=90)
+
+
+def se_reinicia():
+    if not os.environ.get("BUNKER_REINICIO"):
+        raise HTTPException(404, "No existe")
+
+
+@app.get("/v1/ejemplo/reinicio", dependencies=[Depends(solo_demo), Depends(se_reinicia), Depends(misma_pagina)])
+def arranque():
+    return {"arranque": ARRANQUE}
+
+
+@app.post("/v1/ejemplo/reinicio", status_code=202, dependencies=[Depends(solo_demo), Depends(se_reinicia), Depends(misma_pagina)])
+def reiniciar():
+    """!clear en el chat: la demo vuelve a partir, sin conversación ni archivos. No existe fuera de la demo."""
+    padre = int(os.environ["BUNKER_REINICIO"])
+    if padre != os.getppid():
+        raise HTTPException(409, "Esta demo no se puede reiniciar desde aquí")
+    os.kill(padre, signal.SIGHUP)
+    return {"arranque": ARRANQUE}
 
 
 @app.get("/v1/ejemplo/historia", dependencies=[Depends(solo_demo), Depends(misma_pagina)])
