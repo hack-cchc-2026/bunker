@@ -127,6 +127,7 @@ export async function oficina(canvas, etiquetas, {quieto = false, ritmo = 1, sal
     });
   }
   const hojas = Object.fromEntries(Object.entries(PUESTOS).map(([id, p]) => [id, p.polera ? conPolera(img[`char_${p.cara}`], p.polera) : img[`char_${p.cara}`]]));
+  const originales = {...hojas};
   const vidrios = {fila: vidrio(false), columna: vidrio(true)};
 
   // Lo que no se mueve: piso, muros del fondo y canto de la losa.
@@ -389,6 +390,8 @@ export async function oficina(canvas, etiquetas, {quieto = false, ritmo = 1, sal
       return new Promise(llego => vuelos.push({de: de ? cabeza(de) : [fin[0] - 170, fin[1] - 60], a: fin, t: 0, dura, sobre, llego}));
     },
     apurar(si) { rapido = si; },
+    /** Cambia el dibujo de algunos, {id: imagen}, sin tocar lo que están haciendo. Con `null`, todos vuelven al suyo. */
+    disfrazar(otras) { for (const id in originales) hojas[id] = otras?.[id] ?? originales[id]; if (quieto) dibujar(); },
     reiniciar() {
       for (const p of Object.values(gente)) { p.ruta && (p.ruta = null, p.llego()); Object.assign(p, {c: PUESTOS[p.id].c + .5, f: PUESTOS[p.id].f + .5, mira: PUESTOS[p.id].mira ?? ABAJO, pose: PUESTOS[p.id].dePie ? 'parado' : 'descansa', sentado: !PUESTOS[p.id].dePie, lleva: null, trabaja: false, duerme: sala === OBRA && !DESPIERTOS.includes(p.id), luz: null, aparte: false, oculta: Boolean(PUESTOS[p.id].deVisita)}); p.etiqueta.classList.remove('anda', 'visita'); }
       for (const v of vuelos.splice(0)) v.llego();

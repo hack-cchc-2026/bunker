@@ -34,6 +34,11 @@ class Publicos(unittest.TestCase):
             for c in eco[sala]["cifras"]:
                 self.assertTrue(c["fecha"] and c["fuente"] and c["url"].startswith("https://"), c)
 
+    def test_alba_no_se_disfraza(self):
+        extras = re.search(r"const EXTRAS = \[(.*?)\]", (RAIZ / "pantalla/agentes.js").read_text(encoding="utf-8"))[1]
+        self.assertNotIn("alba", extras)
+        self.assertEqual(len(extras.split(",")), len(list((RAIZ / "pantalla/oficina").glob("extra_*.png"))))
+
 
 @unittest.skipUnless(sync_playwright and CHROME, "Falta playwright o Chrome para probar la pantalla")
 class Oficina(unittest.TestCase):
@@ -513,6 +518,39 @@ class Oficina(unittest.TestCase):
         self.contado("Revisión de una obra")
         expect(self.pg.locator("#relato")).to_contain_text("<img")
         expect(self.pg.locator("img")).to_have_count(0)
+
+    def test_el_guino_cambia_los_dibujos_y_vuelve(self):
+        self.levantar()
+        self.abrir(reduced_motion="reduce")   # sin movimiento, el dibujo se puede comparar
+        pedidos = []
+        self.pg.on("request", lambda r: "/extra_" in r.url and pedidos.append(r.url))
+        foto = "document.querySelector('#sala-obra canvas').toDataURL()"
+        normal = self.pg.evaluate(foto)
+        self.pg.evaluate("document.body.insertAdjacentHTML('beforeend', '<input id=prueba>')")
+        self.pg.locator("#prueba").press_sequentially("habbo")
+        self.pg.evaluate("document.querySelector('#prueba').remove()")
+        self.assertIsNone(self.pg.get_attribute("body", "data-disfraz"))   # escribir en un campo no lo prende
+        self.assertEqual(pedidos, [])                                        # apagado no pide nada nuevo
+        self.pg.keyboard.type("habbo")
+        expect(self.pg.locator("body")).to_have_attribute("data-disfraz", "si")
+        expect(self.pg.locator("#hotel")).to_have_text("Modo hotel")
+        self.assertEqual(len(pedidos), 11)
+        self.assertNotEqual(self.pg.evaluate(foto), normal)
+        expect(self.pg.locator("#hotel")).to_have_count(0)
+        self.pg.keyboard.type("habbo")
+        expect(self.pg.locator("body")).to_have_attribute("data-disfraz", "no")
+        self.assertEqual(self.pg.evaluate(foto), normal)
+        self.assertEqual(self.fallas, [])
+
+    def test_si_falta_un_dibujo_extra_la_oficina_sigue(self):
+        self.levantar()
+        self.abrir()
+        self.pg.route("**/extra_3.png", lambda r: r.abort())
+        self.pg.keyboard.type("habbo")
+        expect(self.pg.locator("body")).to_have_attribute("data-disfraz", "si")
+        self.b.correo("Pagaremos a 75 días.")
+        self.contado("Llegó un correo")
+        self.assertEqual([x for x in self.fallas if "ERR_FAILED" not in x], [])
 
 
 if __name__ == "__main__":
