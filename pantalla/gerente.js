@@ -1,7 +1,7 @@
 // La vista del gerente general: cómo está cada obra y una conversación con Alba, que habla primero cuando hay algo grave.
 import {cadena} from './agentes-chat.js';
 import {alIr3d, calculoEn, DECIDIDO, EN_3D, enlacesAl3d, plazoLeido, ruta3d, rutaDecidida} from './simulacion.js';
-import {obras, mensajes, decir, correos, ofreceCorreo, hacerLlegar, enVivo} from './gerente-datos.js';
+import {obras, importantes, mensajes, decir, correos, ofreceCorreo, hacerLlegar, enVivo} from './gerente-datos.js';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
 const junto = t => esc(t).replace(/\$[\d.,]*\d(?: millones)?/g, m => `<span class="monto-aviso">${m.replace(' ', '&nbsp;')}</span>`);   // un monto no se corta entre dos líneas
@@ -25,9 +25,11 @@ function titular(xs) {
 }
 const cambios = {};   // obra → de qué color venía y a qué hora cambió, mientras la pantalla está abierta
 const luz = c => LUZ[c] ?? c;
+const deNoche = document.body.classList.contains('noche');   // en la vista de Alba, cada obra es una alerta que se abre en la conversación
 const fila = o => `<li data-luz="${esc(o.color)}" data-obra="${esc(o.obra_id)}"><i aria-hidden="true"></i><b>${esc(o.nombre)}</b><em>${esc(luz(o.color))}</em>
   <p>${enMillones(punto(o.razon))}</p>${o.escalados ? `<small>${o.escalados === 1 ? 'Un aviso subió' : `${o.escalados} avisos subieron`} a ti porque nadie decidió a tiempo.</small>` : ''}
-  ${cambios[o.obra_id] ? `<small class="antes">${cambios[o.obra_id]}</small>` : ''}</li>`;
+  ${cambios[o.obra_id] ? `<small class="antes">${cambios[o.obra_id]}</small>` : ''}${deNoche && enVivo ? `<button type="button" class="ver-alerta" data-decir="¿Cómo va ${esc(o.nombre)}?">Ver con Alba</button>` : ''}</li>`;
+const importa = (a, xs) => { const o = xs.find(x => x.obra_id === a.obra_id)?.nombre ?? ''; return `<button type="button" data-grave="${esc(a.severidad)}" data-decir="¿Cómo va ${esc(o)}?"><b>${enMillones(a.titulo)}</b><span>${esc(o)}</span></button>`; };
 const contadas = {};   // obra → la decisión que ya se mostró: un cambio posterior se cuenta como cambio
 const deAlba = m => m.de === 'asistente';
 // obra → cuándo quedó registrada la aprobación: es la hora del mensaje con los borradores que sigue a la confirmación.
@@ -46,7 +48,7 @@ const quieto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 async function verObras(pedido, t) {
   let html, nuevas = [];
   try {
-    const xs = await pedido;
+    const xs = await pedido, tres = deNoche ? await importantes() : [];
     if (t !== turno) return;   // ya se pidió algo más nuevo
     for (const [obra, cuando] of Object.entries(decisiones())) if (!vistas[obra]) contadas[obra] = cuando;   // al recargar, ya estaba contada
     nuevas = xs.filter(o => { const v = vistas[o.obra_id]; return v && (v.color !== o.color || v.razon !== o.razon); });
@@ -58,7 +60,7 @@ async function verObras(pedido, t) {
     }
     if (nuevas.length) anunciar(nuevas.map(o => `${o.nombre} cambió. ${luz(o.color)}: ${punto(o.razon)}`).join(' '));
     for (const o of xs) vistas[o.obra_id] = o;
-    html = xs.length ? `<h1 id="titular">${titular(xs)}</h1><ul>${xs.map(fila).join('')}</ul>`
+    html = xs.length ? `<h1 id="titular">${deNoche ? '<small>Alertas de tu inmobiliaria</small>' : ''}${tres.length > 1 ? `${tres.length} cosas por decidir` : titular(xs)}</h1>${tres.length ? `<div class="tres">${tres.map(a => importa(a, xs)).join('')}</div>` : ''}<ul>${xs.map(fila).join('')}</ul>`
       : '<h1 id="titular">Todavía no hay obras</h1><p class="nota">Cuando se revise la primera, aquí verás cómo está.</p>';
   } catch { html = '<h1 id="titular">No pudimos revisar tus obras</h1><p class="nota">No significa que estén bien: todavía no sabemos.</p>'; }
   if ($('#obras').dataset.html === html) return;
@@ -84,7 +86,7 @@ function verCorreo() {
   const s = $('#correo'), c = llegados?.[0], b = c && vistos.findLast(m => m.tarjeta?.tipo === 'borradores' && new Date(m.cuando) >= new Date(c.recibido));
   const listos = b ? b.tarjeta.datos.length : 0;
   const boton = ofrece && !c ? `<button type="button" data-llegar ${llegando ? 'aria-disabled="true"' : ''}>${llegando ? 'Bunker lo está leyendo…' : 'Hacer llegar el correo de ejemplo'}</button>` : '';
-  const estado = !llegados ? 'No pudimos revisar el correo. No significa que no haya llegado nada.' : falloCorreo || 'Todavía no llega ningún correo de la inmobiliaria.';
+  const estado = !llegados ? 'No pudimos revisar el correo. No significa que no haya llegado nada.' : falloCorreo || (deNoche ? '' : 'Todavía no llega ningún correo de la inmobiliaria.');
   const html = c ? `<div class="sobre"><p>${c.medio === 'archivo' ? 'Subiste una carta' : 'Llegó un correo'}<time datetime="${esc(c.recibido)}">${hora(c.recibido)}</time></p><b>${esc(c.de)}</b></div>
     <div class="carta"><h2>${esc(c.asunto)}</h2><p id="carta">${esc(String(c.texto).trim().replace(/\n\s*\n/g, '\n'))}</p>${llegados.length > 1 ? `<small>${llegados.length === 2 ? 'Antes llegó otro correo' : `Antes llegaron otros ${llegados.length - 1} correos`}.</small>` : ''}</div>
     <div class="leyo" data-leido="${Boolean(c.leido)}">${lectura(c)}
@@ -284,7 +286,7 @@ function pintar(xs, pendiente) {
   const hilo = $('#hilo'), primera = !('firma' in hilo.dataset), pregunto = Boolean(pendiente) || 'pendiente' in hilo.dataset;
   const sigue = propio() && (hilo.scrollHeight - hilo.scrollTop - hilo.clientHeight < 80 || Math.abs(hilo.scrollTop - destino) < 8);
   const ultima = xs.findLastIndex(m => m.de === 'asistente');
-  poner(hilo, [...(xs.length || pendiente ? [] : ['<div class="vacio"><h2>Nada urgente por ahora</h2><p>Alba está atenta a tus obras. Si algo se pone grave, te escribe aquí.</p></div>']), ...xs.map((m, i) => { const sola = xs[i - 1]?.de !== 'gerente', es = i === ultima && !pendiente; return burbuja(m, es, sola, es ? al3d(xs, i, sola) : ''); }),
+  poner(hilo, [...(xs.length || pendiente ? [] : [deNoche ? '<div class="vacio"><h2>¿En qué te ayudo?</h2></div>' : '<div class="vacio"><h2>Nada urgente por ahora</h2><p>Alba está atenta a tus obras. Si algo se pone grave, te escribe aquí.</p></div>']), ...xs.map((m, i) => { const sola = xs[i - 1]?.de !== 'gerente', es = i === ultima && !pendiente; return burbuja(m, es, sola, es ? al3d(xs, i, sola) : ''); }),
     ...(pendiente ? [`<article class="yo"><p>${esc(pendiente)}</p></article>`, '<article class="alba pensando"><header><b>Alba</b></header><p role="status">Revisando<i></i><i></i><i></i></p></article>'] : [])]);
   hilo.dataset.firma = firma;
   if (pendiente) hilo.dataset.pendiente = 1; else delete hilo.dataset.pendiente;

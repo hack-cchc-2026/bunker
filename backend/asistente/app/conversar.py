@@ -6,7 +6,7 @@ from bunker_shared.contratos import en_palabras
 
 from . import adverso, borradores, dominio, entender, modelo, respaldo, simular, tpm, vigencia
 
-AYUDA = "Puedo contarte cómo van tus obras, comparar factoring, banco y caja propia, o decirte qué dice el último informe de la Cámara. ¿Qué vemos?"
+AYUDA = "¿En qué te ayudo?"
 
 
 class Asistente:
