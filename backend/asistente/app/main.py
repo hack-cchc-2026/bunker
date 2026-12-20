@@ -2,6 +2,7 @@
 import json
 import os
 import time
+import uuid
 from pathlib import Path
 from typing import Literal
 
@@ -35,12 +36,16 @@ class Vecinos(Papeles):
     def __init__(self, llave, tenant, enviar_a=None):
         self.llave, self.tenant, self.enviar_a = llave, tenant, enviar_a  # `enviar_a`: la dirección que escribió el gerente junto a este mensaje
         self.consultas = []  # a quién le preguntó y cómo le fue, para el registro
+        self.en_vivo = False  # solo mientras contesta una pregunta: la pantalla muestra cada paso
 
     def _llamar(self, quien, que, *pedido, llave=None, **mas):
         c = {"quien": quien, "que": que, "estado": "falla", "inicio": time.time()}
+        agentes, termino = [], self.paso(quien, pedido[1].rsplit("/", 1)[-1])
         try:
             r = llamar(*pedido, llave=llave or self.llave, **mas)
             c["estado"] = "ok"
+            if isinstance(r, dict) and isinstance(r.get("agentes"), list):
+                agentes = [a for a in r["agentes"] if isinstance(a, dict) and a.get("agente")]
             return r
         except FallaVecino as e:
             if e.codigo and e.codigo < 500:
@@ -48,6 +53,20 @@ class Vecinos(Papeles):
             raise
         finally:
             self.consultas.append({**c, "fin": time.time()})
+            for a in agentes:  # a quiénes llamó el orquestador, con el tiempo que midió él
+                self.paso(a["agente"], "agente")(ms=a.get("ms"))
+            termino(c["estado"])
+
+    def encender(self):
+        self.en_vivo = True
+
+    def paso(self, quien, herramienta):
+        """Anota que partió un paso y devuelve cómo anotar que terminó. Cada paso es una llamada que de verdad se hizo."""
+        if not self.en_vivo:
+            return lambda estado="ok", ms=None: None
+        clave, inicio = uuid.uuid4().hex[:8], time.time()
+        registro.anotar(self.tenant, lambda: [evento(quien, "paso", clave=clave, herramienta=herramienta, listo=False)])
+        return lambda estado="ok", ms=None: registro.anotar(self.tenant, lambda: [evento(quien, "paso", estado=estado, clave=clave, herramienta=herramienta, listo=True, tardo=ms if ms is not None else round((time.time() - inicio) * 1000))])
 
     def revisar(self, obra):
         return self._llamar("orquestador", "consulto", "POST", os.environ["BUNKER_ORQUESTADOR_URL"] + "/v1/revisar",
@@ -106,6 +125,7 @@ class Mensaje(Base):
     texto: str = Field(min_length=1, max_length=1200, pattern=r"\S")
     visto: int | None = Field(default=None, ge=1)
     aviso: str | None = Field(default=None, max_length=200)
+    pedido: str | None = Field(default=None, pattern=r"^[0-9a-f]{16}$")  # para que la pantalla encuentre los pasos de su pregunta
     enviar_a: Direccion | None = None
 
 
@@ -183,7 +203,8 @@ def mensaje(m: Mensaje, tenant: str = Depends(empresa), suya: str | None = Depen
             alba.abrir(m.aviso)
         if suya:  # Las consultas privadas quedan fuera del registro compartido.
             return alba.responder(m.texto, m.visto)
-        registro.anotar(tenant, lambda: [evento("alba", "recibio")])
+        registro.anotar(tenant, lambda: [evento("alba", "recibio", pedido=m.pedido)])
+        getattr(alba.v, "encender", lambda: None)()
         if m.obra_id:  # el análisis completo va en la ficha de la obra; el chat general contesta corto
             alba.revisiones = revision.evaluar(alba, m.texto)
         r = alba.responder(m.texto, m.visto)

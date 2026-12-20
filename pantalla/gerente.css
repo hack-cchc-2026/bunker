@@ -97,3 +97,23 @@ body.en-demo #hilo article{max-width:none;margin-inline:0}body.en-demo #hilo>:fi
 .en-demo.noche #hilo .alba :is(p,.dice,time,header b){color:#F4F2EE;max-width:none}.en-demo.noche #hilo .alba :is(button:not(.boton),summary){color:#dfe5ef}.en-demo.noche #hilo .alba>.dice{font-size:24px}.en-demo.noche #hilo .alba>p:not(.dice){font-size:18px}
 body.en-demo #escribir{position:relative;inset:auto;z-index:1;background:none;border:0;padding:8px 28px 20px}body.en-demo #escribir>*{max-width:none}
 @media(max-width:980px){body.en-demo .charla{height:calc(100dvh - 58px);grid-template-rows:min(62%,480px) minmax(0,1fr) auto!important}body.en-demo #demo{position:relative}body.en-demo>main#gerente{padding:0!important}body.en-demo #hilo{width:auto;padding:14px 14px 6px;mask-image:none}.en-demo.noche #hilo .alba>.dice{font-size:19px}.en-demo.noche #hilo .alba>p:not(.dice){font-size:16px}body.en-demo #escribir{padding:6px 14px 10px}}
+
+/* Los pasos de Alba: agentes y herramientas que usó de verdad. */
+.pasos{margin:4px 0 14px;max-width:none}.pasos>p{margin:0 0 8px;font-size:15px;color:#4B5262}
+.gerente .pasos ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.gerente .pasos li{display:flex;align-items:center;gap:8px;margin:0;padding:7px 12px;border-radius:10px;background:#fff;color:#141821;border:1px solid #D5D0C6;font-size:15px;line-height:1.25;animation:paso .3s cubic-bezier(.16,1,.3,1)}
+.gerente .pasos li.de-agente{background:#0E1420;border-color:#0E1420;color:#F4F2EE}
+.pasos li svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.en-demo .pasos li{padding:5px 10px}.pasos li b{white-space:nowrap;font-size:15px;color:inherit}.pasos li span{color:inherit}.pasos li small{font-size:14px;color:inherit;opacity:.8;white-space:nowrap}
+.gerente .pasos li i{display:block;width:12px;height:12px;margin:0;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;background:none;animation:gira .7s linear infinite}
+@keyframes gira{to{transform:rotate(1turn)}}@keyframes paso{from{opacity:0;transform:translateY(6px)}}
+@media(prefers-reduced-motion:reduce){.gerente .pasos li,.gerente .pasos li i{animation:none}}
+
+/* Vista Agentes: se abre en la mitad derecha del chat. */
+#ver-agentes{position:fixed!important;right:0;top:50%;z-index:48;transform:translateY(-50%);writing-mode:vertical-rl;min-height:150px;min-width:44px;padding:16px 10px;border:0;border-radius:12px 0 0 12px;background:#0E1420;color:#F4F2EE;font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:10px}
+#ver-agentes svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}#ver-agentes:hover{background:#B5562A}
+#panel-agentes{position:fixed!important;height:calc(100vh - 61px);right:0;top:61px;bottom:0;z-index:47;width:var(--panel);border:0;background:#0E1420}
+body.con-agentes{--panel:calc((100vw - var(--ancho-menu,0px))/2)}body.con-agentes>main#gerente{padding-right:var(--panel)!important}
+.con-agentes #ver-agentes{right:var(--panel)}.con-agentes #hilo,.con-agentes #escribir{padding-inline:20px 60px!important}
+body:is(.en-seccion,.con-caso,.en-demo) :is(#ver-agentes,#panel-agentes){display:none}
+@media(max-width:980px){#ver-agentes{top:auto;bottom:130px;transform:none;min-height:120px}body.con-agentes{--panel:100vw}body.con-agentes>main#gerente{padding-right:0!important}.con-agentes #ver-agentes{right:0}#panel-agentes{bottom:0}}

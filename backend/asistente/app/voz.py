@@ -187,7 +187,10 @@ class ConVoz(Asistente):
             return r, tarjeta
         if a := self.e.get("abierto"):
             datos += f"\n\nAVISO QUE LA PERSONA ABRIÓ EN LA PANTALLA (si dice «eso», «esto» o no nombra otra cosa, habla de este): {a['obra']}. {a['titulo']}. Propuesta: {a['texto']} Respaldo: {a['respaldo']}"
-        if dicho := pensar(datos, antes, texto, "" if r.startswith("Eso no lo sé") else r):
+        termino = self.v.paso("alba", "redactar") if hasattr(self.v, "paso") else lambda *_: None
+        dicho = pensar(datos, antes, texto, "" if r.startswith("Eso no lo sé") else r)
+        termino("ok" if dicho else "duda")
+        if dicho:
             self.paso["como"] = "ia"
             return dicho, tarjeta
         return r, tarjeta

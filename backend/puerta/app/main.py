@@ -29,7 +29,7 @@ PANTALLA = Path(__file__).resolve().parents[3] / "pantalla"
 ESTATAL = os.environ.get("BUNKER_ESTATAL") == "1"  # la empresa de las cinco obras del Estado
 CORREO = Path(__file__).resolve().parent.parent / ("correo-ejemplo-estatal.json" if ESTATAL else "correo-ejemplo.json")
 CARGADAS = Path(__file__).resolve().parent.parent / "obras-cargadas.json"
-ARCHIVOS = {"obras-estado.html", "obras-estado.css", "obras-estado.js", "obras-estado.json", "crear-obra.html", "crear-obra.css", "crear-obra.js", "crear-obra-escena.js", "crear-obra-programa.js", "gantt-ejemplo.xlsx", "plano-ejemplo.png", "obsidiana.css", "inter.woff2", "manrope.woff2", "jetbrains-mono.woff2", "guia.js", "ajustes.html", "ajustes.css", "ajustes.js", "ajustes-alba.js", "barra.css", "barra.js", "alba-nueva.html", "alba-nueva.css", "alba-nueva.js", "alba-archivos.js", "alba-gantt.js", "alba-gantt.css", "ventana-excel.js", "ventana-excel.css", "agentes-chat.js", "adverso.css", "gerente.html", "gerente.js", "gerente-datos.js", "gerente-ejemplo.json", "gerente.css", "recorrido.css", "simulacion.js", "estilo.css", "mando.css", "avisos.css",
+ARCHIVOS = {"obras-estado.html", "obras-estado.css", "obras-estado.js", "obras-estado.json", "crear-obra.html", "crear-obra.css", "crear-obra.js", "crear-obra-escena.js", "crear-obra-programa.js", "gantt-ejemplo.xlsx", "plano-ejemplo.png", "obsidiana.css", "inter.woff2", "manrope.woff2", "jetbrains-mono.woff2", "guia.js", "casos-chat.js", "casos-chat.css", "ajustes.html", "ajustes.css", "ajustes.js", "ajustes-alba.js", "barra.css", "barra.js", "alba-nueva.html", "alba-nueva.css", "alba-nueva.js", "alba-archivos.js", "alba-gantt.js", "alba-gantt.css", "ventana-excel.js", "ventana-excel.css", "agentes-chat.js", "adverso.css", "gerente.html", "gerente.js", "gerente-datos.js", "gerente-ejemplo.json", "gerente.css", "recorrido.css", "simulacion.js", "estilo.css", "mando.css", "avisos.css",
             "barlow-400.woff2", "barlow-600.woff2", "barlow-condensed-700.woff2",
             "obra3d.html", "obra3d.css", *(x.name for patron in ("obra3d*.js", "obra3d-datos*.json") for x in PANTALLA.glob(patron)),
             "agentes.html", "agentes.css", "agentes.js", "agentes-economia.json", "agentes-oficina.js", "agentes-historia.js", "oficina/LICENSE", *(f"oficina/{x.name}" for x in (PANTALLA / "oficina").glob("*.png")),
@@ -98,6 +98,7 @@ class Mensaje(Base):
     visto: int | None = Field(default=None, ge=1)
     aviso: str | None = Field(default=None, max_length=200)  # la clave del aviso que abrió antes de escribir
     enviar_a: Direccion | None = None  # va aparte del texto: Alba no la lee ni la elige
+    pedido: str | None = Field(default=None, pattern=r"^[0-9a-f]{16}$")  # une la pregunta con los pasos que muestra la pantalla
 
 
 @app.get("/v1/semaforo", dependencies=[Depends(misma_pagina)])

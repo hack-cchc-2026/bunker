@@ -19,7 +19,13 @@ export const enVivo = !ejemplo;
 export const obras = async () => enVivo ? pedir('semaforo') : (await leerGrabado()).obras;
 export const importantes = async () => enVivo ? pedir('importantes').catch(() => null) : [];   // si fallan, quedan las obras
 export const mensajes = async () => (enVivo ? await pedir('conversacion') : await leerGrabado()).mensajes;
-export const decir = (texto, visto, enviar_a, aviso) => pedir('mensajes', {texto, visto, ...(aviso && {aviso}), ...(enviar_a && {enviar_a})});
+export const decir = (texto, visto, enviar_a, pedido, aviso) => pedir('mensajes', {texto, visto, ...(enviar_a && {enviar_a}), ...(pedido && {pedido}), ...(aviso && {aviso})});
+/** Los pasos que dio Alba para contestar esa pregunta, en orden: cada uno es una llamada que hizo el servidor. */
+export const pasosDe = async pedido => {
+  const {eventos} = await pedir('eventos'), vuelta = eventos.find(e => e.datos?.pedido === pedido)?.vuelta, pasos = new Map();
+  if (vuelta) for (const e of eventos) if (e.vuelta === vuelta && e.que === 'paso') pasos.set(e.datos.clave, {quien: e.quien, estado: e.estado, ...e.datos});
+  return [...pasos.values()];
+};
 
 // Sin buzón (404) no hay correos que mostrar: es distinto de no poder leerlos.
 export const correos = async () => enVivo ? pedir('correos').catch(e => { if (e.estado === 404) return []; throw e; }) : (await leerGrabado()).correos ?? [];

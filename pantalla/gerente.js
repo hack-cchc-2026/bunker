@@ -1,8 +1,8 @@
 import {activarVotos, valoracion} from './mockup/valoracion.js';
 // La vista del gerente general: cómo está cada obra y una conversación con Alba, que habla primero cuando hay algo grave.
-import {cadena} from './agentes-chat.js';
+import {cadena, pasosHtml, ROBOT, ultimoPaso} from './agentes-chat.js';
 import {alIr3d, calculoEn, DECIDIDO, EN_3D, enlacesAl3d, plazoLeido, ruta3d, rutaDecidida} from './simulacion.js';
-import {obras, importantes, mensajes, decir, correos, ofreceCorreo, hacerLlegar, empezarDeNuevo, enVivo} from './gerente-datos.js';
+import {obras, importantes, mensajes, decir, correos, ofreceCorreo, hacerLlegar, empezarDeNuevo, enVivo, pasosDe} from './gerente-datos.js';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
 const junto = t => esc(t).replace(/\$[\d.,]*\d(?: millones)?/g, m => `<span class="monto-aviso">${m.replace(' ', '&nbsp;')}</span>`);   // un monto no se corta entre dos líneas
@@ -296,6 +296,7 @@ function animacion(d, ultima) {
 const demoSola = t => t?.tipo === 'animacion' ? rutaDemo(t.datos) : t?.animacion && !DIBUJO[t.tipo] ? rutaDemo(t.animacion) : '';
 const enDemo = () => document.body.classList.contains('en-demo');
 function abrirDemo(ruta) {
+  if (document.body.classList.contains('con-agentes')) $('#ver-agentes').click();   // la obra necesita todo el ancho
   let demo = $('#demo');
   if (!demo) {
     demo = document.createElement('section'); demo.id = 'demo'; demo.setAttribute('aria-label', 'La obra en 3D');
@@ -367,8 +368,35 @@ function cabeza(m, sola) {
   return `<div class="urgente">${/\$\d/.test(primera) ? '' : `<p class="cifra-grande">Faltan ${millones(falta)}</p>`}${frases(m.texto)}</div>`;
 }
 const burbuja = (m, ultima, sola, en3d, i) => m.de === 'gerente' ? `<article class="yo"><p>${esc(m.texto)}</p></article>`
-  : `<article class="alba"><header><b>Alba</b><time datetime="${esc(m.cuando)}">${hora(m.cuando)}</time>${!sola && m.tarjeta?.tipo === 'financiamiento' ? en3d : ''}</header>${ultima && m.tarjeta?.tipo === 'adverso' ? cadena(m.tarjeta.datos.agentes) : ''}${cabeza(m, sola)}${tarjeta(m.tarjeta, ultima, sola, en3d)}${ultima && !sola && m.tarjeta?.tipo === 'financiamiento' ? cadena(m.tarjeta.datos.agentes) : ''}${valoracion('gerente',m.cuando || i,enVivo ? m.id : null,null,m.voto,m.comentario)}</article>`;
+  : `<article class="alba"><header><b>Alba</b><time datetime="${esc(m.cuando)}">${hora(m.cuando)}</time>${!sola && m.tarjeta?.tipo === 'financiamiento' ? en3d : ''}</header>${pasosHtml(trabajo.get(m.id)) || (ultima && m.tarjeta?.tipo === 'adverso' ? cadena(m.tarjeta.datos.agentes) : '')}${cabeza(m, sola)}${tarjeta(m.tarjeta, ultima, sola, en3d)}${ultima && !sola && !trabajo.get(m.id)?.length && m.tarjeta?.tipo === 'financiamiento' ? cadena(m.tarjeta.datos.agentes) : ''}${valoracion('gerente',m.cuando || i,enVivo ? m.id : null,null,m.voto,m.comentario)}</article>`;
 
+// Los pasos de cada respuesta que se pidió en esta pantalla. Mientras contesta se preguntan seguido; después quedan con el mensaje.
+const trabajo = new Map();
+function seguirPasos(pedido) {
+  let sigue = true, pasos = [];
+  const mirar = async () => { try { const xs = await pasosDe(pedido); if (xs.length) pasos = xs; } catch { /* sin pasos que mostrar, la respuesta llega igual */ } };
+  (async () => {
+    while (sigue) {
+      await mirar(); if (!sigue) return;
+      const html = pasosHtml(pasos).replace(/<p>.*?<\/p>/, ''), lugar = $('#hilo .pensando .en-vivo');
+      if (lugar && lugar.dicho !== html) { lugar.dicho = html; lugar.innerHTML = html; mostrarUltimo(false); }
+      if (enDemo() && pasos.length) $('#demo p').textContent = ultimoPaso(pasos);
+      await new Promise(r => setTimeout(r, 350));
+    }
+  })();
+  return async () => { sigue = false; await Promise.race([mirar(), new Promise(r => setTimeout(r, 1200))]); return pasos; };
+}
+// Vista Agentes: la oficina de los agentes en la mitad derecha, al lado de la conversación. Se carga recién al abrirla.
+if (deNoche && enVivo) {
+  const b = document.createElement('button'); b.type = 'button'; b.id = 'ver-agentes'; b.setAttribute('aria-expanded', 'false');
+  const rotulo = abierta => { b.innerHTML = `${ROBOT}<span>${abierta ? 'Cerrar agentes' : 'Ver agentes'}</span>`; b.setAttribute('aria-expanded', String(abierta)); };
+  rotulo(false); document.body.append(b);
+  b.onclick = () => {
+    const ya = $('#panel-agentes');
+    if (ya) ya.remove(); else { const f = document.createElement('iframe'); f.id = 'panel-agentes'; f.title = 'Los agentes trabajando'; f.src = 'agentes.html?ver=ultima&panel=1'; document.body.append(f); }
+    document.body.classList.toggle('con-agentes', !ya); rotulo(!ya);
+  };
+}
 let vistos = [], ocupada = false, turno = 0;
 const suave = () => quieto() ? 'auto' : 'smooth';
 const propio = () => getComputedStyle($('#hilo')).overflowY === 'auto';   // en el celular se mueve la página entera
@@ -408,7 +436,7 @@ function pintar(xs, pendiente) {
   const ultima = xs.findLastIndex(m => m.de === 'asistente');
   activarVotos(hilo);
   poner(hilo, [...(xs.length || pendiente ? [] : [deNoche ? '<div class="vacio"><i class="cara" aria-hidden="true"></i><h2>¿En qué te ayudo?</h2><button type="button" data-bandeja>Ver los avisos que te dejé</button></div>' : '<div class="vacio"><h2>Nada urgente por ahora</h2><p>Alba está atenta a tus obras. Si algo se pone grave, te escribe aquí.</p></div>']), ...xs.map((m, i) => { const sola = xs[i - 1]?.de !== 'gerente', es = i === ultima && !pendiente; return burbuja(m, es, sola, es ? al3d(xs, i, sola) : '', i); }),
-    ...(pendiente ? [`<article class="yo"><p>${esc(pendiente)}</p></article>`, '<article class="alba pensando"><header><b>Alba</b></header><p role="status">Revisando<i></i><i></i><i></i></p></article>'] : [])]);
+    ...(pendiente ? [`<article class="yo"><p>${esc(pendiente)}</p></article>`, '<article class="alba pensando"><header><b>Alba</b></header><p role="status">Revisando<i></i><i></i><i></i></p><div class="en-vivo"></div></article>'] : [])]);
   hilo.dataset.firma = firma;
   if (pendiente) hilo.dataset.pendiente = 1; else delete hilo.dataset.pendiente;
   if (!primera && !pregunto && !propio()) plegar(false);   // en el celular, el correo le deja el lugar a Alba
@@ -449,7 +477,10 @@ async function enviar(texto) {
   $('#aviso').textContent = ''; $('#escribir .pri').setAttribute('aria-disabled', true); plegar(false);
   pintar(vistos, texto);
   let fallo = false;
-  try { await decir(texto, vistos.findLast(m => m.de === 'asistente')?.id ?? null, para, porContar); porContar = null; } catch { fallo = true; }
+  const pedido = [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join(''), alTerminar = seguirPasos(pedido);
+  let dicho = null;
+  try { dicho = await decir(texto, vistos.findLast(m => m.de === 'asistente')?.id ?? null, para, pedido, porContar); porContar = null; } catch { fallo = true; }
+  const pasos = await alTerminar(); if (dicho?.id) trabajo.set(dicho.id, pasos);
   ocupada = false;
   const o = obras(), m = mensajes(), t = turno;   // la respuesta no espera la vuelta que iba a medias
   await Promise.allSettled([o, m]);
