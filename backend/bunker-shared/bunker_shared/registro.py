@@ -18,7 +18,7 @@ from fastapi import Depends
 from .seguridad import empresa
 
 CABECERA = "X-Bunker-Vuelta"
-ULTIMOS = 60  # por empresa y por servicio: unas seis revisiones o quince preguntas
+ULTIMOS = 240  # por empresa y por servicio: varias preguntas con cada uno de sus pasos
 LARGO = 160
 vuelta = contextvars.ContextVar("vuelta", default=None)
 log = logging.getLogger("bunker")

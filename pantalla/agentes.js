@@ -16,6 +16,7 @@ const TEMA = {financiamiento: 'cómo financiarse', obra: 'cómo van las obras', 
 const REPOSO = id => ({gerente: 'Espera el aviso de Alba', economia: 'Información pública', mundo: 'Dólar y cobre', chile: 'TPM y construcción', comuna: 'Casas nuevas', normas: 'Jornada laboral', visita: ''})[id] ?? 'Descansando';
 const muestra = new URLSearchParams(location.search).get('modo') === 'muestra';
 if (muestra) document.body.classList.add('muestra-oficina');
+if (new URLSearchParams(location.search).get('panel') === '1') document.body.classList.add('en-panel');   // al lado de la conversación con Alba
 const EJEMPLO = muestra ? null : await pedir('ejemplo/historia', {espera: 3000}).catch(e => e.estado === 404 ? null : {falla: true});   // la obra con historia existe solo en la demo
 if (!EJEMPLO) { delete NOMBRE.historico; delete OBRA.PUESTOS.historico; delete OBRA.OBJETOS.archivador; }
 const COLOR = {trabaja: '#ffd24a', hecho: '#5fe3bf', duda: '#ffd24a', falla: '#ff4d2e'};

@@ -97,6 +97,7 @@ class Mensaje(Base):
     texto: str = Field(min_length=1, max_length=1200, pattern=r"\S")
     visto: int | None = Field(default=None, ge=1)
     enviar_a: Direccion | None = None  # va aparte del texto: Alba no la lee ni la elige
+    pedido: str | None = Field(default=None, pattern=r"^[0-9a-f]{16}$")  # une la pregunta con los pasos que muestra la pantalla
 
 
 @app.get("/v1/semaforo", dependencies=[Depends(misma_pagina)])
