@@ -85,5 +85,5 @@ body:has(#correo.hay:not(.plegado)) :is(.obras li[data-luz=verde] p){display:non
 .envio{margin:12px 0;padding:10px 14px;font-size:17px;line-height:1.4;background:#0c1c19;border-left:3px solid var(--hoy);color:#d5e3de;overflow-wrap:anywhere}.envio b{display:block;color:#fff}.envio[data-estado=enviado]{border-color:#6ff0cb}
 
 /* La obra en 3D dentro de la conversación */
-.animacion{position:relative;overflow:hidden;width:100%;height:calc(560px*var(--achica,.8));margin:10px 0 12px;border-radius:14px;background:#050c0b}.animacion iframe{display:block;width:1000px;height:560px;border:0;transform:scale(var(--achica,.8));transform-origin:0 0}
-@media(max-width:700px){.animacion{height:690px}.animacion iframe{width:100%;height:100%;transform:none}}
+.animacion{position:relative;overflow:hidden;width:calc(1000px*var(--achica,.8));max-width:100%;height:calc(560px*var(--achica,.8));margin:10px 0 12px;border-radius:14px;background:#050c0b}.animacion iframe{display:block;width:1000px;height:560px;border:0;transform:scale(var(--achica,.8));transform-origin:0 0}
+@media(max-width:700px){.animacion{width:100%;height:690px}.animacion iframe{width:100%;height:100%;transform:none}}

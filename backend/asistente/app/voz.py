@@ -103,6 +103,13 @@ class ConVoz(Asistente):
             tarjeta = animacion.con(self, self.pregunta, tarjeta, antes)
         return super()._decir(texto, tarjeta)
 
+    def _sin_aviso(self):
+        """¿Todavía no avisan otro plazo de pago en el Edificio T3?"""
+        try:
+            return ((self.v.plazo("edificio") or {}).get("dias_avisados") or 0) <= animacion.PACTADO
+        except FallaVecino:
+            return False
+
     def _contestar(self, texto, visto=None):
         r, tarjeta = super()._contestar(texto, visto)
         if (not encendida() or self.en_ficha or self.e["pendiente"] or self.paso["tema"] in TAL_CUAL or (tarjeta or {}).get("tipo") == "borradores"
@@ -112,6 +119,8 @@ class ConVoz(Asistente):
             return r, tarjeta
         if ajena(r) or re.search(r"\b(mirador|colegio)\b", texto.lower()):  # los agentes solo tienen cargada la caja del Edificio T3
             r, tarjeta = del_caso(texto), None
+        elif self.paso["tema"] in ("obra", "explicar", None) and animacion.nombrados(texto) == ["t3"] and not re.search(r"\d+ d[ií]as", texto) and self._sin_aviso():
+            r, tarjeta = del_caso("Edificio T3"), None  # antes de que llegue la carta, el mismo caso que muestran el inicio y la animación
         if (tarjeta or {}).get("tipo") in CON_TARJETA:
             return r, tarjeta
         antes = [m for m in self.m.mensajes(self.tenant, 13) if m["texto"]][:-1]  # sin el que se está contestando
