@@ -43,7 +43,9 @@ Otra cara de `gerente.html`, con la misma lógica: carga `gerente.js` sin copiar
 - **Al elegir una obra para simular** se arma una maqueta desde cero y se queda hasta elegir otra. La maqueta es un dibujo; la simulación con cifras está en `obra3d.html`.
 - **Voz:** el micrófono y la voz son los del navegador. El micrófono solo funciona con https o en `localhost`. Chrome puede enviar el audio a los servidores de Google para reconocerlo: en una empresa real hay que decidirlo antes. Si Alba espera un «Sí», lo escuchado queda escrito y lo envía la persona.
 - **Subir un archivo** (`alba-archivos.js`): con el clip o arrastrándolo. Alba muestra qué entendió, con página y frase, y espera «Sí, úsalo». Con el «Sí», los agentes revisan la obra y ella habla, igual que con el correo. Del contrato muestra las condiciones y no cambia nada. Ejemplos en `backend/puerta/ejemplos/`; límites en `backend/puerta/README.md`.
-- **Subir una carta Gantt en Excel** (`alba-gantt.js`): muestra cuántos días se pueden ganar, los tres problemas mayores, las barras de antes y después, lo que queda sin resolver y el botón para descargar la mejorada. No cambia ninguna cifra. En `obra3d.html`, al abrir el programa completo, se puede descargar la carta de esa obra (`obra3d-gantt.js`).
+- **Subir una carta Gantt en Excel** (`alba-gantt.js`): muestra cuántos días se pueden ganar, los tres problemas mayores, las barras de antes y después, lo que queda sin resolver y el botón para descargar la mejorada. No cambia ninguna cifra de Bunker. En `obra3d.html`, al abrir el programa completo, se puede descargar la carta de esa obra (`obra3d-gantt.js`).
+- **«Ver esta obra en 3D»**: aparece al subir una Gantt del Edificio T3 o al usar una carta de pago suya. Abre `obra3d.html` con la simulación de esos archivos, que calcula la puerta, y dice cuáles son.
+- **Las obras y los montos son inventados.** Se declara aquí y en el README principal.
 - Sin 3D en el navegador, la conversación funciona igual. Con «reducir movimiento» no hay animaciones.
 
 ## Gerente general: `gerente.html` (T196 y T202)

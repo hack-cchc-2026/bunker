@@ -14,3 +14,6 @@
 .g-entendi{margin-top:12px}.g-entendi summary{cursor:pointer;min-height:44px;line-height:44px;width:max-content;max-width:100%;font-size:17px;font-weight:600;color:var(--menta)}
 @media(min-width:1700px){.g-problemas h4,.g-lista li{font-size:22px}.g-tipo,.g-fila b,.g-fechas small,.entendio .g-clave,.g-meses{font-size:19px!important}.g-dias{font-size:34px}.g-pista{height:30px}.g-pista .antes{height:8px}.g-pista .despues{height:13px}.g-entendi summary{font-size:20px}.g-meses{height:28px}}
 @media(max-width:480px){.entendio .g-cabeza .botones{width:100%}.g-fila{grid-template-columns:1fr;gap:3px;padding:5px 0}.g-meses{margin-left:0}.g-fechas{gap:10px 28px}}
+/* Cada archivo subido abre su propia simulación */
+.entendio .al3d{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:10px 24px;border-radius:30px;background:var(--menta);color:#06231b;font-weight:700;font-size:18px;text-decoration:none}.entendio .al3d:hover{filter:brightness(1.08)}.entendio .al3d:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media(max-width:480px){.entendio .al3d{width:100%}.entendio .g-cabeza .botones{flex-flow:row wrap}}

@@ -319,7 +319,7 @@ def mejorar(g):
             por = f"Se atrasa, porque «{nombre(d)}» termina después" if d and p.libre(id, c) == m[0] else "Ya debería haber partido"
         else:
             por = "Se mantiene"
-        filas.append({"id": id, "clave": mas[id]["clave"], "nombre": v["nombre"], "avance": v["avance"], "original": [v["inicio"], v["termino"]], "proyectado": list(r), "mejorado": list(m), "dura": v["dura"], "holgura": c[id][1],
+        filas.append({"id": id, "clave": mas[id]["clave"], "nombre": v["nombre"], "avance": v["avance"], "original": [v["inicio"], v["termino"]], "proyectado": list(r), "mejorado": list(m), "lento": [v["inicio"] if v["avance"] else p.inicio(id, lento), lento[id][0]] if v["avance"] < 100 else list(r), "dura": v["dura"], "holgura": c[id][1],
                       "manda": real[id][1] == 0 and v["avance"] < 100, "manda_despues": c[id][1] == 0 and v["avance"] < 100, "espera": [(d, desfase(x, v, d)) for d in v["espera"]], "fija": mas[id]["fija"], "faltan": [f["dice"] for f in g["faltan"] if f["id"] == id],
                       "traslape": mas[id]["traslape"], "costo": mas[id]["costo"], "por": por})
     filas.sort(key=lambda f: next(i for i, q in enumerate(g["partidas"]) if q["id"] == f["id"]))

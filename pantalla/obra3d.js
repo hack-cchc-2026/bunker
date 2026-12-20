@@ -21,7 +21,8 @@ async function iniciar() {
   const p = new URLSearchParams(location.search), frase = p.get('describe'), pide3d = frase === null ? null : entender(frase), elige = pide3d ? pide3d.proyecto ?? 't3' : p.get('proyecto'), pedido = pide3d ? pide3d.dias ?? null : p.get('dias'), decidido = p.get('momento') === 'rescate' && p.get('decidido') === '1',
     deGrilla = elige !== null && Object.hasOwn(DE_GRILLA, elige), cual = deGrilla || (elige !== null && Object.hasOwn(PROYECTOS, elige)) ? elige : 't3', dias3 = PLAZOS.includes(pedido) ? pedido : PLAZOS[1],
     plazo = cual === 't3' ? (OTROS_PLAZOS.includes(pedido) ? `-${pedido}` : '') : `-${cual}-${dias3}`,
-    D = deGrilla ? (await (await fetch(`obra3d-datos-grilla-${cual}.json`)).json())[dias3] : await (await fetch(`obra3d-datos${plazo}.json`)).json(), R = D.rescate, PARTIDAS = D.partidas ?? DE_EDIFICIO, propia = !!D.partidas; // propia: puente, hospital, colegio o galpón
+    propios = p.get('archivos') && cual === 't3' ? await fetch(`/v1/obra3d/archivos?${new URLSearchParams({dias: p.get('dias') ?? 30, ...(p.get('gantt') && {gantt: p.get('gantt')})})}`, {headers: {'X-Bunker-Pantalla': '1'}, signal: AbortSignal.timeout(60_000)}).then(async r => r.ok ? r.json() : {falla: await r.json().then(x => typeof x.detail === 'string' ? `${x.detail}.` : '', () => '')}, () => ({falla: ''})) : null,
+    D = propios?.dias ? propios : deGrilla ? (await (await fetch(`obra3d-datos-grilla-${cual}.json`)).json())[dias3] : await (await fetch(`obra3d-datos${plazo}.json`)).json(), R = D.rescate, PARTIDAS = D.partidas ?? DE_EDIFICIO, propia = !!D.partidas; // propia: puente, hospital, colegio o galpón
   const F = Object.fromEntries(Object.entries(D.fechas).map(([k, f]) => [k, dia(f)])), dias = D.dias.map(x => ({...x, t: dia(x.fecha)}));
   const t0 = dias[0].t, t1 = dias.at(-1).t, lleno = Math.max(...dias.flatMap(x => [x.sin_actuar.caja_clp, x.rescate.caja_clp])), cuantosPisos = t => t.pisos[1] - t.pisos[0] + 1, pisosTotal = D.tareas.reduce((s, t) => s + cuantosPisos(t), 0);
 
@@ -39,7 +40,7 @@ async function iniciar() {
     for (const {id} of D.tareas) { v.plan[id] = m(mezcla(e[0].plan[id], e[1].plan[id], e[2]), con.avance[id]); v.real[id] = m(sin.avance[id], con.avance[id]); }
     const multa = m(sin.multa_uf, con.multa_uf), corre = r < .6 && multa >= 1; // sin el rescate, lo que no está listo después de la entrega ya genera multa
     for (const {id} of D.tareas) v.nivel[id] = v.real[id] >= .999 ? 0 : corre ? 2 : v.plan[id] - v.real[id] > TOLERANCIA ? 1 : 0;
-    return {...v, multa, tp: total(v.plan), tr: total(v.real), general: Math.max(...Object.values(v.nivel)), atraso: Math.round(m(sin.atraso_dias, con.atraso_dias)), caja: m(sin.caja_clp, con.caja_clp), linea: r * con.linea_disponible_clp, flujo: m(sin.flujo, con.flujo), tarde: sin.pago !== 'al_dia', banco: r};
+    return {...v, multa, tp: total(v.plan), tr: total(v.real), general: Math.max(...Object.values(v.nivel)), atraso: Math.round(m(sin.atraso_dias, con.atraso_dias)), caja: m(sin.caja_clp, con.caja_clp), linea: r * con.linea_disponible_clp, flujo: m(sin.flujo, con.flujo), tarde: sin.pago !== 'al_dia', banco: D.cierre && !R.costo_clp ? 0 : r};
   }
   // Dónde se detiene la apertura: el día en que más se separan el plan y lo real.
   const parada = (() => { let mejor = F.aviso, gana = -1; for (let t = F.aviso; t <= F.entrega_sin_actuar; t++) { const v = vista({t, r: 0}); if (v.tp - v.tr > gana) { gana = v.tp - v.tr; mejor = t; } } return mejor; })();
@@ -50,17 +51,17 @@ async function iniciar() {
   const libres = dias.map(x => x.rescate.linea_disponible_clp).filter(x => x > 0), usaLinea = libres.length > 0 && Math.min(...libres) < Math.max(...libres); // si nunca se usa, no se nombra
   const peorMes = Math.max(...dias.map(x => x.sin_actuar.caja_falta_clp)), millones = x => (x / 1e6).toLocaleString('es-CL', {maximumFractionDigits: 1});
   if (propia) { $('#quien').firstChild.data = `${D.mandante} `; $('#edificio').setAttribute('aria-label', 'Obra: plan y avance real'); $('#plano').setAttribute('aria-label', 'Avance de cada partida'); document.body.classList.add('propia'); }
-  ofrecerGantt(deGrilla ? `obra3d-datos-grilla-${cual}.json` : `obra3d-datos${plazo}.json`, dias3);
+  if (!propios?.dias) ofrecerGantt(deGrilla ? `obra3d-datos-grilla-${cual}.json` : `obra3d-datos${plazo}.json`, dias3);
   $('#obra').textContent = D.obra; $('#rotulo').textContent = D.rotulo;
   if (elige !== null) {
     document.body.classList.add('eligiendo'); $('#elegir').hidden = false; document.body.classList.toggle('nombre-largo', D.obra.length > 24);
     for (const [k, x] of Object.entries(deGrilla ? {...PROYECTOS, [cual]: DE_GRILLA[cual]} : PROYECTOS)) $('#proyecto').append(new Option(x, k, k === cual, k === cual));
-    for (const x of PLAZOS) { const si = x === String(D.pago.avisado_dias); $('#plazo').append(new Option(`${x} días`, x, si, si)); }
-    $('#elegir').onchange = () => { location.search = new URLSearchParams({proyecto: $('#proyecto').value, dias: $('#plazo').value}); };
+    for (const x of PLAZOS.includes(String(D.pago.avisado_dias)) ? PLAZOS : [String(D.pago.avisado_dias), ...PLAZOS]) { const si = x === String(D.pago.avisado_dias); $('#plazo').append(new Option(`${x} días`, x, si, si)); }
+    $('#elegir').onchange = () => { location.search = new URLSearchParams({proyecto: $('#proyecto').value, dias: $('#plazo').value, ...(propios?.dias && $('#proyecto').value === 't3' && p.get('gantt') && {archivos: 1, gantt: p.get('gantt'), programa: p.get('programa') ?? ''})}); };
     const avisar = avisos => { $('#respuesta').textContent = avisos.join(' '); dispatchEvent(new Event('resize')); };
     $('#describir').hidden = false; $('#sin-alba').hidden = cual === 't3'; // el T3 sí es una obra de Alba
     if (pide3d) { $('#frase-obra').value = frase.slice(0, LARGO); avisar(pide3d.avisos); }
-    else if (cual === 't3' && (p.get('carta') || p.get('gantt'))) avisar(conArchivos(p, D.pago.avisado_dias));
+    else if (propios) avisar(propios.dias ? conArchivos(p, D.pago.avisado_dias) : [propios.falla || 'No pude simular tus archivos.', 'Esta es la obra de ejemplo.']);
     else if (elige !== cual || (pedido !== null && pedido !== String(D.pago.avisado_dias))) avisar(['Eso no está. Elige un proyecto o describe tu obra.']);
     for (const b of document.querySelectorAll('#ejemplos button')) { if (frase === b.textContent) b.setAttribute('aria-current', 'true'); b.onclick = () => { $('#frase-obra').value = b.textContent; $('#describir').requestSubmit(); }; }
     $('#ejemplos').ontoggle = () => dispatchEvent(new Event('resize')); $('#ejemplos').onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); $('#ejemplos').open = false; $('#ejemplos summary').focus(); } };
@@ -72,14 +73,18 @@ async function iniciar() {
   for (const [n, x] of datos) { const d = nodo('div'); d.append(nodo('dt', '', n), nodo('dd', '', x)); $('#ficha').append(d); }
   for (const [n, x] of reparto) { const d = nodo('div'), barra = nodo('i'); barra.style.width = `${x / Math.max(...reparto.map(r => r[1])) * 100}%`; d.append(nodo('dt', '', n), nodo('dd', '', `${num.format(x)} %`), barra); $('#reparto').append(d); }
   if (cual !== 't3') { $('#resumen').hidden = false; $('#resumen').textContent = `Supuestos: ${dato('Presupuesto').replace(' sin IVA', '')} en ${dato('Plazo de obra').split(',')[0]}. Caja inicial: ${dato('Caja inicial')}`.replace(/(\d) (UF|meses)/g, '$1\u00a0$2'); }
-  const quien = R.titulo.split(':')[0]; $('#banco').textContent = quien; $('#mensaje').textContent = `${quien}: cuesta $${millones(R.costo_clp)} millones`;
+  const quien = R.titulo.split(':')[0]; $('#banco').textContent = R.costo_clp || !D.cierre ? quien : ''; $('#mensaje').textContent = R.dice ?? `${quien}: cuesta $${millones(R.costo_clp)} millones`;
   if (D.carta) { $('#t-carta').textContent = D.carta.asunto; $('#para').textContent = `Para: ${D.carta.para}`; $('#texto-carta').textContent = D.carta.texto; $('#si-aceptan').textContent = R.condicion; }
   
   $('.sin b').textContent = `$${num.format(enPesos(multaSin))}`; if (multaSin >= D.multa.tope_uf) $('.sin span').textContent = 'millones en multas: llega al tope'; $('.con b').textContent = `$${num.format(cuesta + multaCon)}`; $('.con em').textContent = `${cuesta || !R.costo_clp ? num.format(cuesta) : 'menos de 1'} de financiamiento y ${num.format(multaCon)} de multas`;
   $('#letra').textContent = `Multas: ${num.format(multaSin)} UF contra ${num.format(R.multa_sin_uf)} UF. Proyectado, por confirmar.`; const baja = enPesos(R.multa_con_uf) < multaCon ? `$${num.format(enPesos(R.multa_con_uf))} millones` : `${num.format(R.multa_con_uf)} UF`;
-  $('#condicion').textContent = D.carta ? `Si aceptan ${pide} ${pide === 1 ? 'día' : 'días'} más, la multa baja a ${baja}` : 'No hace falta pedir más plazo';
+  $('#condicion').textContent = D.carta ? `Si aceptan ${pide} ${pide === 1 ? 'día' : 'días'} más, ${R.multa_con_uf ? `la multa baja a ${baja}` : 'no hay multa'}` : 'No hace falta pedir más plazo';
+  if (D.cierre) {   // con tu Gantt se comparan fechas de término, no multas
+    for (const k of ['sin', 'con']) { const [que, cuando, cuanto, plata] = D.cierre[k], e = $(`.${k}`); e.querySelector('small').textContent = `${que} termina el`; e.querySelector('b').textContent = cuando; e.querySelector('span').textContent = cuanto; if (plata) e.querySelector('em').textContent = plata; }
+    $('#letra').textContent = D.cierre.letra; $('#rescatar').textContent = D.textos.boton; document.body.classList.add('con-gantt');
+  }
   const escribir = (t, largo) => { const f = new Date(t * DIA); if (largo) return f.toLocaleDateString('es-CL', {day: 'numeric', month: 'long', timeZone: 'UTC'}); return `${f.getUTCDate()} ${MESES[f.getUTCMonth()]} ${f.getUTCFullYear()}`; };
-  const BIEN = 'La obra avanza', CAMBIO = `Pagará a ${D.pago.avisado_dias} días, no a ${D.pago.pactado_dias}`, FRENO = D.alcanza ? 'La caja alcanza: la obra no se frena' : 'Sin decidir, la obra se frena', HOY = D.alcanza ? BIEN : D.textos.atraso, DECIDE = `Decides hoy, ${escribir(F.aviso, true)}`, RITMO = 'La obra retoma su ritmo', VUELTA = `Volvamos al ${escribir(F.aviso, true)}: ${decidido ? 'así sigue la obra con tu decisión' : 'esto pasa si decides ese día'}`, EVITAR = 'Esto es lo que puedes evitar', SIGUE = 'Decidió a tiempo: la obra sigue', FIN = 'Decidió a tiempo: la obra se terminó';
+  const BIEN = 'La obra avanza', CAMBIO = D.textos.cambio ?? `Pagará a ${D.pago.avisado_dias} días, no a ${D.pago.pactado_dias}`, FRENO = D.alcanza ? 'La caja alcanza: la obra no se frena' : D.textos.freno ?? 'Sin decidir, la obra se frena', HOY = D.alcanza ? BIEN : D.textos.atraso, DECIDE = `Decides hoy, ${escribir(F.aviso, true)}`, RITMO = 'La obra retoma su ritmo', VUELTA = `Volvamos al ${escribir(F.aviso, true)}: ${decidido ? 'así sigue la obra con tu decisión' : 'esto pasa si decides ese día'}`, EVITAR = 'Esto es lo que puedes evitar', SIGUE = 'Decidió a tiempo: la obra sigue', FIN = 'Decidió a tiempo: la obra se terminó';
 
   // ---- Carta Gantt --------------------------------------------------------------------------------------------------------------
   // Cerrada: una barra por partida y la ruta crítica en una línea. Abierta: una barra por tarea del programa.
@@ -115,7 +120,7 @@ async function iniciar() {
    
     const pide = !linea && V.tarde && S.r < .5 && peorMes > 0; $('#linea').hidden = !linea && !pide; $('#linea').classList.toggle('pide', pide); pon($('#linea'), linea ? `Quedan $${num.format(V.linea / 1e6)} millones de línea sin usar` : pide ? `En el peor mes faltan $${millones(peorMes)} millones` : '');
     $('#pago').classList.toggle('no', V.tarde); pon($('#pago'), V.tarde ? `Pagará a ${D.pago.avisado_dias} días` : `Paga a ${D.pago.pactado_dias} días`); $('#banco').style.opacity = S.r;
-    $('#atraso').hidden = S.cuentas > 0; pon($('#atraso b'), num.format(V.atraso)); pon($('#atraso span'), V.atraso === 1 ? 'día de atraso' : 'días de atraso');
+    $('#atraso').hidden = S.cuentas > 0; pon($('#atraso b'), num.format(V.atraso)); pon($('#atraso span'), `${V.atraso === 1 ? 'día de atraso' : 'días de atraso'}${D.cierre ? ' en la entrega' : ''}`);
     $('#cuentas').hidden = !S.cuentas; $('.con').classList.toggle('ya', S.cuentas > 1); $('#letra').hidden = S.cuentas < 2; $('#condicion').hidden = !S.cond;
     $('#rescatar').hidden = S.mensaje || S.cuentas > 0; $('#rescatar').style.visibility = S.vuelve || S.t < F.aviso || D.alcanza ? 'hidden' : '';   // antes del aviso no hay nada que rescatar
     $('#ver-carta').hidden = !S.carta || !D.carta; $('#mensaje').hidden = !S.mensaje; $('#frase').classList.toggle('doble', !S.foco && S.frase === VUELTA); $('#frase').classList.toggle('larga', !S.foco && S.frase.length > 40 && S.frase !== VUELTA); $('#frase').classList.toggle('media', !S.foco && S.frase.length > 31 && S.frase.length <= 40); pon($('#frase'), S.foco ? barras.find(x => x.id === S.foco)?.nombre ?? S.foco_nombre : S.frase);

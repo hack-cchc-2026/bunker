@@ -145,7 +145,7 @@ class Archivos(unittest.TestCase):
         self.no_se_lee(b"\x89PNG\r\n\x1a\nxx", "una imagen", "carta.txt")
         self.no_se_lee(b"hola\x00\x01\x02", "No reconozco", "carta.txt")
         self.no_se_lee(b"  \n", "vacío")
-        self.no_se_lee(pdf([[]], ""), "escaneado")
+        self.no_se_lee(pdf([[]]), "escaneado")
 
     def test_pdf_roto_con_clave_o_muy_largo(self):
         self.no_se_lee(b"%PDF-1.4\nbasura", "dañado")

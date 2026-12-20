@@ -1,6 +1,6 @@
 // La vista del gerente general: cómo está cada obra y una conversación con Alba, que habla primero cuando hay algo grave.
 import {cadena} from './agentes-chat.js';
-import {alIr3d, calculoEn, DECIDIDO, EN_3D, enlacesAl3d, plazoLeido, ruta3d} from './simulacion.js';
+import {alIr3d, calculoEn, DECIDIDO, EN_3D, enlacesAl3d, plazoLeido, ruta3d, rutaDecidida} from './simulacion.js';
 import {obras, mensajes, decir, correos, ofreceCorreo, hacerLlegar, enVivo} from './gerente-datos.js';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
@@ -149,7 +149,7 @@ function seAprueba(a) {
   const o = calculoDe(a)?.o;
   return o ? `${esc(o.nombre)}${o.costo_clp ? ` por ${millones(o.costo_clp)}` : ''}` : '';
 }
-const ver3d = (texto, momento, dias) => { const a = ruta3d(momento, dias); return a && `<a class="boton ver3d" href="${esc(a)}">${texto}</a>`; };
+const ver3d = (texto, momento, dias) => { const a = (momento === DECIDIDO ? rutaDecidida(dias) : ruta3d(momento, dias)); return a && `<a class="boton ver3d" href="${esc(a)}">${texto}</a>`; };
 function cabecera3d() { enlacesAl3d(vistos); }
 const tasas = f => (f.supuestos ?? []).filter(s => s.includes('%')).join('|');
 // Un enlace por mensaje, y solo en el último. Obra y plazo salen de las tarjetas, nunca del texto.

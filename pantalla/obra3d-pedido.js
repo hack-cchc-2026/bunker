@@ -72,11 +72,10 @@ export function cual(frase) {
   const esa = new RegExp(REGLA.publica).test(t) || new RegExp(REGLA.nombre).test(conMayusculas.slice(dicha.index + dicha[0].length)) || (new RegExp(REGLA.esa_misma).test(t.slice(0, m.index)) && !new RegExp(REGLA.cola_libre).test(sigue));
   return esa ? {...base, que: 'ese', fuera} : {...base, que: 'propia', fuera, libre: true, clase: new RegExp(REGLA.clase).test(sigue)};
 }
-/** Con qué archivos se ve la obra. El 3D se mueve con el plazo de la carta; la Gantt se nombra, con la fecha que trae. */
+/** Con qué archivos se simula la obra. */
 export function conArchivos(p, dias) {
-  const nombre = k => (p.get(k) ?? '').slice(0, 80), termina = /^(\d{4})-(\d\d)-(\d\d)$/.exec(p.get('termina') ?? '');
-  return [nombre('carta') && `Con tu archivo «${nombre('carta')}»: pagan a ${dias} días.`,
-    nombre('gantt') && termina && `Tu «${nombre('gantt')}» termina el ${termina[3]}-${termina[2]}-${termina[1]}: el plan mejorado está en el chat y no mueve este 3D.`].filter(Boolean);
+  const nombre = k => (p.get(k) ?? '').slice(0, 80), carta = nombre('carta'), programa = p.get('gantt') && nombre('programa');
+  return [`Simulación de ${[programa && `«${programa}»`, carta && `«${carta}»`].filter(Boolean).join(' y ') || 'tus archivos'}, con pago a ${dias} días.`];
 }
 export const noSimulo = c => `No simulo ${NOMBRES[c.palabra].replace(/^el/, 'ese').replace(/^la/, 'esa')}. Te muestro un ejemplo: ${EJEMPLOS[c.obra]}.`;
 const dejoFuera = c => c.fuera ? [`Dejé fuera ${NOMBRES[c.fuera]}.`] : [];

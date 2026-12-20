@@ -158,10 +158,6 @@ class Obra(unittest.TestCase):
         self.abrir("?momento=inicio")
         expect(self.pg.locator("#senal")).to_contain_text("Atrasada", timeout=90_000)
 
-    def test_dice_con_que_archivos_se_ve_la_obra(self):
-        self.abrir("?proyecto=t3&dias=90&carta=Aviso%20v2.pdf&gantt=Gantt%20v2.xlsx&termina=2027-08-27")
-        self.assertEqual(self.texto("#respuesta"), "Con tu archivo «Aviso v2.pdf»: pagan a 90 días. Tu «Gantt v2.xlsx» termina el 27-08-2027: el plan mejorado está en el chat y no mueve este 3D.")
-
     def test_la_entrada_se_detiene_hoy_y_desde_ahi_decide_la_persona(self):
         for ancho, alto in ((1366, 768), (390, 844)):
             self.abrir("", ancho, alto)

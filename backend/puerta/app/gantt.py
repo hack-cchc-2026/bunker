@@ -114,6 +114,16 @@ def leer(nombre, datos):
             "barras": [{"nombre": f["nombre"], "antes": iso(f["proyectado"]), "despues": iso(f["mejorado"]), "manda": f["manda_despues"]} for f in filas if f["id"] in elegidas]}
 
 
+def para_3d(id):
+    """Las partidas del archivo con sus juegos de fechas, para la simulación. None si el análisis ya venció."""
+    with candado:
+        vence, g, r = guardados.get(id, (0, None, None))
+    if vence < time.monotonic():
+        return None
+    iso = lambda par: [f.isoformat() for f in par]
+    return {"archivo": g["archivo"], "partidas": [{**{k: f[k] for k in ("id", "nombre", "avance", "manda")}, **{k: iso(f[k]) for k in ("original", "lento", "mejorado")}} for f in r["filas"]]}
+
+
 def excel(id):
     """(nombre, bytes). Se arma al pedirlo: no queda en disco."""
     with candado:

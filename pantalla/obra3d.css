@@ -109,3 +109,5 @@ dialog h2{font:700 4.4rem/1.1 BC;margin-bottom:1.6rem}.consejo-carta{font-weight
 @media(min-width:901px){#volver i{position:absolute;left:0;top:100%;padding-top:.6rem}}@media(max-width:900px){#volver i{font-size:15px;margin:0 10px 0 4px}#volver::after{content:"";position:absolute;inset:-9px -4px}}
 body:not(.completo) :is(#bajar-gantt,#abrir-gantt){display:none}#abrir-gantt{background:#6ff0cb!important;color:#06211b}
 @media(max-width:900px){#hoy{top:40px;bottom:0;border-left-width:3px}#hoy span{font-size:14px;line-height:20px;padding:0 6px}}
+/* Con tu Gantt, el cierre compara fechas de término */
+.con-gantt #cuentas b{font-size:6rem;line-height:1.05;white-space:nowrap}@media(max-width:700px){.con-gantt #cuentas b{font-size:34px}}
