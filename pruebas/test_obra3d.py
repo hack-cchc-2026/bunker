@@ -19,6 +19,7 @@ DATOS = json.loads((RAIZ / "pantalla" / "obra3d-datos.json").read_text(encoding=
 REGLAS = re.search(r'^REGLAS = "(.+)"$', (RAIZ / "backend/puerta/app/main.py").read_text(encoding="utf-8"), re.M)[1]
 CON_3D = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]
 SIN_DECIDIR, DECIDIO = "Sin decidir, la obra se frena", "Decidió a tiempo: la obra se terminó"
+HOY = DATOS["textos"]["atraso"]  # la entrada se detiene hoy y dice qué pasa si nadie decide
 
 
 MENSAJE = f'{DATOS["rescate"]["titulo"].split(":")[0]}: cuesta ${DATOS["rescate"]["costo_clp"] / 1e6:.1f} millones'.replace(".", ",")
@@ -152,6 +153,30 @@ class Obra(unittest.TestCase):
         p = DATOS["pago"]
         expect(self.pg.locator("#frase")).to_have_text(f'Pagará a {p["avisado_dias"]} días, no a {p["pactado_dias"]}')
         self.assertEqual(self.pg.evaluate("window.obra3d.vista().flujo"), 0)
+
+    def test_la_entrada_se_detiene_hoy_y_desde_ahi_decide_la_persona(self):
+        for ancho, alto in ((1366, 768), (390, 844)):
+            self.abrir("", ancho, alto)
+            self.pg.keyboard.press("f")
+            hoy = DATOS["fechas"]["hoy"]
+            expect(self.pg.locator("#fecha output")).to_have_text("19 dic 2026")
+            expect(self.pg.locator("#frase")).to_have_text(HOY)
+            expect(self.pg.locator("#hoy")).to_have_text("Hoy, 19 dic")
+            expect(self.pg.locator("#rescatar")).to_be_visible()
+            expect(self.pg.locator("#tocar")).to_have_text("Ver si nadie decide")
+            self.assertEqual(self.pg.evaluate("window.obra3d.vista().real"), next(x for x in DATOS["dias"] if x["fecha"] == hoy)["sin_actuar"]["avance"])
+            self.assertEqual(self.revisar(ancho), ([], []))
+            c = self.pg.locator("#cancha").bounding_box()  # a mano: se arrastra la línea blanca
+            self.pg.mouse.move(c["x"] + c["width"] * .3, c["y"] + 12)
+            self.pg.mouse.down()
+            self.pg.mouse.move(c["x"] + c["width"] * .8, c["y"] + 12, steps=5)
+            self.pg.mouse.up()
+            expect(self.pg.locator("#frase")).to_have_text(SIN_DECIDIR)
+            self.assertGreater(self.pg.evaluate("window.obra3d.vista().atraso"), 30)
+            self.pg.keyboard.press("r")
+            self.pg.keyboard.press("f")
+            self.pg.click("#rescatar")
+            expect(self.pg.locator("#frase")).to_have_text("Decides hoy, 19 de diciembre")
 
     def test_no_ofrece_rescatar_antes_del_aviso(self):
         self.abrir("?segundo=1")
@@ -608,7 +633,7 @@ class Obra(unittest.TestCase):
         self.pg.keyboard.press("Space")
         self.assertTrue(self.estado()["pausa"])
         self.pg.keyboard.press("f")
-        expect(self.pg.locator("#frase")).to_have_text(SIN_DECIDIR)
+        expect(self.pg.locator("#frase")).to_have_text(HOY)
         self.pg.click("#rescatar")
         self.pg.keyboard.press("f")
         expect(self.pg.locator("#frase")).to_have_text(DECIDIO)
@@ -645,7 +670,7 @@ class Obra(unittest.TestCase):
 
     def test_con_menos_movimiento_queda_quieta_y_se_entiende(self):
         self.abrir("", reduced_motion="reduce", listo="3d")
-        expect(self.pg.locator("#frase")).to_have_text(SIN_DECIDIR)
+        expect(self.pg.locator("#frase")).to_have_text(HOY)
         self.pg.click("#rescatar")
         expect(self.pg.locator("#frase")).to_have_text(DECIDIO)
 

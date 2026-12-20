@@ -115,6 +115,7 @@ La segunda demo parte en modo demostración, sin clave. Para entrar con correo y
 **Para leer más:** [de dónde sale cada dato](docs/origen-de-los-datos.md), [arquitectura y decisiones](docs/arquitectura.md), [la demo y las reglas del agente](docs/demo-y-reglas.md) y [variables con sus fuentes](docs/variables-y-actores.md).
 
 ## Límites de hoy
+- **La carta Gantt que se sube no alimenta la conversación.** Se analiza y se devuelve mejorada, pero si preguntas por una obra detenida, Alba usa el programa que ya tenía guardado, y lo dice.
 - **La pantalla muestra los consejos y el cierre de mes, no los avisos del Vigía.** Esos se ven solo por la API.
 - En la pantalla del cierre, los montos reales vienen fijos: todavía no se pueden escribir.
 - Para [cargar una obra](docs/instalacion.md#cargar-tu-propia-obra) hay que usar nuestra plantilla de Excel: todavía no lee planillas con otra forma. Los estados de pago se anotan de a uno, en esa misma pantalla; sin ellos no lee correos ni detecta atrasos, pero se pueden escribir los días. La pantalla no permite corregirlos ni marcarlos como pagados: eso se hace [por la API](docs/instalacion.md#cargar-tu-propia-obra). El correo solo anota la fecha de pago anunciada.

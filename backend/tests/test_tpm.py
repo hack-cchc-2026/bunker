@@ -28,7 +28,8 @@ class Tpm(unittest.TestCase):
             self.assertEqual(m["texto"], f"El Banco Central subió la TPM de 4,50 % a 4,75 % anual, desde el 16-12-2026 (dato cargado a mano el 19-12-2026). Si tu banco traspasara toda el alza a la línea, en Edificio T3 "
                              f"combinar la línea del banco y factoring costaría {en_palabras(costo(con) - costo(hoy))} más en 10 meses, sobre {en_palabras(costo(hoy))}, y la recomendación no cambia; es un supuesto, y una línea pactada a tasa fija no cambia. "
                              "El efecto es chico y el problema es el plazo de pago, no la TPM: con el pago a 75 días, en el peor mes te faltan $314,9 millones.")
-            self.assertEqual((m["tarjeta"]["tipo"], m["tarjeta"]["datos"]["hoy"], m["tarjeta"]["datos"]["con_el_cambio"]), ("tpm", hoy, con))
+            sin_tiempo = lambda f: {**f, "agentes": [a["agente"] for a in f["agentes"]]}  # cuánto tardó cambia en cada llamada
+            self.assertEqual((m["tarjeta"]["tipo"], sin_tiempo(m["tarjeta"]["datos"]["hoy"]), sin_tiempo(m["tarjeta"]["datos"]["con_el_cambio"])), ("tpm", sin_tiempo(hoy), sin_tiempo(con)))
             self.assertEqual(b.avisos(), antes)  # no decide ni cambia nada
 
             es = httpx.get(b.urls["puerta"] + "/v1/eventos", headers={"X-Bunker-Pantalla": "1"}, trust_env=False).json()["eventos"]

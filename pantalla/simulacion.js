@@ -15,6 +15,13 @@ export function calculoEn(vistos, a) {
   }
   return null;
 }
+// Los días del último correo o carta que Bunker leyó de esta obra: el 3D se abre con ese plazo, si está calculado.
+let plazo = '', ultimos = [];
+export function plazoLeido(cartas) {
+  const dias = cartas?.find(c => c.leido && c.obra_id === EN_3D.obra_id)?.dias_avisados;
+  plazo = EN_3D.plazos.includes(dias) && dias !== EN_3D.base ? `&dias=${dias}` : '';
+  enlacesAl3d(ultimos);
+}
 // Si ya se aprobó cómo cubrir la caja, abre la obra rescatada. Un aviso nuevo de Alba la vuelve a dejar por decidir. Pedir una simulación no la cambia.
 function rutaDeLaObra(vistos) {
   let aviso = null, aprobado = null;
@@ -25,10 +32,11 @@ function rutaDeLaObra(vistos) {
     else if (t?.tipo === 'financiamiento' && suya && vistos[i - 1]?.de !== 'gerente') aprobado = null;
     aviso = t?.tipo === 'aviso' && suya && t.datos.confirmar === 'aprobado' ? t.datos : null;
   });
-  return aprobado && ruta3d(DECIDIDO, calculoEn(vistos, aprobado)?.f.dias_avisados) || 'obra3d.html?proyecto=t3';
+  return aprobado && ruta3d(DECIDIDO, calculoEn(vistos, aprobado)?.f.dias_avisados) || `obra3d.html?proyecto=t3${plazo}`;
 }
 /** Pone al día los dos enlaces. La frase de la simulación sale de la conversación y solo viaja en la dirección. */
 export function enlacesAl3d(mensajes) {
+  ultimos = mensajes;
   document.querySelector('#ver-obra').href = rutaDeLaObra(mensajes);
   const frase = mensajes.findLast(m => m.tarjeta?.tipo === 'simulacion')?.tarjeta.datos.frase, lista = document.querySelector('#simulacion');
   if (frase) lista.href = `obra3d.html?describe=${encodeURIComponent(frase)}`;

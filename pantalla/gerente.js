@@ -1,5 +1,6 @@
 // La vista del gerente general: cómo está cada obra y una conversación con Alba, que habla primero cuando hay algo grave.
-import {alIr3d, calculoEn, DECIDIDO, EN_3D, enlacesAl3d, ruta3d} from './simulacion.js';
+import {cadena} from './agentes-chat.js';
+import {alIr3d, calculoEn, DECIDIDO, EN_3D, enlacesAl3d, plazoLeido, ruta3d} from './simulacion.js';
 import {obras, mensajes, decir, correos, ofreceCorreo, hacerLlegar, enVivo} from './gerente-datos.js';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
@@ -79,6 +80,7 @@ const lectura = c => c.leido && c.dias_avisados != null ? `<small>Bunker leyó:<
   : c.por_confirmar ? `<small>Bunker:</small> <b>falta que alguien lo confirme</b><p>${esc(punto(c.motivo))}</p>`
   : `<small>Bunker:</small> <b>no lo entendió</b><p>${esc(punto(c.motivo || 'No encontró cuándo van a pagar'))} No cambió nada en tu obra.</p>`;
 function verCorreo() {
+  plazoLeido(llegados);
   const s = $('#correo'), c = llegados?.[0], b = c && vistos.findLast(m => m.tarjeta?.tipo === 'borradores' && new Date(m.cuando) >= new Date(c.recibido));
   const listos = b ? b.tarjeta.datos.length : 0;
   const boton = ofrece && !c ? `<button type="button" data-llegar ${llegando ? 'aria-disabled="true"' : ''}>${llegando ? 'Bunker lo está leyendo…' : 'Hacer llegar el correo de ejemplo'}</button>` : '';
@@ -200,7 +202,30 @@ async function copiar(boton) {
 }
 // Una simulación con datos inventados, que no es una de sus obras. La frase solo viaja en la dirección: la lee la página del 3D.
 const simulacion = ({frase}, ultima) => `<a class="boton${ultima ? ' ver3d' : ''}" href="obra3d.html?describe=${esc(encodeURIComponent(frase ?? ''))}">Ver la simulación en 3D</a>`;
-const DIBUJO = {financiamiento, aviso, macro, borradores, simulacion};   // el semáforo no se repite: está siempre a la vista
+const enteras = junto;
+// Un caso malo, simulado: cómo cambia la caja, qué ya no sirve del plan anterior y qué hacer primero.
+const MES = iso => 'ene feb mar abr may jun jul ago sep oct nov dic'.split(' ')[Number(iso.slice(5, 7)) - 1];
+const seco = n => `${n < 0 ? '−' : ''}$${(Math.abs(n) / 1e6).toLocaleString('es-CL', {maximumFractionDigits: 0})} millones`;   // para un dibujo, donde no cabe HTML
+function mesAMes({meses, linea_roja_clp: roja}) {
+  if (!meses?.length) return '';
+  const L = 800, A = 250, todas = meses.flatMap(m => [m.antes_clp, m.despues_clp]).concat(roja), lo = Math.min(...todas), hi = Math.max(...todas), x = i => 12 + i * (L - 190) / Math.max(1, meses.length - 1), y = v => 24 + (hi - v) / (hi - lo || 1) * (A - 62);
+  const linea = k => meses.map((m, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(m[k]).toFixed(1)}`).join(''), fin = meses.at(-1), n = meses.length - 1;
+  let [a, d] = [y(fin.antes_clp), y(fin.despues_clp)];
+  if (Math.abs(a - d) < 28) { const m = (a + d) / 2, s = a <= d ? 14 : -14; a = m - s; d = m + s; }
+  return `<figure class="a-meses"><p class="a-clave"><span class="k-antes">Plan anterior</span><span>Con este caso</span></p><svg viewBox="0 0 ${L} ${A}" role="img" aria-label="Tu caja mes a mes. ${esc(meses.map(m => `${MES(m.mes)}: ${seco(m.antes_clp)} antes, ${seco(m.despues_clp)} ahora`).join('. '))}">
+    <path class="cero" d="M0 ${y(roja)}H${L - 170}"/><text x="${L - 164}" y="${y(roja) + 5}">${roja ? 'Mínimo' : 'Caja en cero'}</text><path class="antes" d="${linea('antes_clp')}"/><path class="despues" pathLength="1" d="${linea('despues_clp')}"/>
+    ${meses.map((m, i) => `<circle cx="${x(i)}" cy="${y(m.despues_clp)}" r="5"><title>${MES(m.mes)}: ${seco(m.despues_clp)}. Antes: ${seco(m.antes_clp)}</title></circle><text x="${x(i)}" y="${A - 4}" text-anchor="${i ? 'middle' : 'start'}">${MES(m.mes)}</text>`).join('')}
+    <text x="${x(n) + 12}" y="${a + 5}">${seco(fin.antes_clp)}</text><text class="fin" x="${x(n) + 12}" y="${d + 5}">${seco(fin.despues_clp)}</text></svg></figure>`;
+}
+function adverso(d) {
+  const junto = t => enteras(t).replace(/\d\d-\d\d-\d{4}/g, '<span class="entera">$&</span>');
+  const pct = n => `${String(n).replace('.', ',')}&nbsp;%`;
+  return `<ul class="a-cambia">${d.filas.map(f => `<li><span>${esc(f.que)}</span><s>${junto(f.antes)}</s><i aria-hidden="true">→</i><b>${junto(f.despues)}</b></li>`).join('')}</ul>${mesAMes(d)}
+    <div class="a-dos"><section><h3>Ya no cuentes con</h3><ul class="ya-no">${d.ya_no.map(x => `<li><b>${junto(x.que)}</b><small>${junto(x.por_que[0].toUpperCase() + punto(x.por_que.slice(1)))}</small></li>`).join('')}</ul></section><section><h3>Qué hacer primero</h3><ol>${d.primero.map(x => `<li><span>${junto(punto(x))}</span></li>`).join('')}</ol></section></div>
+    ${d.escenarios ? `<h3>Si sigue subiendo</h3><table class="a-alzas"><thead><tr><th scope="col">Alza</th><th scope="col">Pagas de más</th><th scope="col">Tu caja en el peor mes</th></tr></thead><tbody>${d.escenarios.map(e => `<tr class="${e.pct === d.pct ? 'esta' : ''}"><th scope="row">${pct(e.pct)}</th><td>${millones(e.extra_clp)}</td><td class="${e.alcanza ? '' : 'falta'}">${caja(e.peor_saldo_clp)}</td></tr>`).join('')}</tbody></table>` : ''}
+    <p class="letra">${d.contexto ? `${junto(d.contexto)} ` : ''}${junto(d.limite)}</p>`;
+}
+const DIBUJO = {financiamiento, aviso, macro, borradores, simulacion, adverso};   // el semáforo no se repite: está siempre a la vista
 function tarjeta(t, ultima, sola, en3d) {
   if (!t || !DIBUJO[t.tipo]) return '';
   if (sola && ultima && t.tipo === 'financiamiento') return `<div class="tarjeta t-financiamiento">${primerAviso(t.datos, en3d)}</div>`;
@@ -220,7 +245,7 @@ function cabeza(m, sola) {
   return `<div class="urgente">${/\$\d/.test(primera) ? '' : `<p class="cifra-grande">Faltan ${millones(falta)}</p>`}${frases(m.texto)}</div>`;
 }
 const burbuja = (m, ultima, sola, en3d) => m.de === 'gerente' ? `<article class="yo"><p>${esc(m.texto)}</p></article>`
-  : `<article class="alba"><header><b>Alba</b><time datetime="${esc(m.cuando)}">${hora(m.cuando)}</time>${!sola && m.tarjeta?.tipo === 'financiamiento' ? en3d : ''}</header>${cabeza(m, sola)}${tarjeta(m.tarjeta, ultima, sola, en3d)}</article>`;
+  : `<article class="alba"><header><b>Alba</b><time datetime="${esc(m.cuando)}">${hora(m.cuando)}</time>${!sola && m.tarjeta?.tipo === 'financiamiento' ? en3d : ''}</header>${ultima && m.tarjeta?.tipo === 'adverso' ? cadena(m.tarjeta.datos.agentes) : ''}${cabeza(m, sola)}${tarjeta(m.tarjeta, ultima, sola, en3d)}${ultima && !sola && m.tarjeta?.tipo === 'financiamiento' ? cadena(m.tarjeta.datos.agentes) : ''}</article>`;
 
 let vistos = [], ocupada = false, turno = 0;
 const suave = () => quieto() ? 'auto' : 'smooth';

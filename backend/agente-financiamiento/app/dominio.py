@@ -33,7 +33,7 @@ def _validar(datos):
         raise ValueError("Falta decir si el factoring es con responsabilidad")
 
 
-def con_cambios(datos, dias_avisados=None, tasa_linea_pct=None, descuento_factoring_pct=None):
+def con_cambios(datos, dias_avisados=None, tasa_linea_pct=None, descuento_factoring_pct=None, sin_linea=False):
     """«¿Y si me pagan a 90? ¿Y si el banco me cobra 2 %?» Los mismos datos con otro supuesto, sin guardar nada."""
     d = copy.deepcopy(datos)
     if dias_avisados is not None:
@@ -42,6 +42,8 @@ def con_cambios(datos, dias_avisados=None, tasa_linea_pct=None, descuento_factor
         d["linea"]["tasa_mensual_pct"] = tasa_linea_pct
     if descuento_factoring_pct is not None:
         d["factoring"]["descuento_mensual_pct"] = descuento_factoring_pct
+    if sin_linea:  # el banco la cortó: sin cupo tampoco se puede combinar con factoring
+        d["linea"]["cupo_clp"] = 0
     return d
 
 

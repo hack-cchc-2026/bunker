@@ -4,7 +4,7 @@ import re
 from bunker_shared.cliente import FallaVecino
 from bunker_shared.contratos import en_palabras
 
-from . import borradores, dominio, entender, modelo, respaldo, simular, tpm, vigencia
+from . import adverso, borradores, dominio, entender, modelo, respaldo, simular, tpm, vigencia
 
 AYUDA = "Puedo contarte cómo van tus obras, comparar factoring, banco y caja propia, o decirte qué dice el último informe de la Cámara. ¿Qué vemos?"
 
@@ -74,6 +74,11 @@ class Asistente:
     def _contestar(self, texto, visto=None):
         if r := simular.contestar(self, texto, visto):
             return r
+        if adverso.en_peligro(texto):  # antes que cualquier otra cosa, aunque hubiera una confirmación esperando
+            self.paso, self.e["pendiente"] = {"como": "reglas", "tema": "adverso"}, None
+            r = adverso.contestar(self, texto)
+            self.e["previa"], self.e["ajeno"] = ["adverso", texto], self.e["ultimo"]
+            return r
         ofrece, self.e["ofrece"] = self.e.get("ofrece"), None
         esperaba = bool(self.e["pendiente"])
         if self.e["pendiente"] and visto is not None and visto != self.e["pendiente"].get("mensaje"):
@@ -94,6 +99,9 @@ class Asistente:
             self.paso["tema"], self.e["previa"], self.e["ajeno"], self.e["cambios"] = "obra", ["obra", texto], None, {}
             respuesta, tarjeta = self._tema("obra", texto)
             return (f"No registré nada de lo anterior. {respuesta}" if esperaba else respuesta), tarjeta
+        if r := adverso.contestar(self, texto):
+            self.paso, self.e["previa"], self.e["ajeno"] = {"como": "reglas", "tema": "adverso"}, ["adverso", texto], self.e["ultimo"]  # «apruébalo» después de esto no es el aviso de antes
+            return r
         r = respaldo.contestar(self, texto)
         busco = modelo.usado.get()  # si el modelo ayudó a buscar en los documentos, aunque no haya encontrado nada
         if r:
@@ -112,10 +120,14 @@ class Asistente:
         if tema in ("aprobar", "rechazar", "esperar", "saludo", "borradores"):
             return self._tema(tema, texto)
         if tema in ("obra", "detalle", "macro") and entender.supone(entender.normal(texto)):
+            if r := self._caso_raro(texto):
+                return r
             return f"Ese cambio todavía no lo sé calcular. {entender.NO_APLICO.split('. ')[1]}", None
         if tema is None and (nueva := self._misma_pregunta(texto)):
             self.paso |= {"como": "reglas", "tema": "seguimiento"}
             return nueva
+        if (tema is None or tema == "financiamiento" and entender.supuestos(entender.normal(texto))[1] == entender.NO_APLICO) and (r := self._caso_raro(texto)):
+            return r
         if tema in (None, "obra", "explicar") or (tema == "financiamiento" and not re.search("factoring|banco", entender.normal(texto))):
             if cosas := entender.cosas_de(texto, self.v.avisos()):
                 self.paso |= {"como": "reglas" if tema is None else self.paso["como"], "tema": "cosa"}
@@ -125,6 +137,11 @@ class Asistente:
         self.e["ajeno"] = self.e["ultimo"] if tema in ("macro", "sin_dato", "tpm", "tpm_ventas") else None  # después de otro tema, «apruébalo» no tiene a qué referirse
         fuera = entender.temas_fuera(texto, tema) + [o["nombre"] for o in self.otras]
         return (f"Voy de a una cosa; me falta contestarte sobre {dominio.lista(fuera)}. {respuesta}" if fuera else respuesta), tarjeta
+
+    def _caso_raro(self, texto):
+        if r := adverso.raro(self, texto):
+            self.e["previa"], self.e["ajeno"] = ["adverso", texto], self.e["ultimo"]
+        return r
 
     def _solo_nombra(self, texto):
         """«Volvamos al Edificio T3»: la obra de la que quiere hablar, si no dice nada más."""
@@ -139,6 +156,8 @@ class Asistente:
             return None
         self.fija = next(iter(entender.obras_de(texto, self.v.semaforo())[0]), None)
         tema, antes = self.e.get("previa") or ["obra", texto]
+        if tema == "adverso" and self.fija and (r := adverso.contestar(self, antes)):
+            return r
         return self.fija and self._tema(*([tema, antes] if tema in ("obra", "detalle", "financiamiento", "tpm") else ["obra", texto]))
 
     def _obra(self, texto, semaforo):

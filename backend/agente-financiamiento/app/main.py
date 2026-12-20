@@ -16,6 +16,7 @@ class Pedido(Entrada):
     dias_avisados: int | None = Field(default=None, ge=1, le=365)
     tasa_linea_pct: float | None = Field(default=None, ge=0, le=20)
     descuento_factoring_pct: float | None = Field(default=None, ge=0, le=20)
+    sin_linea: bool = False
 
 
 @app.post("/v1/comparar")
@@ -29,6 +30,6 @@ def comparacion(pedido: Pedido, _=Depends(solo("orquestador")), p: str = Depends
     if not tema["datos"]:
         raise HTTPException(409, "La obra no tiene datos de financiamiento")
     try:
-        return {"obra_id": pedido.obra_id, **comparar(con_cambios(tema["datos"], pedido.dias_avisados, pedido.tasa_linea_pct, pedido.descuento_factoring_pct))}
+        return {"obra_id": pedido.obra_id, **comparar(con_cambios(tema["datos"], pedido.dias_avisados, pedido.tasa_linea_pct, pedido.descuento_factoring_pct, pedido.sin_linea))}
     except DATOS_MALOS:
         raise HTTPException(422, "Los datos de financiamiento no se pueden usar") from None
