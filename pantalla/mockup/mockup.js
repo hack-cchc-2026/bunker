@@ -91,6 +91,14 @@ const AG = {
   notificaciones: {n: 'Notificaciones', g: 1, que: 'Deja borradores para el cargo que decide y sube lo que nadie resolvió a tiempo.', lee: 'Los avisos ya revisados', propone: 'A quién avisar y con qué urgencia', redacta: true, guarda: 'La decisión y quién la tomó'},
   alba: {n: 'Alba', g: 2, que: 'Conversa con el gerente, explica y pide confirmar.', lee: 'Avisos, semáforo y documentos citables', propone: 'Comparar salidas con otro supuesto', redacta: true, guarda: 'Tu decisión, solo si la confirmas'},
 };
+// El dibujo de cada programa. Gmail y Planillas se reconocen por su forma; los demás muestran para qué sirven, no su logo.
+const DIBUJO = {
+  gmail: '<path d="M4 19V7l8 6 8-6v12" fill="none" stroke="#ea4335" stroke-width="3" stroke-linejoin="round"/><path d="M4 8v11" stroke="#4285f4" stroke-width="3" stroke-linecap="round"/><path d="M20 8v11" stroke="#34a853" stroke-width="3" stroke-linecap="round"/>',
+  sheets: '<path d="M5 2h10l5 5v15H5z" fill="#1a9b52"/><path d="M15 2l5 5h-5z" fill="#8ed1ab"/><path d="M8 11h9v8H8zM8 15h9M12.500 11v8" fill="none" stroke="#fff" stroke-width="1.500"/>',
+  iconstruye: 'M3 4h3l2.500 11h10L21 7H7M10 19.500h.01M17 19.500h.01', procore: 'M4 21h16M8 21V4M5 7h15M8 4l9 3M17 7v5M15 12h4v3h-4z',
+  calidad: 'M8 4H5v17h14V4h-3M8 2.500h8v4H8zM8.500 14l2.500 2.500 4.500-5', bodega: 'M3 21V9l9-5 9 5v12M7 21v-9h10v9M7 16.500h10', buk: 'M9 11a3.500 3.500 0 100-7 3.500 3.500 0 000 7zM2.500 20c0-4 2.500-6 6.500-6s6.500 2 6.500 6M16 4.500a3.500 3.500 0 010 6M18 14.500c2.300.8 3.500 2.600 3.500 5.500',
+};
+const dibujoApp = (a) => `<span class="logo" style="background:${a.g ? a.c : '#fff'}" aria-hidden="true">${a.g ? `<svg class="i" viewBox="0 0 24 24"><path d="${DIBUJO[a.id]}"/></svg>` : `<svg viewBox="0 0 24 24">${DIBUJO[a.id]}</svg>`}</span>`;
 const pausados = new Set(), sinObra = new Set();
 
 const APPS = [
@@ -280,7 +288,7 @@ function agentes(id = 'caja') {
 }
 
 function integraciones(marcada) {
-  const carta = (a) => `<article class="hoja app ${a.id === marcada ? 'marcado' : ''}"><header><span class="logo" style="background:${a.c}">${a.l}</span><div><h3>${a.n}</h3><small>${a.on ? 'Conectada (simulado)' : 'Sin conectar'}</small></div></header><p>${a.que}</p><div class="etqs">${a.ag.map((k) => `<a class="etq" href="#/agentes/${k}">${AG[k].n}</a>`).join('')}</div><button class="${a.on ? '' : 'pri'}" data-app="${a.id}">${a.on ? 'Administrar' : 'Conectar'}</button></article>`;
+  const carta = (a) => `<article class="hoja app ${a.id === marcada ? 'marcado' : ''}"><header>${dibujoApp(a)}<div><h3>${a.n}</h3><small>${a.on ? 'Conectada (simulado)' : 'Sin conectar'}</small></div></header><p>${a.que}</p><div class="etqs">${a.ag.map((k) => `<a class="etq" href="#/agentes/${k}">${ico(k)}${AG[k].n}</a>`).join('')}</div><button class="${a.on ? '' : 'pri'}" data-app="${a.id}">${a.on ? 'Administrar' : 'Conectar'}</button></article>`;
   return `<div class="cabeza"><div><h1>Integraciones</h1><p>Bunker lee lo que tu empresa ya usa. Cada conexión dice qué agentes reciben los datos.</p></div></div><h2 class="grupo" style="margin-top:0">Google</h2><div class="integra">${APPS.filter((a) => !a.g).map(carta).join('')}</div><h2 class="grupo">Software de construcción</h2><div class="integra">${APPS.filter((a) => a.g).map(carta).join('')}</div>`;
 }
 const noHay = () => `<div class="cabeza"><div><h1>No encontramos esta página</h1><p><a href="#/">Volver al inicio</a></p></div></div>`;
