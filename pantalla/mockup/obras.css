@@ -1,0 +1,73 @@
+html.en-marco body:not(.b-chat) #vista:not(:has(.hm-top)){max-width:none;margin:0;padding:clamp(14px,2vw,30px)}
+.cartera,.panel-obra,.datos-obra,.informe-obra article{display:grid;gap:14px}
+.cartera{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tarjeta-obra,.panel-obra>section{border:1px solid #dedbd4;border-radius:16px;background:white;min-width:0;overflow:hidden;color:#333a48;font-size:14px;line-height:1.45}
+.cartera .tarjeta-obra{display:grid;grid-template-columns:42% 1fr;text-decoration:none;transition:border-color .2s}
+.cartera .tarjeta-obra:hover{border-color:#af612e}
+.tarjeta-obra>div,.volumen{display:grid;place-items:center;background:radial-gradient(ellipse at 50% 45%,#2f4258,#0e1420)}
+.tarjeta-obra svg,.respaldo svg{width:100%}
+.tarjeta-obra section,.panel-obra>section:not(.visor-obra),.visor-obra section{padding:16px}
+.tarjeta-obra section{display:flex;flex-direction:column;gap:9px}
+.cartera h2,.panel-obra h2{font-size:19px}
+.cartera ul,.hist-obra ul{padding-left:16px;margin:0}
+.cartera li,.hist-obra li{margin:5px 0}
+.grado{font:600 12px B,sans-serif;border-radius:20px;padding:4px 9px;display:inline-block;background:color-mix(in srgb,var(--nivel) 11%,white);color:var(--nivel)}
+.critica{--nivel:#af3428}.media{--nivel:#995017}.baja{--nivel:#345a84}.normal{--nivel:#167150}
+.cartera li::marker,.hist-obra li::marker{color:var(--nivel);font-size:17px}
+.macro-obra,.propuesta{padding:12px;border-radius:10px}
+.macro-obra{background:#e9eff6;color:#304d6e;margin-top:auto}
+.macro-obra b,.propuesta small,.propuesta a,.datos-obra b{display:block}
+.medidor{height:6px;border-radius:6px;background:#e9e7e3;position:relative}
+.medidor i{display:block;height:100%;background:#355475;border-radius:6px}
+.medidor u{position:absolute;top:-3px;height:12px;border-left:3px solid #bd642d}
+.panel-obra{grid-template-columns:minmax(0,40fr) minmax(0,27fr) minmax(0,31fr);grid-template-rows:1.18fr 1fr;height:max(610px,calc(100dvh - 225px))}
+.visor-obra{grid-row:span 2;display:grid;grid-template-rows:minmax(0,1fr) auto}
+.volumen{position:relative;overflow:hidden;isolation:isolate}
+.volumen.ampliado{position:fixed;inset:0;z-index:100}
+.volumen canvas,.respaldo{position:absolute;inset:0;width:100%;height:100%}
+.respaldo svg{height:100%}
+.mandos{position:absolute;right:12px;top:12px;display:flex;gap:5px}
+.panel-obra button,#exportar-obra{background:#182536;color:white;border:none;border-radius:9px;padding:9px 13px;cursor:pointer}
+.mandos button{background:white;color:#182536;font-size:18px}
+.leyenda{font-size:12px;margin:10px 0}
+.datos-obra{grid-template-columns:1fr 1fr 1.5fr;border-top:1px solid #dedbd4;padding-top:10px}
+.informe-obra{grid-column:span 2}
+.panel-obra .informe-obra,.panel-obra .hist-obra,.chat-obra [role=log]{overflow:auto}
+.informe-obra article{grid-template-columns:1fr 1fr;border-top:1px solid #e4e0d8;margin-top:14px;padding-top:14px;align-items:start}
+.informe-obra p{margin:7px 0}
+.propuesta{background:#fcf0e6;color:#65391f}
+.propuesta small{text-transform:uppercase;font-weight:700;letter-spacing:.08em;color:#934415;margin-bottom:5px}
+.propuesta a{margin-top:10px;color:#823d18;font-weight:600}
+.hist-obra ul{border-left:1px solid #dedbd4;margin:10px 6px}
+.chat-obra{display:flex;flex-direction:column;gap:10px}
+.chat-obra [role=log]{flex:1}
+.chat-obra p{padding:10px 12px;background:#eef1f5;border-radius:12px;width:fit-content;max-width:92%;margin:0 0 8px;overflow-wrap:anywhere}
+.chat-obra .yo{margin-left:auto;color:white;background:#182536}
+.chat-obra form{display:flex;gap:6px}
+.chat-obra input{min-width:0;flex:1;padding:9px;border:1px solid #ccc;border-radius:9px;background:white;color:#141821;font:inherit}
+@media(min-width:1530px){.cartera.varias{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:1050px){
+ .panel-obra{grid-template-columns:1fr 1.15fr;grid-template-rows:480px auto 340px;height:auto}
+ .visor-obra{grid-column:span 2;grid-row:auto}
+ .cartera{grid-template-columns:1fr}
+}
+@media(max-width:620px){
+ .panel-obra,.informe-obra article,.cartera .tarjeta-obra{display:flex;flex-direction:column}
+ .volumen{min-height:315px}.chat-obra{height:340px}.tarjeta-obra svg{height:180px}
+}
+@media print{
+ html body,.panel-obra,.panel-obra .informe-obra,html body #vista{display:block;height:auto;overflow:visible}
+ .panel-obra article{break-inside:avoid}
+ aside,.visor-obra.visor-obra,.chat-obra.chat-obra,.pestanas.pestanas,#exportar-obra,.volver{display:none!important}
+}
+html.en-marco #vista>.correo{width:100%;max-width:none}
+html.en-marco #vista>.correo .texto{max-width:78ch}
+#vista .fase {display:grid;gap:4px;font:600 13px B,Arial;color:#4b5262}
+#fase-obra {padding:10px 12px;min-height:44px;color:#fff;background:#182536;border:1px solid #182536;border-radius:9px;font:700 17px BC,Arial;cursor:pointer}
+#vista .cabeza:has(.fase) {flex-wrap:wrap;gap:12px}
+.hm .hm-cierre {display:inline-block;color:#87401b;font-weight:600;margin:6px 0 12px;text-decoration:underline}
+.rapidas-obra {display:flex;gap:5px;flex-wrap:wrap}
+.panel-obra .rapidas-obra button {font:600 12px B,Arial;color:#2f4a6d;background:#e3eaf3;padding:6px 8px}
+.panel-obra .rapidas-obra button:hover {background:#cedaed}
+.chat-obra [role=log] {min-height:85px}
+@media(max-width:620px){#vista .fase,#fase-obra {width:100%}.panel-obra .rapidas-obra button {min-height:40px}}

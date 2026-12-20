@@ -68,10 +68,14 @@ const campana = Object.assign(document.createElement('button'), {type: 'button',
 campana.dataset.bandeja = ''; campana.setAttribute('aria-expanded', 'false');
 if (deNoche) document.querySelector('body>header').append(campana);
 let saludo = false;
-function contarAvisos() {
-  campana.hidden = !casos.length; campana.querySelector('b').textContent = casos.length; campana.setAttribute('aria-label', `Avisos de Alba: ${casos.length}`);
-  document.body.classList.toggle('hay-avisos', casos.length > 0); if (!casos.length) bandeja(false);
-  else if (!saludo) { saludo = true; bandeja(true, false); }   // al cargar, los avisos aparecen solos, sin quitarle el foco a la caja de texto
+function contarAvisos(fallo = false) {
+  campana.hidden = !fallo && !casos.length; campana.querySelector('b').textContent = casos.length; campana.setAttribute('aria-label', `Avisos de Alba: ${casos.length}`);
+  if (fallo) {
+    campana.querySelector('b').textContent = '!';
+    campana.setAttribute('aria-label','No pudimos verificar los avisos de Alba');
+  }
+  document.body.classList.toggle('hay-avisos', fallo || casos.length > 0); if (!casos.length && !fallo) bandeja(false);
+  else if (!fallo && !saludo) { saludo = true; bandeja(true, false); }   // al cargar, los avisos aparecen solos, sin quitarle el foco a la caja de texto
 }
 function bandeja(abre, foco = true) { document.body.classList.toggle('avisos-abiertos', abre); campana.setAttribute('aria-expanded', String(abre)); if (abre && foco) $('.lado [data-caso]')?.focus({preventScroll: true}); }
 if (deNoche) {
@@ -79,6 +83,7 @@ if (deNoche) {
     if (e.target.closest('[data-bandeja]')) bandeja(!document.body.classList.contains('avisos-abiertos'));
     else if (e.target.closest('[data-caso]') || !e.target.closest('.lado')) bandeja(false);
   });
+  addEventListener('blur', () => { if (document.activeElement?.matches('iframe')) bandeja(false); });   // tocar el inicio, que va en un marco, cierra los avisos
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('avisos-abiertos')) { bandeja(false); campana.focus(); } });
 }
 const contadas = {};   // obra → la decisión que ya se mostró: un cambio posterior se cuenta como cambio
@@ -97,11 +102,13 @@ function decisiones() {
 let vistas = {};   // obra → cómo estaba en la vuelta anterior
 const quieto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 async function verObras(pedido, t) {
-  let html, nuevas = [];
+  let html, nuevas = [], siguientes = [], falloAvisos = false;
   try {
-    const xs = await pedido, tres = deNoche ? await importantes() : [];
-    xs.casos = [];
+    const [xs, avisos] = await Promise.all([pedido, deNoche ? importantes() : []]);
+    falloAvisos = avisos === null;
+    const tres = avisos ?? [];
     if (t !== turno) return;   // ya se pidió algo más nuevo
+    xs.casos = [];
     for (const [obra, cuando] of Object.entries(decisiones())) if (!vistas[obra]) contadas[obra] = cuando;   // al recargar, ya estaba contada
     nuevas = xs.filter(o => { const v = vistas[o.obra_id]; return v && (v.color !== o.color || v.razon !== o.razon); });
     for (const o of nuevas) {   // puede seguir en rojo y estar peor: si cambia la razón, también se avisa
@@ -114,8 +121,14 @@ async function verObras(pedido, t) {
     for (const o of xs) vistas[o.obra_id] = o;
     html = xs.length ? `<h1 id="titular">${tres.length ? `Alba te dejó ${tres.length === 1 ? 'un aviso' : `${tres.length} avisos`}` : titular(xs)}</h1>${tres.length ? `<div class="tres">${tres.map(a => importa(a, xs)).join('')}</div>` : ''}<ul>${xs.map(fila).join('')}</ul>`
       : '<h1 id="titular">Todavía no hay obras</h1><p class="nota">Cuando se revise la primera, aquí verás cómo está.</p>';
-  } catch { html = '<h1 id="titular">No pudimos revisar tus obras</h1><p class="nota">No significa que estén bien: todavía no sabemos.</p>'; }
-  if (deNoche) { casos = (await pedido.catch(() => ({}))).casos ?? []; contarAvisos(); }
+    siguientes = xs.casos;
+  } catch { falloAvisos = true; html = '<h1 id="titular">No pudimos revisar tus obras</h1><p class="nota">No significa que estén bien: todavía no sabemos.</p>'; }
+  if (t !== turno) return;
+  if (deNoche) {
+    if (falloAvisos) html = '<p class="nota" role="status">No pudimos verificar los avisos. Volveremos a intentar.</p>' + html;
+    casos = siguientes;
+    contarAvisos(falloAvisos);
+  }
   if ($('#obras').dataset.html === html) return;
   const filas = () => [...document.querySelectorAll('#obras li')], antes = Object.fromEntries(filas().map(li => [li.dataset.obra, li.offsetTop]));
   $('#obras').innerHTML = html; $('#obras').dataset.html = html;
