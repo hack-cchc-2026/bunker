@@ -33,7 +33,7 @@ const AGENTE = {caja: 'Caja', financiamiento: 'Financiamiento', contratos: 'Cont
 // Cada aviso lo dice el agente que lo encontró, con la hora en que avisó. El monto va aparte para que la frase quede corta.
 const importa = (a, xs) => {
   const o = xs.find(x => x.obra_id === a.obra_id)?.nombre ?? '', [, dice, monto] = a.titulo.match(/^(.*?), (?:faltan )?(\$[\d.]+)$/) ?? [, a.titulo, ''];
-  return `<button type="button" data-grave="${esc(a.severidad)}" data-caso="${xs.casos.push({...a, obra: o, dice, monto}) - 1}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12v11H6zM12 8V4M9 4h6M10 13h.01M14 13h.01M3 12v4M21 12v4"/></svg><span class="quien"><strong>${AGENTE[a.agente] ? `Agente de ${AGENTE[a.agente]}` : 'Bunker'}</strong>${a.cuando ? `<time datetime="${esc(a.cuando)}">${hora(a.cuando)}</time>` : ''}</span><b>${enMillones(dice)}</b><span class="donde">${esc(o)}${monto ? ` · ${enMillones(monto)}` : ''}</span></button>`;
+  return `<button type="button" data-grave="${esc(a.severidad)}" data-caso="${xs.casos.push({...a, obra: o, dice, monto}) - 1}"><i class="cara" aria-hidden="true"></i><span class="quien"><strong>${AGENTE[a.agente] ? `Agente de ${AGENTE[a.agente]}` : 'Bunker'}</strong>${a.cuando ? `<time datetime="${esc(a.cuando)}">${hora(a.cuando)}</time>` : ''}</span><b>${enMillones(dice)}</b><span class="donde">${esc(o)}${monto ? ` · ${enMillones(monto)}` : ''}</span></button>`;
 };
 // Al tocar un aviso se abre su caso: qué encontró el agente, qué revisó y qué propone. Todo viene del aviso; aquí no se calcula nada más que el largo de la barra.
 let casos = [];
@@ -67,11 +67,13 @@ document.addEventListener('submit', cerrarCaso, true);   // al escribirle a Alba
 const campana = Object.assign(document.createElement('button'), {type: 'button', id: 'campana', hidden: true, innerHTML: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg><b></b>'});
 campana.dataset.bandeja = ''; campana.setAttribute('aria-expanded', 'false');
 if (deNoche) document.querySelector('body>header').append(campana);
+let saludo = false;
 function contarAvisos() {
   campana.hidden = !casos.length; campana.querySelector('b').textContent = casos.length; campana.setAttribute('aria-label', `Avisos de Alba: ${casos.length}`);
   document.body.classList.toggle('hay-avisos', casos.length > 0); if (!casos.length) bandeja(false);
+  else if (!saludo) { saludo = true; bandeja(true, false); }   // al cargar, los avisos aparecen solos, sin quitarle el foco a la caja de texto
 }
-function bandeja(abre) { document.body.classList.toggle('avisos-abiertos', abre); campana.setAttribute('aria-expanded', String(abre)); if (abre) $('.lado [data-caso]')?.focus({preventScroll: true}); }
+function bandeja(abre, foco = true) { document.body.classList.toggle('avisos-abiertos', abre); campana.setAttribute('aria-expanded', String(abre)); if (abre && foco) $('.lado [data-caso]')?.focus({preventScroll: true}); }
 if (deNoche) {
   document.addEventListener('click', e => {
     if (e.target.closest('[data-bandeja]')) bandeja(!document.body.classList.contains('avisos-abiertos'));
