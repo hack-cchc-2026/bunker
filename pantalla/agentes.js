@@ -1,3 +1,4 @@
+import {orquestador} from './mockup/orquestador.js';
 // Qué hicieron los agentes, contado con los eventos que anotaron los servicios (GET /v1/eventos). No decide nada.
 // Solo pide dos cosas, y con un clic: las preguntas rápidas. Usan las mismas rutas que la vista del gerente.
 // Regla: cada movimiento sale de un evento. Si un evento no está, ese paso no se muestra.
@@ -506,6 +507,7 @@ addEventListener('keydown', e => {
   tecleado = (tecleado + e.key.toLowerCase()).slice(-5);
   if (tecleado === 'habbo' && salas.obra) { tecleado = ''; disfrazar(); }
 });
+orquestador($('#oficina'), etiquetas, NOMBRE, ROL);
 try {
   ubicar();
   datos = await (await fetch('agentes-economia.json')).json();

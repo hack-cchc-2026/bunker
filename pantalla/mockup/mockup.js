@@ -1,3 +1,4 @@
+import {cartera,zona,detalle as detalleObra,conectar} from './obras.js';
 // Mockup navegable. Las cifras vienen de datos.js (motor, agentes y datos/); aquí solo se muestran. Nada se guarda ni se envía.
 import {home, conectarHome} from './home.js';
 import D from './datos.js';
@@ -113,7 +114,7 @@ const APPS = [
 ];
 
 const MENU = [['', 'Inicio', 'inicio'], ['obras', 'Obras', 'obras'], ['general', 'General', 'general'], ['macroeconomia', 'Macroeconomía', 'global'], ['agentes', 'Agentes', 'agentes'], ['integraciones', 'Integraciones', 'integraciones'], ['reporte', 'Reporte', 'reporte']];
-const TABS = [['etapa', 'Etapa'], ['caja', 'Caja'], ['riesgos', 'Riesgos'], ['planificacion', 'Planificación'], ['desviaciones', 'Desviaciones']];
+const TABS = [['situacion','Situación'], ['etapa', 'Etapa'], ['caja', 'Caja'], ['riesgos', 'Riesgos'], ['planificacion', 'Planificación'], ['desviaciones', 'Desviaciones']];
 const SUB = {
   obras: () => Object.values(OBRAS).map((o) => [o.id, o.nombre, abiertos(o), o.color]),
   agentes: () => Object.entries(AG).map(([k, x]) => [k, x.n]),
@@ -179,14 +180,14 @@ function reporte() {
 }
 
 function obras() {
-  return `<div class="cabeza"><h1>Obras</h1></div><section class="casos">${CASOS.map(cartaCaso).join('')}</section><section class="hoja">${otraObra(OBRAS['mall-poniente'])}${otraObra(OBRAS['edificio-norte'])}</section>`;
+  return cartera(Object.values(OBRAS),avisosDe,caso);
 }
 
-function obra(id, tab = 'etapa', aviso) {
+function obra(id, tab = 'situacion', aviso) {
   const o = OBRAS[id];
   if (!o) return noHay();
-  const cuerpo = o.vistas?.[tab] || {etapa, caja, riesgos, planificacion, desviaciones}[tab] || (o.vistas?.etapa ?? etapa);
-  return `<a class="volver" href="#/obras">← Obras</a><div class="cabeza"><div><h1>${o.nombre}</h1><p>${ETAPA[o.etapa].join(' ')}. Datos al ${o.contrato ? dia(o.contrato.fecha) : '19-12-2026'}</p></div>${luz(o)}</div>
+  const cuerpo = tab === 'situacion' ? () => detalleObra(o,avisosDe(o),caso(id),porque,mm) : o.vistas?.[tab] || {etapa, caja, riesgos, planificacion, desviaciones}[tab] || (o.vistas?.etapa ?? etapa);
+  return `<a class="volver" href="#/obras">← Obras</a> / ${zona(o)}<div class="cabeza"><div><h1>${o.nombre}</h1><p>${ETAPA[o.etapa].join(' ')}. Datos al ${o.contrato ? dia(o.contrato.fecha) : '19-12-2026'}</p></div>${luz(o)} ${id==="edificio"?"14 pisos · Frente 9–14":""} ${tab==="situacion"?'<button id="exportar-obra">Exportar</button>':""}</div>
   <nav class="pestanas" style="display:flex" aria-label="${o.nombre}">${TABS.map(([k, t]) => `<a href="#/obras/${id}/${k}" ${k === tab ? 'aria-current="page"' : ''}>${t}${k === 'riesgos' && abiertos(o) ? ` (${abiertos(o)})` : ''}</a>`).join('')}</nav>${cuerpo(o, aviso)}`;
 }
 function etapasDe(hoy, cuerpos, id) {
@@ -305,13 +306,16 @@ function menu(sec, a, b, total) {
   const cel = innerWidth < 820, ancho = cel ? document.body.classList.contains('cajon') : !document.body.classList.contains('corto');
   $('#barras').setAttribute('aria-expanded', ancho); $('#barras').title = ancho ? 'Cerrar el menú' : 'Abrir el menú';
 }
+let liberarVisor;
 function pintar(mover) {
   const [sec = '', a, b, c] = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
   document.body.classList.toggle('b-chat', sec === 'chat');
   const total = Object.values(OBRAS).reduce((s, o) => s + abiertos(o), 0);
-  menu(sec, a, b || 'etapa', total);
+  menu(sec, a, b || 'situacion', total);
   const v = {'': inicio, inicio: () => home(OBRAS, CASOS, decisiones, dibujo), obras: () => a ? obra(a, b, c) : obras(), general, macroeconomia: () => a ? unaNoticia(a) : macro(), reporte, chat: () => vistaChat({otras: [[['mall-poniente', 'Mall Poniente'], 'amarillo', 'Ojo', '2 cosas por revisar'], [['edificio-norte', 'Edificio Norte'], 'verde', 'Bien', 'Nada que decidir']], decidido: (c) => decisiones[c.id + c.aviso], decidir: (c) => { decisiones[c.id + c.aviso] = 'Aprobado'; }}), agentes: () => agentes(a), integraciones: () => integraciones(a)}[sec] || noHay;
+  liberarVisor?.();
   $('#vista').innerHTML = v();
+  liberarVisor = $('.panel-obra') ? conectar(OBRAS[a],avisosDe(OBRAS[a]),caso(a)) : null;
   $('#variante').innerHTML = [['', 'A', 'Panel'], ['chat', 'B', 'Chat']].map(([k, l, t]) => `<a href="#/${k}" ${(k === 'chat') === (sec === 'chat') ? 'aria-current="true"' : ''} title="Variante ${l}: ${t}"><b>${l}</b><span class="t">${t}</span></a>`).join('');
   if (sec === 'inicio') conectarHome(preguntarDesdeInicio);
   if (self !== top) parent.postMessage({seccionCartera: location.hash}, location.origin);

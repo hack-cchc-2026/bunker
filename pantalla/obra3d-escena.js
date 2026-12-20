@@ -206,7 +206,7 @@ export function crear(lienzo, datos) {
       r.shadowMap.needsUpdate = true;
     }
     const libre = quieto ? 0 : 1 - v.frente; reloj += dt * libre; marcha = quieto ? 0 : va(marcha, v.trabaja ? 1 : 0, 1 - Math.exp(-dt * 2)); vuelta += dt * marcha;
-    const meta = forma ? (libre ? forma.vista.giro + Math.sin(reloj * .16) * forma.vista.vaiven : forma.vista.quieta) : libre ? (casas ? .3 + Math.sin(reloj * .16) * .08 : .42 + Math.sin(reloj * .16) * .2) : .24, g = quieto ? meta : giro + (meta - giro) * (1 - Math.exp(-dt * 1.6)); if (Math.abs(g - giro) > 1e-5 || marcha) mueve = true; giro = g;
+    const meta = v.angulo ?? (forma ? (libre ? forma.vista.giro + Math.sin(reloj * .16) * forma.vista.vaiven : forma.vista.quieta) : libre ? (casas ? .3 + Math.sin(reloj * .16) * .08 : .42 + Math.sin(reloj * .16) * .2) : .24), g = quieto ? meta : giro + (meta - giro) * (1 - Math.exp(-dt * 1.6)); if (Math.abs(g - giro) > 1e-5 || marcha) mueve = true; giro = g;
     pluma.rotation.y = .5 + Math.sin(vuelta * .5) * .9; const baja = -1.6 - (1 + Math.sin(vuelta * .9)) * 1.1; cable.scale.y = -baja; carga.position.y = baja - .3;
     mirar(giro);
     if (mueve || quieto) r.render(escena, camara);
@@ -214,5 +214,5 @@ export function crear(lienzo, datos) {
     const ya = performance.now(); if (ya - previo > 600) { cuadros = 0; desde = ya; } previo = ya; cuadros++; if (ya - desde > 2500) { if (desde && cuadros / (ya - desde) * 1000 < 40 && nitidez > .8) { nitidez = Math.max(.75, nitidez - .25); r.setPixelRatio(nitidez); gris.uniforms.uPx.value = nitidez; } cuadros = 0; desde = ya; }
     return mueve;
   }
-  return {medir, pintar, bordes, colores: () => Object.fromEntries(Object.entries(tareas).map(([k, t]) => [k, t.color])), piezas: () => Object.fromEntries(Object.entries(mallas).map(([k, x]) => [k, x.piezas.length])), info: r.info};
+  return {liberar() { r.dispose(); r.forceContextLoss(); }, medir, pintar, bordes, colores: () => Object.fromEntries(Object.entries(tareas).map(([k, t]) => [k, t.color])), piezas: () => Object.fromEntries(Object.entries(mallas).map(([k, x]) => [k, x.piezas.length])), info: r.info};
 }

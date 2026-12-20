@@ -31,7 +31,7 @@ if (dentro) {
 } else {
   const dibujo = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`, clave = a => a[0] === '#' ? a.slice(2) : a === PORTADA ? '' : pagina(a).replace('.html', '');
   const nav = Object.assign(document.createElement('nav'), {id: 'barra', ariaLabel: 'Secciones'});
-  nav.innerHTML = SECCIONES.map(([a, nombre, d]) => `<a title="${nombre}" data-seccion="${clave(a)}" href="${PORTADA}${clave(a) && `#/${clave(a)}`}">${dibujo(d)}<span>${nombre}</span></a>`).join('');
+  nav.innerHTML = SECCIONES.filter(([a]) => clave(a) !== "obra3d").map(([a, nombre, d]) => `<a title="${nombre}" data-seccion="${clave(a)}" href="${PORTADA}${clave(a) && `#/${clave(a)}`}">${dibujo(d)}<span>${nombre}</span></a>`).join('');
   if (aqui === PORTADA) {
     const chat = nav.querySelector('[data-seccion=""]');
     chat.href = '#/alba';
@@ -68,7 +68,7 @@ if (dentro) {
       const avisos = k === 'inicio' && document.querySelector('#gerente>.lado');
       for (const x of portada) x.inert = Boolean(de) && !(avisos && x.contains(avisos));
       for (const x of document.querySelectorAll('#gerente>:not(.lado)')) x.inert = Boolean(avisos);
-      marcar(k); document.title = k ? `Bunker: ${s[1]}` : titulo;
+      marcar(k === "obra3d" ? "obras" : k); document.title = k ? `Bunker: ${s[1]}` : titulo;
       if (!ancha.matches) abrir(false);
     };
     const anotar = k => {
@@ -85,7 +85,10 @@ if (dentro) {
       if (typeof e.data?.seccionCartera === 'string') {
         const ruta = e.data.seccionCartera;
         const sec = ruta.split('/')[1];
-        if (SECCIONES.some(([a]) => a === '#/' + sec)) marcar(sec);
+        if (SECCIONES.some(([a]) => a === '#/' + sec)) {
+          marcar(sec);
+          cuerpo.classList.toggle('en-inicio',sec === 'inicio');
+        }
       }
       if (typeof e.data?.preguntaHome !== 'string' || m.contentWindow.location.hash !== '#/inicio') return;
       const campo = document.querySelector('#texto');

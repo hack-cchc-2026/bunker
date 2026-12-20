@@ -48,3 +48,36 @@
  #salas{left:8px;top:8px}#salas button{padding:4px 11px;font-size:15px}.puerta span{font-size:12px;padding:.25em .5em}#sala-obra .puerta span{margin-top:25px}#sala-economia .puerta span{margin-top:28px}button.etq{min-height:0}button.etq:not([data-quien=economia])::after{content:"";position:absolute;inset:-11px -4px}.etq[data-quien=mundo]{z-index:3}button.etq[data-quien=mundo]:not([data-quien=economia])::after{left:0;bottom:0}[data-quien=historico]{margin:-8px 0 0 -6px}[data-quien=supervisor]{margin:2px 0 0 4px}[data-quien=economia]{margin-top:8px}#oficina .puerta{min-width:44px}.publica{display:none}#ficha,#ficha[data-lado]{inset:6px;width:auto;max-height:none}#ficha{scroll-margin-top:72px}#oficina:has(#ficha:not([hidden])) #salas{visibility:hidden}#oficina:has(#linea:not([hidden])){z-index:8}#linea{position:fixed;inset:auto 6px 6px;width:auto;max-height:76vh;padding:14px}#linea li{grid-template-columns:1fr;gap:2px}}
 @media(prefers-reduced-motion:reduce){#relato>li{animation:none}.sala,.sala[inert]{transition:none}}
 #hotel{position:absolute;left:50%;top:18px;translate:-50% 0;z-index:5;padding:8px 18px;background:#ffd24a;color:#1a1426;border:3px solid #1a1426;font:700 22px/1.1 BC;pointer-events:none}
+
+/* El orquestador y la oficina comparten los eventos del relato. */
+#red-agentes{position:absolute;inset:0;z-index:10;background:radial-gradient(ellipse at center,#223149,#0e1420 75%);padding:22px;color:#d4dfed;overflow:auto;font:15px/1.45 B,Arial,sans-serif}
+#red-agentes h2{color:white;margin:0 140px 4px 0;font-size:22px}
+#red-agentes p{margin:0;color:#bfcbdb}
+#alternar-red{position:absolute;right:14px;top:14px;z-index:11}
+#alternar-red,#rapidas button{border:1px solid #52637b;background:#1d2b40;color:white;border-radius:10px}
+#vivo aside{background:#0e1420;border-color:#314055}
+#rapidas h2{color:#edbb98}
+.nodos{position:relative;margin:auto;height:clamp(365px,58vh,740px);max-width:960px}
+.nodos:before,.nodos:after{content:'';position:absolute;inset:18% 16% 24%;border:1px solid #6a7a91;transform:skewY(-14deg);pointer-events:none}
+.nodos:after{transform:skewY(14deg)}
+#red-agentes .nodos button{--tam:34px;--tono:#7297c0;position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);border:none;background:none;box-shadow:none;padding:0;min-width:0;color:white;display:grid;justify-items:center;gap:16px;z-index:1;perspective:500px}
+#red-agentes .nodos button:hover,#red-agentes .nodos button[aria-pressed=true],#red-agentes .nodos button[data-actividad=trabaja]{--tono:#df8c55;color:#ffd3b6}
+.nodos button:nth-child(1){--x:16%;--y:18%}
+.nodos button:nth-child(2){--x:50%;--y:12%}
+.nodos button:nth-child(3){--x:84%;--y:18%}
+.nodos button:nth-child(4){--x:16%;--y:50%}
+.nodos button:nth-child(5){--x:84%;--y:50%}
+#red-agentes .nodos button:nth-child(6){--x:50%;--y:47%;--tam:56px}
+.nodos button:nth-child(7){--x:24%;--y:82%}
+.nodos button:nth-child(8){--x:76%;--y:82%}
+.nodos b{background:#101928;padding:3px 6px;border-radius:6px;font-size:clamp(11px,1.25vw,16px)}
+.cubo-agente{width:var(--tam);height:var(--tam);transform-style:preserve-3d;transform:rotateX(-26deg) rotateY(40deg);transition:transform .5s}
+button:hover .cubo-agente,button[aria-pressed=true] .cubo-agente{transform:rotateX(-30deg) rotateY(130deg)}
+.cubo-agente i{position:absolute;inset:0;background:var(--tono);border:1px solid #ffffff50;transform:rotateY(var(--a,0deg)) translateZ(calc(var(--tam)/2))}
+.cubo-agente i:nth-child(2){--a:90deg;filter:brightness(.7)}
+.cubo-agente i:nth-child(3){--a:180deg}
+.cubo-agente i:nth-child(4){--a:270deg;filter:brightness(.7)}
+.cubo-agente i:nth-child(5),.cubo-agente i:nth-child(6){transform:rotateX(90deg) translateZ(calc(var(--tam)/2));filter:brightness(1.25)}
+.cubo-agente i:nth-child(6){transform:rotateX(-90deg) translateZ(calc(var(--tam)/2))}
+.rol-agente{max-width:68ch;margin:auto;padding:14px;border-left:3px solid #df8c55;background:#1c293e}
+@media(max-width:980px){#oficina:has(#red-agentes:not([hidden])){height:690px;min-height:690px}#red-agentes{padding:14px}.nodos{height:390px}}
