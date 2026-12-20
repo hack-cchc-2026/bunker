@@ -399,7 +399,7 @@ class Vista(unittest.TestCase):
             expect(self.pg.locator("#hilo .ver3d")).to_have_attribute("href", f"obra3d.html?describe={quote(frase)}")
         self.pg.locator("#simular").get_by_role("button", name="¿Y si fuera un hospital?").click()
         expect(self.pg.locator("#hilo .yo").last).to_have_text("¿Y si fuera un hospital?")
-        self.ultimo("lo más parecido que tengo")
+        self.ultimo("El ejemplo es un hospital inventado, de una clínica privada")
         expect(self.pg.locator("#hilo .ver3d")).to_have_attribute("href", re.compile(r"describe=.*hospital"))
         self.assertEqual(self.fallas, [])
 
