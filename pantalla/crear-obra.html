@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="es-CL"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><title>Bunker: crear una obra</title><link rel="stylesheet" href="estilo.css"><link rel="stylesheet" href="mando.css"><link rel="stylesheet" href="ajustes.css"><link rel="stylesheet" href="barra.css"><link rel="stylesheet" href="obsidiana.css"><link rel="stylesheet" href="crear-obra.css"></head><body class="mando ajustes crear">
+<main>
+  <section id="panel">
+    <h1>Crea tu obra</h1>
+    <p id="intro">Sube los planos de planta y la carta Gantt. Bunker levanta la obra en 3D con sus fechas.</p>
+    <div id="subir"><input type="file" id="planos" accept=".pdf,.png,.jpg,.jpeg,.xlsx" multiple class="oculto"><label for="planos" id="zona"><b>Elegir archivos</b><span>o arrástralos aquí. Planos en PDF, PNG o JPG y carta Gantt en Excel, hasta 10 MB cada uno</span></label>
+      <button type="button" id="ejemplo">Probar con archivos de ejemplo</button></div>
+    <p id="estado" role="status"></p><p id="error" role="alert" hidden></p>
+    <form id="datos" hidden>
+      <label for="nombre">Nombre de la obra</label><input id="nombre" maxlength="60" required autocomplete="off">
+      <fieldset id="laminas"><legend>Pisos que usan cada plano</legend></fieldset>
+      <div class="dos"><p><label for="ancho">Ancho de la planta, en metros</label><input id="ancho" type="number" min="2" max="400" step="any" required></p>
+      <p><label for="alto">Alto de cada piso, en metros</label><input id="alto" type="number" min="2" max="8" step="any" value="2.5" required></p></div>
+      <p id="origen"></p><p id="carta"></p><p><button type="button" id="mas">Agregar archivos</button></p>
+      <button class="pri" id="guardar-obra">Crear la obra</button> <button type="button" id="otra">Empezar de nuevo</button>
+    </form>
+    <section id="creada" tabindex="-1" hidden><h2></h2><p>Quedó guardada en este navegador.</p><a class="boton pri" id="simula" href="obra3d.html">Simular la caja de una obra parecida</a><p class="nota">Esa simulación usa cifras de ejemplo, no las de tu obra.</p></section>
+    <section id="mias" hidden><h2>Tus obras</h2><ul></ul></section>
+  </section>
+  <section id="vista" aria-label="Tu obra en 3D"><canvas id="lienzo" tabindex="0" role="img" aria-label="Todavía no hay una obra"></canvas><p id="vacio">Aquí aparece tu obra</p>
+    <dl id="medidas" hidden></dl><p id="corte" hidden><label for="hasta">Ver hasta el piso <output></output></label><input type="range" id="hasta" min="1" step="1"></p>
+    <section id="tiempo" aria-label="Carta Gantt" hidden><header><button type="button" id="andar">Reproducir</button><p><b id="dia"></b><span id="listos"></span></p><p id="termino"></p></header>
+      <input type="range" id="cuando" step="any" aria-label="Fecha de la obra"><div id="cuadro" tabindex="0" aria-label="Partidas"><ul id="barras-gantt"></ul><div id="regla" aria-hidden="true"><i id="raya"></i></div></div>
+      <p id="supone">Supuesto: las partidas que no dicen su piso se reparten por igual entre todos.</p></section></section>
+</main><script type="module" src="crear-obra.js"></script><script type="module" src="barra.js"></script></body></html>
