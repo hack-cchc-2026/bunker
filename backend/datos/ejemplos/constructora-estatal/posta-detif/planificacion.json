@@ -1,0 +1,51 @@
+{
+ "actualizado": "2026-12-19T09:00:00-03:00",
+ "datos": {
+  "fecha": "2026-12-19",
+  "fecha_avance": "2026-12-18",
+  "gasto_general_dia_clp": 210000.0,
+  "partidas": [
+   {
+    "id": "faenas",
+    "nombre": "Instalación de faenas y fundaciones",
+    "inicio": "2026-11-01",
+    "termino": "2027-03-16",
+    "avance_programado_pct": 35,
+    "avance_pct": 35,
+    "critica": true
+   },
+   {
+    "id": "estructura",
+    "nombre": "Estructura y envolvente",
+    "inicio": "2027-01-30",
+    "termino": "2027-09-12",
+    "avance_programado_pct": 0,
+    "avance_pct": 0,
+    "critica": true
+   },
+   {
+    "id": "terminaciones",
+    "nombre": "Terminaciones e instalaciones",
+    "inicio": "2027-07-07",
+    "termino": "2028-01-25",
+    "avance_programado_pct": 0,
+    "avance_pct": 0,
+    "critica": true
+   }
+  ]
+ },
+ "respaldos": {
+  "planificacion/faenas/avance_pct": {
+   "valor": 35,
+   "documento": "Supuesto del ejercicio, no es un dato del mandante"
+  },
+  "planificacion/estructura/avance_pct": {
+   "valor": 0,
+   "documento": "Supuesto del ejercicio, no es un dato del mandante"
+  },
+  "planificacion/terminaciones/avance_pct": {
+   "valor": 0,
+   "documento": "Supuesto del ejercicio, no es un dato del mandante"
+  }
+ }
+}

@@ -1,0 +1,364 @@
+[
+ {
+  "obra_id": "alcantarillado-punta-de-tralca",
+  "nombre": "Alcantarillado Punta de Tralca",
+  "codigo": "3693-16-LR26",
+  "titulo": "Alcantarillado Punta de Tralca Sector 1",
+  "mandante": "Municipalidad de El Quisco",
+  "region": "Valparaíso",
+  "monto_clp": 3410893263,
+  "adjudicada": "2026-04-22",
+  "plazo_dias": 540,
+  "inicio": "2026-05-01",
+  "ultimo_estado_clp": 252222220,
+  "dias": 75,
+  "curvas": {
+   "30": [
+    {
+     "mes": "2026-12-01",
+     "saldo_clp": 216100000
+    },
+    {
+     "mes": "2027-01-01",
+     "saldo_clp": 231300000
+    },
+    {
+     "mes": "2027-02-01",
+     "saldo_clp": 249500000
+    },
+    {
+     "mes": "2027-03-01",
+     "saldo_clp": 269500000
+    },
+    {
+     "mes": "2027-04-01",
+     "saldo_clp": 290400000
+    },
+    {
+     "mes": "2027-05-01",
+     "saldo_clp": 311000000
+    },
+    {
+     "mes": "2027-06-01",
+     "saldo_clp": 330300000
+    },
+    {
+     "mes": "2027-07-01",
+     "saldo_clp": 347300000
+    },
+    {
+     "mes": "2027-08-01",
+     "saldo_clp": 361000000
+    },
+    {
+     "mes": "2027-09-01",
+     "saldo_clp": 370600000
+    }
+   ],
+   "75": [
+    {
+     "mes": "2026-12-01",
+     "saldo_clp": -71400000
+    },
+    {
+     "mes": "2027-01-01",
+     "saldo_clp": -220600000
+    },
+    {
+     "mes": "2027-02-01",
+     "saldo_clp": -224600000
+    },
+    {
+     "mes": "2027-03-01",
+     "saldo_clp": -212900000
+    },
+    {
+     "mes": "2027-04-01",
+     "saldo_clp": -186100000
+    },
+    {
+     "mes": "2027-05-01",
+     "saldo_clp": -145500000
+    },
+    {
+     "mes": "2027-06-01",
+     "saldo_clp": -93300000
+    },
+    {
+     "mes": "2027-07-01",
+     "saldo_clp": -31800000
+    },
+    {
+     "mes": "2027-08-01",
+     "saldo_clp": 35900000
+    },
+    {
+     "mes": "2027-09-01",
+     "saldo_clp": 106400000
+    }
+   ]
+  }
+ },
+ {
+  "obra_id": "liceo-eduardo-frei",
+  "nombre": "Liceo Eduardo Frei, Monte Patria",
+  "codigo": "2997-15-LR26",
+  "titulo": "Habilitación Modular de Urgencia Liceo EDO. Frei",
+  "mandante": "Municipalidad de Montepatria",
+  "region": "Coquimbo",
+  "monto_clp": 3351631181,
+  "adjudicada": "2026-04-24",
+  "plazo_dias": 360,
+  "inicio": "2026-05-01",
+  "ultimo_estado_clp": 408802281,
+  "dias": 60,
+  "curvas": {
+   "30": [
+    {
+     "mes": "2026-12-01",
+     "saldo_clp": 198100000
+    },
+    {
+     "mes": "2027-01-01",
+     "saldo_clp": 231200000
+    },
+    {
+     "mes": "2027-02-01",
+     "saldo_clp": 263000000
+    },
+    {
+     "mes": "2027-03-01",
+     "saldo_clp": 289900000
+    },
+    {
+     "mes": "2027-04-01",
+     "saldo_clp": 308700000
+    },
+    {
+     "mes": "2027-05-01",
+     "saldo_clp": 349000000
+    },
+    {
+     "mes": "2027-06-01",
+     "saldo_clp": 349000000
+    },
+    {
+     "mes": "2027-07-01",
+     "saldo_clp": 516600000
+    }
+   ],
+   "60": [
+    {
+     "mes": "2026-12-01",
+     "saldo_clp": -267900000
+    },
+    {
+     "mes": "2027-01-01",
+     "saldo_clp": -212900000
+    },
+    {
+     "mes": "2027-02-01",
+     "saldo_clp": -131800000
+    },
+    {
+     "mes": "2027-03-01",
+     "saldo_clp": -33200000
+    },
+    {
+     "mes": "2027-04-01",
+     "saldo_clp": 72600000
+    },
+    {
+     "mes": "2027-05-01",
+     "saldo_clp": 205300000
+    },
+    {
+     "mes": "2027-06-01",
+     "saldo_clp": 349000000
+    },
+    {
+     "mes": "2027-07-01",
+     "saldo_clp": 349000000
+    },
+    {
+     "mes": "2027-08-01",
+     "saldo_clp": 516600000
+    }
+   ]
+  }
+ },
+ {
+  "obra_id": "edificio-vive-ubb",
+  "nombre": "Edificio Vive UBB",
+  "codigo": "2889-1-LR26",
+  "titulo": "Construcción Edificio Estudiantil Vive UBB - Proyecto UBB 23991",
+  "mandante": "Universidad del Bio Bio",
+  "region": "Biobío",
+  "monto_clp": 2630724780,
+  "adjudicada": "2026-05-07",
+  "plazo_dias": 450,
+  "inicio": "2026-06-01",
+  "ultimo_estado_clp": 233201632,
+  "dias": 30,
+  "curvas": {
+   "30": [
+    {
+     "mes": "2026-12-01",
+     "saldo_clp": 247100000
+    },
+    {
+     "mes": "2027-01-01",
+     "saldo_clp": 261600000
+    },
+    {
+     "mes": "2027-02-01",
+     "saldo_clp": 279300000
+    },
+    {
+     "mes": "2027-03-01",
+     "saldo_clp": 298800000
+    },
+    {
+     "mes": "2027-04-01",
+     "saldo_clp": 318600000
+    },
+    {
+     "mes": "2027-05-01",
+     "saldo_clp": 337300000
+    },
+    {
+     "mes": "2027-06-01",
+     "saldo_clp": 353500000
+    },
+    {
+     "mes": "2027-07-01",
+     "saldo_clp": 365900000
+    },
+    {
+     "mes": "2027-08-01",
+     "saldo_clp": 373400000
+    },
+    {
+     "mes": "2027-09-01",
+     "saldo_clp": 395300000
+    }
+   ]
+  }
+ },
+ {
+  "obra_id": "terminal-puerto-rio-tranquilo",
+  "nombre": "Terminal de buses Puerto Río Tranquilo",
+  "codigo": "5039-8-LR26",
+  "titulo": "Construcción Terminal de Buses Puerto Río Tranquilo Comuna de Río Ibáñez",
+  "mandante": "Municipalidad de Rio Ibanez",
+  "region": "Aysén",
+  "monto_clp": 3040793908,
+  "adjudicada": "2026-08-28",
+  "plazo_dias": 450,
+  "inicio": "2026-09-01",
+  "ultimo_estado_clp": 151397523,
+  "dias": 30,
+  "curvas": {
+   "30": [
+    {
+     "mes": "2026-12-01",
+     "saldo_clp": 266400000
+    },
+    {
+     "mes": "2027-01-01",
+     "saldo_clp": 265800000
+    },
+    {
+     "mes": "2027-02-01",
+     "saldo_clp": 271800000
+    },
+    {
+     "mes": "2027-03-01",
+     "saldo_clp": 283700000
+    },
+    {
+     "mes": "2027-04-01",
+     "saldo_clp": 300500000
+    },
+    {
+     "mes": "2027-05-01",
+     "saldo_clp": 320900000
+    },
+    {
+     "mes": "2027-06-01",
+     "saldo_clp": 343400000
+    },
+    {
+     "mes": "2027-07-01",
+     "saldo_clp": 366300000
+    },
+    {
+     "mes": "2027-08-01",
+     "saldo_clp": 388000000
+    },
+    {
+     "mes": "2027-09-01",
+     "saldo_clp": 406700000
+    }
+   ]
+  }
+ },
+ {
+  "obra_id": "posta-detif",
+  "nombre": "Posta de salud rural de Detif",
+  "codigo": "507428-106-LR26",
+  "titulo": "Reposición Posta de Salud Rural de Detif Comuna de Puqueldon Provincia de Chiloé",
+  "mandante": "Servicio de Salud Chiloe",
+  "region": "Los Lagos",
+  "monto_clp": 1156627130,
+  "adjudicada": "2026-10-27",
+  "plazo_dias": 450,
+  "inicio": "2026-11-01",
+  "ultimo_estado_clp": 21715961,
+  "dias": 30,
+  "curvas": {
+   "30": [
+    {
+     "mes": "2026-12-01",
+     "saldo_clp": 131700000
+    },
+    {
+     "mes": "2027-01-01",
+     "saldo_clp": 126600000
+    },
+    {
+     "mes": "2027-02-01",
+     "saldo_clp": 123800000
+    },
+    {
+     "mes": "2027-03-01",
+     "saldo_clp": 123600000
+    },
+    {
+     "mes": "2027-04-01",
+     "saldo_clp": 125900000
+    },
+    {
+     "mes": "2027-05-01",
+     "saldo_clp": 130400000
+    },
+    {
+     "mes": "2027-06-01",
+     "saldo_clp": 136800000
+    },
+    {
+     "mes": "2027-07-01",
+     "saldo_clp": 144500000
+    },
+    {
+     "mes": "2027-08-01",
+     "saldo_clp": 153100000
+    },
+    {
+     "mes": "2027-09-01",
+     "saldo_clp": 161800000
+    }
+   ]
+  }
+ }
+]

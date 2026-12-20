@@ -1,0 +1,23 @@
+{
+ "actualizado": "2026-12-19T09:00:00-03:00",
+ "datos": {
+  "fecha": "2026-12-19",
+  "materiales": [
+   {
+    "id": "panel_modular",
+    "nombre": "Panel modular",
+    "unidad": "m²",
+    "partida": "modulos",
+    "avance": 0.4922,
+    "presupuesto_total": 6400,
+    "despachado": 4300,
+    "en_bodega": 1150,
+    "precio_clp": 38500,
+    "consumo_diario": 28,
+    "plazo_entrega_dias": 20,
+    "pedido_llega": null
+   }
+  ]
+ },
+ "respaldos": {}
+}

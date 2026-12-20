@@ -1,0 +1,479 @@
+{
+ "actualizado": "2026-12-19T09:00:00-03:00",
+ "datos": {
+  "fecha": "2026-12-19",
+  "proyecto": {
+   "id": "liceo-eduardo-frei-constructora",
+   "nombre": "Liceo Eduardo Frei, Monte Patria",
+   "rol": "constructora",
+   "mes_inicio": "2026-05-01",
+   "mes_actual": 7,
+   "caja_inicial": 214.87,
+   "nota": "Monto, plazo y fecha de adjudicación de Mercado Público. Caja, costos y avance: supuestos del ejercicio. Millones de pesos, con IVA.",
+   "supuestos": [
+    {
+     "id": "uf",
+     "nombre": "UF",
+     "unidad": "CLP",
+     "valor": 41574.08,
+     "valor_hoy": 41574.08,
+     "fecha": "2026-12-18",
+     "fuente": "mindicador.cl",
+     "fecha_hoy": "2026-12-18",
+     "fuente_hoy": "mindicador.cl"
+    }
+   ],
+   "partidas": [
+    {
+     "id": "estados_de_pago_in",
+     "nombre": "Estados de pago",
+     "sentido": "ingreso",
+     "tipo": "estado_pago",
+     "flujo": [
+      {
+       "mes": 2,
+       "proyectado": 99.64,
+       "real": 99.64
+      },
+      {
+       "mes": 3,
+       "proyectado": 189.83,
+       "real": 189.83
+      },
+      {
+       "mes": 4,
+       "proyectado": 280.95,
+       "real": 280.95
+      },
+      {
+       "mes": 5,
+       "proyectado": 361.37,
+       "real": 361.37
+      },
+      {
+       "mes": 6,
+       "proyectado": 422.62,
+       "real": 422.62
+      },
+      {
+       "mes": 7,
+       "proyectado": 458.65,
+       "real": 458.65
+      },
+      {
+       "mes": 8,
+       "proyectado": 466.03,
+       "real": null
+      },
+      {
+       "mes": 9,
+       "proyectado": 444.06,
+       "real": null
+      },
+      {
+       "mes": 10,
+       "proyectado": 394.83,
+       "real": null
+      },
+      {
+       "mes": 11,
+       "proyectado": 323.09,
+       "real": null
+      },
+      {
+       "mes": 12,
+       "proyectado": 236.1,
+       "real": null
+      },
+      {
+       "mes": 13,
+       "proyectado": 143.68,
+       "real": null
+      }
+     ]
+    },
+    {
+     "id": "materiales_out",
+     "nombre": "Materiales",
+     "sentido": "egreso",
+     "tipo": "materiales",
+     "flujo": [
+      {
+       "mes": 2,
+       "proyectado": 37.44,
+       "real": 37.44
+      },
+      {
+       "mes": 3,
+       "proyectado": 71.34,
+       "real": 71.34
+      },
+      {
+       "mes": 4,
+       "proyectado": 105.58,
+       "real": 105.58
+      },
+      {
+       "mes": 5,
+       "proyectado": 135.8,
+       "real": 135.8
+      },
+      {
+       "mes": 6,
+       "proyectado": 158.82,
+       "real": 158.82
+      },
+      {
+       "mes": 7,
+       "proyectado": 172.36,
+       "real": 172.36
+      },
+      {
+       "mes": 8,
+       "proyectado": 175.13,
+       "real": null
+      },
+      {
+       "mes": 9,
+       "proyectado": 166.87,
+       "real": null
+      },
+      {
+       "mes": 10,
+       "proyectado": 148.37,
+       "real": null
+      },
+      {
+       "mes": 11,
+       "proyectado": 121.41,
+       "real": null
+      },
+      {
+       "mes": 12,
+       "proyectado": 88.72,
+       "real": null
+      },
+      {
+       "mes": 13,
+       "proyectado": 53.99,
+       "real": null
+      }
+     ]
+    },
+    {
+     "id": "subcontratos_out",
+     "nombre": "Subcontratos",
+     "sentido": "egreso",
+     "tipo": "subcontratos",
+     "flujo": [
+      {
+       "mes": 2,
+       "proyectado": 28.08,
+       "real": 28.08
+      },
+      {
+       "mes": 3,
+       "proyectado": 53.5,
+       "real": 53.5
+      },
+      {
+       "mes": 4,
+       "proyectado": 79.18,
+       "real": 79.18
+      },
+      {
+       "mes": 5,
+       "proyectado": 101.85,
+       "real": 101.85
+      },
+      {
+       "mes": 6,
+       "proyectado": 119.11,
+       "real": 119.11
+      },
+      {
+       "mes": 7,
+       "proyectado": 129.27,
+       "real": 129.27
+      },
+      {
+       "mes": 8,
+       "proyectado": 131.35,
+       "real": null
+      },
+      {
+       "mes": 9,
+       "proyectado": 125.16,
+       "real": null
+      },
+      {
+       "mes": 10,
+       "proyectado": 111.28,
+       "real": null
+      },
+      {
+       "mes": 11,
+       "proyectado": 91.06,
+       "real": null
+      },
+      {
+       "mes": 12,
+       "proyectado": 66.54,
+       "real": null
+      },
+      {
+       "mes": 13,
+       "proyectado": 40.5,
+       "real": null
+      }
+     ]
+    },
+    {
+     "id": "sueldos_out",
+     "nombre": "Sueldos",
+     "sentido": "egreso",
+     "tipo": "mano_obra",
+     "flujo": [
+      {
+       "mes": 1,
+       "proyectado": 17.48,
+       "real": 17.48
+      },
+      {
+       "mes": 2,
+       "proyectado": 33.3,
+       "real": 33.3
+      },
+      {
+       "mes": 3,
+       "proyectado": 49.29,
+       "real": 49.29
+      },
+      {
+       "mes": 4,
+       "proyectado": 63.4,
+       "real": 63.4
+      },
+      {
+       "mes": 5,
+       "proyectado": 74.14,
+       "real": 74.14
+      },
+      {
+       "mes": 6,
+       "proyectado": 80.47,
+       "real": 80.47
+      },
+      {
+       "mes": 7,
+       "proyectado": 81.76,
+       "real": 81.76
+      },
+      {
+       "mes": 8,
+       "proyectado": 77.91,
+       "real": null
+      },
+      {
+       "mes": 9,
+       "proyectado": 69.27,
+       "real": null
+      },
+      {
+       "mes": 10,
+       "proyectado": 56.68,
+       "real": null
+      },
+      {
+       "mes": 11,
+       "proyectado": 41.42,
+       "real": null
+      },
+      {
+       "mes": 12,
+       "proyectado": 25.21,
+       "real": null
+      }
+     ]
+    },
+    {
+     "id": "gastos_generales_out",
+     "nombre": "Gastos generales",
+     "sentido": "egreso",
+     "tipo": "gastos_generales",
+     "flujo": [
+      {
+       "mes": 1,
+       "proyectado": 22.34,
+       "real": 22.34
+      },
+      {
+       "mes": 2,
+       "proyectado": 22.34,
+       "real": 22.34
+      },
+      {
+       "mes": 3,
+       "proyectado": 22.34,
+       "real": 22.34
+      },
+      {
+       "mes": 4,
+       "proyectado": 22.34,
+       "real": 22.34
+      },
+      {
+       "mes": 5,
+       "proyectado": 22.34,
+       "real": 22.34
+      },
+      {
+       "mes": 6,
+       "proyectado": 22.34,
+       "real": 22.34
+      },
+      {
+       "mes": 7,
+       "proyectado": 22.34,
+       "real": 22.34
+      },
+      {
+       "mes": 8,
+       "proyectado": 22.34,
+       "real": null
+      },
+      {
+       "mes": 9,
+       "proyectado": 22.34,
+       "real": null
+      },
+      {
+       "mes": 10,
+       "proyectado": 22.34,
+       "real": null
+      },
+      {
+       "mes": 11,
+       "proyectado": 22.34,
+       "real": null
+      },
+      {
+       "mes": 12,
+       "proyectado": 22.34,
+       "real": null
+      }
+     ]
+    },
+    {
+     "id": "iva_out",
+     "nombre": "IVA",
+     "sentido": "egreso",
+     "tipo": "iva",
+     "flujo": [
+      {
+       "mes": 2,
+       "proyectado": 6.14,
+       "real": 6.14
+      },
+      {
+       "mes": 3,
+       "proyectado": 11.71,
+       "real": 11.71
+      },
+      {
+       "mes": 4,
+       "proyectado": 17.33,
+       "real": 17.33
+      },
+      {
+       "mes": 5,
+       "proyectado": 22.28,
+       "real": 22.28
+      },
+      {
+       "mes": 6,
+       "proyectado": 26.06,
+       "real": 26.06
+      },
+      {
+       "mes": 7,
+       "proyectado": 28.28,
+       "real": 28.28
+      },
+      {
+       "mes": 8,
+       "proyectado": 28.74,
+       "real": null
+      },
+      {
+       "mes": 9,
+       "proyectado": 27.38,
+       "real": null
+      },
+      {
+       "mes": 10,
+       "proyectado": 24.35,
+       "real": null
+      },
+      {
+       "mes": 11,
+       "proyectado": 19.92,
+       "real": null
+      },
+      {
+       "mes": 12,
+       "proyectado": 14.56,
+       "real": null
+      },
+      {
+       "mes": 13,
+       "proyectado": 8.86,
+       "real": null
+      }
+     ]
+    },
+    {
+     "id": "devolucion_de_retencion_in",
+     "nombre": "Devolución de retención",
+     "sentido": "ingreso",
+     "tipo": "retencion",
+     "flujo": [
+      {
+       "mes": 15,
+       "proyectado": 167.58,
+       "real": null
+      }
+     ]
+    }
+   ]
+  },
+  "pago": {
+   "fecha_aviso": "2026-12-18",
+   "dias_pactados": 30,
+   "dias_avisados": 60
+  },
+  "linea_roja_clp": 0,
+  "horizonte_meses": 8,
+  "factoring": {
+   "anticipo_pct": 90,
+   "descuento_mensual_pct": 1.5,
+   "comision_pct": 0.3,
+   "con_responsabilidad": true,
+   "fecha_cotizacion": "2026-12-18"
+  },
+  "linea": {
+   "tasa_mensual_pct": 0.8,
+   "cupo_clp": 200000000
+  }
+ },
+ "respaldos": {
+  "financiamiento/pago/dias_avisados": {
+   "valor": 60,
+   "documento": "Supuesto del ejercicio, no es un dato del mandante"
+  },
+  "financiamiento/factoring/descuento_mensual_pct": {
+   "valor": 1.5,
+   "documento": "Supuesto del ejercicio, no es un dato del mandante"
+  }
+ }
+}

@@ -1,0 +1,23 @@
+{
+ "actualizado": "2026-12-19T09:00:00-03:00",
+ "datos": {
+  "fecha": "2026-12-19",
+  "materiales": [
+   {
+    "id": "hormigon_h30",
+    "nombre": "Hormigón H30",
+    "unidad": "m³",
+    "partida": "obra_gruesa",
+    "avance": 0.6048,
+    "presupuesto_total": 2100,
+    "despachado": 1300,
+    "en_bodega": 30,
+    "precio_clp": 98000,
+    "consumo_diario": 9,
+    "plazo_entrega_dias": 2,
+    "pedido_llega": null
+   }
+  ]
+ },
+ "respaldos": {}
+}
