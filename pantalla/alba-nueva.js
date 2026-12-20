@@ -67,7 +67,7 @@ function llego(art, nuevo) {
     }
     art.style.setProperty('--tras', `${Math.min(n, 60) * 26 + 120}ms`); art.classList.add('entra');
   }
-  if (voz.habla) decirEnVoz(art);
+  if (voz.habla && !oyendo) decirEnVoz(art);   // con el micrófono abierto se oiría a sí misma
 }
 
 // --- Hablar con Alba. Escucha y lee en voz alta el navegador; lo escuchado va por la misma caja de texto. ---
@@ -116,9 +116,9 @@ mic.onclick = () => {
     if (!final) { oido.textContent = fallo; return; }
     if (grabada) { oido.textContent = `Te escuché: «${final}». Esta es la muestra grabada: aquí Alba no contesta.`; return; }
     voz.habla = Boolean(sintesis); pintarParlante();
-    caja.value = final; caja.dispatchEvent(new Event('input'));
-    // Si Alba espera un «Sí» para registrar una decisión, lo escuchado queda escrito y la persona lo envía.
-    if ($('#hilo>article:last-child .decision .botones')) { oido.textContent = 'Te escuché. Revisa lo escrito y toca Enviar.'; caja.focus(); return; }
+    const previo = caja.value.trim(); caja.value = previo ? `${previo} ${final}` : final; caja.dispatchEvent(new Event('input'));
+    // Si había algo escrito, o Alba espera un «Sí» para registrar una decisión, lo escuchado queda escrito y la persona lo envía.
+    if (previo || $('#hilo>article:last-child .decision .botones')) { oido.textContent = 'Te escuché. Revisa lo escrito y toca Enviar.'; caja.focus(); return; }
     oido.textContent = ''; $('#escribir').requestSubmit();
   };
   mic.setAttribute('aria-pressed', 'true'); document.body.classList.add('oyendo'); oido.textContent = 'Te escucho…'; voz.estado = 'oye'; o.start(); medirVoz();
