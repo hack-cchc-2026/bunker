@@ -15,10 +15,10 @@ from fastapi import Depends, Header, HTTPException
 from pydantic import Field
 
 from . import cerebro, relato, tpm
-from .conversar import Asistente
 from .dominio import GERENTE
 from .memoria import Memoria
 from .papeles import Papeles
+from .voz import ConVoz as Asistente
 
 app = crear("asistente")
 registro.activar(app)

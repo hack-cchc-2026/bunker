@@ -7,7 +7,7 @@
     <label class="fila"><span>Hora</span><input type="time" id="hora" required></label>
     <div class="fila"><p id="estado" role="status">Cargando…</p><button type="button" id="ahora">Revisar ahora</button></div></form>
   <section><h2>Demo guiada</h2><p>Muestra en la conversación los pasos, uno a uno.</p><label class="fila"><span>Mostrar los pasos</span><input type="checkbox" id="guiada" role="switch"></label></section>
-  <section id="cerebro"><h2>Cómo piensa Alba</h2><p>Primero prueba con reglas fijas. Si no bastan, le pregunta a un modelo con estos prompts. El modelo solo elige de una lista: las cifras las calculan los agentes.</p>
+  <section id="cerebro"><h2>Cómo piensa Alba</h2><p>Primero prueba con reglas fijas. Si no bastan, le pregunta a un modelo con estos prompts. El modelo redacta con lo que calculan los agentes: si usa una cifra que no está en esos datos, la respuesta no sale.</p>
     <div class="fila"><span>Modelo</span><p id="modelo" role="status">Cargando…</p></div><div id="prompts"></div></section>
   <section id="apis"><h2>APIs conectadas</h2><p id="apis-dice" role="status">Cargando…</p><div id="apis-lista" hidden>
     <form id="openai" class="api" autocomplete="off"><div class="fila"><span>OpenAI</span><p class="como"></p></div>

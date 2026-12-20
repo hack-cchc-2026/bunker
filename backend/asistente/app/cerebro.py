@@ -3,7 +3,7 @@ import os
 
 from bunker_shared import conexiones
 
-from . import adverso, entender, modelo
+from . import adverso, entender, modelo, voz
 
 
 def ver(tenant):
@@ -15,4 +15,5 @@ def ver(tenant):
         prompt("Leer un caso raro", "Cuando preguntan por algo fuera de lo común que podría pasarle a la obra", adverso.INSTRUCCION, bool(nombre)),
         prompt("Elegir la carpeta", "Cuando la respuesta puede estar en un documento", modelo.CARPETAS, documentos),
         prompt("Buscar la frase en un documento", "Después de elegir la carpeta", modelo.ELEGIR, documentos),
-        prompt("Comprobar la frase", "Antes de mostrar lo que encontró", modelo.COMPROBAR, documentos)]}
+        prompt("Comprobar la frase", "Antes de mostrar lo que encontró", modelo.COMPROBAR, documentos),
+        prompt("Redactar la respuesta", "Con lo que calcularon los agentes y lo que ya conversaron. Es la misma voz en la página y en WhatsApp", voz.REGLAS, bool(nombre) and voz.encendida())]}
