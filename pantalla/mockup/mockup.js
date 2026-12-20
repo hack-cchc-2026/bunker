@@ -105,7 +105,8 @@ const DIBUJO = {
   gmail: '<path d="M4 19V7l8 6 8-6v12" fill="none" stroke="#ea4335" stroke-width="3" stroke-linejoin="round"/><path d="M4 8v11" stroke="#4285f4" stroke-width="3" stroke-linecap="round"/><path d="M20 8v11" stroke="#34a853" stroke-width="3" stroke-linecap="round"/>',
   sheets: '<path d="M5 2h10l5 5v15H5z" fill="#1a9b52"/><path d="M15 2l5 5h-5z" fill="#8ed1ab"/><path d="M8 11h9v8H8zM8 15h9M12.500 11v8" fill="none" stroke="#fff" stroke-width="1.500"/>',
   iconstruye: 'M3 4h3l2.500 11h10L21 7H7M10 19.500h.01M17 19.500h.01', procore: 'M4 21h16M8 21V4M5 7h15M8 4l9 3M17 7v5M15 12h4v3h-4z',
-  calidad: 'M8 4H5v17h14V4h-3M8 2.500h8v4H8zM8.500 14l2.500 2.500 4.500-5', bodega: 'M3 21V9l9-5 9 5v12M7 21v-9h10v9M7 16.500h10', buk: 'M9 11a3.500 3.500 0 100-7 3.500 3.500 0 000 7zM2.500 20c0-4 2.500-6 6.500-6s6.500 2 6.500 6M16 4.500a3.500 3.500 0 010 6M18 14.500c2.300.8 3.500 2.600 3.500 5.500',
+  calidad: 'M8 4H5v17h14V4h-3M8 2.500h8v4H8zM8.500 14l2.500 2.500 4.500-5', bodega: 'M3 21V9l9-5 9 5v12M7 21v-9h10v9M7 16.500h10', mercadopublico: 'M3 21h18M4 10h16M12 3l9 5H3zM6 10v8M12 10v8M18 10v8', metaads: 'M3 10v4h4l9 5V5L7 10zM19.500 9a4 4 0 010 6M7 14l1.500 6h2.500L9.500 15.500', whatsapp: 'M4 20l1.300-4A8 8 0 1112 20a8 8 0 01-4-1zM9 9.500c0 3 2.500 5.500 5.500 5.500',
+  buk: 'M9 11a3.500 3.500 0 100-7 3.500 3.500 0 000 7zM2.500 20c0-4 2.500-6 6.500-6s6.500 2 6.500 6M16 4.500a3.500 3.500 0 010 6M18 14.500c2.300.8 3.500 2.600 3.500 5.500',
 };
 const dibujoApp = (a) => `<span class="logo" style="background:${a.g ? a.c : '#fff'}" aria-hidden="true">${a.g ? `<svg class="i" viewBox="0 0 24 24"><path d="${DIBUJO[a.id]}"/></svg>` : `<svg viewBox="0 0 24 24">${DIBUJO[a.id]}</svg>`}</span>`;
 const pausados = new Set(), sinObra = new Set();
@@ -118,6 +119,9 @@ const APPS = [
   {id: 'calidad', n: 'Calidad Cloud', l: 'CC', c: '#17697a', g: 1, que: 'Inspecciones y control de calidad.', lee: 'Inspecciones y observaciones', ag: ['planificacion']},
   {id: 'bodega', n: 'Bodega Mobile', l: 'BM', c: '#6a4c93', g: 1, que: 'Entradas, salidas y stock de bodega.', lee: 'Movimientos y conteos', ag: ['materiales']},
   {id: 'buk', n: 'Buk', l: 'B', c: '#2f3846', g: 1, que: 'Costo mensual de remuneraciones.', lee: 'Totales por obra, sin datos de personas', ag: ['caja']},
+  {id: 'mercadopublico', n: 'Mercado Público', l: 'MP', c: '#1f4e8c', g: 2, ver: 'obras-estado', que: 'Obras del Estado adjudicadas: montos, plazos y mandantes.', lee: 'Solo datos públicos', ag: []},
+  {id: 'metaads', n: 'Meta Ads', l: 'MA', c: '#2b5fb8', g: 2, que: 'Gasto en campañas y contactos por proyecto en venta.', lee: 'Gasto y resultados, sin datos de personas', ag: ['caja']},
+  {id: 'whatsapp', n: 'WhatsApp', l: 'W', c: '#1b7f4d', g: 2, que: 'Pregúntale a Alba por tus obras desde el teléfono.', lee: 'Solo lo que le escribas a Alba', no: 'Aprobar, pagar ni escribirle a otras personas', ag: ['alba']},
 ];
 
 const MENU = [['', 'Inicio', 'inicio'], ['obras', 'Obras', 'obras'], ['general', 'General', 'general'], ['macroeconomia', 'Macroeconomía', 'global'], ['agentes', 'Agentes', 'agentes'], ['integraciones', 'Integraciones', 'integraciones'], ['reporte', 'Reporte', 'reporte']];
@@ -310,8 +314,8 @@ function agentes(id = 'caja') {
 }
 
 function integraciones(marcada) {
-  const carta = (a) => `<article class="hoja app ${a.id === marcada ? 'marcado' : ''}"><header>${dibujoApp(a)}<div><h3>${a.n}</h3><small>${a.on ? 'Conectada (simulado)' : 'Sin conectar'}</small></div></header><p>${a.que}</p><div class="etqs">${a.ag.map((k) => `<a class="etq" href="#/agentes/${k}">${ico(k)}${AG[k].n}</a>`).join('')}</div><button class="${a.on ? '' : 'pri'}" data-app="${a.id}">${a.on ? 'Administrar' : 'Conectar'}</button></article>`;
-  return `<div class="cabeza"><div><h1>Integraciones</h1><p>Bunker lee lo que tu empresa ya usa. Cada conexión dice qué agentes reciben los datos.</p></div></div><h2 class="grupo" style="margin-top:0">Google</h2><div class="integra">${APPS.filter((a) => !a.g).map(carta).join('')}</div><h2 class="grupo">Software de construcción</h2><div class="integra">${APPS.filter((a) => a.g).map(carta).join('')}</div>`;
+  const carta = (a) => `<article class="hoja app ${a.id === marcada ? 'marcado' : ''}"><header>${dibujoApp(a)}<div><h3>${a.n}</h3><small>${a.ver ? 'Datos públicos cargados' : a.on ? 'Conectada (simulado)' : 'Sin conectar'}</small></div></header><p>${a.que}</p><div class="etqs">${a.ag.map((k) => `<a class="etq" href="#/agentes/${k}">${ico(k)}${AG[k].n}</a>`).join('')}</div>${a.ver ? `<a class="boton" target="_top" href="/alba-nueva.html#/${a.ver}">Ver obras</a>` : `<button class="${a.on ? '' : 'pri'}" data-app="${a.id}">${a.on ? 'Administrar' : 'Conectar'}</button>`}</article>`;
+  return `<div class="cabeza"><div><h1>Integraciones</h1><p>Bunker lee lo que tu empresa ya usa. Cada conexión dice qué agentes reciben los datos.</p></div></div><h2 class="grupo" style="margin-top:0">Google</h2><div class="integra">${APPS.filter((a) => !a.g).map(carta).join('')}</div><h2 class="grupo">Software de construcción</h2><div class="integra">${APPS.filter((a) => a.g === 1).map(carta).join('')}</div><h2 class="grupo">Mercado y canales</h2><div class="integra">${APPS.filter((a) => a.g === 2).map(carta).join('')}</div>`;
 }
 const noHay = () => `<div class="cabeza"><div><h1>No encontramos esta página</h1><p><a href="#/">Volver al inicio</a></p></div></div>`;
 
@@ -363,7 +367,7 @@ let reloj;
 function decir(t) { const p = $('#aviso'); p.textContent = t; p.classList.add('ver'); clearTimeout(reloj); reloj = setTimeout(() => p.classList.remove('ver'), 3500); }
 function abrir(a) {
   const d = $('#dialogo');
-  d.innerHTML = `<h2 id="dialogo-titulo">${a.on ? a.n : `Conectar ${a.n}`}</h2><ul class="perm"><li><b>Qué lee</b><small>${a.lee}</small></li><li><b>Qué no puede hacer</b><small>Escribir, enviar ni borrar</small></li><li><b>Quién recibe los datos</b><small>${a.ag.map((k) => AG[k].n).join(', ')}</small></li></ul><div class="acc"><button data-cerrar>Cancelar</button><button class="pri" data-enchufe="${a.id}">${a.on ? 'Desconectar' : 'Conectar'}</button></div>`;
+  d.innerHTML = `<h2 id="dialogo-titulo">${a.on ? a.n : `Conectar ${a.n}`}</h2><ul class="perm"><li><b>Qué lee</b><small>${a.lee}</small></li><li><b>Qué no puede hacer</b><small>${a.no || 'Escribir, enviar ni borrar'}</small></li><li><b>Quién recibe los datos</b><small>${a.ag.map((k) => AG[k].n).join(', ')}</small></li></ul><div class="acc"><button data-cerrar>Cancelar</button><button class="pri" data-enchufe="${a.id}">${a.on ? 'Desconectar' : 'Conectar'}</button></div>`;
   d.showModal();
 }
 document.addEventListener('click', (e) => {
