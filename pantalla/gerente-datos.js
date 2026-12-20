@@ -27,6 +27,15 @@ export const ofreceCorreo = async () => {
   if (!enVivo) return Boolean((await leerGrabado()).luego);
   return pedir('ejemplo/correo').then(() => true, () => false);
 };
+/** !clear, solo en la demo: parte de nuevo, y vuelve cuando la nueva ya tiene sus avisos. */
+export const empezarDeNuevo = async () => {
+  const {arranque} = await pedir('ejemplo/reinicio', null, 'POST');
+  for (const fin = Date.now() + 90_000; Date.now() < fin;) {
+    await new Promise(r => setTimeout(r, 1000));
+    try { if ((await pedir('ejemplo/reinicio')).arranque !== arranque && (await pedir('semaforo')).length > 2) return; } catch { /* todavía no parte */ }
+  }
+  throw new Error('no volvió a partir');
+};
 export const hacerLlegar = async () => {
   if (enVivo) return pedir('ejemplo/correo', null, 'POST');
   cual = (await leerGrabado()).luego;

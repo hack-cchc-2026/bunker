@@ -1,5 +1,9 @@
 """Pasos 1 y 2 de la demo, con los servicios de verdad: llega el correo de la inmobiliaria y los agentes revisan solos."""
+import os
+import socket
+import subprocess
 import sys
+import time
 import unittest
 from pathlib import Path
 
@@ -29,6 +33,39 @@ class Demo(unittest.TestCase):
         temas = ("caja", "financiamiento")
         return [pedir(t, "/v1/tema")["datos"]["pago"]["dias_avisados"] for t in temas] + \
             [pedir("supervisor", "/v1/respaldo", ref=f"{t}/pago/dias_avisados")["respaldo"]["valor"] for t in temas]
+
+    def test_clear_parte_de_cero_y_solo_en_la_demo(self):
+        for mas in ({}, {"demo": True}):  # sin `reinicia`, la ruta no existe
+            with Backend(**mas) as b:
+                self.assertEqual([self.por_la_puerta(b, m, "/v1/ejemplo/reinicio").status_code for m in ("GET", "POST")], [404, 404])
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", 0))
+            donde = "127.0.0.1:%d" % s.getsockname()[1]
+        p = subprocess.Popen([sys.executable, "-B", str(Path(__file__).resolve().parents[1] / "levantar.py"), "--demo"], env={**os.environ, "BUNKER_PANTALLA": donde}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        pedir = lambda metodo, ruta, **mas: httpx.request(metodo, f"http://{donde}{ruta}", headers={"X-Bunker-Pantalla": "1"}, trust_env=False, timeout=90, **mas)
+
+        def lista(otra=None):
+            for _ in range(120):
+                try:
+                    a = pedir("GET", "/v1/ejemplo/reinicio").json()["arranque"]
+                    if a != otra and len(pedir("GET", "/v1/semaforo").json()) > 2:
+                        return a
+                except (httpx.HTTPError, KeyError):
+                    pass
+                time.sleep(0.5)
+            self.fail("la demo no partió")
+        try:
+            primera = lista()
+            self.assertEqual(httpx.post(f"http://{donde}/v1/ejemplo/reinicio", trust_env=False).status_code, 403)
+            pedir("POST", "/v1/ejemplo/correo")
+            self.assertTrue(pedir("GET", "/v1/conversacion").json()["mensajes"])
+            self.assertEqual(pedir("POST", "/v1/ejemplo/reinicio").status_code, 202)
+            lista(primera)
+            self.assertEqual((pedir("GET", "/v1/conversacion").json()["mensajes"], pedir("GET", "/v1/correos").json()), ([], []))
+            self.assertIsNone(p.poll())
+        finally:
+            p.terminate()
+            p.wait(30)
 
     def test_el_correo_cambia_la_revision(self):
         with Backend() as b:  # la corrida de siempre: ya parte con el aviso de 75 días

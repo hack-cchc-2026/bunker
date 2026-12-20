@@ -5,7 +5,7 @@
   python backend/levantar.py --pantalla   revisa las tres obras de ejemplo y queda andando con la vista del gerente
                                           (BUNKER_PANTALLA=dirección:puerto para abrirla en otra parte)
   python backend/levantar.py --demo       como --pantalla, con otra empresa inventada (constructora-piloto): su Edificio T3 parte con pago
-                                          a 30 días y se puede hacer llegar el correo de ejemplo. Para volver al inicio, se apaga y se parte de nuevo
+                                          a 30 días y se puede hacer llegar el correo de ejemplo. Para volver al inicio, se escribe !clear en el chat de Alba
 
 Escucha solo en 127.0.0.1, en puertos libres, salvo la pantalla si se pide otra dirección. BUNKER_AGENTES_LEEN=1 hace que Contratos cite el documento de cada condición; viene apagado. No tiene ingreso con clave. Las llaves se crean al partir y no se guardan. Los datos son inventados.
 Un agente entra cuando existe su app/main.py: no hay que editar este archivo.
@@ -45,7 +45,7 @@ def _reservar(donde=("127.0.0.1", 0)):
 class Backend:
     """with Backend() as b: b.urls, b.llave(empresa), b.apagar(servicio)"""
 
-    def __init__(self, sin=(), empresas=None, silencio=True, pantalla=("127.0.0.1", 0), demo=False, pronostico=None):
+    def __init__(self, sin=(), empresas=None, silencio=True, pantalla=("127.0.0.1", 0), demo=False, pronostico=None, reinicia=False):
         catalogo = json.loads((AQUI / "orquestador" / "agentes.json").read_text(encoding="utf-8"))
         self.carpetas = {"datos": "datos", "supervisor": "supervisor", "notificaciones": "notificaciones", "orquestador": "orquestador", "asistente": "asistente", "buzon": "buzon", "puerta": "puerta",
                          "biblioteca": "biblioteca"}
@@ -77,7 +77,7 @@ class Backend:
         if self._hacia_biblioteca:
             self._hacia_datos["biblioteca"] = secrets.token_urlsafe(32)  # solo para preguntar de quién es un permiso
         self._persona = {e: secrets.token_urlsafe(32) for e in empresas}  # con la que una persona aprueba una versión. La comprueban el supervisor y `datos`
-        self._demo = demo
+        self._demo, self._reinicia = demo, demo and reinicia
         self._salida = subprocess.DEVNULL if silencio else None
         self._procesos = {}
 
@@ -125,6 +125,8 @@ class Backend:
             e["BUNKER_PUERTA_NOMBRES"] = urlsplit(self.urls["puerta"]).hostname
             e["BUNKER_ORQUESTADOR_URL"] = self.urls["orquestador"]  # solo para leer el registro de eventos
             e["BUNKER_BUZON_URL"], e["BUNKER_DEMO"] = self.urls["buzon"], "1" if self._demo else "0"
+            if self._reinicia:  # a quién avisarle que la demo parte de nuevo
+                e["BUNKER_REINICIO"] = str(os.getpid())
             if self._temporal:  # solo sirve para la empresa de ejemplo. La llave de la persona no llega aquí
                 e["BUNKER_LLAVE_HISTORIA"] = self.llave(HISTORIA["empresa"])
         if self._versiones:
@@ -255,10 +257,21 @@ def quedar():
         pass
 
 
+class Reinicio(BaseException):
+    """Alguien escribió !clear en la demo: se apaga todo, se borra lo temporal y parte de nuevo."""
+
+
+def reiniciar(*_):
+    signal.signal(signal.SIGHUP, signal.SIG_IGN)  # pedirlo dos veces reinicia una sola
+    raise Reinicio
+
+
 def con_pantalla(demo=False):
     direccion, _, puerto = os.environ.get("BUNKER_PANTALLA", "127.0.0.1:0").rpartition(":")
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))  # al detenerlo, apaga también los servicios
-    with Backend(pantalla=(direccion, int(puerto)), demo=demo) as b:
+    if demo:
+        signal.signal(signal.SIGHUP, reiniciar)
+    with Backend(pantalla=(direccion, int(puerto)), demo=demo, reinicia=demo) as b:
         for obra in (OBRA, "edificio-norte", "mall-poniente"):
             b.revisar(obra=obra)
         if not demo:  # en la demo no se simulan horas: lo grave recién llega con el correo
@@ -269,7 +282,10 @@ def con_pantalla(demo=False):
 
 def main():
     if "--pantalla" in sys.argv or "--demo" in sys.argv:
-        return con_pantalla(demo="--demo" in sys.argv)
+        try:
+            return con_pantalla(demo="--demo" in sys.argv)
+        except Reinicio:
+            os.execv(sys.executable, [sys.executable, "-B", *sys.argv])
     with Backend(silencio="--ver" not in sys.argv) as b:
         r = b.revisar()
         print("Obra inventada. Agentes:", ", ".join(f"{k} {v}" for k, v in r["agentes"].items()))

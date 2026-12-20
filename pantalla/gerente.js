@@ -1,7 +1,7 @@
 // La vista del gerente general: cómo está cada obra y una conversación con Alba, que habla primero cuando hay algo grave.
 import {cadena} from './agentes-chat.js';
 import {alIr3d, calculoEn, DECIDIDO, EN_3D, enlacesAl3d, plazoLeido, ruta3d, rutaDecidida} from './simulacion.js';
-import {obras, mensajes, decir, correos, ofreceCorreo, hacerLlegar, enVivo} from './gerente-datos.js';
+import {obras, mensajes, decir, correos, ofreceCorreo, hacerLlegar, empezarDeNuevo, enVivo} from './gerente-datos.js';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
 const junto = t => esc(t).replace(/\$[\d.,]*\d(?: millones)?/g, m => `<span class="monto-aviso">${m.replace(' ', '&nbsp;')}</span>`);   // un monto no se corta entre dos líneas
@@ -301,9 +301,17 @@ async function ponerseAlDia(pedido, t) {
     else { $('#hilo').innerHTML = '<div class="vacio"><h2>No pudimos hablar con Alba</h2><p>No significa que tus obras estén bien: todavía no sabemos.</p><button type="button" class="pri" data-reintentar>Volver a intentar</button></div>'; delete $('#hilo').dataset.firma; }
   }
 }
+/** Escribir !clear deja la demo como recién abierta. Fuera de la demo no existe. */
+async function deCero() {
+  ocupada = true; turno++;
+  $('#escribir .pri').setAttribute('aria-disabled', true); $('#aviso').textContent = 'Empezando de nuevo. Toma unos segundos…';
+  try { await empezarDeNuevo(); try { sessionStorage.clear(); } catch { /* nada que borrar */ } location.replace(location.pathname); }
+  catch (e) { ocupada = false; $('#escribir .pri').removeAttribute('aria-disabled'); $('#aviso').textContent = e.estado ? 'Aquí no se puede empezar de nuevo.' : 'No volvió a partir. Recarga la página.'; }
+}
 async function enviar(texto) {
   texto = texto.trim();
   if (!texto || ocupada || !enVivo) return;
+  if (/^!clear$/i.test(texto)) return deCero();
   ocupada = true; turno++;
   $('#aviso').textContent = ''; $('#escribir .pri').setAttribute('aria-disabled', true); plegar(false);
   pintar(vistos, texto);
