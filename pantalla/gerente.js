@@ -341,6 +341,7 @@ function adverso(d) {
 const DIBUJO = {financiamiento, aviso, macro, borradores, simulacion, animacion, crear_obra, adverso};   // el semáforo no se repite: está siempre a la vista
 function tarjeta(t, ultima, sola, en3d) {
   if (t?.tipo === 'animacion' && t.datos?.caso === 'mirador') return '';   // Mirador no tiene obra en 3D: basta con lo que dice Alba
+  if (t?.tipo === 'borrador_correo') return `<button type="button" class="abrir-correo" data-correo="${esc(JSON.stringify(t.datos))}">Abrir el borrador</button>`;   // lo abre correo-chat.js
   if (t?.novedades?.length) {
     const [principal, ...otras] = t.novedades;
     const ficha = a => `<p><b>${esc(a.obra)} · ${esc(a.titulo)}</b></p><p>${junto(a.motivo)}</p><p><b>Propuesta</b> · ${junto(a.texto)}</p><small>Responsable · ${esc(a.escalado_a || a.para)}</small>`;
