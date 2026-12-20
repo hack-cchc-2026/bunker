@@ -136,7 +136,7 @@ def avanzar_historia(p: historia.Paso):
 
 @app.get("/", include_in_schema=False)
 def inicio():
-    return RedirectResponse("/gerente.html")
+    return RedirectResponse("/alba-nueva.html")
 
 
 @app.get("/{archivo:path}", include_in_schema=False)

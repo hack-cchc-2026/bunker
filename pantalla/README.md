@@ -35,9 +35,9 @@ Cómo vería cada cargo los avisos del backend por agentes (`backend/`): urgenci
 - **Para conectarla** se cambia solo `avisos-datos.js`. La llave de la empresa no puede llegar al navegador: la agrega el servidor, igual que el cargo, según la sesión.
 - **Límites:** el cargo se elige en la lista; debe salir de la sesión. Al recargar, se pierden las decisiones del ejemplo.
 
-## Alba de noche: `alba-nueva.html` (en prueba)
+## Alba de noche: `alba-nueva.html` (la principal)
 
-Otra cara de `gerente.html`, con la misma lógica: carga `gerente.js` sin copiarlo y agrega `alba-nueva.css` y `alba-nueva.js`. Ninguna página enlaza a ella.
+Otra cara de `gerente.html`, con la misma lógica: carga `gerente.js` sin copiarlo y agrega `alba-nueva.css` y `alba-nueva.js`. Es la que abre la demo; `gerente.html` queda como versión simple.
 
 - **Las obras son edificios y sus luces muestran el semáforo.** Cuando falta caja, el Edificio T3 queda encendido hasta el día que aguanta y de ahí al pago arde en naranjo. No calcula nada: lee lo que la página ya muestra.
 - **Al elegir una obra para simular** se arma una maqueta desde cero y se queda hasta elegir otra. La maqueta es un dibujo; la simulación con cifras está en `obra3d.html`.
