@@ -7,7 +7,7 @@ from urllib.parse import quote
 
 from bunker_shared.agente import crear
 from bunker_shared.cliente import FallaVecino, llamar
-from bunker_shared.contratos import Base
+from bunker_shared.contratos import Base, Direccion
 from fastapi import Depends, Header, HTTPException, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
@@ -59,6 +59,7 @@ async def cabeceras(pedido: Request, seguir):
 class Mensaje(Base):
     texto: str = Field(min_length=1, max_length=1200, pattern=r"\S")
     visto: int | None = Field(default=None, ge=1)
+    enviar_a: Direccion | None = None  # va aparte del texto: Alba no la lee ni la elige
 
 
 @app.get("/v1/semaforo", dependencies=[Depends(misma_pagina)])

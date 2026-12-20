@@ -7,7 +7,7 @@
   python backend/levantar.py --demo       como --pantalla, con otra empresa inventada (constructora-piloto): su Edificio T3 parte con pago
                                           a 30 días y se puede hacer llegar el correo de ejemplo. Para volver al inicio, se apaga y se parte de nuevo
 
-Escucha solo en 127.0.0.1, en puertos libres, salvo la pantalla si se pide otra dirección. BUNKER_AGENTES_LEEN=1 hace que Contratos cite el documento de cada condición; viene apagado. No tiene ingreso con clave. Las llaves se crean al partir y no se guardan. Los datos son inventados.
+Escucha solo en 127.0.0.1, en puertos libres, salvo la pantalla si se pide otra dirección. BUNKER_AGENTES_LEEN=1 hace que Contratos cite el documento de cada condición; viene apagado. BUNKER_CORREO=1 deja que el gerente mande por correo un aviso que aprobó (notificaciones/README.md); viene apagado. No tiene ingreso con clave. Las llaves se crean al partir y no se guardan. Los datos son inventados.
 Un agente entra cuando existe su app/main.py: no hay que editar este archivo.
 """
 import json
@@ -138,6 +138,9 @@ class Backend:
             if nombre == "supervisor":
                 e["BUNKER_ECONOMIA_URL"], e["BUNKER_ECONOMIA_LLAVE"] = self.urls["economia"], self._servicio["economia"]
                 e["BUNKER_DATOS_VIGENTES_DIAS"] = "36500"
+        if nombre == "notificaciones":  # el único que puede mandar un correo. Lee la llave del archivo: aquí va la ruta, no la llave
+            e |= {k: os.environ[k] for k in ("BUNKER_CORREO", "BUNKER_CORREO_LLAVE_ARCHIVO") if k in os.environ}
+            e["BUNKER_DATOS_INVENTADOS"] = "1"
         if nombre in ("notificaciones", "asistente"):
             e["BUNKER_DATOS_VIGENTES_DIAS"] = "36500"  # los ejemplos tienen una fecha fija: no envejecen
         return e

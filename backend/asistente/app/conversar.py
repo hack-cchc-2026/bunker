@@ -376,6 +376,8 @@ class Asistente:
         if correo:
             frases.append(f"Si dices sí, también confirmas el correo del {correo[-10:]}, que nadie ha confirmado.")
         borradores = " y te dejo los borradores" if dominio.es_financiamiento(a) else ""
+        if ofrece := dominio.oferta(a):
+            return " ".join([*frases, f"{ofrece}. Lo registro a tu nombre{borradores}, sin pagar nada: ¿confirmas?"]), dominio.tarjeta_aviso(a, confirmar="aprobado", motivo_rechazo="", correo=True)
         return " ".join([*frases, f"Lo registro a tu nombre{borradores}, sin enviar ni pagar nada: ¿confirmas?"]), dominio.tarjeta_aviso(a, confirmar="aprobado", motivo_rechazo="")
 
     def _riesgos(self, obra, salida):
@@ -423,15 +425,18 @@ class Asistente:
         try:
             correo = p.get("correo")
             motivo = f"Confirma el dato del {correo}{f': pago a {dias} días' if dias else ''}" if correo else p["motivo"]  # así queda en el registro
-            self.v.decidir({**{k: v for k, v in p.items() if k not in ("mensaje", "aviso", "correo", "llegada")}, "motivo": motivo})
+            salida = self.v.decidir({**{k: v for k, v in p.items() if k not in ("mensaje", "aviso", "correo", "llegada")}, "motivo": motivo})
         except FallaVecino as e:
             if e.codigo in (403, 404, 409):
                 return "No quedó registrado: el aviso cambió, ya se decidió o no te toca. Revisémoslo de nuevo.", None
             return "No pude confirmar si quedó registrado. Mira el aviso antes de repetirlo.", None
         if correo:
             self.e["confirmados"] = [*self.e.get("confirmados", []), p["llegada"]]
+        salida = (salida or {}).get("correo")
+        frase, dato = dominio.contar_correo(salida)
+        nada = f"{frase} No pagué nada." if frase else "No envié ni pagué nada."
         if not dominio.es_financiamiento(p):
-            return f"Quedó {p['decision']} y registrado. No envié ni pagué nada.", None
+            return f"Quedó {p['decision']} y registrado. {nada}", dominio.con_correo(None, dato)
         guardados = {k: v for k, v in self.e.get("borradores", {}).items() if k != p["obra_id"]}  # lo último aprobado queda al final
         if p["decision"] == "rechazado":
             self.e["borradores"] = guardados
@@ -439,8 +444,8 @@ class Asistente:
         self.e["borradores"] = {**guardados, p["obra_id"]: {**p["aviso"], "datos": None}}
         falla = self._preparar_borradores(p["obra_id"])
         if falla:
-            return f"Quedó aprobado y registrado. {falla} No envié ni pagué nada.", None
-        return dominio.borradores_listos(self.e["borradores"][p["obra_id"]], recien=True)
+            return f"Quedó aprobado y registrado. {falla} {nada}", dominio.con_correo(None, dato)
+        return dominio.borradores_listos(self.e["borradores"][p["obra_id"]], recien=True, correo=salida)
 
     def _cambia_de_obra(self, texto, p):
         """«y Edificio Norte», sin signos, mientras se espera el motivo de un rechazo."""

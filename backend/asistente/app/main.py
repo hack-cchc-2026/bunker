@@ -1,4 +1,4 @@
-"""Alba, la asistente del gerente: una sola conversación, que habla primero si hay algo nuevo. No calcula, no envía y no paga."""
+"""Alba, la asistente del gerente: una sola conversación, que habla primero si hay algo nuevo. No calcula y no paga. El correo de un aviso aprobado lo manda `notificaciones`."""
 import json
 import os
 import time
@@ -7,7 +7,7 @@ from pathlib import Path
 from bunker_shared import registro
 from bunker_shared.agente import crear
 from bunker_shared.cliente import FallaVecino, llamar
-from bunker_shared.contratos import Base
+from bunker_shared.contratos import Base, Direccion
 from bunker_shared.registro import evento
 from bunker_shared.seguridad import empresa
 from fastapi import Depends, Header
@@ -30,8 +30,8 @@ TPM_VENTAS = json.loads((Path(__file__).resolve().parents[3] / "datos" / "tpm-ve
 class Vecinos(Papeles):
     """Pregunta con la misma llave de la empresa que le escribió. Para los documentos usa una llave aparte por empresa, que solo lee y solo sirve en la biblioteca."""
 
-    def __init__(self, llave, tenant):
-        self.llave, self.tenant = llave, tenant
+    def __init__(self, llave, tenant, enviar_a=None):
+        self.llave, self.tenant, self.enviar_a = llave, tenant, enviar_a  # `enviar_a`: la dirección que escribió el gerente junto a este mensaje
         self.consultas = []  # a quién le preguntó y cómo le fue, para el registro
 
     def _llamar(self, quien, que, *pedido, llave=None, **mas):
@@ -80,12 +80,15 @@ class Vecinos(Papeles):
         return url and self._llamar("buzon", "consulto", "GET", url + "/v1/plazo", "el plazo de pago", reintentos=1, params={"obra_id": obra})
 
     def decidir(self, p):
-        return self._llamar("notificaciones", "decidio", "POST", os.environ["BUNKER_NOTIFICACIONES_URL"] + "/v1/avisos/decision", "la bandeja de avisos", cuerpo={**p, "cargo": GERENTE})
+        correo = {"enviar_a": self.enviar_a} if self.enviar_a and p["decision"] == "aprobado" else {}
+        return self._llamar("notificaciones", "decidio", "POST", os.environ["BUNKER_NOTIFICACIONES_URL"] + "/v1/avisos/decision", "la bandeja de avisos", cuerpo={**p, **correo, "cargo": GERENTE},
+                            espera=30)  # si hay correo, espera a saber si salió
 
 
 class Mensaje(Base):
     texto: str = Field(min_length=1, max_length=1200, pattern=r"\S")
     visto: int | None = Field(default=None, ge=1)
+    enviar_a: Direccion | None = None
 
 
 @app.get("/v1/conversacion")
@@ -101,7 +104,7 @@ def conversacion(tenant: str = Depends(empresa), x_bunker_llave: str = Header())
 @app.post("/v1/mensajes")
 def mensaje(m: Mensaje, tenant: str = Depends(empresa), x_bunker_llave: str = Header()):
     with memoria.turno(tenant):
-        inicio, alba = time.time(), Asistente(memoria, tenant, Vecinos(x_bunker_llave, tenant), INFORME)
+        inicio, alba = time.time(), Asistente(memoria, tenant, Vecinos(x_bunker_llave, tenant, m.enviar_a), INFORME)
         registro.anotar(tenant, lambda: [evento("alba", "recibio")])
         r = alba.responder(m.texto, m.visto)
         registro.anotar(tenant, lambda: relato.de_respuesta(alba.paso, r, alba.v.consultas, inicio))

@@ -134,8 +134,12 @@ class Veredicto(Base):
     detalle: str
 
 
+# Una sola dirección de correo, sin nombre ni espacios: la escribe una persona en la pantalla.
+Direccion = Annotated[str, Field(max_length=254, pattern=r"^[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]+)+$")]
+
+
 class Aviso(Base):
-    """Un borrador para una persona. Nada de esto se envía solo."""
+    """Un borrador para una persona. Nada de esto se envía sin que ella lo apruebe y escriba a quién."""
     clave: str = Field(min_length=1, max_length=200)  # si llega dos veces, es el mismo aviso
     tenant_id: str
     obra_id: str

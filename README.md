@@ -17,7 +17,7 @@ El gerente general de una constructora **inventada** tiene tres obras. A una le 
 3. **Alba avisa primero.** La caja aguanta un pago hasta a 56 días. A 75, en el peor mes faltan **$314,9 millones**.
 4. **La obra en 3D muestra qué pasa si nadie decide:** la obra se frena, se atrasa unos 3 meses y arriesga $290 millones en multas.
 5. **El gerente pregunta «¿factoring o caja propia?».** Alba compara las salidas. De lo que comparó, combinar la línea del banco con factoring es lo que menos cuesta: $39,4 millones en 10 meses, con tasas supuestas. También recalcula si el banco cobra otra tasa.
-6. **El gerente aprueba y confirma.** Quedan tres borradores para revisar. Nada se envía, se paga ni se firma.
+6. **El gerente aprueba y confirma.** Quedan tres borradores para revisar. Nada se paga ni se firma, y esos borradores no se envían. Si el correo está encendido, el gerente puede mandar el aviso aprobado a la dirección que escriba.
 7. **La obra en 3D muestra cómo sigue:** cerca de $95 millones entre multas y financiamiento.
 
 La obra en 3D es una simulación con una regla simple: se avanza lo que se puede pagar. No es un pronóstico. También hay ejemplos de otras obras privadas (casas, un puente de acceso a un loteo, un hospital, un colegio y un galpón), cada una con sus partidas y sus supuestos a la vista. **Las obras y los montos son inventados.**
@@ -62,14 +62,14 @@ La idea de fondo: una constructora puede salvar su caja quebrando a su contratis
 - **El código calcula.** Las cifras salen de reglas que se pueden revisar y repetir, nunca de la IA.
 - **La IA ayuda a entender.** Es un modelo abierto que corre en un servidor propio. En la demo principal, solo elige el tema de una pregunta que las reglas de Alba no reconocieron; los cinco agentes son reglas, sin IA. En la segunda lee el correo y redacta. En las dos es opcional.
 - **Alba conversa.** En la demo principal, por escrito. En la segunda, por voz. Consulta la obra con el permiso de la persona que entró y responde con las cifras del motor. Si dice mal una, vale la de la pantalla. Es opcional y usa un servicio externo, ElevenLabs: [qué sale del servidor](docs/arquitectura.md#qué-sale-del-servidor).
-- **La persona decide.** Bunker no envía, no paga y no firma.
+- **La persona decide.** Bunker no paga y no firma. Solo envía, si se enciende, el aviso que la persona aprobó y a quien ella escribió.
 
 ## Las cinco preguntas del desafío
 | Pregunta | Respuesta |
 |---|---|
 | **¿Quién es su dueño?** | El gerente general. Cada aviso dice además qué cargo decide |
 | **¿Cuándo actúa?** | Cuando llega un correo que cambia el plazo de pago o cuando se le pide revisar una obra. Todavía no tiene un reloj propio; la segunda demo sí puede revisar cada día a las 7:00 |
-| **¿Hasta dónde llega solo?** | Detecta, calcula, compara, recomienda y redacta. No aprueba, no envía, no paga y no firma |
+| **¿Hasta dónde llega solo?** | Detecta, calcula, compara, recomienda y redacta. No aprueba, no paga y no firma. Solo envía por correo un aviso ya aprobado, a quien escriba el gerente; viene apagado |
 | **¿Cómo se corrige?** | La persona cambia el plazo o la tasa y Alba recalcula, o rechaza y explica por qué. La decisión queda registrada mientras la demo está encendida |
 | **¿Qué necesita en una empresa real?** | La caja de la obra por mes, los estados de pago, los contratos, el programa y los materiales, más alguien que decida. Además, ingreso con clave, base de datos, conexión a su correo y validar los supuestos |
 
