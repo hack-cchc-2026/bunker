@@ -132,6 +132,11 @@ def conversacion(suya: str | None = Depends(cuenta)):
     return pasar("GET", "ASISTENTE", "/v1/conversacion", "asistente", espera=40, cuenta=suya)
 
 
+@app.get("/v1/sugerencias", dependencies=[Depends(misma_pagina)])
+def sugerencias(suya: str | None = Depends(cuenta)):
+    return pasar("GET", "ASISTENTE", "/v1/sugerencias", "asistente", espera=30, cuenta=suya)
+
+
 @app.post("/v1/valoraciones", dependencies=[Depends(misma_pagina)])
 def valorar(v: Valoracion, suya: str | None = Depends(cuenta)):
     return pasar("POST", "ASISTENTE", "/v1/valoraciones", "asistente", cuerpo=v.model_dump(exclude={"comentario"} if v.comentario is None else set()), cuenta=suya)

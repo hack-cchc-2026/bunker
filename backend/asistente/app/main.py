@@ -19,7 +19,7 @@ from . import cerebro, entender, relato, revision, tpm
 from .dominio import GERENTE
 from .memoria import Memoria
 from .papeles import Papeles
-from .voz import ConVoz as Asistente
+from .voz import ConVoz as Asistente, sugerir
 
 app = crear("asistente")
 registro.activar(app)
@@ -157,6 +157,14 @@ def conversacion(tenant: str = Depends(empresa), suya: str | None = Depends(cuen
         if alba.dijo:  # la pantalla pregunta cada pocos segundos: solo se anota si habló
             registro.anotar(tenant, lambda: relato.de_saludo(alba.dijo, alba.v.consultas, inicio))
         return {"mensajes": memoria.mensajes(tenant)}
+
+
+@app.get("/v1/sugerencias")
+def sugerencias(tenant: str = Depends(empresa), suya: str | None = Depends(cuenta), x_bunker_llave: str = Header()):
+    """Qué conviene preguntar ahora. Va aparte de la respuesta, para no demorarla, y sin tomar el turno de la conversación."""
+    conexiones.atender(suya or tenant, con_tope=bool(suya) or os.environ.get("BUNKER_CON_CUENTAS") != "1")
+    alba = Curioso(memoria, suya, Mirones(x_bunker_llave, tenant), INFORME) if suya else Asistente(memoria, tenant, Vecinos(x_bunker_llave, tenant), INFORME)
+    return {"sugerencias": sugerir(alba)}
 
 
 @app.post("/v1/valoraciones")
