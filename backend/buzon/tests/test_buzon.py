@@ -45,12 +45,14 @@ class Lectura(unittest.TestCase):
         self.assertIsNone(leer("", "Pagaremos el Edificio Norte a 75 días.", "Edificio")[0])
 
     def test_una_carta_trae_membrete_y_no_molesta(self):
-        carta = "Documento inventado para probar Bunker.\nInmobiliaria Los Aromos SpA (inventada)\nSeñores\nPresente\nEstimados:\nPagaremos el Edificio T3 a\n75 días.\nSaludos.\nPágina 1 de 1"
+        carta = "Documento inventado para probar Bunker.\nSeñores\nPresente\nEstimados:\nPagaremos el Edificio T3 a\n75 días.\nSaludos.\nPágina 1 de 1"
         self.assertEqual(self.leer(carta, "")[0], 75)
         hoy = date(2026, 12, 19)
         self.assertEqual(cuerpo("Santiago, 10 de diciembre de 2026\nHola", hoy), "Hola")
         for renglon in ("Santiago, 3 de mayo de 2024", "Santiago, 31 de febrero de 2026", "Para la constructora no vale", "Presente esta carta al banco"):  # un aviso viejo o algo más: lo ve una persona
             self.assertIn(renglon, cuerpo(renglon, hoy))
+        for renglon in ("Inmobiliaria cedió pagos a Banco SA", "Constructora debe devolver anticipo SA", "Inmobiliaria Los Robles en quiebra SpA", "Constructora Rival Andes Ltda."):
+            self.assertIsNone(self.leer(f"{carta}\n{renglon}", "")[0], renglon)
 
     def test_cita_la_frase_tal_como_esta_escrita(self):
         paginas = ["Estimados:\nNada por aquí.", "Hola:\nDesde este mes pagaremos los estados de pago\ndel Edificio T3 a 75 días. Saludos."]

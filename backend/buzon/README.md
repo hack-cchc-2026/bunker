@@ -13,7 +13,7 @@ Todas las rutas piden la llave de la empresa. La empresa sale de la llave, nunca
 Reglas en código, sin IA, en `app/lectura.py`. No busca palabras prohibidas: acepta solo formas afirmativas conocidas.
 
 1. Busca la frase del plazo: «pagaremos los estados de pago a 75 días», «el plazo de pago pasa de 30 a 75 días», «a 75 días y no a 30».
-2. Quita esa frase, los renglones de membrete (ciudad y fecha de los últimos 60 días, «Señores», razón social, número de página), los saludos y pocas frases neutras, como «incluye los ya presentados».
+2. Quita esa frase, los renglones de membrete (ciudad y fecha de los últimos 60 días, «Señores», número de página), los saludos y pocas frases neutras, como «incluye los ya presentados».
 3. Si queda cualquier otra cosa en el asunto o en el texto, no cambia nada y responde «No queda claro: lo revisa una persona».
 
 Así quedan a revisión las negaciones, condiciones, reenvíos, citas, otros pagos y dos plazos distintos. También si nombra otra obra: solo acepta el nombre de la obra del correo, que pide a `datos`. El plazo va de 1 a 365 días.
