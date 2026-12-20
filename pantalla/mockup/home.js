@@ -21,10 +21,10 @@ export function home(obras,casos,decisiones,dibujo) {
   const tarjetas=lista.map(o=>{
     const c=casos.find(c=>c.id===o.id);
     const ruta=c?destino(c):"#/obras/"+o.id;
-    return `<a class="hm-card hm-obra hm-${o.color}" href="${ruta}" ${c?'data-maqueta="'+o.id+'"':''}>
+    return `<div class="hm-caja"><a class="hm-card hm-obra hm-${o.color}" href="${ruta}" ${c?'data-maqueta="'+o.id+'"':''}>
       <svg viewBox="0 0 400 300" aria-hidden="true">${dibujo(c||{...o,altura:4},0)}</svg>
       <div><small>${fases[o.etapa]}</small><div class="hm-fila"><h3>${o.nombre}</h3><span>${estados[o.color][0]}</span></div>
-      <ul>${temas[o.id].map(t=>'<li>'+t+'</li>').join('')}</ul>${avance(o)}</div></a>`;
+      <ul>${temas[o.id].map(t=>'<li>'+t+'</li>').join('')}</ul>${avance(o)}</div></a><button type="button" class="hm-hablar" data-hablar="${o.nombre}" aria-label="Hablar con Alba de ${o.nombre}">Hablar con Alba</button></div>`;
   }).join('');
   return `<div class="hm">
     <div class="hm-top"><div><small>Cartera activa · ${lista.length} obras</small>
@@ -50,9 +50,16 @@ export function conectarHome(preguntar) {
   const form=document.querySelector('#hm-pregunta'), campo=form.querySelector('input');
   const tarjetas=[...document.querySelectorAll('#hm-lista a')];
   campo.oninput=()=>{
-    for(const a of tarjetas)a.hidden=!normalizar(a.textContent).includes(normalizar(campo.value));
+    for(const a of tarjetas)a.hidden=a.parentElement.hidden=!normalizar(a.textContent).includes(normalizar(campo.value));
     document.querySelector('#hm-sin').hidden=tarjetas.some(a=>!a.hidden);
   };
+  document.querySelector('#hm-lista').addEventListener('click',e=>{
+    const b=e.target.closest('[data-hablar]');
+    if(!b)return;
+    const texto=`¿Cómo va ${b.dataset.hablar} y qué me recomiendas hacer?`;
+    if(self===top)preguntar(texto);
+    else parent.postMessage({preguntaHome:texto,enviar:true},location.origin);
+  });
   form.onsubmit=e=>{
     e.preventDefault();
     const texto=campo.value.trim();
