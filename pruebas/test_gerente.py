@@ -349,7 +349,7 @@ class Vista(unittest.TestCase):
         expect(enlace).to_have_count(1)
         expect(enlace).to_have_text("Ver la simulación en 3D")
         self.assertEqual(enlace.get_attribute("href"), f"obra3d.html?describe={quote(frase)}")
-        self.ultimo("ejemplo de la simulación", "No es una de tus obras")
+        self.ultimo("Te abro una simulación", "No es una de tus obras")
         self.decir("¿y a 60 días?")  # sigue la simulación, y solo la última ofrece el botón
         expect(enlace).to_have_attribute("href", f"obra3d.html?describe={quote(frase.replace('90', '60'))}")
         self.decir("simula un hotel")
