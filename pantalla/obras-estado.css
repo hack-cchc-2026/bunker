@@ -1,0 +1,13 @@
+/* Obras del Estado: lista de obras adjudicadas en Mercado Público. */
+body.estado{margin:0;background:#F4F2EE;color:#141821;font:17px/1.45 B,Arial,sans-serif}
+.estado *{box-sizing:border-box}.estado main{max-width:1280px;margin:0 auto;padding:36px 28px 56px}
+.estado h1{margin:0;font:700 34px/1.1 BC,Arial,sans-serif}.estado #resumen{margin:8px 0 26px;color:#5F6573;font-size:18px}
+.estado .filtros{display:grid;grid-template-columns:2fr 1fr 1fr;gap:14px;margin-bottom:22px}.estado label{font-weight:600;font-size:15px}
+.estado :is(input,select){display:block;width:100%;min-height:48px;margin-top:6px;padding:0 14px;border:1px solid #B9B3A7;border-radius:10px;background:#fff;color:#141821;font:400 17px B,Arial,sans-serif}
+.estado #lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px;margin:0;padding:0;list-style:none}
+.estado li{display:flex;flex-direction:column;gap:6px;padding:18px 20px;border:1px solid #DDD8CE;border-radius:14px;background:#fff}
+.estado li h2{margin:0;font:700 18px/1.3 BC,Arial,sans-serif;overflow-wrap:anywhere}.estado li p{margin:0;color:#5F6573;font-size:16px}.estado li .monto{color:#141821;font:700 23px/1.2 BC,Arial,sans-serif}
+.estado li a{display:inline-flex;align-items:center;min-height:44px;margin-top:auto;color:#9C4A1C;font-size:16px;text-underline-offset:4px}
+.estado main #mas{display:block;min-height:48px;margin:24px auto 0;padding:0 26px;border:1px solid #B8622E;border-radius:24px;background:#B8622E;color:#fff;cursor:pointer}.estado main #mas[hidden]{display:none}
+.estado .nota{max-width:78ch;margin:32px 0 0;color:#5F6573;font-size:15px}
+@media(max-width:760px){.estado main{padding:24px 16px 48px}.estado .filtros,.estado #lista{grid-template-columns:1fr}}
