@@ -83,7 +83,7 @@ Con `?obra=<id>` se usa otra obra que tenga las mismas partidas y el mes 9 cerra
 - No envía mensajes ni guarda sus textos editados. El registro de clics se borra al recargar; el cierre guardado no.
 - Sin login, el nombre no se verifica.
 - Las propuestas y los textos del cierre de mes están fijos en `app.js`.
-- Tipografía Barlow (licencia OFL).
+- Tipografías Barlow, Inter, Manrope y JetBrains Mono (licencia OFL).
 
 ## Centro de mando (`mando.html`)
 La misma lógica de `consejo.js` y `alba.js`, con otro aspecto: la agente a la izquierda, con lo que hizo, y el caso a la derecha. `mando.js` arma los pasos con lo que guardaron las API; no muestra pasos de adorno. Necesita el servidor de `alba/` para la voz. `mando-paginas.css` da el mismo aspecto a `index.html` y `flujo.html`. `consejo.html` queda de respaldo.
