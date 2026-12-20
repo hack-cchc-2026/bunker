@@ -62,3 +62,12 @@ html.en-marco body:not(.b-chat) #vista:not(:has(.hm-top)){max-width:none;margin:
 }
 html.en-marco #vista>.correo{width:100%;max-width:none}
 html.en-marco #vista>.correo .texto{max-width:78ch}
+#vista .fase {display:grid;gap:4px;font:600 13px B,Arial;color:#4b5262}
+#fase-obra {padding:10px 12px;min-height:44px;color:#fff;background:#182536;border:1px solid #182536;border-radius:9px;font:700 17px BC,Arial;cursor:pointer}
+#vista .cabeza:has(.fase) {flex-wrap:wrap;gap:12px}
+.hm .hm-cierre {display:inline-block;color:#87401b;font-weight:600;margin:6px 0 12px;text-decoration:underline}
+.rapidas-obra {display:flex;gap:5px;flex-wrap:wrap}
+.panel-obra .rapidas-obra button {font:600 12px B,Arial;color:#2f4a6d;background:#e3eaf3;padding:6px 8px}
+.panel-obra .rapidas-obra button:hover {background:#cedaed}
+.chat-obra [role=log] {min-height:85px}
+@media(max-width:620px){#vista .fase,#fase-obra {width:100%}.panel-obra .rapidas-obra button {min-height:40px}}

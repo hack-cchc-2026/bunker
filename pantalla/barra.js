@@ -1,3 +1,4 @@
+import {leerDecisiones} from './mockup/decisiones.js';
 // La aplicación: un solo menú y el contenido al lado. La portada (Alba) nunca se descarga, así que la conversación sigue donde estaba;
 // las demás secciones se abren en un marco, una vez, y quedan listas. Dentro de un marco no se dibuja otro menú.
 // Las secciones que empiezan con # todavía no existen en la demo: muestran el mockup, que va en pantalla/mockup.
@@ -44,6 +45,12 @@ if (dentro) {
   const abrir = si => { cuerpo.classList.toggle('abierta', si); barras.setAttribute('aria-expanded', String(si)); dispatchEvent(new Event('resize')); };
   const ancha = matchMedia('(min-width:981px)');
   barras.onclick = () => { const si = !cuerpo.classList.contains('abierta'); abrir(si); try { if (ancha.matches) localStorage.setItem('bunker-barra', si ? '1' : ''); } catch { /* sin memoria */ } };
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || !cuerpo.classList.contains('abierta') || document.querySelector('dialog[open]')) return;
+    if (ancha.matches && !nav.contains(e.target) && e.target !== barras) return;
+    abrir(false);
+    barras.focus();
+  });
   const cabecera = document.querySelector('body>header');
   if (cabecera) { cabecera.prepend(barras); cabecera.append(nav); } else cuerpo.prepend(barras, nav);
   const marcar = k => { for (const a of nav.children) a.dataset.seccion === k ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); };
@@ -53,6 +60,22 @@ if (dentro) {
 
   if (aqui === PORTADA) {
     const marcos = {}, portada = [...cuerpo.children].filter(x => x.tagName !== 'SCRIPT' && x !== cabecera);
+    const registro = document.createElement('details');
+    registro.className = 'registro-demo';
+    document.querySelector('#escribir')?.prepend(registro);
+    function mostrarRegistro(filas) {
+      registro.hidden = !filas.length;
+      const resumen = document.createElement('summary');
+      resumen.textContent = 'Panel de ejemplo · '+filas.length+' decisiones en esta pestaña';
+      registro.replaceChildren(resumen);
+      for (const f of filas) {
+        const enlace = document.createElement('a');
+        enlace.href = '#/obras/'+encodeURIComponent(f.obra)+'/riesgos/'+encodeURIComponent(f.id);
+        enlace.textContent = f.estado+' · '+f.titulo;
+        registro.append(enlace);
+      }
+    }
+    mostrarRegistro(leerDecisiones());
     const titulo = document.title;
     // k: la sección. direccion: una página precisa de esa sección, por ejemplo el 3D de lo que se acaba de conversar.
     const ir = (k, direccion) => {
@@ -84,12 +107,16 @@ if (dentro) {
     addEventListener('message', e => {
       const m = marcos.maqueta;
       if (!m || m.hidden || e.source !== m.contentWindow || e.origin !== location.origin) return;
+      if (Array.isArray(e.data?.registroDemo)) mostrarRegistro(e.data.registroDemo);
       if (typeof e.data?.seccionCartera === 'string') {
         const ruta = e.data.seccionCartera;
         const sec = ruta.split('/')[1];
+        if (ruta !== m.contentWindow.location.hash) return;
         if (SECCIONES.some(([a]) => a === '#/' + sec)) {
-          marcar(sec);
-          cuerpo.classList.toggle('en-inicio',sec === 'inicio');
+          const hash = inicio && ruta === '#/inicio' ? '' : ruta;
+          if (location.hash !== hash) history.replaceState(null,'',location.pathname+location.search+hash);
+          m.dataset.url = m.contentWindow.location.href;
+          ir(sec,m.dataset.url);
         }
       }
       if (typeof e.data?.preguntaHome !== 'string' || m.contentWindow.location.hash !== '#/inicio') return;
@@ -111,7 +138,9 @@ if (dentro) {
     document.querySelector('#gerente>.lado')?.addEventListener('click', e => { if (e.target.closest('[data-caso]') && cuerpo.classList.contains('en-inicio')) { anotar(''); ir(''); } });   // el caso se abre en Alba
     const leer = () => {
       const k = location.hash.replace(/^#\/?/, '') || (inicio ? 'inicio' : '');
-      ir(k === 'alba' ? '' : k);
+      const sec = k.split('/')[0];
+      if (k.includes('/') && SECCIONES.some(([a]) => a === '#/'+sec)) ir(sec, MAQUETA+'#/'+k);
+      else ir(k === 'alba' ? '' : k);
     };
     addEventListener('popstate', leer); if (location.hash || inicio) leer();
   }

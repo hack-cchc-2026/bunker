@@ -6,25 +6,52 @@ const pedir = async (ruta, method = 'GET', cuerpo) => {
   return r.json();
 };
 const hora = t => new Date(t).toLocaleTimeString('es-CL', {hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Santiago'});
-let tocando = false;
+let tocando = false, ocupado = false, ultimo;
+function bloquear(si) {
+  ocupado = si;
+  $('#activo').disabled = si || !ultimo;
+  $('#hora').disabled = si || !ultimo || !$('#activo').checked;
+  $('#ahora').disabled = si || !ultimo || ultimo.revisando;
+}
 function pintar(p) {
+  ultimo = p;
   if (!tocando) { $('#activo').checked = p.activo; $('#hora').value = p.hora; }
-  $('#hora').disabled = !$('#activo').checked; $('#ahora').disabled = p.revisando;
-  $('#estado').textContent = p.revisando ? 'Revisando el correo…' : p.fallo ? `No se pudo revisar a las ${hora(p.ultima)}.` : p.ultima ? `Última revisión: ${hora(p.ultima)}.` : 'Hoy todavía no se revisa.';
+  $('#estado').textContent = p.revisando ? 'Revisando el correo…' : p.fallo ? (p.ultima ? `No se pudo revisar a las ${hora(p.ultima)}.` : 'No se pudo revisar el correo.') : p.ultima ? `Última revisión: ${hora(p.ultima)}.` : 'Hoy todavía no se revisa.';
 }
 const falla = () => { $('#estado').textContent = 'No pudimos guardar o leer los ajustes. Intenta de nuevo.'; };
 async function guardar() {
-  if (!$('#hora').value) return;
-  try { const p = await pedir('ajustes/correo', 'PUT', {activo: $('#activo').checked, hora: $('#hora').value}); tocando = false; pintar(p); } catch { falla(); }
+  if (ocupado || !ultimo) return;
+  const datos = {activo: $('#activo').checked, hora: $('#hora').value || ultimo.hora};
+  bloquear(true);
+  tocando = false;
+  try { pintar(await pedir('ajustes/correo', 'PUT', datos)); }
+  catch { pintar(ultimo); falla(); }
+  finally { bloquear(false); }
 }
 $('#hora').addEventListener('focus', () => { tocando = true; }); $('#hora').addEventListener('change', guardar); $('#hora').addEventListener('blur', () => { tocando = false; });
 $('#activo').addEventListener('change', guardar);
 $('#correo-diario').addEventListener('submit', e => { e.preventDefault(); guardar(); });
 $('#ahora').onclick = async () => {
-  $('#ahora').disabled = true; $('#estado').textContent = 'Revisando el correo…';
-  try { await pedir('ajustes/correo/revisar', 'POST'); if (self !== top) parent.postMessage({bunkerIr: new URL('alba-nueva.html', location.href).href}, location.origin); } catch { falla(); $('#ahora').disabled = false; }
+  if (ocupado) return;
+  bloquear(true); $('#estado').textContent = 'Revisando el correo…';
+  try { await pedir('ajustes/correo/revisar', 'POST'); if (self !== top) parent.postMessage({bunkerIr: new URL('alba-nueva.html', location.href).href}, location.origin); else pintar(await pedir('ajustes/correo')); }
+  catch { falla(); }
+  finally { bloquear(false); }
 };
 try { $('#guiada').checked = Boolean(localStorage.getItem('bunker-guia')); } catch { /* sin memoria */ }
 $('#guiada').addEventListener('change', e => { try { localStorage.setItem('bunker-guia', e.target.checked ? '1' : ''); } catch { /* sin memoria */ } });
-const leer = () => pedir('ajustes/correo').then(pintar, falla);
-leer(); setInterval(() => { if (!document.hidden) leer(); }, 4000);
+let leyendo = false;
+async function leer() {
+  if (leyendo || ocupado || tocando || document.hidden || window.frameElement?.hidden) return;
+  leyendo = true;
+  const anterior = ultimo;
+  try {
+    const p = await pedir('ajustes/correo');
+    if (!ocupado && !tocando && ultimo === anterior) pintar(p);
+  } catch { if (!ocupado && ultimo === anterior) falla(); }
+  finally { leyendo = false; if (!ocupado) bloquear(false); }
+}
+bloquear(false);
+leer();
+setInterval(leer, 4000);
+document.addEventListener('visibilitychange', leer);

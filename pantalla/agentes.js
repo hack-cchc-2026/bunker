@@ -450,6 +450,10 @@ async function pedir(ruta, {espera: limite = 8000, cuerpo} = {}) {
   return r.json();
 }
 async function mirar() {
+  if (!corre && (document.hidden || window.frameElement?.hidden)) {
+    setTimeout(mirar, 1000);
+    return;
+  }
   const pedida = corre?.hecho ? corre : null;
   try {
     const {eventos, sin_respuesta: faltan} = await pedir('eventos');
