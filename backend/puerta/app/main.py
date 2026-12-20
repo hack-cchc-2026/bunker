@@ -142,6 +142,19 @@ def mensaje(m: Mensaje, suya: str | None = Depends(cuenta)):
     return pasar("POST", "ASISTENTE", "/v1/mensajes", "asistente", cuerpo=m.model_dump(exclude={k for k in ("obra_id", "aviso") if getattr(m, k) is None}), espera=60, cuenta=suya)
 
 
+class Borrador(Base):
+    para: Direccion
+    asunto: str = Field(min_length=1, max_length=200, pattern=r"\S")
+    cuerpo: str = Field(min_length=1, max_length=5000, pattern=r"\S")
+    pedido: str = Field(pattern=r"^[0-9a-f]{16}$")
+
+
+@app.post("/v1/borrador", dependencies=[Depends(misma_pagina)])
+def mandar_borrador(b: Borrador):
+    """El correo que la persona leyó y aprobó. A quién puede salir lo decide notificaciones, no la pantalla."""
+    return pasar("POST", "NOTIFICACIONES", "/v1/borrador", "notificaciones", cuerpo=b.model_dump(), espera=15, reintentos=1)
+
+
 @app.get("/v1/correos", dependencies=[Depends(misma_pagina)])
 def correos():
     return pasar("GET", "BUZON", "/v1/correos", "buzon", reintentos=1)

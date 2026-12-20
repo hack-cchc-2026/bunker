@@ -61,10 +61,27 @@ def armar(a):
     return " ".join(f"{a['obra']}: {a['titulo']}".split()), html, texto
 
 
+def destinos():
+    """A quién puede salir un borrador escrito en la demo, que es pública: solo a las direcciones de esta lista. Vacía, no sale ninguno."""
+    return {x.strip().lower() for x in os.environ.get("BUNKER_CORREO_DESTINOS", "").split(",") if x.strip()}
+
+
+def enviar_borrador(para, asunto, cuerpo, idempotencia, tenant=None):
+    """El correo que la persona leyó, editó y aprobó, tal cual. Si los datos son inventados, el pie lo dice."""
+    pie = "Enviado con Bunker. Es una demostración: la empresa, la obra y los montos son inventados." if os.environ.get("BUNKER_DATOS_INVENTADOS") == "1" else "Enviado con Bunker."
+    html = ('<!doctype html><html lang="es"><head><meta charset="utf-8"></head><body style="margin:0;padding:24px;font:16px/1.5 Arial,sans-serif;color:#14211f"><div style="max-width:600px;margin:0 auto">'
+            + "".join(f'<p>{escape(p).replace(chr(10), "<br>")}</p>' for p in cuerpo.strip().split("\n\n"))
+            + f'<p style="margin-top:28px;padding-top:12px;border-top:1px solid #d5dedb;font-size:14px;color:#4c5d59">{pie}</p></div></body></html>')
+    return _entregar(para, " ".join(asunto.split()), html, f"{cuerpo.strip()}\n\n{pie}\n", idempotencia, tenant)
+
+
 def enviar(a, para, idempotencia, tenant=None):
     """El id que entrega Resend si aceptó el correo. Si no, NoSalio. Repite una sola vez, con la misma clave: Resend no lo manda dos veces."""
+    return _entregar(para, *armar(a), idempotencia, tenant)
+
+
+def _entregar(para, asunto, html, texto, idempotencia, tenant):
     llave, remitente = _llave(tenant)
-    asunto, html, texto = armar(a)
     for intento in (1, 2):
         try:
             r = httpx.post(URL, json={"from": f"Alba <{remitente}>", "to": [para], "subject": asunto, "html": html, "text": texto}, timeout=ESPERA, trust_env=False,

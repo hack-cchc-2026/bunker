@@ -1,6 +1,7 @@
 """Deja borradores para una persona. Solo puede salir el correo de un aviso aprobado, a la dirección que escribió quien lo aprobó, y viene apagado. WhatsApp no está conectado."""
 import json
 import os
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Annotated, Literal
@@ -131,3 +132,32 @@ def _mandar(tenant, d):
         return bandeja.anotar_envio(*donde, motivo=str(e))
     except Exception:  # un error nuestro tampoco puede botar una aprobación que ya está guardada. Sin detalle: podría traer datos
         return bandeja.anotar_envio(*donde, motivo="Bunker no pudo preparar el correo")
+
+
+class Borrador(Base):
+    para: Direccion
+    asunto: str = Field(min_length=1, max_length=200, pattern=r"\S")
+    cuerpo: str = Field(min_length=1, max_length=5000, pattern=r"\S")
+    pedido: str = Field(pattern=r"^[0-9a-f]{16}$")  # uno por borrador: apretar dos veces no lo manda dos veces
+
+
+TOPE = 20  # borradores por hora
+_salidas: list[float] = []
+
+
+@app.post("/v1/borrador")
+def mandar_borrador(b: Borrador, tenant: str = Depends(empresa)):
+    if not (permitidos := correo.destinos()):
+        return {"enviado": False, "motivo": "el envío de correos está apagado"}
+    if b.para.lower() not in permitidos:
+        return {"enviado": False, "motivo": "en la demo solo salen correos a direcciones autorizadas"}
+    ahora = time.monotonic()
+    _salidas[:] = [t for t in _salidas if ahora - t < 3600]
+    if len(_salidas) >= TOPE:
+        return {"enviado": False, "motivo": "ya salieron muchos correos en esta hora"}
+    _salidas.append(ahora)
+    try:
+        correo.enviar_borrador(b.para, b.asunto, b.cuerpo, f"borrador-{b.pedido}", tenant)
+    except correo.NoSalio as e:
+        return {"enviado": False, "motivo": str(e)}
+    return {"enviado": True}

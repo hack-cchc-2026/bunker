@@ -151,6 +151,19 @@ class Correo(unittest.TestCase):
         with patch.object(main, "bandeja", Bandeja(ruta)):
             self.assertEqual((self.ver()["enviado"], self.ver()["correo"]["estado"]), (False, "fallido"))
 
+    def test_un_borrador_sale_solo_a_direcciones_autorizadas(self):
+        mandar = lambda para: self.web.post("/v1/borrador", headers={"X-Bunker-Llave": A}, json={"para": para, "asunto": "Cobro <T3>", "cuerpo": "Estimados:\n\nFalta <b>pagar</b>.", "pedido": "0" * 16})
+        self.assertFalse(mandar(PARA).json()["enviado"])  # sin lista, apagado aunque BUNKER_CORREO=1
+        with patch.dict(os.environ, {"BUNKER_CORREO_DESTINOS": PARA}), patch.object(main, "_salidas", []):
+            self.assertFalse(mandar("otra@example.com").json()["enviado"])
+            self.post.assert_not_called()
+            self.assertEqual(mandar(PARA).json(), {"enviado": True})
+            cuerpo = self.post.call_args.kwargs["json"]
+            self.assertEqual((cuerpo["to"], cuerpo["subject"]), ([PARA], "Cobro <T3>"))
+            self.assertIn("&lt;b&gt;pagar", cuerpo["html"])
+            with patch.object(main, "TOPE", 1):
+                self.assertFalse(mandar(PARA).json()["enviado"])
+
 
 if __name__ == "__main__":
     unittest.main()

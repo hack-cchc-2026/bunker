@@ -187,7 +187,7 @@ class Backend:
                 e["BUNKER_ECONOMIA_URL"], e["BUNKER_ECONOMIA_LLAVE"] = self.urls["economia"], self._servicio["economia"]
                 e["BUNKER_DATOS_VIGENTES_DIAS"] = "36500"
         if nombre == "notificaciones":  # el único que puede mandar un correo. Lee la llave del archivo: aquí va la ruta, no la llave
-            e |= {k: os.environ[k] for k in ("BUNKER_CORREO", "BUNKER_CORREO_LLAVE_ARCHIVO") if k in os.environ}
+            e |= {k: os.environ[k] for k in ("BUNKER_CORREO", "BUNKER_CORREO_LLAVE_ARCHIVO", "BUNKER_CORREO_DESTINOS") if k in os.environ}
             e["BUNKER_DATOS_INVENTADOS"] = "1"
         e |= self._guardar.get(nombre, {})
         if self._reinicia and nombre in ("puerta", "asistente"):
