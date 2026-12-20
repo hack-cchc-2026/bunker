@@ -1,7 +1,7 @@
 // La vista del gerente general: cómo está cada obra y una conversación con Alba, que habla primero cuando hay algo grave.
 import {cadena} from './agentes-chat.js';
 import {alIr3d, calculoEn, DECIDIDO, EN_3D, enlacesAl3d, plazoLeido, ruta3d} from './simulacion.js';
-import {obras, mensajes, decir, correos, ofreceCorreo, hacerLlegar, enVivo} from './gerente-datos.js';
+import {obras, importantes, mensajes, decir, correos, ofreceCorreo, hacerLlegar, enVivo} from './gerente-datos.js';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
 const junto = t => esc(t).replace(/\$[\d.,]*\d(?: millones)?/g, m => `<span class="monto-aviso">${m.replace(' ', '&nbsp;')}</span>`);   // un monto no se corta entre dos líneas
@@ -29,6 +29,7 @@ const deNoche = document.body.classList.contains('noche');   // en la vista de A
 const fila = o => `<li data-luz="${esc(o.color)}" data-obra="${esc(o.obra_id)}"><i aria-hidden="true"></i><b>${esc(o.nombre)}</b><em>${esc(luz(o.color))}</em>
   <p>${enMillones(punto(o.razon))}</p>${o.escalados ? `<small>${o.escalados === 1 ? 'Un aviso subió' : `${o.escalados} avisos subieron`} a ti porque nadie decidió a tiempo.</small>` : ''}
   ${cambios[o.obra_id] ? `<small class="antes">${cambios[o.obra_id]}</small>` : ''}${deNoche && enVivo ? `<button type="button" class="ver-alerta" data-decir="¿Cómo va ${esc(o.nombre)}?">Ver con Alba</button>` : ''}</li>`;
+const importa = (a, xs) => { const o = xs.find(x => x.obra_id === a.obra_id)?.nombre ?? ''; return `<button type="button" data-grave="${esc(a.severidad)}" data-decir="¿Cómo va ${esc(o)}?"><b>${enMillones(a.titulo)}</b><span>${esc(o)}</span></button>`; };
 const contadas = {};   // obra → la decisión que ya se mostró: un cambio posterior se cuenta como cambio
 const deAlba = m => m.de === 'asistente';
 // obra → cuándo quedó registrada la aprobación: es la hora del mensaje con los borradores que sigue a la confirmación.
@@ -47,7 +48,7 @@ const quieto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 async function verObras(pedido, t) {
   let html, nuevas = [];
   try {
-    const xs = await pedido;
+    const xs = await pedido, tres = deNoche ? await importantes() : [];
     if (t !== turno) return;   // ya se pidió algo más nuevo
     for (const [obra, cuando] of Object.entries(decisiones())) if (!vistas[obra]) contadas[obra] = cuando;   // al recargar, ya estaba contada
     nuevas = xs.filter(o => { const v = vistas[o.obra_id]; return v && (v.color !== o.color || v.razon !== o.razon); });
@@ -59,7 +60,7 @@ async function verObras(pedido, t) {
     }
     if (nuevas.length) anunciar(nuevas.map(o => `${o.nombre} cambió. ${luz(o.color)}: ${punto(o.razon)}`).join(' '));
     for (const o of xs) vistas[o.obra_id] = o;
-    html = xs.length ? `<h1 id="titular">${deNoche ? '<small>Alertas de tu inmobiliaria</small>' : ''}${titular(xs)}</h1><ul>${xs.map(fila).join('')}</ul>`
+    html = xs.length ? `<h1 id="titular">${deNoche ? '<small>Alertas de tu inmobiliaria</small>' : ''}${tres.length > 1 ? `${tres.length} cosas por decidir` : titular(xs)}</h1>${tres.length ? `<div class="tres">${tres.map(a => importa(a, xs)).join('')}</div>` : ''}<ul>${xs.map(fila).join('')}</ul>`
       : '<h1 id="titular">Todavía no hay obras</h1><p class="nota">Cuando se revise la primera, aquí verás cómo está.</p>';
   } catch { html = '<h1 id="titular">No pudimos revisar tus obras</h1><p class="nota">No significa que estén bien: todavía no sabemos.</p>'; }
   if ($('#obras').dataset.html === html) return;
