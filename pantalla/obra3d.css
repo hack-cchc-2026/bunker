@@ -132,3 +132,12 @@ body:not(.completo) :is(#bajar-gantt,#abrir-gantt){display:none}#abrir-gantt{bac
 .incrustada.fondo #edificio{left:51rem!important;top:9rem!important;width:61rem!important;height:52rem!important}.incrustada.fondo .marca{visibility:hidden}.incrustada.fondo.con-gantt #cuentas b{font-size:6.6rem!important}.incrustada.fondo #lado{left:113rem!important;right:auto!important;top:10rem!important;width:34rem!important}
 .incrustada.fondo #plata{display:none}.incrustada.fondo #frase{left:52rem!important;width:60rem!important;top:2.2rem!important;font-size:3rem!important;text-align:center}.incrustada.fondo #mandos{right:3rem!important;top:56rem!important}.incrustada.fondo #quien{display:none}}
 @media(max-width:900px){.incrustada.fondo #edificio{height:150px!important}.incrustada.fondo #atraso b{font-size:44px!important}}
+
+/* Tema claro: blanco y dorado */
+[data-tema=claro] .obra3d{--verde:#9A6A12;--ambar:#B8521A;--rojo:#B93232;--plan:#2F4A6D;--tono:236 214 166;background:#F4F2EE;color:#141821}
+[data-tema=claro] .obra3d[data-nivel="1"]{--tono:240 205 170}[data-tema=claro] .obra3d[data-nivel="2"]{--tono:240 196 186}
+[data-tema=claro] .obra3d :is(#atraso,#atraso b,#atraso span,#frase,#elegir,#describir,.marca b,.marca span,#quien,#quien b,.cifra-grande,.cifra-grande *,#mandos,#claves,#banco,#linea,#condicion,#letra,#resumen,#gantt,#sin-alba,header p){color:#141821;text-shadow:none}
+[data-tema=claro] .obra3d button:not(#rescatar):not(#ver-carta),[data-tema=claro] .obra3d :is(#ver-supuestos,select,input){background:#fff!important;color:#141821!important;border-color:#CFC6B4!important}[data-tema=claro] .obra3d button u{color:#8A4A1C}
+[data-tema=claro] .obra3d #rescatar{background:#B8622E!important;color:#fff!important;box-shadow:none}[data-tema=claro] .obra3d :is(#respuesta,#ejemplos div){background:#fff;color:#8A4A1C}
+[data-tema=claro] .obra3d #cuentas p:first-child,[data-tema=claro] .obra3d #cuentas p:first-child *{color:#B93232!important;border-color:#B93232!important}[data-tema=claro] .obra3d #cuentas p:last-child,[data-tema=claro] .obra3d #cuentas p:last-child *{color:#8F6210!important;border-color:#C28A2E!important}
+[data-tema=claro] .obra3d :is(#mensaje,#acciones p){color:#2F4A6D}
