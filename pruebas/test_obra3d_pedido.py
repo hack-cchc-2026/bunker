@@ -10,6 +10,7 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parents[1]
 MODULO = RAIZ / "pantalla/obra3d-pedido.js"
 PALABRAS = "un dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciséis diecisiete dieciocho diecinueve veinte".split()
+LARGO = 160
 SIN_PLAZO = "Sin plazo de pago, uso 75 días."
 
 
@@ -127,6 +128,17 @@ class Pedido(unittest.TestCase):
                 self.assertEqual("Es lo más parecido que tengo." in avisa, x.get("clase", False))
                 self.assertEqual("Es un ejemplo inventado: un " in avisa, x.get("libre", False))
                 self.assertEqual(f"Dejé fuera {x.get('fuera')}." in avisa, "fuera" in x)
+
+    def test_una_frase_larga_no_congela_la_pagina(self):
+        """Las mismas repeticiones que se prueban en Alba. Cada frase, en menos de 0,2 segundos."""
+        frases = json.loads((RAIZ / "pruebas/frases-largas.json").read_text(encoding="utf-8"))
+        frases = [inicio + (parte * 80)[:LARGO - len(inicio) - len(fin)] + fin for parte in frases for inicio in ("", "simula ") for fin in ("", " xx un puente")]
+        with tempfile.TemporaryDirectory() as carpeta:
+            modulo = Path(carpeta) / "pedido.mjs"
+            shutil.copy(MODULO, modulo)
+            guion = f"import {{entender}} from {json.dumps(modulo.as_uri())}; entender('un puente'); const lentas = []; for (const f of JSON.parse(process.argv[1])) {{ const i = performance.now(); entender(f); if (performance.now() - i > 200) lentas.push(f); }} console.log(JSON.stringify(lentas))"
+            r = subprocess.run(["node", "--input-type=module", "-e", guion, "--", json.dumps(frases)], capture_output=True, text=True, check=True, timeout=30)
+        self.assertEqual(json.loads(r.stdout), [])
 
     def test_alba_y_el_3d_usan_la_misma_regla(self):
         spec = importlib.util.spec_from_file_location("propias", RAIZ / "backend/asistente/app/propias.py")
