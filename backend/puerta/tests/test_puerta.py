@@ -75,6 +75,23 @@ class Puerta(unittest.TestCase):
         self.assertEqual(self.vecino.call_args.args[:2], ("POST", "http://buzon/v1/correos"))
         self.assertEqual(self.vecino.call_args.kwargs["cuerpo"], {**correo, "obra_id": "edificio"})
 
+    def test_el_whatsapp_entra_solo_con_su_llave_y_recibe_solo_texto(self):
+        ruta, mio = "/v1/hilos/" + "a" * 32, {"X-Bunker-Whatsapp": "w" * 32}
+        self.assertEqual(self.web.post(ruta + "/mensajes", headers=mio, json={"texto": "hola"}).status_code, 404)
+        with mock.patch.dict(os.environ, {"BUNKER_WHATSAPP_LLAVE": "w" * 32, "BUNKER_ENTRANTE_LLAVE": "c" * 32}):
+            for llave in ({}, PROPIA, {"X-Bunker-Whatsapp": "otra"}, {"X-Bunker-Entrante": "c" * 32}):
+                self.assertEqual(self.web.post(ruta + "/mensajes", headers=llave, json={"texto": "hola"}).status_code, 403)
+                self.assertEqual(self.web.get(ruta, headers=llave).status_code, 403)
+            for malo in ("56912345678", "A" * 32, "a" * 31):
+                self.assertEqual(self.web.get("/v1/hilos/" + malo, headers=mio).status_code, 422)
+            self.assertEqual(self.web.post(ruta + "/mensajes", headers=mio, json={"texto": "hola", "enviar_a": "a@b.cl"}).status_code, 422)
+            self.vecino.assert_not_called()
+            self.vecino.return_value = {"texto": "Hola", "tarjeta": {"tipo": "aviso"}}
+            self.assertEqual(self.web.post(ruta + "/mensajes", headers=mio, json={"texto": "hola"}).json(), {"texto": "Hola"})
+            self.assertEqual(self.vecino.call_args.args[:2], ("POST", "http://asistente" + ruta + "/mensajes"))
+            self.vecino.return_value = {"mensajes": []}
+            self.assertEqual(self.web.get(ruta, headers=mio).json(), {"texto": ""})
+
     def test_un_correo_real_que_no_nombra_una_obra_no_cambia_nada(self):
         self.vecino.return_value = {"obra_id": None}
         with mock.patch.dict(os.environ, {"BUNKER_ENTRANTE_LLAVE": "c" * 32}):

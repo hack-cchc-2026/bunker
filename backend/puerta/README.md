@@ -62,3 +62,6 @@ Con `levantar.py --demo` hay cuatro más. `GET /v1/ejemplo/correo` dice que el e
 - La lectura es estricta: una carta buena con una frase de más queda para una persona. La tarjeta del archivo se pierde al recargar la página.
 - No tiene ingreso con clave: quien abre la pantalla habla como gerente general de la empresa de ejemplo. Antes de usar datos reales hay que unirla con las cuentas de la API.
 - Atiende a una sola empresa, la de `BUNKER_LLAVE_EMPRESA`.
+
+## WhatsApp de Alba
+Apagado por defecto. Con `BUNKER_WHATSAPP_LLAVE` (32 caracteres o más) existen `GET /v1/hilos/{hilo}` y `POST /v1/hilos/{hilo}/mensajes {"texto": "..."}`, solo para el programa que atiende el WhatsApp, con la cabecera `X-Bunker-Whatsapp`. Responden `{"texto": "..."}`. `hilo` es un identificador que arma ese programa: el teléfono no llega a Bunker. Por ahí se pregunta, no se decide.

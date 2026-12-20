@@ -397,6 +397,36 @@ class Conversar(unittest.TestCase):
 CEDER = [{"partida": "ep", "nombre": "Estado de pago", "mes": "2027-01-01", "monto_clp": 214_936_000, "adelanto_clp": 193_442_400, "presentacion": "2026-12-01", "presentada": False}]
 
 
+class DesdeAfuera(unittest.TestCase):
+    """Quien escribe por WhatsApp pregunta, pero no decide."""
+    def setUp(self):
+        self.m, self.v = Memoria(), Vecinos(aviso("financiamiento/mixta", subio=True))
+
+    def decir(self, texto, hilo="e/uno"):
+        return Asistente(self.m, hilo, self.v, INFORME, solo_lee=True).responder(texto)
+
+    def test_contesta_preguntas(self):
+        self.assertIn("50,8 millones", self.decir("¿factoring o caja propia?")["texto"])
+
+    def test_no_aprueba_ni_rechaza_aunque_insista(self):
+        self.decir("¿factoring o caja propia?")
+        for t in ("apruébalo", "sí", "sí, confirmo", "recházalo", "porque es caro", "sí, confirmo", "aprueba el factoring", "sí"):
+            self.decir(t)
+            self.assertIsNone(self.m.estado("e/uno")["pendiente"], t)
+        self.assertEqual(self.v.decisiones, [])
+        self.assertIn("pantalla", self.decir("apruébalo")["texto"])
+
+    def test_no_promete_una_simulacion_que_no_se_ve(self):
+        r = self.decir("simula un edificio de 10 pisos")
+        self.assertIsNone(r["tarjeta"])
+        self.assertIn("se ve en la pantalla", r["texto"])
+
+    def test_cada_persona_tiene_su_hilo(self):
+        self.decir("hola")
+        self.decir("¿cómo va la caja?", "e/dos")
+        self.assertEqual([len(self.m.mensajes(x)) for x in ("e/uno", "e/dos", "e")], [2, 2, 0])
+
+
 class Borradores(unittest.TestCase):
     def setUp(self):
         self.m, self.f = Memoria(), {**comparacion(), "dias_pactados": 30}
