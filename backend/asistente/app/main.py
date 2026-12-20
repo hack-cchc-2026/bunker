@@ -10,7 +10,7 @@ from bunker_shared.cliente import FallaVecino, llamar
 from bunker_shared.contratos import Base, Direccion
 from bunker_shared.registro import evento
 from bunker_shared.seguridad import empresa
-from fastapi import Depends, Header
+from fastapi import Depends, Header, Path as Ruta
 from pydantic import Field
 
 from . import relato, tpm
@@ -30,7 +30,8 @@ TPM_VENTAS = json.loads((Path(__file__).resolve().parents[3] / "datos" / "tpm-ve
 class Vecinos(Papeles):
     """Pregunta con la misma llave de la empresa que le escribió. Para los documentos usa una llave aparte por empresa, que solo lee y solo sirve en la biblioteca."""
 
-    def __init__(self, llave, tenant, enviar_a=None):
+    def __init__(self, llave, tenant, enviar_a=None, solo_lee=False):
+        self.solo_lee = solo_lee
         self.llave, self.tenant, self.enviar_a = llave, tenant, enviar_a  # `enviar_a`: la dirección que escribió el gerente junto a este mensaje
         self.consultas = []  # a quién le preguntó y cómo le fue, para el registro
 
@@ -80,6 +81,8 @@ class Vecinos(Papeles):
         return url and self._llamar("buzon", "consulto", "GET", url + "/v1/plazo", "el plazo de pago", reintentos=1, params={"obra_id": obra})
 
     def decidir(self, p):
+        if self.solo_lee:  # segundo cierre: Alba ya no lo ofrece en estos hilos
+            raise FallaVecino("la bandeja de avisos", "desde este hilo no se decide", 403)
         correo = {"enviar_a": self.enviar_a} if self.enviar_a and p["decision"] == "aprobado" else {}
         return self._llamar("notificaciones", "decidio", "POST", os.environ["BUNKER_NOTIFICACIONES_URL"] + "/v1/avisos/decision", "la bandeja de avisos", cuerpo={**p, **correo, "cargo": GERENTE},
                             espera=30)  # si hay correo, espera a saber si salió
@@ -109,3 +112,30 @@ def mensaje(m: Mensaje, tenant: str = Depends(empresa), x_bunker_llave: str = He
         r = alba.responder(m.texto, m.visto)
         registro.anotar(tenant, lambda: relato.de_respuesta(alba.paso, r, alba.v.consultas, inicio))
         return r
+
+
+# Cada persona que escribe desde afuera (WhatsApp) tiene su propio hilo sobre las mismas obras. No ve el de los demás ni el del gerente, y no decide.
+# No se anota en el registro: la pantalla de los agentes muestra solo lo que pasa en la conversación del gerente.
+HILO = Ruta(pattern=r"^[0-9a-f]{32}$")
+
+
+class Pregunta(Base):
+    texto: str = Field(min_length=1, max_length=1200, pattern=r"\S")
+
+
+def _de_afuera(tenant, hilo, llave):
+    return Asistente(memoria, f"{tenant}/{hilo}", Vecinos(llave, tenant, solo_lee=True), INFORME, solo_lee=True)
+
+
+@app.get("/v1/hilos/{hilo}")
+def abrir_hilo(hilo: str = HILO, tenant: str = Depends(empresa), x_bunker_llave: str = Header()):
+    """Lo conversado en ese hilo. Al pedirlo, Alba cuenta si hay algo grave que no le haya dicho."""
+    with memoria.turno(f"{tenant}/{hilo}"):
+        _de_afuera(tenant, hilo, x_bunker_llave).ponerse_al_dia()
+        return {"mensajes": memoria.mensajes(f"{tenant}/{hilo}")}
+
+
+@app.post("/v1/hilos/{hilo}/mensajes")
+def preguntar_en_hilo(p: Pregunta, hilo: str = HILO, tenant: str = Depends(empresa), x_bunker_llave: str = Header()):
+    with memoria.turno(f"{tenant}/{hilo}"):
+        return _de_afuera(tenant, hilo, x_bunker_llave).responder(p.texto)

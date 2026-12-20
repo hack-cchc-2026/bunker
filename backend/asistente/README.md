@@ -49,6 +49,8 @@ Con la llave de la empresa en `X-Bunker-Llave`:
 - `GET /v1/conversacion` → `{mensajes: [{id, de: "asistente"|"gerente", texto, cuando, tarjeta}]}`. Al pedirla, Alba revisa si hay novedades.
 - `POST /v1/mensajes {"texto": "...", "visto": 12}` → el mensaje nuevo de Alba. `visto` es el último mensaje de Alba que la persona tenía delante: así un «sí» no confirma lo que se preguntó en otra pestaña.
 
+- `GET /v1/hilos/{hilo}` y `POST /v1/hilos/{hilo}/mensajes {"texto": "..."}` → lo mismo, para alguien que escribe desde afuera (WhatsApp). `hilo` son 32 caracteres hexadecimales. Cada hilo tiene su propia conversación sobre las mismas obras y **solo pregunta**: no aprueba, no rechaza y no manda correos.
+
 `texto` se entiende sin ver la pantalla: es lo que se lee en voz alta. `tarjeta` trae el detalle para dibujar, o viene vacía:
 
 | `tarjeta.tipo` | `tarjeta.datos` |

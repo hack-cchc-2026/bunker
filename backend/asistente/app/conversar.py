@@ -7,13 +7,16 @@ from bunker_shared.contratos import en_palabras
 from . import adverso, borradores, dominio, entender, modelo, respaldo, simular, tpm, vigencia
 
 AYUDA = "¿En qué te ayudo?"
+NO_POR_AQUI = "Por aquí solo respondo preguntas: las decisiones se toman en la pantalla de Bunker. No registré nada."
+EN_LA_PANTALLA = "Esa simulación en 3D se ve en la pantalla de Bunker. Por aquí puedo contarte cómo va la caja, qué avisos hay y qué salidas tienes."
 
 
 class Asistente:
     """`vecinos` trae avisos(), semaforo(), financiamiento(obra, cambios) y decidir(...). Va con la llave de la empresa: no puede más que ella."""
 
-    def __init__(self, memoria, tenant, vecinos, informe):
+    def __init__(self, memoria, tenant, vecinos, informe, solo_lee=False):
         self.m, self.tenant, self.v, self.informe = memoria, tenant, vigencia.Testigo(vecinos), informe
+        self.solo_lee = solo_lee  # quien escribe desde afuera pregunta, pero no decide
         self.e = memoria.estado(tenant)
         self.fija, self.otras, self.cosa = None, [], None  # solo de este mensaje
         self.dijo, self.paso = None, {"como": "reglas", "tema": "seguimiento"}  # para el registro: lo que dijo y cómo entendió
@@ -73,7 +76,7 @@ class Asistente:
 
     def _contestar(self, texto, visto=None):
         if r := simular.contestar(self, texto, visto):
-            return r
+            return (EN_LA_PANTALLA, None) if self.solo_lee else r
         if adverso.en_peligro(texto):  # antes que cualquier otra cosa, aunque hubiera una confirmación esperando
             self.paso, self.e["pendiente"] = {"como": "reglas", "tema": "adverso"}, None
             r = adverso.contestar(self, texto)
@@ -314,6 +317,8 @@ class Asistente:
         return None, f"¿Cuál? Por decidir{donde}: {' '.join(opciones)} Nómbrame una." if opciones else f"¿Cuál? No veo decisiones que te toquen{donde}."
 
     def _pedir_decision(self, tema, texto):
+        if self.solo_lee:
+            return NO_POR_AQUI, None
         if not entender.es_orden(texto):
             return "No registré nada. Si quieres decidir un aviso tal como está, dime «apruébalo» o «recházalo».", None
         a, duda = self._cual(texto)

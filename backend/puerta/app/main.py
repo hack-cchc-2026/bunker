@@ -11,7 +11,7 @@ from urllib.parse import quote
 from bunker_shared.agente import crear
 from bunker_shared.cliente import FallaVecino, llamar
 from bunker_shared.contratos import Base, Direccion
-from fastapi import BackgroundTasks, Depends, Header, HTTPException, Query, Request
+from fastapi import BackgroundTasks, Depends, Header, HTTPException, Path as Ruta, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import FileResponse, RedirectResponse, Response
@@ -197,6 +197,35 @@ def correo_entrante(c: Entrante):
     if not obra:
         return {"leido": False, "motivo": "No nombra una sola obra"}
     return pasar("POST", "BUZON", "/v1/correos", "buzon", cuerpo={**c.model_dump(), "obra_id": obra}, espera=90)
+
+
+def del_whatsapp(x_bunker_whatsapp: str = Header(default="")):
+    """Solo entra el programa que atiende el WhatsApp de Alba, con su propia llave. Sin BUNKER_WHATSAPP_LLAVE, estas rutas no existen."""
+    llave = os.environ.get("BUNKER_WHATSAPP_LLAVE", "")
+    if len(llave) < 32:
+        raise HTTPException(404, "No existe")
+    if not hmac.compare_digest(x_bunker_whatsapp.encode(), llave.encode()):
+        raise HTTPException(403, "La llave no corresponde")
+
+
+class Pregunta(Base):
+    texto: str = Field(min_length=1, max_length=1200, pattern=r"\S")
+
+
+HILO = Ruta(pattern=r"^[0-9a-f]{32}$")  # lo arma quien atiende el WhatsApp. No es el teléfono: aquí no llega
+
+
+@app.get("/v1/hilos/{hilo}", dependencies=[Depends(del_whatsapp)])
+def abrir_hilo(hilo: str = HILO):
+    """Lo último que dijo Alba al abrir el hilo, o vacío si no hay nada grave que contar."""
+    dichos = [m["texto"] for m in pasar("GET", "ASISTENTE", f"/v1/hilos/{hilo}", "asistente", espera=40)["mensajes"] if m["de"] == "asistente"]
+    return {"texto": dichos[-1] if dichos else ""}
+
+
+@app.post("/v1/hilos/{hilo}/mensajes", dependencies=[Depends(del_whatsapp)])
+def preguntar_en_hilo(p: Pregunta, hilo: str = HILO):
+    """Sale solo el texto: las tarjetas son para la pantalla."""
+    return {"texto": pasar("POST", "ASISTENTE", f"/v1/hilos/{hilo}/mensajes", "asistente", cuerpo=p.model_dump(), espera=60)["texto"]}
 
 
 def se_reinicia():
