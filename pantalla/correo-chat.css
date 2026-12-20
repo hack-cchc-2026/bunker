@@ -6,3 +6,4 @@
 #correo-alba :is(input,textarea){width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #8c9a94;border-radius:8px;background:#fff;color:#14211f;font:17px/1.45 B,Arial;resize:vertical}
 #correo-alba .nota{margin:0;font-size:16px;color:#4a5753}#correo-alba .fila{display:flex;flex-wrap:wrap;gap:10px}
 #correo-alba .fila button{min-height:46px;padding:10px 18px;border:1px solid #8c9a94;border-radius:8px;background:#fff;color:#14211f;font:600 17px/1.2 B,Arial;cursor:pointer}#correo-alba .fila .pri{background:#A04A1C;border-color:#A04A1C;color:#fff}
+#correo-alba .resultado{margin:0;font-weight:600;color:#9E1F1F}#correo-alba .resultado:empty{display:none}#correo-alba .resultado[data-ok]{color:#14612F}#correo-alba .pri:disabled{opacity:.65}
