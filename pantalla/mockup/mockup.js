@@ -184,6 +184,7 @@ function obras() {
 }
 
 function obra(id, tab = 'situacion', aviso) {
+  if (!Object.hasOwn(OBRAS, id) || !TABS.some(([k]) => k === tab)) return noHay();
   const o = OBRAS[id];
   if (!o) return noHay();
   const cuerpo = tab === 'situacion' ? () => detalleObra(o,avisosDe(o),caso(id),porque,mm) : o.vistas?.[tab] || {etapa, caja, riesgos, planificacion, desviaciones}[tab] || (o.vistas?.etapa ?? etapa);
@@ -220,7 +221,7 @@ function grafico(series) {
 function caja(o) {
   const N = 12, malo = o.meta.peor_saldo_clp < 0, base = {n: 'Si paga a 30 días', c: '#2F4A6D', d: D.caja[30].slice(0, N)};
   const s = o.salidas, orden = malo ? [...s.opciones].sort((a, b) => (b.id === s.recomendada) - (a.id === s.recomendada) || b.alcanza - a.alcanza) : [];
-  return `<div class="dos"><section class="hoja"><h2>${malo ? 'La caja cruza cero en enero' : 'La caja no baja de cero'}</h2><p style="margin:4px 0 14px;color:var(--gris)">Saldo a fin de mes, en millones de pesos</p>${grafico(malo ? [base, {n: 'Si paga a 75 días, como avisó', c: '#B8622E', d: D.caja[75].slice(0, N)}] : [{...base, n: 'Saldo'}])}</section>
+  return `<div class="dos"><section class="hoja"><h2>${malo ? `La caja cruza cero en ${mes(o.meta.cruza_en)}` : 'La caja no baja de cero'}</h2><p style="margin:4px 0 14px;color:var(--gris)">Saldo a fin de mes, en millones de pesos</p>${grafico(malo ? [base, {n: 'Si paga a 75 días, como avisó', c: '#B8622E', d: D.caja[75].slice(0, N)}] : [{...base, n: 'Saldo'}])}</section>
   <div class="pila"><section class="hoja">${dl(malo ? [['Primer mes sin caja', mes(o.meta.cruza_en)], ['Peor mes', mes(o.meta.peor_mes)], ['Falta', mm(-o.meta.peor_saldo_clp)], ['La caja aguanta pagos hasta a', `${s.equilibrio_dias} días`]] : [['Pagan a', `${o.pago.dias_avisados} días`], ['Peor mes, a 6 meses', mes(o.meta.peor_mes)], ['Saldo en ese mes', mm(o.meta.peor_saldo_clp)]])}</section>
   ${malo ? `<section class="hoja"><h2>Salidas</h2><p>Primero pide un calendario de pago a 45 días: no cuesta. Si no aceptan:</p><ul class="opciones" style="margin-top:14px">${orden.map((x) => `<li class="${x.id === s.recomendada ? 'si' : ''}"><b>${esc(x.nombre)}</b><span class="num">${x.costo_clp ? mm(x.costo_clp) : 'Sin costo'}</span><small>${x.id === s.recomendada ? 'La que menos cuesta, de las que alcanzan' : x.alcanza ? 'Alcanza' : x.por_que_no ? 'No alcanza el cupo de $200 millones' : 'No alcanza'}</small></li>`).join('')}</ul><p style="margin:12px 0"><small>Costo en 10 meses, con tasas supuestas.</small></p><a class="boton pri" href="#/obras/edificio/riesgos/${encodeURIComponent('financiamiento/pago/salida')}">Revisar y decidir</a></section>` : ''}</div></div>`;
 }
@@ -252,11 +253,17 @@ function desviaciones(o) {
 
 // Suma mes a mes las tres obras que tienen caja cargada
 function general() {
-  const con = [['edificio', 75], ['mall-poniente', 30], ['edificio-norte', 30]].map(([k, d]) => ({o: OBRAS[k], d: D.caja[d].slice(0, 12)}));
+  const con = Object.values(OBRAS)
+    .filter(o => D.caja[o.pago?.dias_avisados])
+    .map(o => ({o, d: D.caja[o.pago.dias_avisados].slice(0, 12)}));
+  if (!con.length || !con[0].d.length || con.some(c => c.d.length !== con[0].d.length ||
+      c.d.some((x, i) => x.mes !== con[0].d[i].mes || !Number.isFinite(x.saldo)))) {
+    return nota('Caja general', 'Faltan saldos comparables para los mismos meses.');
+  }
   const total = con[0].d.map((x, i) => ({mes: x.mes, saldo: con.reduce((s, c) => s + c.d[i].saldo, 0)})), peor = total.reduce((a, b) => b.saldo < a.saldo ? b : a), bien = peor.saldo > 0;
-  return `<div class="cabeza"><div><h1>${bien ? 'La empresa tiene caja, pero una obra no' : 'A la empresa le falta caja'}</h1><p>Caja general de la empresa: la suma de tus obras.</p></div><span class="luz ${bien ? 'amarillo' : 'rojo'}">${bien ? 'Ojo' : 'Mal'}</span></div>
-  <div class="dos"><section class="hoja"><h2>Caja de toda la empresa</h2><p style="margin:4px 0 14px">Saldo a fin de mes, en millones de pesos</p>${grafico([{n: 'Saldo', c: '#2F4A6D', d: total}])}</section>
-  <section class="hoja"><h2>Obra por obra, en ${mes(peor.mes)}</h2>${con.map(({o, d}) => { const v = d.find((x) => x.mes === peor.mes).saldo; return `<a class="linea" href="#/obras/${o.id}/caja"><span class="luz ${v < 0 ? 'rojo' : 'verde'}">${v < 0 ? 'Mal' : 'Bien'}</span><b>${o.nombre}</b><span class="num val">${mm(v)}</span></a>`; }).join('')}<div class="linea"><span></span><b>Total empresa</b><b class="num">${mm(peor.saldo)}</b></div><p style="margin-top:12px"><small>Para usar esa plata en Edificio T3, finanzas debe confirmar que se puede mover entre obras. Faltan las cajas de Mirador y Colegio.</small></p></section></div>`;
+  return `<div class="cabeza"><div><h1>${bien ? 'El saldo conjunto es positivo' : 'El saldo conjunto llega a cero o menos'}</h1><p>Proyección de ${con.length} de ${Object.keys(OBRAS).length} obras. Quedan fuera ${Object.values(OBRAS).filter(o => !con.some(c => c.o === o)).map(o => o.nombre).join(' y ')}.</p></div><span class="luz ${bien ? 'amarillo' : 'rojo'}">${bien ? 'Ojo' : 'Mal'}</span></div>
+  <div class="dos"><section class="hoja"><h2>Caja de las obras incluidas</h2><p style="margin:4px 0 14px">Saldo a fin de mes, en millones de pesos</p>${grafico([{n: 'Saldo', c: '#2F4A6D', d: total}])}</section>
+  <section class="hoja"><h2>Obra por obra, en ${mes(peor.mes)}</h2>${con.map(({o, d}) => { const v = d.find((x) => x.mes === peor.mes).saldo; return `<a class="linea" href="#/obras/${o.id}/caja"><span class="luz ${v < 0 ? 'rojo' : 'verde'}">${v < 0 ? 'Mal' : 'Bien'}</span><b>${o.nombre}</b><span class="num val">${mm(v)}</span></a>`; }).join('')}<div class="linea"><span></span><b>Total de las obras incluidas</b><b class="num">${mm(peor.saldo)}</b></div><p style="margin-top:12px"><small>Para usar esa plata en Edificio T3, finanzas debe confirmar que se puede mover entre obras.</small></p></section></div>`;
 }
 function macro() {
   const otras = NOTICIAS.filter((x) => !ECON.some((e) => e[0] === x.id));
@@ -274,6 +281,7 @@ function unaNoticia(id) {
 }
 
 function agentes(id = 'caja') {
+  if (!Object.hasOwn(AG, id)) return noHay();
   const a = AG[id];
   if (!a) return noHay();
   const act = !pausados.has(id), hall = Object.values(OBRAS).flatMap((o) => o.avisos.filter((x) => x.agente === id).map((x) => ({x, o})));
@@ -308,7 +316,11 @@ function menu(sec, a, b, total) {
 }
 let liberarVisor;
 function pintar(mover) {
-  const [sec = '', a, b, c] = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
+  let ruta;
+  try { ruta = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent); }
+  catch { ruta = ['invalida']; }
+  if (Object.hasOwn(Object.prototype, ruta[0])) ruta = ['invalida'];
+  const [sec = '', a, b, c] = ruta;
   document.body.classList.toggle('b-chat', sec === 'chat');
   const total = Object.values(OBRAS).reduce((s, o) => s + abiertos(o), 0);
   menu(sec, a, b || 'situacion', total);
@@ -320,9 +332,17 @@ function pintar(mover) {
   if (sec === 'inicio') conectarHome(preguntarDesdeInicio);
   if (self !== top) parent.postMessage({seccionCartera: location.hash}, location.origin);
   if (sec === 'chat') alMostrar();
+  if (self !== top) {
+    $('#vista').insertAdjacentHTML('afterbegin', '<p class="nota-demo">Demo · Datos de ejemplo · Los cambios del panel son temporales</p>');
+    parent.postMessage({rutaPanel: true}, location.origin);
+  }
   $('.pestanas [aria-current], .lista [aria-current]')?.scrollIntoView({block: 'nearest', inline: 'center'});
   if (mover) { const m = $('.marcado'); if (m) m.scrollIntoView({block: 'center'}); else scrollTo(0, 0); $('#vista').focus({preventScroll: true}); }
 }
+$('.saltar').addEventListener('click', e => {
+  e.preventDefault();
+  $('#vista').focus();
+});
 let reloj;
 function decir(t) { const p = $('#aviso'); p.textContent = t; p.classList.add('ver'); clearTimeout(reloj); reloj = setTimeout(() => p.classList.remove('ver'), 3500); }
 function abrir(a) {
@@ -361,13 +381,28 @@ function cruz(i) {
   const an = g.clientWidth, me = t.offsetWidth / 2; t.style.left = `${Math.max(me, Math.min(an - me, x(i) / W * an))}px`;
 }
 document.addEventListener('submit', (e) => { if (e.target.id !== 'pide') return; e.preventDefault(); const t = $('#pide-t').value; if (t.trim()) preguntarDesdeInicio(t); });
-document.addEventListener('pointermove', (e) => {
-  const m = e.target.closest?.('[data-maqueta]');
-  if (m && !matchMedia('(prefers-reduced-motion:reduce)').matches) { const q = m.getBoundingClientRect(); m.querySelector('svg').innerHTML = dibujo(caso(m.dataset.maqueta), ((e.clientX - q.left) / q.width - .5) * .55); }
-  const g = e.target.closest?.('.grafico'), t = $('.tip');
-  if (!g) { if (t && !t.hidden) { t.hidden = true; $('.cruz').setAttribute('visibility', 'hidden'); } return; }
-  const {W, L, R, meses} = grafico.ahora, r = g.getBoundingClientRect();
-  cruz(Math.round(((e.clientX - r.left) / r.width * W - L) / (W - L - R) * (meses.length - 1)));
+// El último movimiento del cuadro basta para calcular el giro o leer la curva.
+const reducir = matchMedia('(prefers-reduced-motion:reduce)');
+let cuadro;
+document.addEventListener('pointermove', e => {
+  cancelAnimationFrame(cuadro);
+  const m = e.target.closest?.('[data-maqueta]'), g = e.target.closest?.('.grafico');
+  const x = e.clientX;
+  cuadro = requestAnimationFrame(() => {
+    if (m?.isConnected && !reducir.matches) {
+      const q = m.getBoundingClientRect();
+      if (q.width) m.querySelector('svg').innerHTML = dibujo(caso(m.dataset.maqueta), ((x - q.left) / q.width - .5) * .55);
+    }
+    if (!g?.isConnected) {
+      const t = $('.tip');
+      if (t && !t.hidden) { t.hidden = true; $('.cruz').setAttribute('visibility', 'hidden'); }
+      return;
+    }
+    const {W, L, R, meses} = grafico.ahora, r = g.getBoundingClientRect();
+    if (!r.width) return;
+    const i = Math.round(((x - r.left) / r.width * W - L) / (W - L - R) * (meses.length - 1));
+    if (g.querySelector('.tip').hidden || i !== Number(g.dataset.i)) cruz(i);
+  });
 });
 document.addEventListener('keydown', (e) => { if (e.target.matches?.('.grafico') && /Arrow(Left|Right)/.test(e.key)) { e.preventDefault(); cruz(+(e.target.dataset.i ?? -1) + (e.key === 'ArrowRight' ? 1 : -1)); } });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('cajon')) { document.body.classList.remove('cajon'); pintar(); $('#barras').focus(); } });
