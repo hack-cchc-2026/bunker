@@ -7,9 +7,10 @@ from . import registro
 
 
 class FallaVecino(Exception):
-    def __init__(self, servicio, motivo, codigo=None):
+    def __init__(self, servicio, motivo, codigo=None, detalle=None):
         super().__init__(f"{servicio}: {motivo}")
         self.servicio, self.motivo, self.codigo = servicio, motivo, codigo
+        self.detalle = detalle  # lo que explicó el vecino, si lo hizo con una frase. No va en el mensaje
 
 
 PASAJEROS = (None, 502, 503, 504)  # sin conexión o vecino ocupado: puede andar al segundo intento
@@ -40,8 +41,16 @@ def _llamar(metodo, url, servicio, *, cuerpo=None, llave=None, permiso=None, esp
     except httpx.HTTPError as e:
         raise FallaVecino(servicio, "no se pudo conectar") from e
     if r.status_code >= 400:
-        raise FallaVecino(servicio, f"respondió {r.status_code}", r.status_code)
+        raise FallaVecino(servicio, f"respondió {r.status_code}", r.status_code, _detalle(r))
     try:
         return r.json()
     except ValueError as e:
         raise FallaVecino(servicio, "no respondió en JSON") from e
+
+
+def _detalle(r):
+    try:
+        d = r.json()["detail"]
+    except (ValueError, LookupError, TypeError):
+        return None
+    return d if isinstance(d, str) else None

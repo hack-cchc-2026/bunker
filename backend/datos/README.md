@@ -19,3 +19,26 @@
 `ejemplos/<empresa>/<obra>/obra.json` dice el tipo de obra. Solo lo recibe el orquestador, al abrir una corrida.
 
 Para pasar a Postgres se cambia `app/repositorio.py`.
+
+## Obras versionadas
+Si `obra.json` dice `"versionada": true`, los documentos de esa obra no salen de los archivos: viven en un registro donde solo se agrega. Las demás obras siguen igual. El porqué está en [la arquitectura del pronóstico](../../docs/arquitectura-pronostico.md).
+
+- `BUNKER_VERSIONES`: ruta del registro en SQLite. Sin ella, estas rutas responden 503.
+- `GET /v1/tema`: el agente recibe el documento vigente de su tema. `GET /v1/costos`: solo caja, el presupuesto y los costos reales.
+- `GET /v1/vigentes`, `POST /v1/versiones`, `POST /v1/versiones/lote` (todas o ninguna), `POST /v1/versiones/{id}/decision`: solo el supervisor. La decisión pide además la llave de una persona, en `BUNKER_LLAVES_PERSONA`.
+- `GET /v1/versiones`, `GET` y `POST /v1/historico`: solo el histórico.
+- `app/versiones.py` guarda metadatos, estado y huella. `app/almacen.py` guarda archivos por huella: lo leído, siempre en una carpeta local; los originales, en esa carpeta o en Google Drive.
+- `GET /v1/entrada` y `POST /v1/entrada/{id}/original`: solo el supervisor. Los archivos nuevos de la carpeta de entrada, y la copia de uno al almacén de originales.
+- `constructora-versiones` es la empresa inventada de este caso, con un RUT de mentira.
+
+### Originales en Google Drive
+Sin configurar nada, se usa una carpeta local junto al registro (`<registro>.archivos/<empresa>/<obra>/`). Las pruebas no necesitan llaves ni red. Para usar Drive:
+
+| Variable | Qué es |
+|---|---|
+| `BUNKER_DRIVE_LLAVE` | Ruta al archivo de la cuenta de servicio. Va fuera del repositorio |
+| `BUNKER_DRIVE_UNIDAD` | Id de la unidad compartida |
+| `BUNKER_DRIVE_CARPETA` | Id de la carpeta base. `python backend/preparar_drive.py` la crea y lo muestra |
+| `BUNKER_DRIVE_MAX_MB` | Tamaño máximo por archivo. 10 si no se dice |
+
+Las tres primeras van juntas: si falta una, `datos` no enciende y dice cuál. Solo `datos` recibe estas variables. La prueba contra Google está aparte, en `backend/tests/test_drive_real.py`.

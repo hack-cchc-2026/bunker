@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 
 from app import dominio
+from app.costos import leer_costos
 from bunker_shared import motor
 
 RAIZ = Path(__file__).resolve().parents[3]
@@ -52,3 +53,8 @@ class Caja(unittest.TestCase):
         dominio.revisar(d)
         dominio.meta(d, 5_000_000, 14)
         self.assertEqual(d, antes)
+
+    def test_los_costos_se_leen_aparte_y_solo_se_suman(self):
+        x = {"presupuesto_uf": 100, "costo_real_uf": 120, "materiales_por_comprar_uf": 5}
+        self.assertEqual(leer_costos({"partidas": [x | {"nombre": "Muros"}, x | {"nombre": "Techo", "costo_real_uf": 10}]}),
+                         {"presupuesto_uf": 200, "costo_real_uf": 130, "por_comprar_uf": 10, "partidas_sobre_presupuesto": ["Muros"]})
