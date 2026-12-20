@@ -3,3 +3,5 @@
 #casos-chat button{min-height:44px;padding:8px 16px;border:1px solid #A75022;border-radius:22px;background:#fff;color:#8A3F18;font:600 16px/1.2 B,Arial;cursor:pointer}
 #casos-chat button:hover{background:#FBEFE6}#casos-chat button:disabled{opacity:.55;cursor:wait}
 @media(max-width:700px){#casos-chat{gap:6px}#casos-chat button{flex:1 1 0;padding:6px 8px;font-size:15px}}
+/* Con la obra abierta en el chat no queda alto para los botones. */
+body.en-demo #casos-chat{display:none}
