@@ -1,3 +1,4 @@
+import {activarVotos, valoracion} from './valoracion.js';
 import {escenario, fases, preguntas} from './fases.js';
 import {maqueta} from './maqueta.js';
 
@@ -111,11 +112,13 @@ export function conectar(o,riesgos,c) {
     form.elements[0].value=b.textContent;
     form.requestSubmit();
   };
-  function burbuja([yo,t]){
+  activarVotos(log);
+  function burbuja([yo,t],i){
     const p=document.createElement('p');
     p.textContent=t;
     if(yo)p.className='yo';
     log.append(p);
+    if(!yo && i!==undefined) p.insertAdjacentHTML('beforeend',valoracion('obra/'+clave,i));
     log.scrollTop=log.scrollHeight;
   }
   hilo.forEach(burbuja);

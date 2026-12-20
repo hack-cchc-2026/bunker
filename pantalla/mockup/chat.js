@@ -1,4 +1,5 @@
 // Variante B: conversación con Alba. Respuestas preparadas para el mockup; no usa un modelo ni guarda nada.
+import {activarVotos, valoracion} from './valoracion.js';
 import {CASOS, barra} from './casos.js';
 
 const esc = (t) => t.replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
@@ -27,7 +28,8 @@ const CHISPA = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M
 function dibujar() {
   const h = document.querySelector('#hilo');
   if (!h) return;
-  h.innerHTML = hilo.map((m) => `<div class="m ${m.de}">${m.de === 'alba' ? `<p class="firma">${CHISPA}Alba</p>` : ''}${m.html}</div>`).join('') + (pensando ? `<div class="m alba"><p class="firma">${CHISPA}Alba</p><p class="puntos" aria-label="Alba está pensando"><i></i><i></i><i></i></p></div>` : '');
+  activarVotos(h);
+  h.innerHTML = hilo.map((m, i) => `<div class="m ${m.de}">${m.de === 'alba' ? `<p class="firma">${CHISPA}Alba</p>` : ''}${m.html}${m.de === 'alba' ? valoracion('general', i) : ''}</div>`).join('') + (pensando ? `<div class="m alba"><p class="firma">${CHISPA}Alba</p><p class="puntos" aria-label="Alba está pensando"><i></i><i></i><i></i></p></div>` : '');
   const ult = h.lastElementChild;
   if (hilo.length > 1) ult.scrollIntoView({block: 'nearest'}); else h.scrollTop = 0;
   if (hilo.length > 1 && ult.offsetHeight > h.clientHeight) h.scrollTop = ult.offsetTop - 12;

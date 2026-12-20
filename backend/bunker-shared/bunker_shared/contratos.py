@@ -21,6 +21,12 @@ class Base(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
 
 
+class Valoracion(Base):
+    mensaje_id: int = Field(strict=True, ge=1, le=9223372036854775807)
+    obra_id: str | None = Field(default=None, max_length=64, pattern=r"^[a-zA-Z0-9_-]+$")
+    voto: Literal["si", "no"] | None
+
+
 class Entrada(Base):
     """Lo que recibe cada agente en POST /run. La empresa y la obra reales las fija el permiso de la corrida."""
     tenant_id: str = Field(min_length=1, max_length=64)

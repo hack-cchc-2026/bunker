@@ -1,3 +1,4 @@
+import {activarVotos, valoracion} from './mockup/valoracion.js';
 // La vista del gerente general: cómo está cada obra y una conversación con Alba, que habla primero cuando hay algo grave.
 import {cadena} from './agentes-chat.js';
 import {alIr3d, calculoEn, DECIDIDO, EN_3D, enlacesAl3d, plazoLeido, ruta3d, rutaDecidida} from './simulacion.js';
@@ -326,8 +327,8 @@ function cabeza(m, sola) {
   const primera = m.texto.match(/^.+?[.!?](?=\s|$)/s)?.[0] ?? m.texto;
   return `<div class="urgente">${/\$\d/.test(primera) ? '' : `<p class="cifra-grande">Faltan ${millones(falta)}</p>`}${frases(m.texto)}</div>`;
 }
-const burbuja = (m, ultima, sola, en3d) => m.de === 'gerente' ? `<article class="yo"><p>${esc(m.texto)}</p></article>`
-  : `<article class="alba"><header><b>Alba</b><time datetime="${esc(m.cuando)}">${hora(m.cuando)}</time>${!sola && m.tarjeta?.tipo === 'financiamiento' ? en3d : ''}</header>${ultima && m.tarjeta?.tipo === 'adverso' ? cadena(m.tarjeta.datos.agentes) : ''}${cabeza(m, sola)}${tarjeta(m.tarjeta, ultima, sola, en3d)}${ultima && !sola && m.tarjeta?.tipo === 'financiamiento' ? cadena(m.tarjeta.datos.agentes) : ''}</article>`;
+const burbuja = (m, ultima, sola, en3d, i) => m.de === 'gerente' ? `<article class="yo"><p>${esc(m.texto)}</p></article>`
+  : `<article class="alba"><header><b>Alba</b><time datetime="${esc(m.cuando)}">${hora(m.cuando)}</time>${!sola && m.tarjeta?.tipo === 'financiamiento' ? en3d : ''}</header>${ultima && m.tarjeta?.tipo === 'adverso' ? cadena(m.tarjeta.datos.agentes) : ''}${cabeza(m, sola)}${tarjeta(m.tarjeta, ultima, sola, en3d)}${ultima && !sola && m.tarjeta?.tipo === 'financiamiento' ? cadena(m.tarjeta.datos.agentes) : ''}${valoracion('gerente',m.cuando || i,enVivo ? m.id : null,null,m.voto)}</article>`;
 
 let vistos = [], ocupada = false, turno = 0;
 const suave = () => quieto() ? 'auto' : 'smooth';
@@ -366,7 +367,8 @@ function pintar(xs, pendiente) {
   const hilo = $('#hilo'), primera = !('firma' in hilo.dataset), pregunto = Boolean(pendiente) || 'pendiente' in hilo.dataset;
   const sigue = propio() && (hilo.scrollHeight - hilo.scrollTop - hilo.clientHeight < 80 || Math.abs(hilo.scrollTop - destino) < 8);
   const ultima = xs.findLastIndex(m => m.de === 'asistente');
-  poner(hilo, [...(xs.length || pendiente ? [] : [deNoche ? '<div class="vacio"><i class="cara" aria-hidden="true"></i><h2>¿En qué te ayudo?</h2><button type="button" data-bandeja>Ver los avisos que te dejé</button></div>' : '<div class="vacio"><h2>Nada urgente por ahora</h2><p>Alba está atenta a tus obras. Si algo se pone grave, te escribe aquí.</p></div>']), ...xs.map((m, i) => { const sola = xs[i - 1]?.de !== 'gerente', es = i === ultima && !pendiente; return burbuja(m, es, sola, es ? al3d(xs, i, sola) : ''); }),
+  activarVotos(hilo);
+  poner(hilo, [...(xs.length || pendiente ? [] : [deNoche ? '<div class="vacio"><i class="cara" aria-hidden="true"></i><h2>¿En qué te ayudo?</h2><button type="button" data-bandeja>Ver los avisos que te dejé</button></div>' : '<div class="vacio"><h2>Nada urgente por ahora</h2><p>Alba está atenta a tus obras. Si algo se pone grave, te escribe aquí.</p></div>']), ...xs.map((m, i) => { const sola = xs[i - 1]?.de !== 'gerente', es = i === ultima && !pendiente; return burbuja(m, es, sola, es ? al3d(xs, i, sola) : '', i); }),
     ...(pendiente ? [`<article class="yo"><p>${esc(pendiente)}</p></article>`, '<article class="alba pensando"><header><b>Alba</b></header><p role="status">Revisando<i></i><i></i><i></i></p></article>'] : [])]);
   hilo.dataset.firma = firma;
   if (pendiente) hilo.dataset.pendiente = 1; else delete hilo.dataset.pendiente;

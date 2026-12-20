@@ -8,7 +8,7 @@ from typing import Literal
 from bunker_shared import conexiones, mercado, registro
 from bunker_shared.agente import crear
 from bunker_shared.cliente import FallaVecino, llamar
-from bunker_shared.contratos import Base, Direccion
+from bunker_shared.contratos import Base, Direccion, Valoracion
 from bunker_shared.registro import evento
 from bunker_shared.seguridad import empresa
 from fastapi import Depends, Header, HTTPException
@@ -121,6 +121,17 @@ def conversacion(tenant: str = Depends(empresa), suya: str | None = Depends(cuen
         if alba.dijo:  # la pantalla pregunta cada pocos segundos: solo se anota si habló
             registro.anotar(tenant, lambda: relato.de_saludo(alba.dijo, alba.v.consultas, inicio))
         return {"mensajes": memoria.mensajes(tenant)}
+
+
+@app.post("/v1/valoraciones")
+def valorar(v: Valoracion, tenant: str = Depends(empresa), suya: str | None = Depends(cuenta)):
+    if v.obra_id:  # por ahora solo se guarda la conversación principal
+        raise HTTPException(404, "Respuesta no encontrada")
+    hilo = suya or tenant
+    with memoria.turno(hilo):
+        if not memoria.valorar(hilo, v.mensaje_id, v.voto):
+            raise HTTPException(404, "Respuesta no encontrada")
+    return {"voto": v.voto}
 
 
 @app.post("/v1/mensajes")
