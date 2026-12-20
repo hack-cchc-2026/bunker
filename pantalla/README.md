@@ -35,6 +35,15 @@ Cómo vería cada cargo los avisos del backend por agentes (`backend/`): urgenci
 - **Para conectarla** se cambia solo `avisos-datos.js`. La llave de la empresa no puede llegar al navegador: la agrega el servidor, igual que el cargo, según la sesión.
 - **Límites:** el cargo se elige en la lista; debe salir de la sesión. Al recargar, se pierden las decisiones del ejemplo.
 
+## Alba de noche: `alba-nueva.html` (en prueba)
+
+Otra cara de `gerente.html`, con la misma lógica: carga `gerente.js` sin copiarlo y agrega `alba-nueva.css` y `alba-nueva.js`. Ninguna página enlaza a ella.
+
+- **Las obras son edificios y sus luces muestran el semáforo.** Cuando falta caja, el Edificio T3 queda encendido hasta el día que aguanta y de ahí al pago arde en naranjo. No calcula nada: lee lo que la página ya muestra.
+- **Al elegir una obra para simular** se arma una maqueta desde cero y se queda hasta elegir otra. La maqueta es un dibujo; la simulación con cifras está en `obra3d.html`.
+- **Voz:** el micrófono y la voz son los del navegador. El micrófono solo funciona con https o en `localhost`. Chrome puede enviar el audio a los servidores de Google para reconocerlo: en una empresa real hay que decidirlo antes. Si Alba espera un «Sí», lo escuchado queda escrito y lo envía la persona.
+- Sin 3D en el navegador, la conversación funciona igual. Con «reducir movimiento» no hay animaciones.
+
 ## Gerente general: `gerente.html` (T196 y T202)
 A la izquierda, cómo está cada obra. Al centro, una conversación con Alba: habla primero si hay algo grave, compara factoring, banco y caja propia, y registra una decisión solo después de un «sí».
 
