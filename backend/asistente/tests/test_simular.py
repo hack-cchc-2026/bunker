@@ -71,6 +71,7 @@ class Simular(unittest.TestCase):
                 elif x["alba"] == "ese":
                     dice = propias.no_simulo(c)
                     self.assertRegex(dice, r"^No simulo es[ea] \w+\. Te muestro un ejemplo inventado: un ")
+                    self.assertEqual("Es lo más parecido que tengo." in dice, x.get("clase", False))
                 self.assertNotRegex(dice, r"\d")
                 self.assertEqual(r, (dice, {"tipo": "simulacion", "datos": {"frase": x["frase"]}}))
                 self.assertEqual(x["alba"] == "propia", "El ejemplo es" in r[0])
