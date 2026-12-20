@@ -64,11 +64,13 @@ export function historia({$, nodo, poner, trabajar, terminar, paso, espera, esce
       paso(`El supervisor calculó la versión ${nueva.version}: ${minuscula(atraso(nueva.desvio_dias))}.${nueva.comprobacion === 'coincide' ? ' Otro documento dice el mismo avance.' : ' Falta otro documento que lo confirme.'}`);
     } else { terminar('supervisor', 'duda', 'No calculó'); paso(`El supervisor no calculó. ${punto(claro(r.motivo))}`, {tono: 'duda'}); }
     await espera(600); trabajar('historico', 'Anota qué cambió'); await escena().volar('supervisor', 'historico'); await espera(900);
-    terminar('historico', r.alertas.length ? 'duda' : 'hecho', nueva?.de_version ? `Anotó: versión ${nueva.de_version} → ${nueva.version}` : 'Anotó lo que no calza');
+    terminar('historico', r.alertas.length ? 'duda' : 'hecho', nueva?.de_version ? `Anotó: versión ${nueva.de_version} → ${nueva.version}` : r.alertas.length ? 'Anotó lo que no calza' : 'Anotó lo que llegó');
     paso(`El histórico anotó ${cuantos(r.anotados, 'cambio', 'cambios')} en su registro${nueva?.de_version ? `, de la versión ${nueva.de_version} a la ${nueva.version}` : ''}.`); await espera(500);
-    if (r.avisos) { trabajar('notificaciones', 'Guarda los avisos'); await escena().volar('orquestador', 'notificaciones'); await espera(500); terminar('notificaciones', 'hecho', `${cuantos(r.avisos, 'aviso', 'avisos')} en la bandeja`); paso(`Notificaciones dejó ${cuantos(r.avisos, 'aviso', 'avisos')} en la bandeja de esa obra. Nada se envía.`); }
-    terminar('orquestador', 'duda', 'Espera a una persona');
-    paso(`Espera a una persona. ${nueva ? punto(claro(nueva.motivo || MOTIVO)) : 'Tiene que decir cuál documento vale.'}${vigente ? ` Mientras tanto sigue vigente la versión ${vigente.version}.` : ''}`, {tono: 'duda'});
+    if (r.falto.includes('entrega de avisos')) { terminar('notificaciones', 'falla', 'No respondió'); paso('No se pudieron entregar todos los avisos.', {tono: 'falla'}); }
+    else if (r.avisos) { trabajar('notificaciones', 'Guarda los avisos'); await escena().volar('orquestador', 'notificaciones'); await espera(500); terminar('notificaciones', 'hecho', `${cuantos(r.avisos, 'aviso', 'avisos')} en la bandeja`); paso(`Notificaciones dejó ${cuantos(r.avisos, 'aviso', 'avisos')} en la bandeja de esa obra. Nada se envía.`); }
+    const fallo = !nueva && !r.alertas.length;   // no calculó y ningún documento choca: faltó una fuente, no una decisión
+    terminar('orquestador', fallo ? 'falla' : 'duda', fallo ? 'No pudo terminar' : 'Espera a una persona');
+    paso(`${fallo ? 'No se pudo calcular porque falló una fuente. Vuelve a intentarlo.' : `Espera a una persona. ${nueva ? punto(claro(nueva.motivo || MOTIVO)) : 'Tiene que decir cuál documento vale.'}`}${vigente ? ` Mientras tanto sigue vigente la versión ${vigente.version}.` : ''}`, {tono: fallo ? 'falla' : 'duda'});
     await espera(900); datos = r; abrir();
   }
   return {contar, abrir, cerrar, guardar(d) { datos = d; }};

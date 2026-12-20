@@ -1,6 +1,7 @@
 """La obra de ejemplo con historia, por la puerta de la demo y con los servicios de verdad."""
 import json
 import os
+import subprocess
 import sys
 import unittest
 from concurrent.futures import ThreadPoolExecutor
@@ -20,6 +21,13 @@ PROPIA = {"X-Bunker-Pantalla": "1"}
 
 def pedir(b, metodo="GET", cabeceras=PROPIA, **mas):
     return httpx.request(metodo, b.urls["puerta"] + "/v1/ejemplo/historia", headers=cabeceras, timeout=60, trust_env=False, **mas)
+
+
+def prender(b, nombre):
+    """El mismo servicio, en el mismo puerto, después de apagarlo."""
+    b._procesos[nombre] = subprocess.Popen([sys.executable, "-m", "uvicorn", "app.main:app", "--port", b.urls[nombre].rsplit(":", 1)[1], "--log-level", "warning"],
+                                           cwd=AQUI / b.carpetas[nombre], env=b._entorno(nombre), stdout=b._salida, stderr=b._salida)
+    b._esperar(nombre)
 
 
 def gerente(b):
@@ -103,6 +111,28 @@ class Partida(unittest.TestCase):
             b.apagar("datos")
             r = pedir(b, "POST", json={"paso": "medicion"})
             self.assertEqual((r.status_code, r.json()["detail"]), (502, "No pudimos leer la obra de ejemplo. Intenta de nuevo"))
+
+    def test_si_falla_una_fuente_se_puede_reintentar(self):
+        with Backend(demo=True) as b:
+            b.apagar("economia")
+            r = pedir(b, "POST", json={"paso": "medicion"}).json()
+            self.assertEqual((r["resultado"], r["alertas"], r["hecho"], r["repetido"], len(r["linea"])), ("sin_version", [], False, False, 3))
+            h = pedir(b).json()
+            self.assertEqual((h["ultimo"], [p["hecho"] for p in h["pasos"]]), (None, [False, False]))
+            prender(b, "economia")
+            r = pedir(b, "POST", json={"paso": "medicion"}).json()  # los mismos documentos no se duplican
+            self.assertEqual((r["resultado"], r["hecho"], r["repetido"], [v["version"] for v in r["linea"]]), ("a_revisar", True, False, [1, 2, 3, 4]))
+            b.apagar("puerta")
+            prender(b, "puerta")
+            r = pedir(b, "POST", json={"paso": "medicion"}).json()  # la puerta olvidó, el registro no
+            self.assertEqual((r["hecho"], r["repetido"], len(r["linea"])), (True, True, 4))
+
+    def test_si_no_se_entregan_los_avisos_lo_dice(self):
+        with Backend(demo=True) as b:
+            b.apagar("notificaciones")
+            r = pedir(b, "POST", json={"paso": "medicion"}).json()
+            self.assertEqual((r["resultado"], r["hecho"]), ("a_revisar", True))
+            self.assertIn("entrega de avisos", r["falto"])
 
     def test_sin_demo_no_existe(self):
         with Backend() as b:

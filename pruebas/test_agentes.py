@@ -471,6 +471,18 @@ class Oficina(unittest.TestCase):
         expect(self.pg.locator("#linea")).to_be_hidden()
         self.assertEqual(self.pg.locator("[data-quien=historico]").get_attribute("data-estado"), "quieto")
 
+    def test_si_falla_una_fuente_o_los_avisos_se_dice_y_se_puede_reintentar(self):
+        self.levantar()
+        self.abrir()
+        self.b.apagar("economia")
+        self.b.apagar("notificaciones")
+        boton, relato = self.pg.locator("[data-rapida=historia]"), self.pg.locator("#relato")
+        boton.click()
+        self.contado("Llegó un documento")
+        expect(relato).to_contain_text(re.compile("No se pudieron entregar todos los avisos.*No se pudo calcular porque falló una fuente", re.S))
+        self.assertNotRegex(relato.inner_text(), "cuál documento vale|en la bandeja")
+        expect(boton).to_have_text("Llegó una medición de obra")  # el paso no quedó hecho
+
     def test_sin_datos_de_ejemplo_no_se_ofrece_el_correo(self):
         self.levantar(demo=False)
         self.abrir()

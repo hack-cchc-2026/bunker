@@ -66,12 +66,16 @@ def avanzar(paso):
             raise HTTPException(409, "Primero tiene que llegar la medición")
         conocidos, momento, desde = max((e["n"] for e in historial()["eventos"]), default=0), datetime.now(timezone.utc).isoformat(), time.perf_counter()
         r = pedir("POST", "/documentos", cuerpo={"obra_id": EJEMPLO["obra_id"], "documentos": PASOS[paso]["documentos"]}, espera=90)
-        ms, c, h = round((time.perf_counter() - desde) * 1000), r["ciclo"], historial()
+        ms, c, llegan, h = round((time.perf_counter() - desde) * 1000), r["ciclo"], r["documentos"], historial()
         antes = {d["id"]: d["version"] for d in h["documentos"]}
-        hechos[paso] = {
+        anotados = sum(e["n"] > conocidos for e in h["eventos"])
+        r = {
             "paso": paso, "momento": momento, "ms": ms, "nombre": EJEMPLO["nombre"], "rotulo": EJEMPLO["rotulo"],
-            "documentos": [{"nombre": d["nombre"], "version": d["version"], "antes": next((antes[i] for x in h["documentos"] if x["id"] == d["id"] for i in x["reemplaza_a"] if i in antes), None)} for d in r["documentos"]],
-            "anotados": sum(e["n"] > conocidos for e in h["eventos"]),
+            "documentos": [{"nombre": d["nombre"], "version": d["version"], "antes": next((antes[i] for x in h["documentos"] if x["id"] == d["id"] for i in x["reemplaza_a"] if i in antes), None)} for d in llegan],
+            "anotados": anotados,
             "lecturas": {n: {"estado": x["estado"], "mensaje": x["mensaje"], "hallazgos": [y["titulo"] for y in x["hallazgos"]]} for n, x in c["lecturas"].items()},
             "resultado": c["resultado"], "motivo": c["motivo"], "avisos": len(c["avisos"]), "falto": c["falto"], **resumir(h)}
-        return {**hechos[paso], "repetido": False}
+        r["hecho"] = c["resultado"] != "sin_version" or bool(h["alertas"])  # no calcular porque no calzan es un resultado
+        if r["hecho"]:  # si falló una fuente no se guarda: el mismo botón lo vuelve a intentar, y lo que ya llegó no se duplica
+            hechos[paso] = r
+        return {**r, "repetido": r["hecho"] and not anotados}  # sin nada nuevo que anotar, ya había llegado: la puerta partió de nuevo

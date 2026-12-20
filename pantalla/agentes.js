@@ -368,7 +368,7 @@ RAPIDA.historia = async () => {
     throw e;
   });
   if (r.repetido) avisar(`Ese documento ya había llegado. Así trabajaron a las ${hora(r.momento)}.`);
-  EJEMPLO.pasos.find(p => p.id === id).hecho = true; ofrecerPaso();
+  EJEMPLO.pasos.find(p => p.id === id).hecho = r.hecho; ofrecerPaso();
   corre.listo = true; cola.push(deHistoria(r)); tocar(); apurarSiHayOtra();
 };
 if (EJEMPLO) etiquetas.historico.onclick = () => laHistoria.abrir(etiquetas.historico);
