@@ -15,7 +15,7 @@ CAJA, SALIDA = "caja/falta", "financiamiento/pago/salida"  # la falta de plata y
 VIGENTE = timedelta(hours=26)  # un día y un margen: la revisión es diaria
 DATOS_VIGENTES = timedelta(days=float(os.environ.get("BUNKER_DATOS_VIGENTES_DIAS", 7)))
 ORDEN = ("rojo", "amarillo", "sin_revisar", "verde")
-NUEVAS = {"pendiente_desde": "text", "escalado": "text", "prioridad": "integer not null default 0", "orden_por": "text not null default ''"}
+NUEVAS = {"pendiente_desde": "text", "escalado": "text", "prioridad": "integer not null default 0", "orden_por": "text not null default ''", "documentos": "text not null default '[]'"}
 TABLAS = """
 create table if not exists avisos (
   tenant_id text not null, obra_id text not null, clave text not null, severidad text not null, para text not null, titulo text not null,
@@ -120,12 +120,12 @@ class Bandeja:
 
     def guardar(self, a):
         donde, nuevo = (a.tenant_id, a.obra_id, a.clave), tuple(getattr(a, c) for c in CAMPOS)
-        al = a.datos_al and a.datos_al.isoformat()
+        al, documentos = a.datos_al and a.datos_al.isoformat(), json.dumps([d.model_dump(mode="json") for d in a.documentos], ensure_ascii=False)
         with self._candado, self._con:
             fila = self._con.execute("select * from avisos where (tenant_id, obra_id, clave) = (?,?,?)", donde).fetchone()
             if fila and fila["estado"] != "resuelto" and tuple(fila[c] for c in CAMPOS) == nuevo:
-                self._con.execute("update avisos set datos_al = ?, prioridad = ?, orden_por = ? where (tenant_id, obra_id, clave) = (?,?,?)",
-                                  (al, a.prioridad, a.orden_por, *donde))
+                self._con.execute("update avisos set datos_al = ?, prioridad = ?, orden_por = ?, documentos = ? where (tenant_id, obra_id, clave) = (?,?,?)",
+                                  (al, a.prioridad, a.orden_por, documentos, *donde))
                 return "sin_cambios"
             estado = "por_decidir" if a.requiere_decision else "borrador"
             ahora = datetime.now(timezone.utc).isoformat()
@@ -134,7 +134,7 @@ class Bandeja:
                 desde, escalado = fila["pendiente_desde"], fila["escalado"]
             columnas = ("tenant_id", "obra_id", "clave", *CAMPOS, "estado", "actualizado", "datos_al", *NUEVAS)
             self._con.execute(f"insert or replace into avisos ({', '.join(columnas)}) values ({', '.join('?' * len(columnas))})",
-                              (*donde, *nuevo, estado, ahora, al, desde, escalado, a.prioridad, a.orden_por))
+                              (*donde, *nuevo, estado, ahora, al, desde, escalado, a.prioridad, a.orden_por, documentos))
             self._anotar(donde, "actualizado" if fila else "creado")
             return "actualizado" if fila else "creado"
 
@@ -177,7 +177,8 @@ class Bandeja:
             decidido = {(r["obra_id"], r["clave"]): {"decidio": r["cargo"], "motivo": r["motivo"], "cuando": r["cuando"]} for r in self._con.execute(
                 "select * from registro where tenant_id = ? and que in ('aprobado', 'rechazado') order by rowid", (tenant,))}
         ver = lambda f: decidido[f["obra_id"], f["clave"]] if f["estado"] in ("aprobado", "rechazado") else None
-        return [{**dict(f), "decision": ver(f), "escalado_a": GERENTE if f["escalado"] else None, "requiere_decision": bool(f["requiere_decision"]), "huella": huella(f)} for f in filas]
+        papeles = lambda f: {"documentos": json.loads(f["documentos"])} if f["documentos"] != "[]" else {}  # sin documentos, el aviso es el de siempre
+        return [{**{k: f[k] for k in f.keys() if k != "documentos"}, **papeles(f), "decision": ver(f), "escalado_a": GERENTE if f["escalado"] else None, "requiere_decision": bool(f["requiere_decision"]), "huella": huella(f)} for f in filas]
 
     def semaforo(self, tenant, ahora):
         avisos = [a for a in self.listar(tenant) if a["estado"] != "resuelto"]

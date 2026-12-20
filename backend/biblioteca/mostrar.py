@@ -3,7 +3,7 @@
   python backend/biblioteca/mostrar.py        ¿en qué documento dice que pagarán a 75 días?
   python backend/biblioteca/mostrar.py 60     lo mismo con otro plazo
 
-Muestra la lectura de un agente; los agentes todavía no la usan en la demo. Escucha en 127.0.0.1 y se apaga al terminar.
+Muestra la lectura de un agente; en la demo los agentes no la usan, salvo que se encienda. Escucha en 127.0.0.1 y se apaga al terminar.
 """
 import os
 import re

@@ -134,7 +134,8 @@ def armar_avisos(tenant, obra, filas, meta, sin_revisar, sin_cifra, datos_al, ti
         h, v = f["hallazgo"], f["veredicto"]
         avisos.append(nuevo(h.id, severidad=severidad_del_aviso(f), prioridad=f["prioridad"], orden_por=f["orden_por"],
                             para=h.decide, titulo=h.titulo, texto=h.accion_recomendada, motivo=f["motivo"],
-                            respaldo=v.detalle[:1000] if v else "Sin revisar por el supervisor", requiere_decision=f["decision"] == "escalar", datos_al=datos_al.get(h.causa)))
+                            respaldo=v.detalle[:1000] if v else "Sin revisar por el supervisor", requiere_decision=f["decision"] == "escalar", datos_al=datos_al.get(h.causa),
+                            documentos=[e.documento for e in h.evidencia if e.documento]))
     if meta and not meta["cumple"] and meta["empeora_clp"] > 0:
         dudas = meta["confirmado_clp"] != meta["peor_saldo_clp"]
         extra = f" Cuenta también lo que está en duda. Solo con lo confirmado quedaría en {pesos(meta['confirmado_clp'])}." if dudas else ""

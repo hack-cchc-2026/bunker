@@ -34,8 +34,10 @@ def comprobar_corrida(entrada, tema):
         raise HTTPException(403, "El permiso es de otra empresa, obra o corrida")
 
 
-def crear_agente(nombre, revisar):
-    """revisar(datos) -> lista de Hallazgo. Es código puro: no sabe de red, llaves ni empresas."""
+def crear_agente(nombre, revisar, respaldar=None):
+    """revisar(datos) -> lista de Hallazgo. Es código puro: no sabe de red, llaves ni empresas.
+
+    respaldar(hallazgos, permiso) -> los mismos, con el documento de cada dato. Opcional: no cambia nada más, y si falla los devuelve igual."""
     app = crear(f"agente-{nombre}")
 
     @app.post("/run")
@@ -49,7 +51,8 @@ def crear_agente(nombre, revisar):
             al = datetime.fromisoformat(tema["actualizado"])
             if entrada.desde and al <= entrada.desde:
                 return salida("sin_cambios", datos_al=al)
-            return salida("ok", datos_al=al, hallazgos=revisar(tema["datos"]))
+            hallazgos = revisar(tema["datos"])
+            return salida("ok", datos_al=al, hallazgos=respaldar(hallazgos, p) if respaldar else hallazgos)
         except FallaVecino as e:
             return salida("error", mensaje=str(e))
         except DATOS_MALOS as e:

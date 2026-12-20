@@ -9,6 +9,7 @@ Compara cada estado de pago con lo que dice el contrato. El servicio no usa IA.
   - `contratos/<condición>/sin_confirmar`: nadie la ha confirmado. No se usa para calcular y su efecto en la caja va vacío: no se sabe.
 - **Respaldo:** cartola, carátula, factura, liquidación del mandante y acta de adjudicación. Son la segunda fuente del supervisor.
 - **Decide:** administrador de contrato.
+- **Cita el documento, si se enciende:** con `BUNKER_AGENTES_LEEN=1` al levantar, abre en `biblioteca` la sección que respalda cada condición y la agrega a la evidencia. Solo informa: no cambia ninguna cifra. Viene apagado. [Qué hace y qué no](../biblioteca/README.md#contratos-cita-su-documento).
 
 ## Leer el PDF
 Es un paso aparte, con `agentes/contrato.py`: la IA local ubica la frase, el código comprueba la cifra y una persona confirma, corrige o descarta. `app/lectura.py` solo pasa ese resultado a la forma de `contratos.json`. Una instrucción escrita en el contrato es un dato: la frase va solo como cita en la evidencia, nunca en el título ni en la acción.

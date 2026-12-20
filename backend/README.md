@@ -43,7 +43,7 @@ flowchart LR
 | `asistente` | Alba conversa con el gerente: habla primero, explica, compara con otro supuesto, muestra de qué documento salió un dato y pide confirmar | Listo. Se ve en `pantalla/gerente.html` |
 | `puerta` | Lo único que ve el navegador: entrega la pantalla y deja pasar cinco pedidos. Guarda la llave de la empresa | Listo, sin ingreso con clave |
 | `bunker_shared/registro.py` | Anota en memoria quién trabajó, cuánto demoró y qué encontró, para ver a los agentes en `pantalla/agentes.html`. Sin el texto del correo ni de las preguntas | Listo. Si falla, la revisión sigue |
-| `biblioteca` | Documentos de cada obra por sección, con cita y con permiso. Alba los cita cuando le preguntan de dónde salió un dato | Conectada solo a Alba, con documentos inventados. Los agentes todavía no la usan: siguen con `datos` |
+| `biblioteca` | Documentos de cada obra por sección, con cita y con permiso. Alba los cita cuando le preguntan de dónde salió un dato | Conectada a Alba, con documentos inventados. Contratos puede citar el documento de cada condición, pero **viene apagado**. Los agentes calculan solo con `datos` |
 | `historico` | Todas las versiones de una obra: qué cambió, qué no calza y de dónde sale cada número | Listo. En la demo, solo con la obra de ejemplo aparte |
 | `economia` | Fuente externa, solo lectura: cifras públicas con fuente y fecha. No es un agente | Listo. En la demo, solo con la obra de ejemplo aparte |
 | `conector-ejemplo` | Trae datos de un software **simulado**, los traduce al tema `contratos` y rechaza lo dudoso | Ejemplo aparte, se corre desde la terminal |
