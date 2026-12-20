@@ -85,10 +85,15 @@ body:has(#correo.hay:not(.plegado)) :is(.obras li[data-luz=verde] p){display:non
 .envio{margin:12px 0;padding:10px 14px;font-size:17px;line-height:1.4;background:#0c1c19;border-left:3px solid var(--hoy);color:#d5e3de;overflow-wrap:anywhere}.envio b{display:block;color:#fff}.envio[data-estado=enviado]{border-color:#6ff0cb}
 
 /* La obra en 3D dentro de la conversación */
-/* La demo ocupa el lugar del chat entero. */
-#demo{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0;min-width:0;background:#050c0b}#demo iframe{display:block;width:100%;height:100%;border:0}
-.demo-dice{display:flex;align-items:center;gap:20px;padding:10px 24px;background:#0E1420;color:#F4F2EE}.demo-dice p{flex:1;margin:0;font-size:17px;line-height:1.35;max-width:none;color:inherit}.demo-dice button{flex:none;min-height:44px;padding:8px 18px;font-size:17px;font-weight:600;background:#F4F2EE;color:#0E1420;border:0;border-radius:10px}
-.en-demo :is(#hilo,.lado,#sugerencias,.limite,#ver-prompt){display:none!important}
-body.en-demo>main#gerente{display:block!important;padding:0!important;max-width:none;background:#050c0b}.en-demo .charla{display:grid!important;grid-template-rows:minmax(0,1fr) auto!important;min-height:0;height:100%;margin:0;padding:0;background:#F4F2EE!important}body.en-demo #escribir{position:static;padding-block:10px}
-@media(max-width:980px){.en-demo .charla{height:calc(100dvh - 58px)}}
-@media(max-width:700px){.demo-dice{padding:8px 14px;gap:12px}.demo-dice p{font-size:15px;max-height:2.8em;overflow:auto}}
+/* La obra es el fondo del chat y la conversación va encima. */
+.en-demo :is(.lado,#sugerencias,.limite,#ver-prompt,#hilo [data-demo].ver3d){display:none!important}
+body.en-demo>main#gerente{display:block!important;padding:0!important;max-width:none;background:#050c0b}
+body.en-demo .charla{position:relative;display:grid!important;grid-template-rows:minmax(0,1fr) auto!important;min-height:0;height:100%;margin:0;padding:0;background:#050c0b!important}
+#demo{position:absolute;inset:0}#demo iframe{display:block;width:100%;height:100%;border:0}
+body.en-demo #hilo{position:relative;z-index:1;width:min(33vw,620px);padding:60px 0 8px 28px;gap:14px;overflow-y:auto;scrollbar-width:none;background:none;mask-image:linear-gradient(transparent,#000 70px)}.en-demo #hilo>:first-child{margin-top:auto}
+body.en-demo #hilo article{max-width:none;margin-inline:0}body.en-demo #hilo>:first-child{margin-top:auto}
+.en-demo.noche #hilo .yo p{background:#B8622E;color:#fff;max-width:100%}
+.en-demo.noche #hilo .alba{background:#0E1420d9;border:1px solid #ffffff24;border-radius:4px 16px 16px 16px;padding:14px 18px}
+.en-demo.noche #hilo .alba :is(p,.dice,time,header b){color:#F4F2EE;max-width:none}.en-demo.noche #hilo .alba :is(button:not(.boton),summary){color:#dfe5ef}.en-demo.noche #hilo .alba>.dice{font-size:24px}.en-demo.noche #hilo .alba>p:not(.dice){font-size:18px}
+body.en-demo #escribir{position:relative;inset:auto;z-index:1;background:none;border:0;padding:8px 28px 20px}body.en-demo #escribir>*{max-width:none}
+@media(max-width:980px){body.en-demo .charla{height:calc(100dvh - 58px);grid-template-rows:min(62%,480px) minmax(0,1fr) auto!important}body.en-demo #demo{position:relative}body.en-demo>main#gerente{padding:0!important}body.en-demo #hilo{width:auto;padding:14px 14px 6px;mask-image:none}.en-demo.noche #hilo .alba>.dice{font-size:19px}.en-demo.noche #hilo .alba>p:not(.dice){font-size:16px}body.en-demo #escribir{padding:6px 14px 10px}}

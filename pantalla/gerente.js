@@ -284,25 +284,25 @@ async function copiar(boton) {
 }
 // Una simulación, que no es una de sus obras. La frase solo viaja en la dirección: la lee la página del 3D.
 const simulacion = ({frase}, ultima) => `<a class="boton${ultima ? ' ver3d' : ''}" href="obra3d.html?describe=${esc(encodeURIComponent(frase ?? ''))}">Ver la simulación en 3D</a>`;
-// La demo de una obra: el chat entero se vuelve la página del 3D. Queda lo que dijo Alba, la caja para seguir preguntando y cómo volver.
+// La obra en 3D es el fondo del chat: la conversación sigue encima. Si preguntan por otra obra, cambia el fondo.
 const ANIMADAS = {t3: ({dias}) => `obra3d.html?${[60, 90].includes(dias) ? `dias=${dias}&` : ''}momento=sin-actuar`, colegio: () => 'obra3d.html?caso=colegio&momento=sin-actuar'};
 const rutaDemo = d => d && Object.hasOwn(ANIMADAS, d.caso) ? ANIMADAS[d.caso](d) : '';
 function animacion(d, ultima) {
   if (d.caso === 'mirador') return `<a class="boton${ultima ? ' ver3d' : ''}" href="#/obras/mirador/demo">Mover los números de Mirador</a>`;
   const ruta = rutaDemo(d);
-  return ruta ? `<button type="button" class="boton${ultima ? ' ver3d' : ''}" data-demo="${esc(ruta)}">Ver la demo de la obra</button>` : '<a class="boton" href="obra3d.html?proyecto=t3">Ver la obra en 3D</a>';
+  return ruta ? `<button type="button" class="boton${ultima ? ' ver3d' : ''}" data-demo="${esc(ruta)}">Ver la obra en 3D</button>` : '<a class="boton" href="obra3d.html?proyecto=t3">Ver la obra en 3D</a>';
 }
 // La demo, si no hay otra tarjeta que leer antes. El semáforo no se dibuja: no cuenta.
 const demoSola = t => t?.tipo === 'animacion' ? rutaDemo(t.datos) : t?.animacion && !DIBUJO[t.tipo] ? rutaDemo(t.animacion) : '';
 const enDemo = () => document.body.classList.contains('en-demo');
-function abrirDemo(ruta, dice) {
+function abrirDemo(ruta) {
   let demo = $('#demo');
   if (!demo) {
-    demo = document.createElement('section'); demo.id = 'demo'; demo.setAttribute('aria-label', 'Demo de la obra');
-    demo.innerHTML = '<iframe title="La obra en 3D: qué pasa si nadie decide y cómo rescatarla"></iframe><div class="demo-dice"><p role="status"></p><button type="button" data-cerrar-demo>Volver al chat</button></div>';
+    demo = document.createElement('section'); demo.id = 'demo'; demo.setAttribute('aria-label', 'La obra en 3D');
+    demo.innerHTML = '<iframe title="La obra en 3D: qué pasa si nadie decide y cómo rescatarla"></iframe>';
     $('#hilo').before(demo);
   }
-  demo.querySelector('iframe').src = `${ruta}&incrustada=1`; demo.querySelector('p').textContent = dice;
+  demo.querySelector('iframe').src = `${ruta}&incrustada=1&fondo=1`;
   document.body.classList.add('en-demo');
 }
 function cerrarDemo() {
@@ -310,9 +310,8 @@ function cerrarDemo() {
   document.body.classList.remove('en-demo'); $('#demo').remove(); mostrarUltimo(true);
 }
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-demo]');
-  if (b) { abrirDemo(b.dataset.demo, [...b.closest('article').querySelectorAll('.dice,.dice+p')].map(p => p.textContent).join(' ')); $('[data-cerrar-demo]').focus({preventScroll: true}); }
-  else if (e.target.closest('[data-cerrar-demo]')) { cerrarDemo(); $('#texto').focus({preventScroll: true}); }
+  const b = e.target.closest('[data-demo]'); if (!b) return;
+  abrirDemo(b.dataset.demo); mostrarUltimo(true); $('#texto').focus({preventScroll: true});
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarDemo(); });
 const crear_obra = (_, ultima) => `<a class="boton${ultima ? ' ver3d' : ''}" href="crear-obra.html">Crear una obra</a>`;
@@ -406,15 +405,14 @@ function pintar(xs, pendiente) {
   hilo.dataset.firma = firma;
   if (pendiente) hilo.dataset.pendiente = 1; else delete hilo.dataset.pendiente;
   if (!primera && !pregunto && !propio()) plegar(false);   // en el celular, el correo le deja el lugar a Alba
-  // Cuando llega una respuesta nueva que es la demo de una obra, el chat se vuelve la demo. Con una tabla que leer, se abre con el botón.
+  // Cuando llega una respuesta nueva que es la demo de una obra, la obra queda de fondo. Con una tabla que leer, se abre con el botón.
   // Manda el mensaje de Alba, no el momento: si otra persona escribe en la misma conversación, la demo no se cierra.
   const nuevo = xs[ultima], visto = hilo.dataset.visto;
-  if (pendiente) { if (enDemo()) $('#demo p').textContent = 'Alba está revisando…'; }
-  else if (String(nuevo?.id) !== visto) {
+  if (!pendiente && String(nuevo?.id) !== visto) {
     hilo.dataset.visto = String(nuevo?.id);
     const ruta = primera ? '' : demoSola(nuevo?.tarjeta);
-    if (ruta) abrirDemo(ruta, nuevo.texto); else cerrarDemo();
-  } else if (enDemo() && pregunto) $('#demo p').textContent = nuevo?.texto ?? '';
+    if (ruta) abrirDemo(ruta); else if (!nuevo || DIBUJO[nuevo.tarjeta?.tipo]) cerrarDemo();   // una tabla necesita el ancho; una respuesta corta se lee sobre la obra
+  }
   if (primera || pregunto || sigue) mostrarUltimo(primera);
   else if (xs.at(-1)?.de === 'asistente' && !aLaVista()) $('#nuevo').hidden = false;   // no se mueve a quien está leyendo: se le avisa
 }
