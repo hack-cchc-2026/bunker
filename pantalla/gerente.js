@@ -1,6 +1,6 @@
 // La vista del gerente general: cómo está cada obra y una conversación con Alba, que habla primero cuando hay algo grave.
 import {cadena} from './agentes-chat.js';
-import {alIr3d, calculoEn, DECIDIDO, EN_3D, enlacesAl3d, ruta3d} from './simulacion.js';
+import {alIr3d, calculoEn, DECIDIDO, EN_3D, enlacesAl3d, plazoLeido, ruta3d} from './simulacion.js';
 import {obras, mensajes, decir, correos, ofreceCorreo, hacerLlegar, enVivo} from './gerente-datos.js';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
@@ -80,6 +80,7 @@ const lectura = c => c.leido && c.dias_avisados != null ? `<small>Bunker leyó:<
   : c.por_confirmar ? `<small>Bunker:</small> <b>falta que alguien lo confirme</b><p>${esc(punto(c.motivo))}</p>`
   : `<small>Bunker:</small> <b>no lo entendió</b><p>${esc(punto(c.motivo || 'No encontró cuándo van a pagar'))} No cambió nada en tu obra.</p>`;
 function verCorreo() {
+  plazoLeido(llegados);
   const s = $('#correo'), c = llegados?.[0], b = c && vistos.findLast(m => m.tarjeta?.tipo === 'borradores' && new Date(m.cuando) >= new Date(c.recibido));
   const listos = b ? b.tarjeta.datos.length : 0;
   const boton = ofrece && !c ? `<button type="button" data-llegar ${llegando ? 'aria-disabled="true"' : ''}>${llegando ? 'Bunker lo está leyendo…' : 'Hacer llegar el correo de ejemplo'}</button>` : '';
@@ -244,7 +245,7 @@ function cabeza(m, sola) {
   return `<div class="urgente">${/\$\d/.test(primera) ? '' : `<p class="cifra-grande">Faltan ${millones(falta)}</p>`}${frases(m.texto)}</div>`;
 }
 const burbuja = (m, ultima, sola, en3d) => m.de === 'gerente' ? `<article class="yo"><p>${esc(m.texto)}</p></article>`
-  : `<article class="alba"><header><b>Alba</b><time datetime="${esc(m.cuando)}">${hora(m.cuando)}</time>${!sola && m.tarjeta?.tipo === 'financiamiento' ? en3d : ''}</header>${ultima && !sola ? cadena(m.tarjeta?.datos?.agentes) : ''}${cabeza(m, sola)}${tarjeta(m.tarjeta, ultima, sola, en3d)}</article>`;
+  : `<article class="alba"><header><b>Alba</b><time datetime="${esc(m.cuando)}">${hora(m.cuando)}</time>${!sola && m.tarjeta?.tipo === 'financiamiento' ? en3d : ''}</header>${ultima && m.tarjeta?.tipo === 'adverso' ? cadena(m.tarjeta.datos.agentes) : ''}${cabeza(m, sola)}${tarjeta(m.tarjeta, ultima, sola, en3d)}${ultima && !sola && m.tarjeta?.tipo === 'financiamiento' ? cadena(m.tarjeta.datos.agentes) : ''}</article>`;
 
 let vistos = [], ocupada = false, turno = 0;
 const suave = () => quieto() ? 'auto' : 'smooth';

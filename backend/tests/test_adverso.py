@@ -95,6 +95,27 @@ class Adverso(unittest.TestCase):
             self.assertIn("Dar por vigente lo que aprobaste", m["tarjeta"]["datos"]["ya_no"][0]["que"])
             self.assertEqual([a for a in b.avisos() if a["estado"] == "aprobado"], aprobados)
 
+    def test_si_alguien_puede_estar_en_peligro_parte_por_la_gente(self):
+        for frase in ("¿Qué pasa si explota un balón de gas?", "¿Qué pasa si hay una fuga de gas?", "¿Qué pasa si se quema el piso 8 y sigo con la losa?", "Se quemó el piso 8, ¿puedo seguir con la losa?", "Murió un trabajador",
+                      "Hay dos heridos en la obra", "Se cayó un andamio", "La obra estará parada 30 días por el terremoto", "No hubo muertos, pero se derrumbó un muro", "Murió un trabajador, ¿cuánto me cuesta?"):
+            self.assertTrue(self.alba(frase)[0].startswith("Primero la gente"), frase)
+        texto, d = self.alba("Se quemó el piso 8, ¿puedo seguir con la losa?")
+        self.assertIsNone(d)
+        self.assertNotIn("$", texto)
+        self.assertIn("no puedo decirte si es seguro", texto)
+
+    def test_lo_que_no_paso_no_se_simula(self):
+        for frase in ("No hubo terremoto", "No hay heridos", "Nadie murió", "Falsa alarma de incendio", "No se incendió la obra", "tiempos muertos", "¿Qué pasa si mañana es feriado?", "¿Qué pasa si me muero?"):
+            texto, d = self.alba(frase)
+            self.assertIsNone(d, frase)
+            self.assertFalse(texto.startswith("Primero la gente"), frase)
+
+    def test_un_alza_negativa_no_es_un_alza(self):
+        for frase in ("Subió el cemento -20 %", "Subió el cemento 0 %", "¿Qué pasa si el cemento sube 900 %?"):
+            texto, d = self.alba(frase)
+            self.assertIsNone(d, frase)
+            self.assertIn("¿Cuánto subió?", texto)
+
     def test_quiebra_deriva_a_un_abogado_y_no_dice_a_quien_pagar(self):
         texto, d = self.alba("¿Qué pasa si quiebra la inmobiliaria?")
         self.assertIn("abogado", texto + d["primero"][0])

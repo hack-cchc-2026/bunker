@@ -83,6 +83,8 @@ async function iniciar() {
   // ---- Carta Gantt --------------------------------------------------------------------------------------------------------------
   // Cerrada: una barra por partida y la ruta crítica en una línea. Abierta: una barra por tarea del programa.
   const G0 = Math.min(t0, ...D.tareas.map(t => dia(t.plan[0]))), G1 = t1, pct = t => (t - G0) / (G1 - G0) * 100, nombres = $('#nombres'), filas = $('#filas'); let barras = [], completo = false;
+  // La fecha de hoy, quieta: la línea blanca se mueve con la simulación y esta dice dónde estamos.
+  if (D.fechas?.hoy) { const h = dia(D.fechas.hoy), n = nodo('div', '', ''), s = nodo('span', '', `Hoy, ${escribir(h).replace(/ \d{4}$/, '')}`); n.id = 'hoy'; n.style.left = `${pct(limite(h, G0, G1))}%`; n.append(s); $('#fecha').before(n); }
   const junta = ts => { const u = k => [Math.min(...ts.map(t => dia(t[k][0]))), Math.max(...ts.map(t => dia(t[k][1])))]; return {plan: u('plan'), sin: u('sin_actuar'), con: u('rescate')}; };
   function armar() {
     const de = p => D.tareas.filter(t => t.partida === p).sort((a, b) => dia(a.plan[0]) - dia(b.plan[0])), criticas = D.tareas.filter(t => t.critica);

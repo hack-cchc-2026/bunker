@@ -326,5 +326,16 @@ class Descarga(unittest.TestCase):
             self.assertIn(dice, todo)
 
 
+class UnSoloDato(unittest.TestCase):
+    def test_una_celda_distinta_cambia_el_plan(self):
+        nombre, carta = next(iter(CARTAS.items()))
+        partidas = [list(p) for p in carta["partidas"]]
+        self.assertEqual((partidas[2][0], partidas[2][3]), ("Instalación eléctrica, pisos 1 al 8", 28))
+        partidas[2][3] = 5
+        a, b = gantt.leer(nombre, excel(carta)), gantt.leer(nombre, excel({**carta, "partidas": [tuple(p) for p in partidas]}))
+        self.assertEqual((a["ganados"], a["cuantos"], a["problemas"][0]["tipo"]), (38, 10, "en fila sin necesidad"))
+        self.assertEqual((b["ganados"], b["cuantos"], b["problemas"][0]["tipo"]), (4, 3, "atraso por avance"))
+
+
 if __name__ == "__main__":
     unittest.main()

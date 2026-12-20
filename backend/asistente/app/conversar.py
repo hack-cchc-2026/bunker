@@ -74,6 +74,11 @@ class Asistente:
     def _contestar(self, texto, visto=None):
         if r := simular.contestar(self, texto, visto):
             return r
+        if adverso.en_peligro(texto):  # antes que cualquier otra cosa, aunque hubiera una confirmación esperando
+            self.paso, self.e["pendiente"] = {"como": "reglas", "tema": "adverso"}, None
+            r = adverso.contestar(self, texto)
+            self.e["previa"], self.e["ajeno"] = ["adverso", texto], self.e["ultimo"]
+            return r
         ofrece, self.e["ofrece"] = self.e.get("ofrece"), None
         esperaba = bool(self.e["pendiente"])
         if self.e["pendiente"] and visto is not None and visto != self.e["pendiente"].get("mensaje"):
