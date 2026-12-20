@@ -89,4 +89,4 @@ body.noche:has(#correo.hay:not(.plegado)) .obras li p{display:none} .noche .obra
 .noche .obras li small{grid-column:2}
 .noche .obras .ver-alerta{grid-column:3;grid-row:2;align-self:center;min-height:40px;padding:6px 16px;border-radius:20px;font-size:16px;white-space:nowrap;background:#0b1b1c;border:1px solid var(--luz-obra);color:#fff}.noche .obras .ver-alerta:hover{background:#123831}
 @media(min-width:981px) and (max-height:820px){.noche .obras ul{gap:7px;padding-top:10px}.noche .obras li,.noche .obras li:last-child{padding:7px 14px}.noche .obras li p{font-size:15px}.noche .obras h1 small{font-size:15px;margin:0}.noche .obras .ver-alerta{min-height:34px;font-size:15px}}
-@media(max-width:980px){.noche .obras ul{padding:12px 14px}.noche .obras .ver-alerta{grid-column:2;grid-row:auto;justify-self:start;min-height:44px}}
+@media(max-width:980px){.noche .obras ul{padding:12px 14px}.noche .obras ul{gap:8px}.noche .obras li,.noche .obras li:last-child{padding:8px 12px}.noche .obras .ver-alerta{min-height:44px;padding:6px 12px}}
