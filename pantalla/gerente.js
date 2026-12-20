@@ -33,8 +33,36 @@ const AGENTE = {caja: 'Caja', financiamiento: 'Financiamiento', contratos: 'Cont
 // Cada aviso lo dice el agente que lo encontró, con la hora en que avisó. El monto va aparte para que la frase quede corta.
 const importa = (a, xs) => {
   const o = xs.find(x => x.obra_id === a.obra_id)?.nombre ?? '', [, dice, monto] = a.titulo.match(/^(.*?), (?:faltan )?(\$[\d.]+)$/) ?? [, a.titulo, ''];
-  return `<button type="button" data-grave="${esc(a.severidad)}" data-decir="¿Cómo va ${esc(o)}?"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12v11H6zM12 8V4M9 4h6M10 13h.01M14 13h.01M3 12v4M21 12v4"/></svg><span class="quien"><strong>${AGENTE[a.agente] ? `Agente de ${AGENTE[a.agente]}` : 'Bunker'}</strong>${a.cuando ? `<time datetime="${esc(a.cuando)}">${hora(a.cuando)}</time>` : ''}</span><b>${enMillones(dice)}</b><span class="donde">${esc(o)}${monto ? ` · ${enMillones(monto)}` : ''}</span></button>`;
+  return `<button type="button" data-grave="${esc(a.severidad)}" data-caso="${xs.casos.push({...a, obra: o, dice, monto}) - 1}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12v11H6zM12 8V4M9 4h6M10 13h.01M14 13h.01M3 12v4M21 12v4"/></svg><span class="quien"><strong>${AGENTE[a.agente] ? `Agente de ${AGENTE[a.agente]}` : 'Bunker'}</strong>${a.cuando ? `<time datetime="${esc(a.cuando)}">${hora(a.cuando)}</time>` : ''}</span><b>${enMillones(dice)}</b><span class="donde">${esc(o)}${monto ? ` · ${enMillones(monto)}` : ''}</span></button>`;
 };
+// Al tocar un aviso se abre su caso: qué encontró el agente, qué revisó y qué propone. Todo viene del aviso; aquí no se calcula nada más que el largo de la barra.
+let casos = [];
+const num = t => Number(t.replaceAll('.', ''));
+function barra(c) {   // lo acordado y lo que se pasó. Si el aviso no trae las dos cifras, no hay barra
+  const de = (t, r) => t.match(r)?.[1];
+  const [base, mas, uno, dos] = c.agente === 'contratos' ? [de(c.texto, /plazo de (\d+) días/), de(c.titulo, /vencido hace (\d+) días/), n => `Plazo: ${n} días`, n => `Atraso: ${n} días`]
+    : c.agente === 'materiales' ? [de(c.texto, /corresponden ([\d.]+)/), de(c.titulo, /explicar ([\d.]+) m²/), n => `Corresponden ${n} m²`, n => `De más: ${n} m²`] : [];
+  return base && mas ? `<div class="tira"><span style="flex:${num(base)}">${uno(esc(base))}</span><span class="mas" style="flex:${num(mas)}">${dos(esc(mas))}</span></div>` : '';
+}
+function verCaso(i) {
+  const c = casos[i], caja = $('#caso') ?? Object.assign(document.createElement('section'), {id: 'caso', tabIndex: -1});
+  if (!c) return;
+  const [, que, fuentes] = c.respaldo.match(/^([^:]+): (.*)$/) ?? [, '', c.respaldo];
+  caja.setAttribute('aria-label', `Caso: ${c.dice}`);
+  caja.innerHTML = `<header><strong>${AGENTE[c.agente] ? `Agente de ${AGENTE[c.agente]}` : 'Bunker'}</strong>${c.cuando ? `<time datetime="${esc(c.cuando)}">${hora(c.cuando)}</time>` : ''}<button type="button" data-cerrar-caso aria-label="Cerrar el caso">✕</button></header>
+    <h2>${enMillones(c.dice)}</h2>${c.monto ? `<p class="monto">${enMillones(c.monto)}</p>` : ''}${barra(c)}
+    <h3>${/^calza/i.test(que) ? 'Lo comprobé en' : esc(que)}</h3><ul${/^calza/i.test(que) ? '' : ' class="falta-fuente"'}>${fuentes.split(', ').map(f => `<li>${esc(f)}</li>`).join('')}</ul>
+    <h3>Propongo</h3><p>${enMillones(punto(c.texto))}</p>`;
+  $('#hilo').before(caja); document.body.classList.add('con-caso'); caja.scrollTop = 0; caja.focus({preventScroll: innerWidth > 980});
+  for (const b of document.querySelectorAll('[data-caso]')) b.setAttribute('aria-pressed', String(Number(b.dataset.caso) === i));
+}
+function cerrarCaso() { $('#caso')?.remove(); document.body.classList.remove('con-caso'); for (const b of document.querySelectorAll('[data-caso]')) b.removeAttribute('aria-pressed'); }
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-caso],[data-cerrar-caso],[data-decir],[data-llegar]');
+  if (b) 'caso' in b.dataset ? verCaso(Number(b.dataset.caso)) : cerrarCaso();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarCaso(); });
+document.addEventListener('submit', cerrarCaso, true);   // al escribirle a Alba, vuelve la conversación
 const contadas = {};   // obra → la decisión que ya se mostró: un cambio posterior se cuenta como cambio
 const deAlba = m => m.de === 'asistente';
 // obra → cuándo quedó registrada la aprobación: es la hora del mensaje con los borradores que sigue a la confirmación.
@@ -54,6 +82,7 @@ async function verObras(pedido, t) {
   let html, nuevas = [];
   try {
     const xs = await pedido, tres = deNoche ? await importantes() : [];
+    xs.casos = [];
     if (t !== turno) return;   // ya se pidió algo más nuevo
     for (const [obra, cuando] of Object.entries(decisiones())) if (!vistas[obra]) contadas[obra] = cuando;   // al recargar, ya estaba contada
     nuevas = xs.filter(o => { const v = vistas[o.obra_id]; return v && (v.color !== o.color || v.razon !== o.razon); });
@@ -68,6 +97,7 @@ async function verObras(pedido, t) {
     html = xs.length ? `<h1 id="titular">${deNoche ? '<small>Alertas de tu inmobiliaria</small>' : ''}${tres.length > 1 ? `${tres.length} cosas por decidir` : titular(xs)}</h1>${tres.length ? `<div class="tres">${tres.map(a => importa(a, xs)).join('')}</div>` : ''}<ul>${xs.map(fila).join('')}</ul>`
       : '<h1 id="titular">Todavía no hay obras</h1><p class="nota">Cuando se revise la primera, aquí verás cómo está.</p>';
   } catch { html = '<h1 id="titular">No pudimos revisar tus obras</h1><p class="nota">No significa que estén bien: todavía no sabemos.</p>'; }
+  if (deNoche) casos = (await pedido.catch(() => ({}))).casos ?? [];
   if ($('#obras').dataset.html === html) return;
   const filas = () => [...document.querySelectorAll('#obras li')], antes = Object.fromEntries(filas().map(li => [li.dataset.obra, li.offsetTop]));
   $('#obras').innerHTML = html; $('#obras').dataset.html = html;

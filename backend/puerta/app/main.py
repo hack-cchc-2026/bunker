@@ -70,7 +70,7 @@ def semaforo():
 def importantes():
     """Los tres avisos por decidir que van primero. La bandeja ya los entrega por gravedad y prioridad."""
     abiertos = [a for a in pasar("GET", "NOTIFICACIONES", "/v1/avisos", "notificaciones", reintentos=1) if a["estado"] == "por_decidir"]
-    return [{**{k: a[k] for k in ("obra_id", "titulo", "severidad")}, "agente": a["clave"].split("/")[0], "cuando": a["pendiente_desde"]} for a in abiertos[:3]]
+    return [{**{k: a[k] for k in ("obra_id", "titulo", "severidad", "texto", "respaldo")}, "agente": a["clave"].split("/")[0], "cuando": a["pendiente_desde"]} for a in abiertos[:3]]
 
 
 @app.get("/v1/conversacion", dependencies=[Depends(misma_pagina)])
