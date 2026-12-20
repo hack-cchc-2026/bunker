@@ -37,3 +37,6 @@
 .hm .hm-nota{margin-top:12px}
 @media(max-width:920px){.hm-cols{grid-template-columns:1fr}}
 @media(max-width:620px){#vista:has(.hm){padding:14px}.hm-obra{grid-template-columns:78px minmax(0,1fr)}.hm-obra svg{width:78px;height:90px}#hm-pregunta{width:100%}}
+
+.hm-caja{position:relative}.hm-caja[hidden]{display:none}.hm-caja .hm-obra{padding-bottom:58px}
+.hm-hablar{position:absolute;right:12px;bottom:9px;min-height:40px;padding:0 14px;border:0;border-radius:9px;background:#0e1420;color:#fff;font:600 13px/1 inherit;font-family:inherit;cursor:pointer}.hm-hablar:hover{background:#974526}.hm-hablar:focus-visible{outline:2px solid #974526;outline-offset:2px}

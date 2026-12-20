@@ -132,6 +132,7 @@ if (dentro) {
         }
         campo.value = unido;
         campo.dispatchEvent(new Event('input', {bubbles:true}));
+        if (e.data.enviar && !borrador) campo.form?.requestSubmit();
       }
       campo?.focus();
     });
@@ -142,6 +143,11 @@ if (dentro) {
       if (k.includes('/') && SECCIONES.some(([a]) => a === '#/'+sec)) ir(sec, MAQUETA+'#/'+k);
       else ir(k === 'alba' ? '' : k);
     };
+    const marca = cabecera?.querySelector(':scope>b');   // el nombre también lleva al inicio
+    if (marca && inicio) {
+      marca.innerHTML = `<a href="/home" style="color:inherit;text-decoration:none">${marca.innerHTML}</a>`;
+      marca.firstChild.addEventListener('click', e => { if (!simple(e)) return; e.preventDefault(); anotar('inicio'); ir('inicio'); });
+    }
     addEventListener('popstate', leer); if (location.hash || inicio) leer();
   }
 }
