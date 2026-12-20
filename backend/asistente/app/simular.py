@@ -11,6 +11,7 @@ from .entender import CON_NOMBRE, DECENAS, LUGAR, NUM, es_orden, normal
 LARGO = 160
 AVISA = "Te abro una simulación con datos inventados. No es una de tus obras."
 PARECIDO = "Te muestro lo más parecido que tengo."
+PARECIDA = " Es lo más parecido que tengo."
 PROPIA = {"puente": "El ejemplo es un puente inventado, de acceso a un loteo privado.", "hospital": "El ejemplo es un hospital inventado, de una clínica privada.",
           "colegio": "El ejemplo es un colegio inventado, particular.", "galpon": "El ejemplo es un galpón inventado, de una empresa industrial privada."}
 EJEMPLO = "Ese es un ejemplo de la simulación, con datos inventados. No es una de tus obras."
@@ -124,7 +125,7 @@ def pedido(texto, antes=None):
     tipo = re.search(rf"\b(?:({VIVIENDA})|{OTRA})\b", t)  # manda el primero: «un edificio frente a un hospital» es un edificio
     c, tarjeta = propias.cual(frase), {"tipo": "simulacion", "datos": {"frase": frase}}
     if dice == AVISA and c and c["palabra"] in CON_MODELO and c["que"] in ("propia", "ese"):
-        return (f"{AVISA} {PROPIA[c['obra']]}{propias.deja_fuera(c)}" if c["que"] == "propia" else propias.no_simulo(c)), tarjeta
+        return (f"{AVISA} {PROPIA[c['obra']]}{PARECIDA if c['clase'] else ''}{propias.deja_fuera(c)}" if c["que"] == "propia" else propias.no_simulo(c) + propias.deja_fuera(c)), tarjeta
     parecida = dice == AVISA and not (tipo[1] if tipo else re.search(PISOS, t))
     return f"{dice} {PARECIDO}" if parecida else dice, tarjeta
 

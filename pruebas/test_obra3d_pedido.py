@@ -93,6 +93,8 @@ FRASES = [  # frase, obra, plazo, todo lo que avisa
     ("edificio de 10 pisos, pago a 30 días", "edificio-10", 60, CORTO),
     ("edificio de 10 pisos a 45 días", "edificio-10", 60, CORTO),
     ("edificio de 10 pisos a 46 días", "edificio-10", 60, "Te muestro pago a 60 días, lo más parecido a 46."),
+    ("Simula un puente, pago a 90", "puente", 90, ""),
+    ("edificio de 10 pisos, pago a 90", "edificio-10", 90, ""),
     ("edificio de 8 pisos al contado", "edificio-8", 60, CORTO),
     *((x, "edificio-10", 75, NO_HAY) for x in ("hola", "", "   ", "constructor", "<b>hola</b>", "¿?", "x" * 500)),
     ("me pagan a 90 días", "edificio-10", 90, NO_HAY),
@@ -123,6 +125,7 @@ class Pedido(unittest.TestCase):
                 self.assertEqual(r["proyecto"], x["obra"] or "edificio-10")
                 self.assertEqual(("No simulo es" in avisa and "Te muestro un ejemplo inventado: un " in avisa, NO_HAY in avisa), (x["que"] == "ese", x["que"] == "nada"))
                 self.assertEqual("Es lo más parecido que tengo." in avisa, x.get("clase", False))
+                self.assertEqual("Es un ejemplo inventado: un " in avisa, x.get("libre", False))
                 self.assertEqual(f"Dejé fuera {x.get('fuera')}." in avisa, "fuera" in x)
 
     def test_alba_y_el_3d_usan_la_misma_regla(self):

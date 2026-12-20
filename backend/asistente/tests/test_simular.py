@@ -67,11 +67,10 @@ class Simular(unittest.TestCase):
                 c = propias.cual(x["frase"])
                 dice = {"abre": simular.AVISA, "parecido": f"{simular.AVISA} {simular.PARECIDO}"}.get(x["alba"])
                 if x["alba"] == "propia":
-                    dice = f"{simular.AVISA} {simular.PROPIA[c['obra']]}" + (f" Dejé fuera {x['fuera']}." if "fuera" in x else "")
+                    dice = f"{simular.AVISA} {simular.PROPIA[c['obra']]}" + (simular.PARECIDA if x.get("clase") else "") + (f" Dejé fuera {x['fuera']}." if "fuera" in x else "")
                 elif x["alba"] == "ese":
                     dice = propias.no_simulo(c)
                     self.assertRegex(dice, r"^No simulo es[ea] \w+\. Te muestro un ejemplo inventado: un ")
-                    self.assertEqual("Es lo más parecido que tengo." in dice, x.get("clase", False))
                 self.assertNotRegex(dice, r"\d")
                 self.assertEqual(r, (dice, {"tipo": "simulacion", "datos": {"frase": x["frase"]}}))
                 self.assertEqual(x["alba"] == "propia", "El ejemplo es" in r[0])
