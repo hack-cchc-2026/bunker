@@ -16,3 +16,19 @@ html:has(.obra3d.con-barra){font-size:min(calc((100vw - 64px)/192),.9259259vh)}b
 @media(min-width:981px){.seccion{left:64px;top:0;width:calc(100% - 64px);height:100%}.abierta .seccion{left:196px;width:calc(100% - 196px)}}
 .en-seccion>header{z-index:30!important}@media(min-width:981px){.en-seccion>header{z-index:20!important}.en-seccion>header>:not(#barra,#barras){visibility:hidden}}
 .vivo.en-marco>header,.obra3d.en-marco #volver{display:none}
+/* Los avisos se ven sobre el inicio y en Alba; en las demás secciones no estorban. */
+.mando.noche.en-seccion:not(.en-inicio)>main#gerente>.lado{visibility:hidden}
+
+/* Un único ancho para el menú y el marco. La portada conserva su estado. */
+body.en-seccion{overflow:hidden}
+body.en-seccion:not(.en-inicio)>main#gerente{visibility:hidden}
+body.en-seccion iframe.seccion{position:fixed!important;margin:0;padding:0;max-width:none;border:0;border-radius:0;box-sizing:border-box;display:block}
+body.en-seccion iframe.seccion[hidden]{display:none}
+@media(min-width:981px){
+ body.con-barra{--ancho-menu:64px}
+ body.con-barra.abierta{--ancho-menu:196px}
+ body.con-barra #barra#barra{box-sizing:border-box;width:var(--ancho-menu)}
+ body.con-barra iframe.seccion{inset:0 0 0 var(--ancho-menu);width:calc(100% - var(--ancho-menu));height:100dvh}
+ body.en-seccion>header{pointer-events:none;background:transparent;border:0}
+ body.en-seccion>header :is(#barra,#barras){pointer-events:auto}
+}

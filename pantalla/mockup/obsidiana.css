@@ -1,3 +1,4 @@
+@import url("sistema.css");
 /* Paleta «Obsidiana y cobre», del sistema de diseño de Benjamín. Va después de las otras hojas y solo cambia colores y letras: sin este archivo, vuelve la vista oscura. */
 @font-face{font-family:B;font-weight:400 700;src:url(../inter.woff2)}@font-face{font-family:BC;font-weight:400 800;src:url(../manrope.woff2)}@font-face{font-family:L;font-weight:400 800;src:url(../manrope.woff2)}@font-face{font-family:N;font-weight:400 800;src:url(../jetbrains-mono.woff2)}
 :root{--noche:#F4F2EE;--titulo:#141821;--tinta:#333A48;--gris:#5F6573;--linea:#E4E0D8;--fondo:#F4F2EE;--hoja:#FFFFFF;--azul:#0E1420;--azul2:#2F4A6D;--suave:#EFECE6;--falta:#B93232;--serie:#2F4A6D;--apagado:#B9B3A7;--sobre:#FFFFFF;color-scheme:light}
