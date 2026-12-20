@@ -117,7 +117,7 @@ body:not(.completo) :is(#bajar-gantt,#abrir-gantt){display:none}#abrir-gantt{bac
 
 /* Dentro de la conversación con Alba: caja, obra, atraso y el botón. Lo demás se ve en grande. */
 .incrustada :is(.marca a,#elegir,#sin-alba,#describir,#resumen,#linea,#banco,#claves,#gantt,#letra,#pregunta,#final,#cuentas em){display:none!important}
-@media(min-width:901px){html:has(.incrustada){font-size:calc(100vw/118)}.obra3d.incrustada main{width:118rem;height:66rem}.incrustada main>header{inset:1.4rem 3rem auto}.incrustada .marca span{font:700 3.6rem/1 BC;color:#fff}.incrustada #ver-supuestos{min-height:4.4rem;padding:.4rem 1.4rem;font-size:2.2rem}
+@media(min-width:901px){html:has(.incrustada){font-size:min(calc(100vw/118),calc(100vh/66))}.obra3d.incrustada main{width:118rem;height:66rem}.incrustada main>header{inset:1.4rem 3rem auto}.incrustada .marca span{font:700 3.6rem/1 BC;color:#fff}.incrustada #ver-supuestos{min-height:4.4rem;padding:.4rem 1.4rem;font-size:2.2rem}
 .incrustada #plata{left:-1.6rem;top:8rem;transform:scale(.62);transform-origin:0 0}.incrustada #quien{font-size:4rem;top:1.4rem}.incrustada .cifra-grande small{font-size:3.8rem}.incrustada .cifra-grande span{font-size:4.2rem}
 .incrustada #edificio{left:35rem;top:7rem;width:41rem;height:49rem}.incrustada #plano{left:4rem;top:2rem;width:33rem;height:45rem}
 .incrustada #lado{left:79rem;top:9rem;width:36rem}.incrustada #senal{font-size:4.8rem;gap:1.2rem}.incrustada #senal::before{width:3rem;height:3rem}.incrustada #avance{font-size:3.5rem}.incrustada #atraso{margin-top:2.4rem;font-size:3.2rem}.incrustada #atraso b{font-size:15rem}

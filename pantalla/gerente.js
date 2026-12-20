@@ -284,22 +284,37 @@ async function copiar(boton) {
 }
 // Una simulación, que no es una de sus obras. La frase solo viaja en la dirección: la lee la página del 3D.
 const simulacion = ({frase}, ultima) => `<a class="boton${ultima ? ' ver3d' : ''}" href="obra3d.html?describe=${esc(encodeURIComponent(frase ?? ''))}">Ver la simulación en 3D</a>`;
-// La animación de una obra, dentro de la conversación: la misma página del 3D, sin menú ni carta Gantt. Solo hay una andando a la vez.
+// La demo de una obra: el chat entero se vuelve la página del 3D. Queda lo que dijo Alba, la caja para seguir preguntando y cómo volver.
 const ANIMADAS = {t3: ({dias}) => `obra3d.html?${[60, 90].includes(dias) ? `dias=${dias}&` : ''}momento=sin-actuar`, colegio: () => 'obra3d.html?caso=colegio&momento=sin-actuar'};
-const marco = ruta => `<div class="animacion"><iframe src="${esc(ruta)}&amp;incrustada=1" title="La obra en 3D: qué pasa si nadie decide y cómo rescatarla"></iframe></div>`;
-const verDeNuevo = ruta => `<button type="button" class="boton" data-animacion="${esc(ruta)}">Ver de nuevo</button>`;
+const rutaDemo = d => d && Object.hasOwn(ANIMADAS, d.caso) ? ANIMADAS[d.caso](d) : '';
 function animacion(d, ultima) {
   if (d.caso === 'mirador') return `<a class="boton${ultima ? ' ver3d' : ''}" href="#/obras/mirador/demo">Mover los números de Mirador</a>`;
-  const ruta = Object.hasOwn(ANIMADAS, d.caso) ? ANIMADAS[d.caso](d) : '';
-  return ruta ? `${ultima ? marco(ruta) : verDeNuevo(ruta)} <a class="boton" href="${esc(ruta)}">Ver en grande</a>` : '<a class="boton" href="obra3d.html?proyecto=t3">Ver la obra en 3D</a>';
+  const ruta = rutaDemo(d);
+  return ruta ? `<button type="button" class="boton${ultima ? ' ver3d' : ''}" data-demo="${esc(ruta)}">Ver la demo de la obra</button>` : '<a class="boton" href="obra3d.html?proyecto=t3">Ver la obra en 3D</a>';
+}
+// La demo, si no hay otra tarjeta que leer antes. El semáforo no se dibuja: no cuenta.
+const demoSola = t => t?.tipo === 'animacion' ? rutaDemo(t.datos) : t?.animacion && !DIBUJO[t.tipo] ? rutaDemo(t.animacion) : '';
+const enDemo = () => document.body.classList.contains('en-demo');
+function abrirDemo(ruta, dice) {
+  let demo = $('#demo');
+  if (!demo) {
+    demo = document.createElement('section'); demo.id = 'demo'; demo.setAttribute('aria-label', 'Demo de la obra');
+    demo.innerHTML = '<iframe title="La obra en 3D: qué pasa si nadie decide y cómo rescatarla"></iframe><div class="demo-dice"><p role="status"></p><button type="button" data-cerrar-demo>Volver al chat</button></div>';
+    $('#hilo').before(demo);
+  }
+  demo.querySelector('iframe').src = `${ruta}&incrustada=1`; demo.querySelector('p').textContent = dice;
+  document.body.classList.add('en-demo');
+}
+function cerrarDemo() {
+  if (!enDemo()) return;
+  document.body.classList.remove('en-demo'); $('#demo').remove(); mostrarUltimo(true);
 }
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-animacion]'); if (!b) return;
-  for (const m of document.querySelectorAll('#hilo .animacion')) m.outerHTML = verDeNuevo(m.firstElementChild.getAttribute('src').replace('&incrustada=1', ''));
-  b.outerHTML = marco(b.dataset.animacion);
+  const b = e.target.closest('[data-demo]');
+  if (b) { abrirDemo(b.dataset.demo, [...b.closest('article').querySelectorAll('.dice,.dice+p')].map(p => p.textContent).join(' ')); $('[data-cerrar-demo]').focus({preventScroll: true}); }
+  else if (e.target.closest('[data-cerrar-demo]')) { cerrarDemo(); $('#texto').focus({preventScroll: true}); }
 });
-// Por dentro mide siempre 1000 x 560 y se achica entera: así se ve igual en cualquier ancho, y en una pantalla baja deja lugar para lo que dijo Alba. En el teléfono se ordena en una columna.
-new ResizeObserver(([x]) => $('#hilo').style.setProperty('--achica', Math.min(960, x.contentRect.width, Math.max(620, (x.contentRect.height - 290) / .56)) / 1000)).observe($('#hilo'));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarDemo(); });
 const crear_obra = (_, ultima) => `<a class="boton${ultima ? ' ver3d' : ''}" href="crear-obra.html">Crear una obra</a>`;
 const enteras = junto;
 // Un caso malo, simulado: cómo cambia la caja, qué ya no sirve del plan anterior y qué hacer primero.
@@ -357,7 +372,7 @@ function mostrarUltimo(primera) {   // deja a la vista el comienzo de lo último
   const hilo = $('#hilo'), m = hilo.lastElementChild;
   const desde = m.previousElementSibling?.classList.contains('yo') ? m.previousElementSibling : m, techo = propio() ? hilo.getBoundingClientRect().top : $('body>header').offsetHeight;
   let sube = desde.getBoundingClientRect().top - techo - 18;
-  const botones = m.querySelector('.decision .botones') ?? (m.querySelectorAll('.tarjeta').length === 1 ? m.querySelector('.animacion+.boton') : null);   // «Sí» y «No» quedan a la vista aunque el texto sea largo. La obra en 3D también, si no hay otra tarjeta que leer antes
+  const botones = m.querySelector('.decision .botones');   // «Sí» y «No» quedan a la vista aunque el texto sea largo
   if (botones) sube = Math.max(sube, botones.getBoundingClientRect().bottom - (propio() ? $('#escribir').getBoundingClientRect().top : innerHeight - $('#escribir').offsetHeight) + 16);
   if (propio()) {
     destino = Math.min(hilo.scrollTop + sube, hilo.scrollHeight - hilo.clientHeight);
@@ -391,6 +406,11 @@ function pintar(xs, pendiente) {
   hilo.dataset.firma = firma;
   if (pendiente) hilo.dataset.pendiente = 1; else delete hilo.dataset.pendiente;
   if (!primera && !pregunto && !propio()) plegar(false);   // en el celular, el correo le deja el lugar a Alba
+  // Si preguntó por una obra y la respuesta es su demo, el chat se vuelve la demo. Con una tabla que leer, se abre con el botón.
+  const ultimo = xs.at(-1), ruta = pregunto && !pendiente && ultimo?.de === 'asistente' ? demoSola(ultimo.tarjeta) : '';
+  if (ruta) abrirDemo(ruta, ultimo.texto);
+  else if (enDemo() && pendiente) $('#demo p').textContent = 'Alba está revisando…';
+  else cerrarDemo();
   if (primera || pregunto || sigue) mostrarUltimo(primera);
   else if (xs.at(-1)?.de === 'asistente' && !aLaVista()) $('#nuevo').hidden = false;   // no se mueve a quien está leyendo: se le avisa
 }
