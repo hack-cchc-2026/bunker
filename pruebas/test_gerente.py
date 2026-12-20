@@ -379,7 +379,7 @@ class Vista(unittest.TestCase):
                 self.ir()
                 self.tarjeta(".t-financiamiento>table")
                 grupo = self.pg.get_by_role("group", name="Simular una obra")
-                expect(grupo.get_by_role("button")).to_have_text(["Simula un edificio de 20 pisos a 90 días", "Simula 40 casas", "¿Y si fuera un hospital?"])
+                expect(grupo.get_by_role("button")).to_have_text(["Simula un edificio de 20 pisos a 90 días", "Simula 40 casas", "Simula un puente", "Simula un hospital", "Simula un colegio", "Simula un galpón"])
                 mide = "['#hilo', '#escribir'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left, r.width, r.height].map(Math.round); })"
                 con = self.pg.evaluate(mide)
                 self.pg.evaluate("document.querySelector('#simular').style.display = 'none'")
@@ -397,10 +397,12 @@ class Vista(unittest.TestCase):
             self.pg.locator("#simular").get_by_role("button", name=frase).click()
             expect(self.pg.locator("#hilo .yo").last).to_have_text(frase)
             expect(self.pg.locator("#hilo .ver3d")).to_have_attribute("href", f"obra3d.html?describe={quote(frase)}")
-        self.pg.locator("#simular").get_by_role("button", name="¿Y si fuera un hospital?").click()
-        expect(self.pg.locator("#hilo .yo").last).to_have_text("¿Y si fuera un hospital?")
-        self.ultimo("El ejemplo es un hospital inventado, de una clínica privada")
-        expect(self.pg.locator("#hilo .ver3d")).to_have_attribute("href", re.compile(r"describe=.*hospital"))
+        for frase, ejemplo in (("Simula un puente", "un puente inventado, de acceso a un loteo privado"), ("Simula un hospital", "un hospital inventado, de una clínica privada"),
+                               ("Simula un colegio", "un colegio inventado, particular"), ("Simula un galpón", "un galpón inventado, de una empresa industrial privada")):
+            self.pg.locator("#simular").get_by_role("button", name=frase).click()
+            expect(self.pg.locator("#hilo .yo").last).to_have_text(frase)
+            self.ultimo(f"El ejemplo es {ejemplo}")
+            expect(self.pg.locator("#hilo .ver3d")).to_have_attribute("href", f"obra3d.html?describe={quote(frase)}")
         self.assertEqual(self.fallas, [])
 
     def test_una_simulacion_suelta_lo_que_se_decidia(self):
