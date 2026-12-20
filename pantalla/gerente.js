@@ -55,6 +55,8 @@ function verCaso(i) {
     <h2>${enMillones(c.dice)}</h2>${c.monto ? `<p class="monto">${enMillones(c.monto)}</p>` : ''}${barra(c)}
     <h3>${/^calza/i.test(que) ? 'Lo comprobé en' : esc(que)}</h3><ul${/^calza/i.test(que) ? '' : ' class="falta-fuente"'}>${fuentes.split(', ').map(f => `<li>${esc(f)}</li>`).join('')}</ul>
     <h3>Propongo</h3><p>${enMillones(punto(c.texto))}</p>`;
+  const obra = {edificio: 't3', colegio: 'colegio'}[c.obra_id];
+  if (obra && !$('#demo iframe')?.src.includes(rutaDemo({caso: obra}))) abrirDemo(rutaDemo({caso: obra}));   // el aviso también abre su obra en 3D; si ya se ve, sigue donde va
   $('#hilo').append(caja); caja.focus({preventScroll: true}); caja.scrollIntoView({block: 'nearest', behavior: quieto() ? 'auto' : 'smooth'});
   for (const b of document.querySelectorAll('[data-caso]')) b.setAttribute('aria-pressed', String(Number(b.dataset.caso) === i));
 }

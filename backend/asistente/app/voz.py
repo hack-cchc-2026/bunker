@@ -125,8 +125,11 @@ SUGERENCIAS = """Eres quien sugiere los próximos mensajes en un chat entre el g
 - Escríbelos como los escribiría el gerente, en español de Chile, de 3 a 8 palabras, completos y naturales. Las preguntas parten con «¿»; los pedidos, con un verbo. Ejemplos del tono: «¿Por qué pierdo plata en Mirador?», «¿Y si pagan a 90 días?», «Compara factoring y banco», «Prepara un correo a la inmobiliaria». Nombra la obra cuando cambies de obra.
 - Que sean distintos entre sí y que avancen: profundizar en lo último, una acción concreta (por ejemplo «Prepara un correo a la inmobiliaria») y otra obra o tema que falte ver.
 - No repitas algo que ya preguntó. Alba solo puede explicar con los DATOS, comparar salidas y preparar correos en borrador: no pidas gráficos, reuniones, llamadas, avisos ni pagos, ni que apruebe, firme o envíe algo. Si pides un correo, usa la palabra «correo» y di a quién.
+- Sugiere solo lo que los DATOS contestan. Edificio T3: caja, plazo de pago, factoring y banco, materiales, adicional. Colegio: solo el atraso y cómo recuperar días; no hay datos de su caja ni de sus materiales. Mirador: solo si conviene firmar, la excavación, el acero y la nueva cotización; todavía no es obra, así que no tiene caja, pagos ni avance.
 - No escribas cifras que no estén en los DATOS. Solo existen Mirador, Colegio y Edificio T3.
 - Responde solo las 3 líneas, sin números, viñetas ni comillas."""
+SIN_DATOS = r"\b(mirador|colegio)\b.*\b(caja|flujo|factoring|banco|pag\w+|cobr\w+|material\w*|dias de pago|60|75|90)\b|\b(caja|flujo|factoring|banco|pag\w+|cobr\w+|material\w*)\b.*\b(mirador|colegio)\b|\bmirador\b.*\b(avance|atraso)\b|\b(avance|atraso)\b.*\bmirador\b"
+SEGURAS = ("¿Cómo va el Edificio T3?", "¿Cómo va el Colegio?", "¿Conviene firmar Mirador?", "¿Factoring o caja propia?")  # Alba siempre las sabe: completan las que falten
 _sugeridas = {}
 
 
@@ -148,9 +151,11 @@ def sugerir(alba):
     ya = {entender.normal(m["texto"]) for m in ms}
     salen = []
     for x in (re.sub(r"^[\s\d.)•«\"-]+|[»\"\s]+$", "", x) for x in dicho.splitlines()):
-        if 4 <= len(x) <= 60 and not re.search(r"\b(aprueb|aprob|envia|avisame|firmal|pagal)", entender.normal(x)) and entender.normal(x) not in ya and x not in salen and not cifras(x) - cifras(datos + charla):
+        if 4 <= len(x) <= 60 and not re.search(r"\b(aprueb|aprob|envia|avisame|firmal|pagal)", entender.normal(x)) and not re.search(SIN_DATOS, entender.normal(x)) and entender.normal(x) not in ya and x not in salen and not cifras(x) - cifras(datos + charla):
             salen.append(x)
-    if len(salen) >= 2:  # si falló, se prueba de nuevo la próxima vez
+    buenas = len(salen)
+    salen += [x for x in SEGURAS if entender.normal(x) not in ya and x not in salen and not any(o in entender.normal(x) and o in entender.normal(y) for o in ("t3", "colegio", "mirador") for y in salen)]
+    if buenas >= 2:  # si falló, se prueba de nuevo la próxima vez
         if len(_sugeridas) > 200:
             _sugeridas.clear()
         _sugeridas[clave] = salen[:3]
@@ -324,6 +329,8 @@ class ConVoz(Asistente):
         t = entender.normal(texto)
         if any(p in t for p in titulo):
             pass
+        elif self.recien and not animacion.nombrados(texto) and not entender.por_todas(texto):
+            pass  # lo acaba de abrir: aunque antes se hablara de plata, pregunta por este
         elif animacion.nombrados(texto) or entender.por_todas(texto) or self.paso["tema"] in ("financiamiento", "macro", "tpm", "tpm_ventas", "adverso", "simulacion", "crear_obra", "capacidades", "respaldo", "sin_dato", "cosa"):
             self.e["abierto"] = None
             return ""
