@@ -132,5 +132,14 @@
   {"frase": "simula el puente de chacao", "alba": "ese", "obra": "puente", "que": "ese"},
   {"frase": "simula un puente concesionado", "alba": "ese", "obra": "puente", "que": "ese"},
   {"frase": "simula el puente Pío Nono a 90 días", "alba": "ese", "obra": "puente", "que": "ese"},
-  {"frase": "simula un hospital para la municipalidad", "alba": "ese", "obra": "hospital", "que": "ese"}
+  {"frase": "simula un hospital para la municipalidad", "alba": "ese", "obra": "hospital", "que": "ese"},
+  {"frase": "un hospital, me pagan a 90 días", "alba": "propia", "obra": "hospital", "que": "propia"},
+  {"frase": "un colegio, pago a 60", "alba": "propia", "obra": "colegio", "que": "propia"},
+  {"frase": "un hospital me paga a 90 días", "alba": null, "obra": null, "que": "nada"},
+  {"frase": "un colegio nos debe 30 millones", "alba": null, "obra": null, "que": "nada"},
+  {"frase": "un hospital nos pagará a 60 días", "alba": null, "obra": null, "que": "nada"},
+  {"frase": "un colegio se atrasó en pagar", "alba": null, "obra": null, "que": "nada"},
+  {"frase": "un colegio me pidió factura", "alba": null, "obra": null, "que": "nada"},
+  {"frase": "Simula una obra cerca de la avenida Colegio", "alba": "parecido", "obra": null, "que": "nada"},
+  {"frase": "Simula una obra cerca del sector Hospital, a 60 días", "alba": "parecido", "obra": null, "que": "nada"}
 ]

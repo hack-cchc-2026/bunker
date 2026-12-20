@@ -111,6 +111,9 @@ def pedido(texto, antes=None):
     """(qué contestar, tarjeta), o None si no pide una simulación. `antes`: la frase de la simulación que se acaba de abrir, si fue lo último que dijo Alba."""
     frase = _corta(texto)
     t = normal(frase)
+    # Si el cliente es quien paga, no abrir una obra ficticia por el artículo «un».
+    if re.match(propias.REGLA["cliente"], t):
+        return None
     if es_orden(texto) or _es_suya(texto) or re.search(r"\bno (?:me |nos )?(?:simul|muestr)", t):
         return None
     if antes and _sigue(t) and (re.match(r"(?:y|ahora|mejor|pero)\b", t) or not _pide(t)):
