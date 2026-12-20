@@ -39,6 +39,14 @@ async function panel() {
   }
   assert.equal(tabs.size,25);
   for (const ruta of ['#/obras/%','#/obras/constructor','#/obras/edificio/mal','#/no-existe']) assert.match(ir(ruta),/No encontramos/);
+  ir('#/general');
+  const grafico=$('.grafico');
+  grafico.dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));
+  assert.equal(grafico.dataset.i,'0');
+  grafico.getBoundingClientRect=()=>({width:500,left:0});
+  for(const clientX of [100,300,500]) grafico.dispatchEvent(new w.MouseEvent('pointermove',{clientX,bubbles:true}));
+  await new Promise(requestAnimationFrame);
+  assert.equal(grafico.dataset.i,'11');
   global.top={};
   global.parent={postMessage(){}};
   ir('#/general');
