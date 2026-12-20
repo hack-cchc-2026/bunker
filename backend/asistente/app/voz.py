@@ -167,7 +167,10 @@ class ConVoz(Asistente):
             datos = sabido(self)
         except FallaVecino:
             return r, tarjeta
-        if dicho := pensar(datos, antes, texto, "" if r.startswith("Eso no lo sé") else r):
+        termino = self.v.paso("alba", "redactar") if hasattr(self.v, "paso") else lambda *_: None
+        dicho = pensar(datos, antes, texto, "" if r.startswith("Eso no lo sé") else r)
+        termino("ok" if dicho else "duda")
+        if dicho:
             self.paso["como"] = "ia"
             return dicho, tarjeta
         return r, tarjeta
