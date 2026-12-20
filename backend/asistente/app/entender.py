@@ -18,6 +18,7 @@ TEMAS = {
     "macro": "economía, informe de la Cámara, precios de materiales, sueldos, ventas de viviendas",
     "borradores": "ver los correos que quedaron preparados",
     "esperar": "dejar una decisión para después",
+    "crear_obra": "crear, agregar o cargar una obra o un proyecto suyo en Bunker, o subir sus planos",
     "saludo": "solo saluda, agradece o se despide, aunque esté mal escrito", "capacidades": "pregunta quién es el asistente o qué puede hacer",
     "aprobar": "aprobar una recomendación", "rechazar": "rechazar una recomendación", "ninguno": "cualquier otra cosa"}
 INSTRUCCION = ("Clasificas lo que pide el gerente de una constructora chilena a su asistente. Elige UN tema de la lista; si no calza claramente, elige ninguno. "
@@ -70,6 +71,8 @@ REGLAS = (
     ("rechazar", r"\b(rechaz(o|a|al[oa]|ar|arl[oa]|ado|emos)|no (lo |la |se )?aprueb\w+)\b"),
     ("aprobar", r"\b(aprueb(o|a|al[oa]|e|en)|aprobar(l[oa])?|aprobado)\b"),
     ("borradores", r"\bborrador(es)?\b"),
+    # Crear una obra propia, no «obras adicionales», que son un cobro.
+    ("crear_obra", r"\b(cre(o|ar|a|ame|emos)|agreg(o|ar|uemos)|anad(o|ir)|registr(o|ar)|carg(o|ar)|sub(o|ir)|ingres(o|ar))( (una?|mis?|otr[oa]s?|nuev[oa]s?|el|la|l[oa]s|nuestr[oa]s?))* (obras?|proyectos?|planos?|carta gantt|gantt)\b(?! (adicional|extra))|^((una?|otr[oa]) )?(obra nueva|nueva obra|nuevo proyecto|proyecto nuevo)$"),
     ("tpm_ventas", TPM_VENTAS),
     ("tpm", TPM),
     ("sin_dato", "|".join(f"^(?:{p})" for p, _ in SIN_DATO)),
